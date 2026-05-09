@@ -1,0 +1,159 @@
+import { NextRequest, NextResponse } from "next/server"
+import { Pool } from "pg"
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+})
+
+const teacherSelect = `
+  id, nama, nip, nuptk, jenis_kelamin, tempat_lahir,
+  tanggal_lahir, alamat_jalan, created_at, updated_at, deleted_at
+`
+
+export async function GET() {
+  try {
+    const result = await pool.query(`
+      SELECT ${teacherSelect}
+      FROM teachers
+      WHERE deleted_at IS NULL
+      ORDER BY nama ASC
+    `)
+
+    return NextResponse.json(result.rows)
+  } catch (error) {
+    console.error("Error fetching teachers:", error)
+    return NextResponse.json(
+      { error: "Failed to fetch teachers" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const nama = String(body.nama || "").trim()
+
+    if (!nama) {
+      return NextResponse.json(
+        { error: "Nama lengkap wajib diisi" },
+        { status: 400 }
+      )
+    }
+
+    const result = await pool.query(
+      `
+        INSERT INTO teachers (
+          nama, nip, nuptk, tempat_lahir, tanggal_lahir, alamat_jalan
+        )
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING ${teacherSelect}
+      `,
+      [
+        nama,
+        body.nip ? String(body.nip).trim() : null,
+        body.nuptk ? String(body.nuptk).trim() : null,
+        body.tempat_lahir ? String(body.tempat_lahir).trim() : null,
+        body.tanggal_lahir || null,
+        body.alamat_jalan ? String(body.alamat_jalan).trim() : null,
+      ]
+    )
+
+    return NextResponse.json(result.rows[0], { status: 201 })
+  } catch (error) {
+    console.error("Error creating teacher:", error)
+    return NextResponse.json(
+      { error: "Failed to create teacher" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = String(body.id || "").trim()
+    const nama = String(body.nama || "").trim()
+
+    if (!id) {
+      return NextResponse.json({ error: "ID guru tidak valid" }, { status: 400 })
+    }
+
+    if (!nama) {
+      return NextResponse.json(
+        { error: "Nama lengkap wajib diisi" },
+        { status: 400 }
+      )
+    }
+
+    const result = await pool.query(
+      `
+        UPDATE teachers
+        SET
+          nama = $1,
+          nip = $2,
+          nuptk = $3,
+          tempat_lahir = $4,
+          tanggal_lahir = $5,
+          alamat_jalan = $6,
+          updated_at = now()
+        WHERE id = $7 AND deleted_at IS NULL
+        RETURNING ${teacherSelect}
+      `,
+      [
+        nama,
+        body.nip ? String(body.nip).trim() : null,
+        body.nuptk ? String(body.nuptk).trim() : null,
+        body.tempat_lahir ? String(body.tempat_lahir).trim() : null,
+        body.tanggal_lahir || null,
+        body.alamat_jalan ? String(body.alamat_jalan).trim() : null,
+        id,
+      ]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json({ error: "Guru tidak ditemukan" }, { status: 404 })
+    }
+
+    return NextResponse.json(result.rows[0])
+  } catch (error) {
+    console.error("Error updating teacher:", error)
+    return NextResponse.json(
+      { error: "Failed to update teacher" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = String(body.id || "").trim()
+
+    if (!id) {
+      return NextResponse.json({ error: "ID guru tidak valid" }, { status: 400 })
+    }
+
+    const result = await pool.query(
+      `
+        UPDATE teachers
+        SET deleted_at = now(), updated_at = now()
+        WHERE id = $1 AND deleted_at IS NULL
+        RETURNING id
+      `,
+      [id]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json({ error: "Guru tidak ditemukan" }, { status: 404 })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error deleting teacher:", error)
+    return NextResponse.json(
+      { error: "Failed to delete teacher" },
+      { status: 500 }
+    )
+  }
+}

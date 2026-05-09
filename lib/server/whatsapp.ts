@@ -1,0 +1,313 @@
+import { Pool } from "pg"
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+})
+
+export interface WhatsAppSettings {
+  id: number | null
+  endpoint_url: string | null
+  device_id: string | null
+  username: string | null
+  password: string | null
+  is_automation_active: boolean
+  target: string | null
+  send_time: string | null
+  created_at?: string | Date | null
+  updated_at?: string | Date | null
+}
+
+export interface WhatsAppGroup {
+  name: string
+  jid: string
+  members?: number
+}
+
+export interface WhatsAppSettingsInput {
+  id?: number | null
+  endpoint_url?: string | null
+  device_id?: string | null
+  username?: string | null
+  password?: string | null
+  is_automation_active?: boolean
+  target?: string | null
+  send_time?: string | null
+}
+
+async function ensureWhatsAppSettingsTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS whatsapp_settings (
+      id BIGINT PRIMARY KEY,
+      api_url VARCHAR(255) NOT NULL,
+      device_id VARCHAR(255),
+      username VARCHAR(255) NOT NULL,
+      password VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT now(),
+      updated_at TIMESTAMP DEFAULT now(),
+      admin_wa_number VARCHAR(255),
+      is_automation_active BOOLEAN DEFAULT false,
+      recap_time VARCHAR(255) DEFAULT '08:00'
+    )
+  `)
+}
+
+function normalizeText(value: unknown) {
+  const text = typeof value === "string" ? value.trim() : ""
+  return text || null
+}
+
+function normalizeSettings(row: WhatsAppSettings | undefined): WhatsAppSettings | null {
+  if (!row) {
+    return null
+  }
+
+  return {
+    ...row,
+    send_time: row.send_time ? String(row.send_time).slice(0, 5) : null,
+  }
+}
+
+function buildGatewayUrl(endpointUrl: string, pathname: string) {
+  const url = new URL(endpointUrl)
+  url.pathname = pathname
+  url.search = ""
+  url.hash = ""
+
+  return url.toString()
+}
+
+function getSendMessageUrl(endpointUrl: string) {
+  const cleanEndpoint = endpointUrl.replace(/\/+$/, "")
+
+  if (cleanEndpoint.endsWith("/send/message")) {
+    return cleanEndpoint
+  }
+
+  return buildGatewayUrl(cleanEndpoint, "/send/message")
+}
+
+function buildGatewayHeaders(settings: WhatsAppSettings) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  }
+
+  if (settings.username && settings.password) {
+    headers.Authorization = `Basic ${Buffer.from(
+      `${settings.username}:${settings.password}`
+    ).toString("base64")}`
+  }
+
+  if (settings.device_id) {
+    headers["X-Device-Id"] = settings.device_id
+    headers["X-Session-Id"] = settings.device_id
+  }
+
+  return headers
+}
+
+export async function getWhatsAppSettings() {
+  await ensureWhatsAppSettingsTable()
+
+  const result = await pool.query<WhatsAppSettings>(`
+    SELECT
+      id::int,
+      api_url AS endpoint_url,
+      device_id,
+      username,
+      password,
+      COALESCE(is_automation_active, false) AS is_automation_active,
+      admin_wa_number AS target,
+      recap_time AS send_time,
+      created_at,
+      updated_at
+    FROM whatsapp_settings
+    ORDER BY id ASC
+    LIMIT 1
+  `)
+
+  return normalizeSettings(result.rows[0])
+}
+
+export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
+  await ensureWhatsAppSettingsTable()
+
+  const values = [
+    normalizeText(data.endpoint_url) || "",
+    normalizeText(data.device_id),
+    normalizeText(data.username) || "",
+    normalizeText(data.password) || "",
+    Boolean(data.is_automation_active),
+    normalizeText(data.target),
+    normalizeText(data.send_time),
+  ]
+
+  const id = data.id ? Number(data.id) : null
+  let result
+
+  if (id) {
+    result = await pool.query<WhatsAppSettings>(
+      `
+        UPDATE whatsapp_settings
+        SET
+          api_url = $1,
+          device_id = $2,
+          username = $3,
+          password = $4,
+          is_automation_active = $5,
+          admin_wa_number = $6,
+          recap_time = $7,
+          updated_at = now()
+        WHERE id = $8
+        RETURNING
+          id::int,
+          api_url AS endpoint_url,
+          device_id,
+          username,
+          password,
+          COALESCE(is_automation_active, false) AS is_automation_active,
+          admin_wa_number AS target,
+          recap_time AS send_time,
+          created_at,
+          updated_at
+      `,
+      [...values, id]
+    )
+  } else {
+    const existing = await pool.query<{ id: number }>(`
+      SELECT id
+      FROM whatsapp_settings
+      ORDER BY id ASC
+      LIMIT 1
+    `)
+
+    if (existing.rows[0]?.id) {
+      result = await pool.query<WhatsAppSettings>(
+        `
+          UPDATE whatsapp_settings
+          SET
+            api_url = $1,
+            device_id = $2,
+            username = $3,
+            password = $4,
+            is_automation_active = $5,
+            admin_wa_number = $6,
+            recap_time = $7,
+            updated_at = now()
+          WHERE id = $8
+          RETURNING
+            id::int,
+            api_url AS endpoint_url,
+            device_id,
+            username,
+            password,
+            COALESCE(is_automation_active, false) AS is_automation_active,
+            admin_wa_number AS target,
+            recap_time AS send_time,
+            created_at,
+            updated_at
+        `,
+        [...values, existing.rows[0].id]
+      )
+    } else {
+      result = await pool.query<WhatsAppSettings>(
+        `
+          INSERT INTO whatsapp_settings (
+            id, api_url, device_id, username, password,
+            is_automation_active, admin_wa_number, recap_time
+          )
+          VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+          RETURNING
+            id::int,
+            api_url AS endpoint_url,
+            device_id,
+            username,
+            password,
+            COALESCE(is_automation_active, false) AS is_automation_active,
+            admin_wa_number AS target,
+            recap_time AS send_time,
+            created_at,
+            updated_at
+        `,
+        values
+      )
+    }
+  }
+
+  return normalizeSettings(result.rows[0])
+}
+
+export async function getWhatsAppGroups() {
+  const settings = await getWhatsAppSettings()
+
+  if (!settings?.endpoint_url) {
+    throw new Error("Endpoint gateway WhatsApp belum dikonfigurasi")
+  }
+
+  const response = await fetch(buildGatewayUrl(settings.endpoint_url, "/user/my/groups"), {
+    method: "GET",
+    headers: buildGatewayHeaders(settings),
+    cache: "no-store",
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error ||
+        data?.message ||
+        `Gagal mengambil data grup: ${response.status}`
+    )
+  }
+
+  const groups = Array.isArray(data)
+    ? data
+    : data?.results?.data || data?.results || data?.groups || data?.data || []
+
+  return groups
+    .map((group: Record<string, unknown>) => ({
+      name: String(
+        group.Name ||
+          group.name ||
+          group.Subject ||
+          group.subject ||
+          group.title ||
+          "Tanpa nama"
+      ),
+      jid: String(group.JID || group.jid || group.id || group.group_id || ""),
+      members: Number(
+        group.Members || group.members || group.participants_count || 0
+      ),
+    }))
+    .filter((group: WhatsAppGroup) => group.jid) as WhatsAppGroup[]
+}
+
+export async function sendWhatsAppMessage(message: string) {
+  const settings = await getWhatsAppSettings()
+
+  if (!settings?.endpoint_url) {
+    throw new Error("Endpoint gateway WhatsApp belum dikonfigurasi")
+  }
+
+  if (!settings.target) {
+    throw new Error("Nomor WA / Group JID tujuan belum dikonfigurasi")
+  }
+
+  const response = await fetch(getSendMessageUrl(settings.endpoint_url), {
+    method: "POST",
+    headers: buildGatewayHeaders(settings),
+    body: JSON.stringify({
+      to: settings.target,
+      jid: settings.target,
+      message,
+      text: message,
+    }),
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(data?.error || data?.message || "Gagal mengirim pesan WhatsApp")
+  }
+
+  return data
+}

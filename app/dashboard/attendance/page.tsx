@@ -1,9 +1,8 @@
 "use client"
 
-import { ComponentType, CSSProperties, useEffect, useMemo, useState } from "react"
+import { CSSProperties, useEffect, useMemo, useState } from "react"
 import {
   CalendarCheckIcon,
-  CalendarDaysIcon,
   CheckCircle2Icon,
   ClockIcon,
   DownloadIcon,
@@ -17,8 +16,6 @@ import {
   SettingsIcon,
   Trash2Icon,
   TriangleAlertIcon,
-  UserCheckIcon,
-  UserRoundXIcon,
   UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -414,11 +411,11 @@ export default function AttendancePage() {
               </div>
               <Progress value={stats.percent} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <StatPill label="Hadir" value={stats.present} icon={CheckCircle2Icon} />
-                <StatPill label="Sakit" value={stats.sick} icon={UserCheckIcon} />
-                <StatPill label="Izin" value={stats.permission} icon={CalendarDaysIcon} />
-                <StatPill label="Alfa" value={stats.absent} icon={UserRoundXIcon} destructive />
-                <StatPill label="Belum" value={stats.missing} icon={TriangleAlertIcon} />
+                <StatPill label="Hadir" value={stats.present} tone="present" />
+                <StatPill label="Sakit" value={stats.sick} tone="sick" />
+                <StatPill label="Izin" value={stats.permission} tone="permission" />
+                <StatPill label="Alfa" value={stats.absent} tone="alpha" />
+                <StatPill label="Belum" value={stats.missing} />
               </div>
             </CardContent>
           </Card>
@@ -640,14 +637,25 @@ export default function AttendancePage() {
   )
 }
 
-function StatPill({ label, value, icon: Icon, destructive = false }: { label: string; value: number; icon: ComponentType<{ className?: string }>; destructive?: boolean }) {
+function StatPill({ label, value, tone }: { label: string; value: number; tone?: "present" | "sick" | "permission" | "alpha" }) {
+  const borderColor =
+    tone === "present"
+      ? "var(--attendance-present)"
+      : tone === "sick"
+        ? "oklch(0.795 0.184 86.047)"
+        : tone === "permission"
+          ? "var(--attendance-permission)"
+          : tone === "alpha"
+            ? "var(--destructive)"
+            : undefined
+
   return (
-    <div className={cn("rounded-lg border bg-card p-3", destructive && "border-destructive/30")}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <Icon className={cn("size-4 text-primary", destructive && "text-destructive")} />
-      </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
+    <div
+      className="rounded-lg border-2 bg-card p-3 text-center"
+      style={borderColor ? { borderColor } : undefined}
+    >
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={cn("mt-2 text-2xl font-semibold tracking-tight", tone === "alpha" && "text-destructive")}>{value}</p>
     </div>
   )
 }
@@ -768,23 +776,23 @@ function RowActions({ row, onSave, onDelete }: { row: AttendanceRow; onSave: (ro
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm">
-          <MoreHorizontalIcon />
+          <MoreHorizontalIcon className="size-4" />
           <span className="sr-only">Buka aksi</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>Aksi Absensi</DropdownMenuLabel>
         <DropdownMenuItem onClick={() => toast.info(row.latitude && row.longitude ? `Lokasi: ${row.latitude}, ${row.longitude}` : "Koordinat belum tersedia")}>
-          <MapPinIcon />
+          <MapPinIcon className="size-4" />
           Detail koordinat
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onSave(row, "Hadir")}>
-          <CheckCircle2Icon />
+          <CheckCircle2Icon className="size-4" />
           Tandai hadir
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="text-destructive" onClick={() => onDelete(row)} disabled={!row.id}>
-          <Trash2Icon />
+          <Trash2Icon className="size-4" />
           Hapus absensi
         </DropdownMenuItem>
       </DropdownMenuContent>

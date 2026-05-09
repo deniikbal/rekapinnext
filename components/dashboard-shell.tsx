@@ -70,7 +70,17 @@ const dashboardNavigation = [
 ]
 
 const otherNavigation = [
-  { title: "Rekap Absensi", href: "#", icon: CalendarCheckIcon, badge: "12" },
+  {
+    title: "Rekap Absensi",
+    href: "/dashboard/attendance",
+    icon: CalendarCheckIcon,
+    badge: "12",
+  },
+  {
+    title: "Data Pelanggaran",
+    href: "/dashboard/violations",
+    icon: TriangleAlertIcon,
+  },
   { title: "Laporan", href: "#", icon: FileTextIcon },
   { title: "Analitik", href: "#", icon: BarChart3Icon },
   { title: "Pengaturan", href: "#", icon: SettingsIcon },

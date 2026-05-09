@@ -38,6 +38,10 @@
     --color-card-foreground: var(--card-foreground);
     --color-card: var(--card);
     --color-foreground: var(--foreground);
+    --color-attendance-permission-foreground: var(--attendance-permission-foreground);
+    --color-attendance-permission: var(--attendance-permission);
+    --color-attendance-present-foreground: var(--attendance-present-foreground);
+    --color-attendance-present: var(--attendance-present);
     --color-background: var(--background);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -72,6 +76,10 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
+    --attendance-present: oklch(0.627 0.194 149.214);
+    --attendance-present-foreground: oklch(0.985 0 0);
+    --attendance-permission: oklch(0.623 0.214 259.815);
+    --attendance-permission-foreground: oklch(0.985 0 0);
     --radius: 0.45rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
@@ -107,6 +115,10 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
+    --attendance-present: oklch(0.696 0.17 162.48);
+    --attendance-present-foreground: oklch(0.145 0 0);
+    --attendance-permission: oklch(0.707 0.165 254.624);
+    --attendance-permission-foreground: oklch(0.145 0 0);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.795 0.184 86.047);
@@ -127,4 +139,90 @@
   html {
     @apply font-sans;
     }
+}
+
+@layer components {
+  .attendance-button-present {
+    border-color: color-mix(in oklch, var(--attendance-present) 40%, transparent);
+    background-color: color-mix(in oklch, var(--attendance-present) 10%, transparent);
+    color: var(--attendance-present);
+  }
+
+  .attendance-button-present:hover {
+    background-color: color-mix(in oklch, var(--attendance-present) 20%, transparent);
+  }
+
+  .attendance-button-present[data-active="true"] {
+    border-color: var(--attendance-present);
+    background-color: var(--attendance-present);
+    color: var(--attendance-present-foreground);
+  }
+
+  .attendance-button-present[data-active="true"]:hover {
+    background-color: color-mix(in oklch, var(--attendance-present) 90%, var(--background));
+  }
+
+  .attendance-button-sick {
+    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
+    background-color: color-mix(in oklch, var(--primary) 10%, transparent);
+    color: var(--primary-foreground);
+  }
+
+  .dark .attendance-button-sick {
+    color: var(--primary);
+  }
+
+  .attendance-button-sick:hover {
+    background-color: color-mix(in oklch, var(--primary) 20%, transparent);
+  }
+
+  .attendance-button-sick[data-active="true"] {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .attendance-button-sick[data-active="true"]:hover {
+    background-color: color-mix(in oklch, var(--primary) 90%, var(--background));
+  }
+
+  .attendance-button-permission {
+    border-color: color-mix(in oklch, var(--attendance-permission) 40%, transparent);
+    background-color: color-mix(in oklch, var(--attendance-permission) 10%, transparent);
+    color: var(--attendance-permission);
+  }
+
+  .attendance-button-permission:hover {
+    background-color: color-mix(in oklch, var(--attendance-permission) 20%, transparent);
+  }
+
+  .attendance-button-permission[data-active="true"] {
+    border-color: var(--attendance-permission);
+    background-color: var(--attendance-permission);
+    color: var(--attendance-permission-foreground);
+  }
+
+  .attendance-button-permission[data-active="true"]:hover {
+    background-color: color-mix(in oklch, var(--attendance-permission) 90%, var(--background));
+  }
+
+  .attendance-button-alpha {
+    border-color: color-mix(in oklch, var(--destructive) 40%, transparent);
+    background-color: color-mix(in oklch, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+  }
+
+  .attendance-button-alpha:hover {
+    background-color: color-mix(in oklch, var(--destructive) 20%, transparent);
+  }
+
+  .attendance-button-alpha[data-active="true"] {
+    border-color: var(--destructive);
+    background-color: var(--destructive);
+    color: var(--background);
+  }
+
+  .attendance-button-alpha[data-active="true"]:hover {
+    background-color: color-mix(in oklch, var(--destructive) 90%, var(--background));
+  }
 }

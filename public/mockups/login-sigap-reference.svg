@@ -1,0 +1,26 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="390" height="844" fill="#fff"/>
+  <circle cx="195" cy="62" r="62" fill="#fff" stroke="#ECEFF5" stroke-width="2"/>
+  <circle cx="195" cy="62" r="49" fill="#E9EEFF"/>
+  <path d="M196 28c8 9 19 10 22 10v20c0 22-22 33-22 33s-22-11-22-33V38c3 0 14-1 22-10Z" stroke="#2554E8" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M185 61l8 8 16-18" stroke="#2554E8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="195" y="170" text-anchor="middle" font-family="Inter, Arial" font-size="28" font-weight="900" fill="#041126">SIGAP</text>
+  <text x="195" y="194" text-anchor="middle" font-family="Inter, Arial" font-size="10" font-weight="800" letter-spacing="6" fill="#9CA8BE">SISTEM INFORMASI GEOSPASIAL</text>
+  <text x="195" y="207" text-anchor="middle" font-family="Inter, Arial" font-size="10" font-weight="800" letter-spacing="5" fill="#9CA8BE">KEHADIRAN PELAJAR</text>
+
+  <text x="195" y="246" text-anchor="middle" font-family="Inter, Arial" font-size="12" font-weight="800" fill="#6E778B">Selamat datang di aplikasi SIGAP.</text>
+  <text x="195" y="264" text-anchor="middle" font-family="Inter, Arial" font-size="12" font-weight="800" fill="#6E778B">Silahkan isi NIS untuk memulai login</text>
+  <text x="195" y="282" text-anchor="middle" font-family="Inter, Arial" font-size="12" font-weight="800" fill="#6E778B">atau registrasi perangkat anda</text>
+
+  <text x="195" y="328" text-anchor="middle" font-family="Inter, Arial" font-size="11" font-weight="900" letter-spacing="1.6" fill="#D8DDE7">LOGIN | REGISTRASI</text>
+  <text x="195" y="376" text-anchor="middle" font-family="Inter, Arial" font-size="20" font-weight="900" letter-spacing="5" fill="#DDE1E8">MASUKAN NIS ANDA</text>
+  <line x1="67" y1="391" x2="356" y2="391" stroke="#D8DDE7"/>
+
+  <text x="195" y="443" text-anchor="middle" font-family="Inter, Arial" font-size="12" font-weight="900" letter-spacing="5" fill="#164BFF">MASUK KE APLIKASI</text>
+
+  <text x="195" y="511" text-anchor="middle" font-family="Inter, Arial" font-size="11" font-weight="900" letter-spacing="1" fill="#D8DDE7">LOGIN GURU | WALI KELAS</text>
+
+  <text x="195" y="554" text-anchor="middle" font-family="Inter, Arial" font-size="11" font-weight="900" fill="#00B050">App Version (1.0.0)</text>
+  <text x="195" y="572" text-anchor="middle" font-family="Inter, Arial" font-size="8" font-weight="800" fill="#9CA8BE">RILIS : 09 JANUARI 2026</text>
+</svg>

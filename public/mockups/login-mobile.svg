@@ -1,0 +1,35 @@
+<svg width="390" height="844" viewBox="0 0 390 844" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="390" height="844" rx="34" fill="#F7F5F2"/>
+  <rect x="18" y="18" width="354" height="808" rx="28" fill="#FFFFFF" stroke="#E7E2DA"/>
+  <circle cx="82" cy="114" r="72" fill="#F4EFE7"/>
+  <circle cx="322" cy="64" r="54" fill="#EFE7DA"/>
+
+  <rect x="42" y="70" width="96" height="34" rx="17" fill="#191916"/>
+  <text x="62" y="92" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">SIGAP</text>
+
+  <text x="42" y="164" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="800" fill="#191916">Login Siswa</text>
+  <text x="42" y="193" font-family="Inter, Arial, sans-serif" font-size="15" fill="#766F66">Masuk dengan NIS untuk melakukan</text>
+  <text x="42" y="215" font-family="Inter, Arial, sans-serif" font-size="15" fill="#766F66">absensi hari ini.</text>
+
+  <rect x="42" y="258" width="306" height="328" rx="28" fill="#FFFFFF" stroke="#E7E2DA"/>
+  <rect x="68" y="286" width="56" height="56" rx="18" fill="#F4EFE7"/>
+  <path d="M96 301a9 9 0 1 1 0 18a9 9 0 0 1 0-18Zm-17 35c3-10 31-10 34 0" stroke="#191916" stroke-width="4" stroke-linecap="round"/>
+  <text x="68" y="376" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#191916">Nomor Induk Siswa</text>
+  <rect x="68" y="392" width="254" height="56" rx="16" fill="#F7F5F2" stroke="#DDD6CC"/>
+  <text x="88" y="427" font-family="Inter, Arial, sans-serif" font-size="17" fill="#A39B90">Contoh: 123456</text>
+  <rect x="68" y="472" width="254" height="56" rx="16" fill="#191916"/>
+  <text x="166" y="506" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF">Masuk</text>
+  <text x="76" y="558" font-family="Inter, Arial, sans-serif" font-size="12" fill="#766F66">Data siswa dicocokkan ke database sekolah.</text>
+
+  <rect x="42" y="618" width="306" height="132" rx="24" fill="#F7F5F2" stroke="#E7E2DA"/>
+  <circle cx="76" cy="655" r="16" fill="#191916"/>
+  <path d="M76 647v17m-8-8h16" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <text x="104" y="657" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="800" fill="#191916">Aktifkan GPS</text>
+  <text x="104" y="679" font-family="Inter, Arial, sans-serif" font-size="12" fill="#766F66">Lokasi digunakan saat absen hadir.</text>
+  <circle cx="76" cy="711" r="16" fill="#EFE7DA"/>
+  <path d="M68 711h16M76 703v16" stroke="#191916" stroke-width="2.8" stroke-linecap="round"/>
+  <text x="104" y="713" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="800" fill="#191916">Validasi Radius</text>
+  <text x="104" y="735" font-family="Inter, Arial, sans-serif" font-size="12" fill="#766F66">Sesuai konfigurasi attendance_settings.</text>
+
+  <rect x="142" y="794" width="106" height="5" rx="2.5" fill="#191916" opacity=".18"/>
+</svg>

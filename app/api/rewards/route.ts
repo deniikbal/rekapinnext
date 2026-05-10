@@ -1,0 +1,193 @@
+import { NextRequest, NextResponse } from "next/server"
+import { Pool } from "pg"
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+})
+
+const rewardSelect = `
+  r.id,
+  r.student_id,
+  s.name AS student_name,
+  s.nis,
+  c.id AS classroom_id,
+  c.name AS classroom,
+  r.reward_type_id,
+  rt.name AS reward_name,
+  rt.points,
+  rt.category_id,
+  cat.name AS category_name,
+  r.date,
+  r.created_at,
+  r.updated_at,
+  r.deleted_at
+`
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const date = searchParams.get("date")
+    const classroomId = searchParams.get("classroom_id")
+
+    const conditions = ["r.deleted_at IS NULL", "s.deleted_at IS NULL", "(s.status = 'aktif' OR s.status IS NULL)"]
+    const values: Array<string | number> = []
+
+    if (date) {
+      values.push(date)
+      conditions.push(`(r.date + interval '7 hours')::date = $${values.length}::date`)
+    }
+
+    if (classroomId && classroomId !== "all") {
+      values.push(Number(classroomId))
+      conditions.push(`s.classroom_id = $${values.length}`)
+    }
+
+    const result = await pool.query(
+      `
+        SELECT ${rewardSelect}
+        FROM rewards r
+        JOIN students s ON s.id = r.student_id
+        LEFT JOIN classrooms c ON c.id = s.classroom_id AND c.deleted_at IS NULL
+        JOIN reward_types rt ON rt.id = r.reward_type_id AND rt.deleted_at IS NULL
+        LEFT JOIN categories cat ON cat.id = rt.category_id AND cat.deleted_at IS NULL
+        WHERE ${conditions.join(" AND ")}
+        ORDER BY r.created_at DESC NULLS LAST, r.date DESC
+      `,
+      values
+    )
+
+    return NextResponse.json(result.rows)
+  } catch (error) {
+    console.error("Error fetching rewards:", error)
+    return NextResponse.json(
+      { error: "Failed to fetch rewards" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const rewardTypeId = Number(body.reward_type_id)
+    const date = body.date || new Date().toISOString().slice(0, 10)
+    const studentIds = Array.isArray(body.student_ids)
+      ? body.student_ids.map((id: number | string) => Number(id))
+      : [Number(body.student_id)]
+
+    if (studentIds.length === 0 || studentIds.some((id: number) => !id || Number.isNaN(id))) {
+      return NextResponse.json({ error: "Pilih minimal satu siswa" }, { status: 400 })
+    }
+
+    if (!rewardTypeId || Number.isNaN(rewardTypeId)) {
+      return NextResponse.json({ error: "Jenis penghargaan wajib dipilih" }, { status: 400 })
+    }
+
+    const result = await pool.query(
+      `
+        WITH selected_students AS (
+          SELECT unnest($1::bigint[]) AS student_id
+        )
+        INSERT INTO rewards (student_id, reward_type_id, date)
+        SELECT ss.student_id, $2, $3::date
+        FROM selected_students ss
+        JOIN students s ON s.id = ss.student_id AND s.deleted_at IS NULL AND (s.status = 'aktif' OR s.status IS NULL)
+        RETURNING id
+      `,
+      [studentIds, rewardTypeId, date]
+    )
+
+    return NextResponse.json({ success: true, inserted: result.rowCount }, { status: 201 })
+  } catch (error) {
+    console.error("Error creating reward:", error)
+    return NextResponse.json(
+      { error: "Failed to create reward" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = Number(body.id)
+    const studentId = Number(body.student_id)
+    const rewardTypeId = Number(body.reward_type_id)
+    const date = body.date
+
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json({ error: "ID penghargaan tidak valid" }, { status: 400 })
+    }
+
+    if (!studentId || Number.isNaN(studentId)) {
+      return NextResponse.json({ error: "Siswa wajib dipilih" }, { status: 400 })
+    }
+
+    if (!rewardTypeId || Number.isNaN(rewardTypeId)) {
+      return NextResponse.json({ error: "Jenis penghargaan wajib dipilih" }, { status: 400 })
+    }
+
+    if (!date) {
+      return NextResponse.json({ error: "Tanggal wajib diisi" }, { status: 400 })
+    }
+
+    const result = await pool.query(
+      `
+        UPDATE rewards
+        SET
+          student_id = $1,
+          reward_type_id = $2,
+          date = $3::date,
+          updated_at = timezone('Asia/Jakarta', now())
+        WHERE id = $4 AND deleted_at IS NULL
+        RETURNING id
+      `,
+      [studentId, rewardTypeId, date, id]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json({ error: "Data penghargaan tidak ditemukan" }, { status: 404 })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error updating reward:", error)
+    return NextResponse.json(
+      { error: "Failed to update reward" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = Number(body.id)
+
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json({ error: "ID penghargaan tidak valid" }, { status: 400 })
+    }
+
+    const result = await pool.query(
+      `
+        UPDATE rewards
+        SET deleted_at = timezone('Asia/Jakarta', now()), updated_at = timezone('Asia/Jakarta', now())
+        WHERE id = $1 AND deleted_at IS NULL
+        RETURNING id
+      `,
+      [id]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json({ error: "Data penghargaan tidak ditemukan" }, { status: 404 })
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error deleting reward:", error)
+    return NextResponse.json(
+      { error: "Failed to delete reward" },
+      { status: 500 }
+    )
+  }
+}

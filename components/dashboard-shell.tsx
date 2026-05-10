@@ -4,7 +4,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 import {
-  BarChart3Icon,
   DatabaseIcon,
   BellIcon,
   CalendarCheckIcon,
@@ -17,13 +16,11 @@ import {
   UserXIcon,
   HomeIcon,
   LayoutDashboardIcon,
-  LifeBuoyIcon,
   LogOutIcon,
   MessageCircleIcon,
   SearchIcon,
   TrophyIcon,
   SettingsIcon,
-  ShieldCheckIcon,
   UserCogIcon,
   SchoolIcon,
   SlidersHorizontalIcon,
@@ -77,15 +74,16 @@ const otherNavigation = [
     badge: "12",
   },
   {
-    title: "Data Pelanggaran",
+    title: "Pelanggaran",
     href: "/dashboard/violations",
     icon: TriangleAlertIcon,
   },
-  { title: "Laporan", href: "#", icon: FileTextIcon },
-  { title: "Analitik", href: "#", icon: BarChart3Icon },
-  { title: "Pengaturan", href: "#", icon: SettingsIcon },
-  { title: "Keamanan", href: "#", icon: ShieldCheckIcon },
-  { title: "Bantuan", href: "#", icon: LifeBuoyIcon },
+  {
+    title: "Penghargaan",
+    href: "/dashboard/rewards",
+    icon: TrophyIcon,
+  },
+  { title: "Laporan", href: "/dashboard/reports", icon: FileTextIcon },
 ]
 
 const masterNavigation = [
@@ -315,7 +313,8 @@ function DashboardSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {otherNavigation.map((item) => {
-                const isActive = item.href !== "#" && pathname.startsWith(item.href)
+                const isActive =
+                  item.href !== "#" && pathname.startsWith(item.href)
 
                 return (
                   <SidebarMenuItem key={item.title}>

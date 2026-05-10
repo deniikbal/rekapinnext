@@ -26,7 +26,7 @@ const attendanceSelect = `
     WHEN lower(a.status) = 'alfa' THEN 'Alfa'
     ELSE a.status
   END AS status,
-  a.date,
+  to_char((a.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date,
   a.created_at,
   a.updated_at,
   a.late_minutes,

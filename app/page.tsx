@@ -1,16 +1,35 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import Image from "next/image"
 import {
+  ArrowLeftIcon,
+  BellIcon,
+  Building2Icon,
   CalendarCheckIcon,
   CheckCircle2Icon,
+  ChevronRightIcon,
   ClockIcon,
-  GraduationCapIcon,
+  HistoryIcon,
+  HomeIcon,
+  InfoIcon,
+  LogInIcon,
+  XIcon,
+  BadgeCheckIcon,
+  BookOpenIcon,
+  FileTextIcon,
+  HelpCircleIcon,
+  LanguagesIcon,
+  LockIcon,
   LogOutIcon,
   MapPinIcon,
+  PencilIcon,
   ScanLineIcon,
+  SchoolIcon,
   ShieldCheckIcon,
   SunIcon,
+  UserIcon,
+  UserRoundIcon,
 } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -25,7 +44,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
+import { cn } from "@/lib/utils"
 
 const storageKey = "rekapin-student-nis"
 
@@ -71,6 +90,22 @@ type Attendance = {
   longitude: string | null
   created_at: string
   updated_at: string
+}
+
+type StudentHistoryEntry = {
+  id: number
+  status: string
+  date: string
+  late_minutes: number | null
+  attendance_time: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+type StudentHistoryResponse = {
+  month: string
+  summary: StudentPortal["summary"]
+  history: StudentHistoryEntry[]
 }
 
 type BarcodeDetectorConstructor = new (options?: { formats?: string[] }) => {
@@ -201,7 +236,7 @@ export default function StudentRootPage() {
 
   return (
     <main className="min-h-svh bg-background font-sans text-foreground">
-      <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col px-8 py-9">
+      <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col px-0 py-0 sm:px-8 sm:py-9">
         {portal ? (
           <AttendanceView
             portal={portal}
@@ -265,143 +300,98 @@ function LoginView({
   }
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden rounded-[2.25rem] border bg-card p-6 shadow-sm">
-      <div className="pointer-events-none absolute -top-24 -right-24 size-56 rounded-full bg-attendance-permission/10" />
-      <div className="pointer-events-none absolute top-20 -left-20 size-44 rounded-full bg-primary/25" />
-      <div className="pointer-events-none absolute top-28 -right-16 h-44 w-64 rotate-6 rounded-[2rem] border bg-background/90 p-5 opacity-45 shadow-sm backdrop-blur">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="h-2 w-16 rounded-full bg-attendance-permission/70" />
-            <div className="mt-2 h-2 w-24 rounded-full bg-muted" />
-          </div>
-          <div className="size-10 rounded-2xl bg-secondary" />
-        </div>
-        <div className="mt-7 flex h-14 items-end gap-1.5">
-          {[18, 34, 24, 44, 28, 38, 20, 48, 30, 40, 22, 36].map(
-            (height, index) => (
-              <span
-                key={index}
-                className="w-1.5 rounded-full bg-foreground/70"
-                style={{ height }}
-              />
-            )
-          )}
-        </div>
-        <div className="mt-4 h-2 w-32 rounded-full bg-muted" />
-      </div>
-      <div className="pointer-events-none absolute top-44 right-4 flex size-40 items-center justify-center rounded-full border border-attendance-permission/20 opacity-60">
-        <div className="size-28 rounded-full border border-attendance-permission/25" />
-        <MapPinIcon className="absolute size-8 text-attendance-permission" />
-      </div>
-      <div className="pointer-events-none absolute right-8 bottom-28 grid grid-cols-3 gap-2 opacity-40">
-        {Array.from({ length: 9 }).map((_, index) => (
-          <span
-            key={index}
-            className="size-1.5 rounded-full bg-muted-foreground"
-          />
-        ))}
-      </div>
-
-      <div className="relative flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex size-10 items-center justify-center rounded-2xl bg-attendance-permission text-attendance-permission-foreground shadow-sm">
-            <ShieldCheckIcon className="size-5" />
-          </div>
-          <div>
-            <p className="text-base font-black tracking-tight">SIGAP</p>
-            <p className="text-[10px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
-              Student Access
-            </p>
-          </div>
-        </div>
-        <Badge variant="secondary" className="rounded-full">
-          SMA
-        </Badge>
-      </div>
-
-      <section className="relative mt-10">
-        <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-          <GraduationCapIcon className="size-3.5" />
-          Absensi digital sekolah
-        </div>
-        <h1 className="mt-5 text-4xl leading-tight font-black tracking-tight">
-          Halo, Siswa!
-          <span className="block text-muted-foreground">
-            Siap absen hari ini?
-          </span>
+    <div className="flex flex-1 flex-col overflow-hidden bg-card px-6 py-8 sm:rounded-[2rem] sm:border sm:shadow-xl sm:shadow-foreground/10">
+      <section className="text-center">
+        <Image
+          src="/img/login-hero.png"
+          alt="Ilustrasi siswa dengan aplikasi absensi"
+          width={520}
+          height={520}
+          priority
+          className="mx-auto aspect-[1.12/1] w-full max-w-[330px] object-contain"
+        />
+        <h1 className="mt-5 text-3xl leading-tight font-black tracking-tight text-attendance-permission">
+          Selamat Datang!
         </h1>
-        <p className="mt-4 max-w-72 text-sm leading-6 font-medium text-muted-foreground">
-          Masukkan NIS dari kartu pelajar untuk masuk dan melakukan absensi
-          harian.
+        <p className="mt-2 text-lg font-semibold text-muted-foreground">
+          Aplikasi Absensi Siswa
         </p>
       </section>
 
-      <form onSubmit={onSubmit} className="relative mt-8 space-y-5">
-        <div className="rounded-[2rem] border bg-background/80 p-4 shadow-sm backdrop-blur">
-          <div className="mb-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-black tracking-[0.2em] text-muted-foreground uppercase">
-                Kartu Pelajar
-              </p>
-              <p className="mt-1 text-lg font-black">Student ID Login</p>
-            </div>
+      <form onSubmit={onSubmit} className="mt-9 space-y-6">
+        <div className="space-y-3">
+          <label
+            htmlFor="student-nis"
+            className="text-sm font-bold text-muted-foreground"
+          >
+            NISN
+          </label>
+          <div className="relative">
+            <UserRoundIcon className="pointer-events-none absolute top-1/2 left-5 size-6 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="student-nis"
+              aria-label="Masukkan NISN Anda"
+              inputMode="numeric"
+              placeholder="Masukkan NISN"
+              value={nis}
+              onChange={(event) => onNisChange(event.target.value)}
+              autoComplete="username"
+              className="h-14 rounded-2xl border-border bg-card pr-14 pl-16 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-attendance-permission/20"
+              required
+            />
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               size="icon"
-              className="size-12 rounded-2xl"
+              className="absolute top-1/2 right-3 size-10 -translate-y-1/2 rounded-xl text-attendance-permission hover:text-attendance-permission"
               onClick={() => setIsScannerOpen(true)}
               aria-label="Scan barcode kartu pelajar"
             >
               <ScanLineIcon className="size-6" />
             </Button>
           </div>
+        </div>
 
-          <div className="space-y-2">
-            <label
-              htmlFor="student-nis"
-              className="text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase"
-            >
-              Nomor Induk Siswa
-            </label>
-            <Input
-              id="student-nis"
-              aria-label="Masukkan NIS Anda"
-              inputMode="numeric"
-              placeholder="Contoh: 123456"
-              value={nis}
-              onChange={(event) => onNisChange(event.target.value)}
-              autoComplete="username"
-              className="h-14 rounded-2xl border bg-card px-4 text-lg font-black tracking-[0.12em] shadow-none placeholder:text-muted-foreground/40"
-              required
-            />
-          </div>
-
-          <p className="mt-3 text-xs font-medium text-muted-foreground">
-            Barcode kartu pelajar berisi NIS yang sama dengan data siswa aktif.
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm font-medium text-muted-foreground">
+            Gunakan NISN dari kartu pelajar.
           </p>
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto px-0 text-sm font-bold text-attendance-permission"
+            onClick={() => setIsScannerOpen(true)}
+          >
+            Scan kartu
+          </Button>
         </div>
 
         <Button
           type="submit"
-          className="h-14 w-full rounded-full text-sm font-black tracking-[0.18em] uppercase shadow-sm"
+          className="h-14 w-full rounded-2xl bg-attendance-permission text-lg font-bold text-attendance-permission-foreground shadow-lg shadow-attendance-permission/25 hover:bg-attendance-permission/90"
           disabled={isLoading}
         >
-          {isLoading ? "Memeriksa NIS..." : "Masuk & Absen"}
+          {isLoading ? "Memeriksa NISN..." : "Login"}
         </Button>
       </form>
 
-      <div className="relative mt-auto pt-8 text-center">
+      <div className="mt-auto pt-8 text-center">
+        <p className="text-base font-medium text-muted-foreground">
+          Belum punya akun?{" "}
+          <a
+            href="#"
+            className="font-bold text-attendance-permission hover:underline"
+          >
+            Hubungi sekolah
+          </a>
+        </p>
         <Button
           variant="ghost"
-          className="h-auto rounded-full px-4 py-3 text-xs font-black tracking-[0.14em] text-muted-foreground uppercase"
+          className="mt-4 h-auto rounded-full px-4 py-2 text-xs font-black tracking-[0.14em] text-muted-foreground uppercase"
           asChild
         >
           <a href="/login">Login Guru / Wali Kelas</a>
         </Button>
-        <p className="mt-4 text-xs font-black text-attendance-present">
-          App Version (1.0.0)
-        </p>
       </div>
 
       <BarcodeScannerDialog
@@ -543,6 +533,15 @@ function BarcodeScannerDialog({
   )
 }
 
+type StudentTab = "home" | "history" | "notifikasi" | "profile"
+
+const studentTabs = [
+  { value: "home", label: "Beranda", icon: HomeIcon },
+  { value: "history", label: "Riwayat", icon: HistoryIcon },
+  { value: "notifikasi", label: "Notifikasi", icon: BellIcon },
+  { value: "profile", label: "Profil", icon: UserRoundIcon },
+] as const
+
 function AttendanceView({
   portal,
   initials,
@@ -558,209 +557,806 @@ function AttendanceView({
 }) {
   const isHolidayBlocked = Boolean(portal.holiday?.isHoliday)
   const [now, setNow] = useState(() => new Date())
+  const [activeTab, setActiveTab] = useState<StudentTab>("home")
+  const [historyData, setHistoryData] = useState<StudentHistoryResponse | null>(null)
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState("")
 
   useEffect(() => {
-    if (!isHolidayBlocked) return
-
     const timer = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(timer)
-  }, [isHolidayBlocked])
+  }, [])
+
+  useEffect(() => {
+    if (historyData || isHistoryLoading) return
+
+    async function loadHistory() {
+      setIsHistoryLoading(true)
+      setHistoryError("")
+
+      try {
+        const response = await fetch(
+          `/api/student-history?student_id=${portal.student.id}&month=${portal.today.slice(0, 7)}`
+        )
+        const data = await response.json()
+
+        if (!response.ok) throw new Error(data.error || "Gagal memuat riwayat")
+
+        setHistoryData(data)
+      } catch (error) {
+        setHistoryError(
+          error instanceof Error ? error.message : "Gagal memuat riwayat"
+        )
+      } finally {
+        setIsHistoryLoading(false)
+      }
+    }
+
+    void loadHistory()
+  }, [historyData, isHistoryLoading, portal.student.id, portal.today])
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-black tracking-[0.28em] text-muted-foreground/50 uppercase">
-            SIGAP
-          </p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight">
-            Absensi Siswa
+    <div className="relative flex flex-1 flex-col bg-background pb-24">
+      {activeTab === "home" ? (
+        <StudentHomeTab
+          portal={portal}
+          now={now}
+          historyData={historyData}
+          isCheckingIn={isCheckingIn}
+          isHolidayBlocked={isHolidayBlocked}
+          onCheckIn={onCheckIn}
+          onSeeAll={() => setActiveTab("history")}
+        />
+      ) : null}
+
+      {activeTab === "history" ? (
+        <StudentHistoryTab
+          portal={portal}
+          historyData={historyData}
+          isLoading={isHistoryLoading}
+          error={historyError}
+          onBack={() => setActiveTab("home")}
+        />
+      ) : null}
+
+      {activeTab === "notifikasi" ? (
+        <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
+          <BellIcon className="size-16 text-muted-foreground opacity-20" />
+          <h2 className="mt-4 text-xl font-bold">Notifikasi</h2>
+          <p className="mt-2 text-muted-foreground">Belum ada notifikasi baru.</p>
+        </div>
+      ) : null}
+
+      {activeTab === "profile" ? (
+        <StudentProfileTab
+          portal={portal}
+          initials={initials}
+          onLogout={onLogout}
+        />
+      ) : null}
+
+      <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+    </div>
+  )
+}
+
+function StudentHomeTab({
+  portal,
+  now,
+  historyData,
+  isCheckingIn,
+  isHolidayBlocked,
+  onCheckIn,
+  onSeeAll,
+}: {
+  portal: StudentPortal
+  now: Date
+  historyData: StudentHistoryResponse | null
+  isCheckingIn: boolean
+  isHolidayBlocked: boolean
+  onCheckIn: () => void
+  onSeeAll: () => void
+}) {
+  return (
+    <>
+      <section className="relative overflow-hidden bg-attendance-permission px-6 pt-9 pb-24 text-attendance-permission-foreground">
+        <div className="flex items-center justify-between text-sm font-bold">
+          <span>9:41</span>
+          <BellIcon className="size-7" />
+        </div>
+        <div className="mt-12">
+          <h1 className="text-2xl font-black tracking-tight">
+            Halo, {portal.student.name}
           </h1>
+          <p className="mt-2 text-lg font-medium opacity-90">Selamat datang!</p>
         </div>
-        <Button variant="ghost" size="icon" onClick={onLogout}>
-          <LogOutIcon className="size-5" />
-          <span className="sr-only">Keluar</span>
-        </Button>
-      </div>
-
-      <section className="mt-8 rounded-[2rem] border bg-card p-6 shadow-sm">
-        <div className="flex items-start gap-4">
-          <Avatar className="size-16 border">
-            <AvatarImage
-              src={portal.student.photo ?? undefined}
-              alt={portal.student.name}
-            />
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold tracking-[0.2em] text-muted-foreground uppercase">
-              Selamat datang
-            </p>
-            <h2 className="mt-1 truncate text-xl font-black">
-              {portal.student.name}
-            </h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Badge variant="secondary">NIS {portal.student.nis}</Badge>
-              <Badge variant="outline">{portal.student.classroom}</Badge>
-            </div>
-          </div>
-        </div>
-
-        <Separator className="my-6" />
-
-        <div className="grid gap-3 text-sm">
-          <DetailRow label="Wali kelas" value={portal.student.homeroom} />
-          <DetailRow label="Tanggal" value={formatDate(portal.today)} />
-          <DetailRow
-            label="Jam masuk"
-            value={formatTimeRange(
-              portal.settings?.start_time,
-              portal.settings?.deadline_time
-            )}
-          />
-        </div>
+        <div className="absolute inset-x-0 bottom-0 h-16 rounded-t-[50%] bg-background" />
       </section>
 
       {isHolidayBlocked ? (
-        <HolidayPanel
-          now={now}
-          date={portal.today}
-          holidayName={portal.holiday.name}
-        />
+        <HolidayHomeContent portal={portal} historyData={historyData} onSeeAll={onSeeAll} />
       ) : (
-        <section className="mt-5 rounded-[2rem] bg-attendance-permission p-6 text-attendance-permission-foreground shadow-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-sm font-bold opacity-80">Status Hari Ini</p>
-              <p className="mt-2 text-4xl font-black">
-                {portal.attendance?.status ?? "Belum"}
-              </p>
-              <p className="mt-2 text-sm font-semibold opacity-80">
-                {portal.attendance
-                  ? `Update ${formatDateTime(portal.attendance.updated_at)}`
-                  : "Anda belum melakukan absensi hari ini"}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-background/20 p-3">
-              <CalendarCheckIcon className="size-7" />
-            </div>
-          </div>
-        </section>
+        <AttendanceHomeContent
+          portal={portal}
+          now={now}
+          historyData={historyData}
+          isCheckingIn={isCheckingIn}
+          onCheckIn={onCheckIn}
+          onSeeAll={onSeeAll}
+        />
       )}
+    </>
+  )
+}
 
-      <section className="mt-5 grid grid-cols-2 gap-3">
-        <MiniInfo
-          icon={MapPinIcon}
-          label="GPS"
-          value={
-            portal.settings?.is_gps_active
-              ? `${portal.settings.radius ?? "-"} m`
-              : "Nonaktif"
-          }
-        />
-        <MiniInfo
-          icon={ClockIcon}
-          label="Terlambat"
-          value={
-            portal.attendance?.late_minutes
-              ? `${portal.attendance.late_minutes} menit`
-              : "0 menit"
-          }
-        />
+function AttendanceHomeContent({
+  portal,
+  now,
+  historyData,
+  isCheckingIn,
+  onCheckIn,
+  onSeeAll,
+}: {
+  portal: StudentPortal
+  now: Date
+  historyData: StudentHistoryResponse | null
+  isCheckingIn: boolean
+  onCheckIn: () => void
+  onSeeAll: () => void
+}) {
+  return (
+    <div className="relative -mt-16 space-y-6 px-6">
+      <section className="rounded-[1.75rem] border bg-card p-6 text-center shadow-xl shadow-foreground/10">
+        <div className="flex items-center justify-center gap-3 text-base font-medium text-muted-foreground">
+          <CalendarCheckIcon className="size-5 text-attendance-permission" />
+          <span>{formatShortDate(portal.today)}</span>
+        </div>
+        <p className="mt-4 text-4xl font-black tracking-tight text-attendance-permission">
+          {formatClockWithSecond(now)}
+        </p>
+        <Badge className="mt-5 rounded-full bg-attendance-present/15 px-5 py-1.5 text-base font-black text-attendance-present hover:bg-attendance-present/15">
+          {portal.attendance ? "Sudah Absen Datang" : "Belum Absen Datang"}
+        </Badge>
       </section>
 
-      <Button
-        onClick={onCheckIn}
-        className="mt-6 h-14 rounded-full text-xs font-black tracking-[0.28em] uppercase"
-        disabled={isCheckingIn || isHolidayBlocked}
-      >
-        <MapPinIcon className="size-4" />
-        {isHolidayBlocked
-          ? "Absensi Libur"
-          : isCheckingIn
-            ? "Mengambil Lokasi..."
-            : "Absen Hadir"}
-      </Button>
+      <h2 className="text-center text-xl font-black tracking-tight">
+        Absen Datang
+      </h2>
 
-      <section className="mt-7">
-        <h3 className="text-sm font-black tracking-[0.18em] text-muted-foreground uppercase">
-          Rekap Bulan Ini
-        </h3>
-        <div className="mt-3 grid grid-cols-4 gap-2">
+      <section className="rounded-[1.75rem] border bg-card p-6 text-center shadow-lg shadow-foreground/5">
+        <div className="mx-auto flex size-40 items-center justify-center rounded-full bg-attendance-permission/10">
+          <MapPinIcon className="size-20 fill-attendance-permission text-attendance-permission" />
+        </div>
+        <p className="mx-auto mt-4 max-w-72 text-base leading-7 font-medium text-muted-foreground">
+          Pastikan Anda berada di area sekolah untuk melakukan absen datang.
+        </p>
+        <Button
+          onClick={onCheckIn}
+          className="mt-6 h-14 w-full rounded-2xl bg-attendance-permission text-lg font-bold text-attendance-permission-foreground shadow-lg shadow-attendance-permission/25 hover:bg-attendance-permission/90"
+          disabled={isCheckingIn}
+        >
+          <LogInIcon className="size-6" />
+          {isCheckingIn ? "Mengambil Lokasi..." : "Absen Datang"}
+        </Button>
+      </section>
+
+      <LatestHistorySection historyData={historyData} onSeeAll={onSeeAll} />
+      <SchoolInfoCard portal={portal} />
+      <MonthlySummaryCard portal={portal} />
+    </div>
+  )
+}
+function HolidayHomeContent({
+  portal,
+  historyData,
+  onSeeAll,
+}: {
+  portal: StudentPortal
+  historyData: StudentHistoryResponse | null
+  onSeeAll: () => void
+}) {
+  return (
+    <div className="relative -mt-16 space-y-6 px-6">
+      <section className="overflow-hidden rounded-[1.75rem] border bg-card p-4 shadow-xl shadow-foreground/10">
+        <div className="relative overflow-hidden rounded-[1.25rem] bg-primary/10 p-5">
+          <div className="absolute -left-8 bottom-3 size-32 rounded-3xl border-8 border-attendance-permission/80 bg-card/80" />
+          <div className="absolute right-4 bottom-0 flex size-28 items-end justify-center rounded-full bg-attendance-present/20">
+            <SunIcon className="mb-9 size-12 text-primary" />
+          </div>
+          <div className="relative ml-28 min-h-36 py-3">
+            <div className="flex items-center gap-3 text-base font-medium text-muted-foreground">
+              <CalendarCheckIcon className="size-5" />
+              <span>{formatShortDate(portal.today)}</span>
+            </div>
+            <h2 className="mt-4 text-2xl font-black tracking-tight text-primary-foreground">
+              Hari Libur
+            </h2>
+            <p className="mt-4 max-w-48 text-base leading-7 font-medium text-muted-foreground">
+              {portal.holiday.name || "Hari ini adalah hari libur."} Tidak ada
+              absensi datang.
+            </p>
+          </div>
+        </div>
+      </section>
+ 
+      <LatestHistorySection historyData={historyData} onSeeAll={onSeeAll} />
+      <SchoolInfoCard portal={portal} />
+      <MonthlySummaryCard portal={portal} />
+ 
+      <section className="flex items-center gap-4 rounded-[1.5rem] bg-attendance-permission/10 p-5 text-attendance-permission">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-attendance-permission">
+          <InfoIcon className="size-6" />
+        </div>
+        <p className="text-base leading-7 font-medium">
+          Karena hari libur, Anda tidak perlu melakukan absensi datang.
+        </p>
+      </section>
+    </div>
+  )
+}
+ 
+function LatestHistorySection({
+  historyData,
+  onSeeAll,
+}: {
+  historyData: StudentHistoryResponse | null
+  onSeeAll: () => void
+}) {
+  const latest = useMemo(() => historyData?.history.slice(0, 5) ?? [], [historyData])
+ 
+  if (latest.length === 0) return null
+ 
+  return (
+    <section className="rounded-[1.5rem] border bg-card p-5 shadow-sm">
+      <div className="flex items-center justify-between gap-4">
+        <h3 className="text-lg font-black">Riwayat Terakhir</h3>
+        <button
+          type="button"
+          onClick={onSeeAll}
+          className="text-xs font-bold text-attendance-permission"
+        >
+          Lihat semua
+        </button>
+      </div>
+      <div className="mt-5 divide-y divide-border">
+        {latest.map((entry) => {
+          const meta = getHistoryMeta(entry)
+          return (
+            <SimpleHistoryRow
+              key={entry.id}
+              icon={meta.icon}
+              title={meta.label}
+              subtitle={`${formatDate(entry.date)} ${meta.timeLabel}`}
+              badge={meta.label}
+              tone={meta.tone}
+            />
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
+  return (
+    <section className="flex items-center gap-4 rounded-[1.5rem] border bg-card p-5 shadow-sm">
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-attendance-permission/10 text-attendance-permission">
+        <Building2Icon className="size-6" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-black">SMAN 1 BANTARUJEG</h3>
+        <p className="mt-1 text-sm font-medium text-muted-foreground">
+          Jl. Siliwangi No. 119
+        </p>
+        <div className="mt-3 border-t border-border/50 pt-3">
+          <p className="font-bold text-sm">{portal.student.classroom}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            Wali kelas: {portal.student.homeroom}
+          </p>
+        </div>
+      </div>
+      <ChevronRightIcon className="size-6 text-muted-foreground" />
+    </section>
+  )
+}
+
+function MonthlySummaryCard({ portal }: { portal: StudentPortal }) {
+  return (
+    <section className="rounded-[1.5rem] border bg-card p-5 shadow-sm">
+      <h3 className="text-lg font-black">Ringkasan Bulan Ini</h3>
+      <div className="mt-6 grid grid-cols-4 divide-x divide-border text-center">
+        {summaryItems.map((item) => (
+          <div key={item.key} className="px-2">
+            <p className={cn("text-2xl font-black", getSummaryTextClass(item.key))}>
+              {portal.summary[item.key]}
+            </p>
+            <p className="mt-2 text-sm font-medium text-muted-foreground">
+              {item.label}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+type HistoryTone = "holiday" | "present" | "late" | "sick" | "permission" | "absent"
+
+const historyToneClass: Record<HistoryTone, string> = {
+  holiday: "bg-attendance-permission/10 text-attendance-permission",
+  present: "bg-attendance-present/10 text-attendance-present",
+  late: "bg-primary/20 text-primary-foreground dark:text-primary",
+  sick: "bg-destructive/10 text-destructive",
+  permission: "bg-attendance-permission/10 text-attendance-permission",
+  absent: "bg-destructive/10 text-destructive",
+}
+
+function SimpleHistoryRow({
+  icon: Icon,
+  title,
+  subtitle,
+  badge,
+  tone,
+}: {
+  icon: typeof CalendarCheckIcon
+  title: string
+  subtitle: string
+  badge: string
+  tone: HistoryTone
+}) {
+  return (
+    <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <div
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-full",
+          historyToneClass[tone]
+        )}
+      >
+        <Icon className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold">{title}</p>
+        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{subtitle}</p>
+      </div>
+      <Badge
+        className={cn(
+          "rounded-full px-2 py-0.5 text-[10px] font-bold hover:opacity-90",
+          historyToneClass[tone]
+        )}
+      >
+        {badge}
+      </Badge>
+    </div>
+  )
+}
+
+function HistoryRow({ entry }: { entry: StudentHistoryEntry }) {
+  const meta = getHistoryMeta(entry)
+  const Icon = meta.icon
+
+  return (
+    <div className="flex items-center gap-4 border-b py-5 last:border-b-0">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-lg font-semibold tracking-tight">
+          {formatDate(entry.date)}
+        </p>
+        <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+          {meta.timeLabel}
+        </p>
+      </div>
+      <Badge
+        className={cn(
+          "shrink-0 gap-2 rounded-full px-3 py-1.5 text-sm font-bold hover:opacity-90",
+          historyToneClass[meta.tone]
+        )}
+      >
+        <Icon className="size-5" />
+        {meta.label}
+      </Badge>
+    </div>
+  )
+}
+
+function StudentHistoryTab({
+  portal,
+  historyData,
+  isLoading,
+  error,
+  onBack,
+}: {
+  portal: StudentPortal
+  historyData: StudentHistoryResponse | null
+  isLoading: boolean
+  error: string
+  onBack: () => void
+}) {
+  const summary = historyData?.summary ?? portal.summary
+  const history = historyData?.history ?? []
+
+  return (
+    <div className="space-y-6 px-5 pt-8">
+      <div className="flex items-center justify-between gap-4">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-10 rounded-full"
+          onClick={onBack}
+          aria-label="Kembali ke beranda"
+        >
+          <ArrowLeftIcon className="size-6" />
+        </Button>
+        <h1 className="text-xl font-black tracking-tight">Riwayat Absensi</h1>
+        <span className="size-10" aria-hidden="true" />
+      </div>
+
+      <button
+        type="button"
+        className="flex h-16 w-full items-center justify-between rounded-2xl border bg-card px-5 text-left shadow-sm"
+      >
+        <div className="flex items-center gap-4 text-base font-semibold">
+          <CalendarCheckIcon className="size-5 text-foreground" />
+          <span>{formatMonthLabel(historyData?.month ?? portal.today.slice(0, 7))}</span>
+        </div>
+        <ChevronRightIcon className="size-6 rotate-90 text-muted-foreground" />
+      </button>
+
+      <section className="rounded-[1.5rem] border bg-card p-4 shadow-lg shadow-foreground/5">
+        <div className="grid grid-cols-4 gap-3">
           {summaryItems.map((item) => (
             <div
               key={item.key}
-              className="rounded-2xl border bg-card p-3 text-center shadow-sm"
+              className="rounded-2xl border bg-card px-2 py-4 text-center shadow-sm"
             >
-              <p className="text-xl font-black">{portal.summary[item.key]}</p>
-              <p className="mt-1 text-[11px] font-bold text-muted-foreground">
+              <p className={cn("text-2xl font-black", getSummaryTextClass(item.key))}>
+                {summary[item.key]}
+              </p>
+              <p className="mt-2 text-[10px] font-semibold leading-none text-muted-foreground sm:text-xs">
                 {item.label}
               </p>
             </div>
           ))}
         </div>
       </section>
+
+      {error ? (
+        <Alert variant="destructive">
+          <AlertTitle>Gagal memuat riwayat</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      <section className="rounded-[1.5rem] bg-card px-5 shadow-sm">
+        {isLoading ? (
+          <div className="py-10 text-center text-sm font-medium text-muted-foreground">
+            Memuat data dari database...
+          </div>
+        ) : history.length > 0 ? (
+          history.map((entry) => <HistoryRow key={entry.id} entry={entry} />)
+        ) : (
+          <div className="py-10 text-center text-sm font-medium text-muted-foreground">
+            Belum ada data absensi pada bulan ini.
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-[1.5rem] bg-attendance-permission/10 p-5 text-attendance-permission">
+        <div className="flex items-center gap-4">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-attendance-permission">
+            <InfoIcon className="size-6" />
+          </div>
+          <div>
+            <h2 className="text-sm font-black">Keterangan Status</h2>
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-3 text-xs font-medium text-muted-foreground">
+              <StatusLegend icon={CheckCircle2Icon} label="Hadir" tone="present" />
+              <StatusLegend icon={XIcon} label="Sakit" tone="sick" />
+              <StatusLegend icon={CalendarCheckIcon} label="Izin" tone="permission" />
+              <StatusLegend icon={XIcon} label="Alfa" tone="absent" />
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
 
-function HolidayPanel({
-  now,
-  date,
-  holidayName,
+function StatusLegend({
+  icon: Icon,
+  label,
+  tone,
 }: {
-  now: Date
-  date: string
-  holidayName: string | null
+  icon: typeof CheckCircle2Icon
+  label: string
+  tone: HistoryTone
 }) {
   return (
-    <section className="mt-5 overflow-hidden rounded-[2.25rem] border bg-card p-6 text-center shadow-sm">
-      <div className="mx-auto flex w-fit items-center gap-2 rounded-full border bg-secondary px-4 py-2 text-xs font-black tracking-[0.28em] text-muted-foreground uppercase">
-        <span className="size-2 rounded-full bg-destructive" />
-        Hari Libur
-      </div>
-
-      <div className="mt-8 flex items-end justify-center font-light tracking-tight text-foreground">
-        <span className="text-7xl leading-none">{formatClock(now)}</span>
-        <span className="mb-2 text-3xl text-muted-foreground">
-          :{formatSecond(now)}
-        </span>
-      </div>
-
-      <p className="mt-4 text-sm font-black tracking-[0.26em] text-muted-foreground uppercase">
-        {formatShortDate(date)}
-      </p>
-
-      <div className="mt-8 rounded-[2rem] border bg-secondary/40 px-5 py-8">
-        <SunIcon className="mx-auto size-10 text-primary" />
-        <h2 className="mt-5 text-sm font-black tracking-[0.22em] text-muted-foreground uppercase">
-          Nikmati Hari Libur
-        </h2>
-        <p className="mx-auto mt-3 max-w-56 text-sm leading-6 font-semibold text-muted-foreground">
-          {holidayName || "Absensi hari ini dinonaktifkan oleh sekolah."}
-        </p>
-      </div>
-    </section>
+    <span className="inline-flex items-center gap-1.5">
+      <Icon className={cn("size-4", historyToneClass[tone])} />
+      {label}
+    </span>
   )
 }
 
-function MiniInfo({
+function getHistoryMeta(entry: StudentHistoryEntry) {
+  const status = entry.status.toLowerCase()
+  const isLate = status === "hadir" && Number(entry.late_minutes || 0) > 0
+
+  if (isLate) {
+    return {
+      label: "Terlambat",
+      tone: "late" as const,
+      icon: ClockIcon,
+      timeLabel: formatAttendanceTime(entry),
+    }
+  }
+
+  if (status === "hadir") {
+    return {
+      label: "Hadir",
+      tone: "present" as const,
+      icon: CheckCircle2Icon,
+      timeLabel: formatAttendanceTime(entry),
+    }
+  }
+
+  if (status === "sakit") {
+    return {
+      label: "Sakit",
+      tone: "sick" as const,
+      icon: XIcon,
+      timeLabel: "Sakit",
+    }
+  }
+
+  if (status === "izin") {
+    return {
+      label: "Izin",
+      tone: "permission" as const,
+      icon: CalendarCheckIcon,
+      timeLabel: "Izin",
+    }
+  }
+
+  if (status === "alfa") {
+    return {
+      label: "Alfa",
+      tone: "absent" as const,
+      icon: XIcon,
+      timeLabel: "Alfa",
+    }
+  }
+
+  return {
+    label: entry.status,
+    tone: "holiday" as const,
+    icon: CalendarCheckIcon,
+    timeLabel: entry.status,
+  }
+}
+
+function getSummaryTextClass(key: (typeof summaryItems)[number]["key"]) {
+  if (key === "hadir") return "text-attendance-present"
+  if (key === "sakit") return "text-orange-500"
+  if (key === "izin") return "text-attendance-permission"
+  if (key === "alfa") return "text-destructive"
+  return "text-muted-foreground"
+}
+
+function formatAttendanceTime(entry: StudentHistoryEntry) {
+  if (entry.status.toLowerCase() === "belum") return "-"
+  if (entry.attendance_time) return entry.attendance_time
+
+  if (entry.date && !isMidnightInJakarta(entry.date)) {
+    return formatTimeInJakarta(addHours(entry.date, 7))
+  }
+
+  const source = entry.created_at || entry.updated_at
+  if (!source) return "-"
+
+  return formatTimeInJakarta(source)
+}
+
+function formatMonthLabel(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${value}-01T00:00:00+07:00`))
+}
+
+function StudentProfileTab({
+  portal,
+  initials,
+  onLogout,
+}: {
+  portal: StudentPortal
+  initials: string
+  onLogout: () => void
+}) {
+  return (
+    <div className="flex flex-1 flex-col bg-slate-50 pb-8">
+      {/* Blue Header Section */}
+      <section className="relative flex flex-col items-center bg-[#1e5ae6] px-6 pt-14 pb-20 text-white">
+        <h1 className="text-lg font-bold">Profil</h1>
+
+        <div className="relative mt-8">
+          <div className="flex size-32 items-center justify-center rounded-full border-[6px] border-white/30 bg-white shadow-2xl">
+            <div className="size-full overflow-hidden rounded-full">
+              {portal.student.photo ? (
+                <img
+                  src={portal.student.photo}
+                  alt={portal.student.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-slate-100 text-3xl font-black text-[#1e5ae6]">
+                  {initials}
+                </div>
+              )}
+            </div>
+          </div>
+          <button className="absolute right-0 bottom-1 flex size-10 items-center justify-center rounded-full border-[3px] border-white bg-white text-slate-600 shadow-lg transition-transform hover:scale-110">
+            <PencilIcon className="size-5" />
+          </button>
+        </div>
+
+        <div className="mt-6 text-center">
+          <h2 className="text-2xl font-black tracking-tight">
+            {portal.student.name}
+          </h2>
+          <p className="mt-1.5 text-sm font-medium opacity-90">
+            NISN: {portal.student.nis}
+          </p>
+          <p className="mt-1 text-sm font-medium opacity-90">
+            {portal.student.classroom}
+          </p>
+          <p className="mt-0.5 text-sm font-medium opacity-90">
+            SMAN 1 BANTARUJEG
+          </p>
+        </div>
+      </section>
+
+      {/* Menu Sections */}
+      <div className="relative -mt-8 space-y-4 px-5">
+        {/* Data Diri */}
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="flex items-center gap-3 border-b px-5 py-4">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <UserIcon className="size-5" />
+            </div>
+            <h3 className="font-bold">Data Diri</h3>
+          </div>
+          <div className="divide-y">
+            <ProfileMenuItem
+              icon={UserIcon}
+              label="Nama Lengkap"
+              value={portal.student.name}
+            />
+            <ProfileMenuItem
+              icon={BadgeCheckIcon}
+              label="NISN"
+              value={portal.student.nis}
+            />
+            <ProfileMenuItem
+              icon={BookOpenIcon}
+              label="Kelas"
+              value={portal.student.classroom}
+            />
+            <ProfileMenuItem
+              icon={SchoolIcon}
+              label="Sekolah"
+              value="SMAN 1 BANTARUJEG"
+            />
+          </div>
+        </div>
+
+        {/* Pengaturan Akun */}
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="flex items-center gap-3 border-b px-5 py-4">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <LockIcon className="size-5" />
+            </div>
+            <h3 className="font-bold">Pengaturan Akun</h3>
+          </div>
+          <div className="divide-y">
+            <ProfileMenuItem icon={LockIcon} label="Ubah Password" />
+            <ProfileMenuItem icon={BellIcon} label="Notifikasi" />
+            <ProfileMenuItem icon={LanguagesIcon} label="Bahasa" />
+          </div>
+        </div>
+
+        {/* Lainnya */}
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="flex items-center gap-3 border-b px-5 py-4">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+              <InfoIcon className="size-5" />
+            </div>
+            <h3 className="font-bold">Lainnya</h3>
+          </div>
+          <div className="divide-y">
+            <ProfileMenuItem icon={HelpCircleIcon} label="Bantuan" />
+            <ProfileMenuItem icon={InfoIcon} label="Tentang Aplikasi" />
+            <ProfileMenuItem icon={ShieldCheckIcon} label="Kebijakan Privasi" />
+            <ProfileMenuItem icon={FileTextIcon} label="Syarat & Ketentuan" />
+          </div>
+        </div>
+
+        {/* Logout Button */}
+        <button
+          onClick={onLogout}
+          className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl border bg-card font-bold text-destructive shadow-sm transition-colors hover:bg-destructive/5"
+        >
+          <LogOutIcon className="size-6" />
+          <span>Logout</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function ProfileMenuItem({
   icon: Icon,
   label,
   value,
 }: {
-  icon: typeof MapPinIcon
+  icon: any
   label: string
-  value: string
+  value?: string
 }) {
   return (
-    <div className="rounded-3xl border bg-card p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <Icon className="size-4" />
-        <p className="text-xs font-bold uppercase">{label}</p>
+    <button className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50">
+      <div className="flex items-center gap-4 min-w-0">
+        <Icon className="size-5 shrink-0 text-slate-400" />
+        <span className="text-sm font-medium text-slate-700">{label}</span>
       </div>
-      <p className="mt-2 text-lg font-black">{value}</p>
-    </div>
+      <div className="flex items-center gap-3 min-w-0">
+        {value && (
+          <span className="truncate text-sm font-bold text-slate-900">
+            {value}
+          </span>
+        )}
+        <ChevronRightIcon className="size-5 shrink-0 text-slate-300" />
+      </div>
+    </button>
+  )
+}
+
+function StudentBottomNav({
+  activeTab,
+  onTabChange,
+}: {
+  activeTab: StudentTab
+  onTabChange: (tab: StudentTab) => void
+}) {
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t bg-card/95 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop-blur">
+      <div className="grid grid-cols-4 gap-1">
+        {studentTabs.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.value
+
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => onTabChange(tab.value)}
+              className={cn(
+                "flex flex-col items-center gap-1 rounded-2xl px-2 py-1.5 text-sm font-bold text-muted-foreground transition-colors",
+                isActive && "text-attendance-permission"
+              )}
+            >
+              <Icon className={cn("size-6", isActive && "fill-current")} />
+              <span>{tab.label}</span>
+              <span
+                className={cn(
+                  "h-1 w-8 rounded-full bg-transparent",
+                  isActive && "bg-attendance-permission"
+                )}
+              />
+            </button>
+          )
+        })}
+      </div>
+    </nav>
   )
 }
 
@@ -786,7 +1382,7 @@ function getCurrentPosition() {
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
     dateStyle: "full",
-  }).format(new Date(`${value}T00:00:00+07:00`))
+  }).format(parseJakartaDate(value))
 }
 
 function formatShortDate(value: string) {
@@ -794,32 +1390,54 @@ function formatShortDate(value: string) {
     weekday: "long",
     day: "2-digit",
     month: "long",
-  }).format(new Date(`${value}T00:00:00+07:00`))
+  }).format(parseJakartaDate(value))
 }
 
-function formatClock(value: Date) {
+function parseJakartaDate(value: string) {
+  const dateOnly = String(value || "").slice(0, 10)
+  const date = new Date(`${dateOnly}T00:00:00+07:00`)
+
+  if (!Number.isNaN(date.getTime())) return date
+
+  return new Date()
+}
+
+function formatClockWithSecond(value: Date) {
   return new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hour12: false,
   })
     .format(value)
-    .replace(".", ":")
+    .replaceAll(".", ":")
 }
 
-function formatSecond(value: Date) {
+function formatTimeInJakarta(date: string | Date) {
   return new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
     timeZone: "Asia/Jakarta",
-    second: "2-digit",
-  }).format(value)
+  }).format(new Date(date))
 }
 
-function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value))
+function isMidnightInJakarta(date: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    hour: "2-digit",
+    hour12: false,
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).formatToParts(new Date(date))
+
+  const hour = parts.find((part) => part.type === "hour")?.value
+  const minute = parts.find((part) => part.type === "minute")?.value
+
+  return hour === "00" && minute === "00"
+}
+
+function addHours(date: string, hours: number) {
+  return new Date(new Date(date).getTime() + hours * 60 * 60 * 1000)
 }
 
 function formatTimeRange(start?: string | null, deadline?: string | null) {

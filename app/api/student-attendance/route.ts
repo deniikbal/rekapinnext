@@ -1,0 +1,220 @@
+import { NextRequest, NextResponse } from "next/server"
+import { Pool } from "pg"
+
+import { getHolidayInfo } from "@/lib/server/holidays"
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+})
+
+type AttendanceSettings = {
+  latitude: string | null
+  longitude: string | null
+  radius: number | null
+  is_gps_active: boolean | null
+  deadline_time: string | null
+  is_holiday_block_enabled: boolean | null
+}
+
+export async function POST(request: NextRequest) {
+  const client = await pool.connect()
+
+  try {
+    const body = await request.json()
+    const studentId = Number(body.student_id)
+    const latitude = Number(body.latitude)
+    const longitude = Number(body.longitude)
+    const today = getJakartaDate()
+
+    if (!studentId || Number.isNaN(studentId)) {
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
+      return NextResponse.json(
+        { error: "Lokasi GPS wajib diizinkan sebelum absen" },
+        { status: 400 }
+      )
+    }
+
+    const student = await client.query(
+      `
+        SELECT id
+        FROM students
+        WHERE id = $1
+          AND deleted_at IS NULL
+          AND (status = 'aktif' OR status IS NULL)
+        LIMIT 1
+      `,
+      [studentId]
+    )
+
+    if (!student.rowCount) {
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan atau tidak aktif" },
+        { status: 404 }
+      )
+    }
+
+    const settingsResult = await client.query<AttendanceSettings>(
+      `
+        SELECT
+          latitude, longitude, radius, is_gps_active, deadline_time,
+          is_holiday_block_enabled
+        FROM attendance_settings
+        WHERE deleted_at IS NULL
+        ORDER BY id ASC
+        LIMIT 1
+      `
+    )
+    const settings = settingsResult.rows[0]
+    const holidayInfo = await getHolidayInfo(today)
+
+    if (settings?.is_holiday_block_enabled !== false && holidayInfo.isHoliday) {
+      return NextResponse.json(
+        {
+          error: `Nikmati Hari Libur${holidayInfo.name ? `: ${holidayInfo.name}` : ""}. Absensi hari ini dinonaktifkan.`,
+          holiday: holidayInfo,
+        },
+        { status: 400 }
+      )
+    }
+
+    const distance = getDistance(settings, latitude, longitude)
+
+    if (
+      settings?.is_gps_active &&
+      typeof distance === "number" &&
+      settings.radius !== null &&
+      distance > Number(settings.radius)
+    ) {
+      return NextResponse.json(
+        {
+          error: `Lokasi Anda di luar radius sekolah (${Math.round(distance)} m dari titik sekolah)`,
+        },
+        { status: 400 }
+      )
+    }
+
+    const lateMinutes = getLateMinutes(settings?.deadline_time)
+
+    await client.query("BEGIN")
+
+    const existing = await client.query(
+      `
+        SELECT id
+        FROM attendance
+        WHERE student_id = $1
+          AND (date + interval '7 hours')::date = $2::date
+          AND deleted_at IS NULL
+        ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST
+        LIMIT 1
+      `,
+      [studentId, today]
+    )
+
+    const result = existing.rows[0]?.id
+      ? await client.query(
+          `
+            UPDATE attendance
+            SET
+              status = 'Hadir',
+              late_minutes = $1,
+              latitude = $2,
+              longitude = $3,
+              updated_at = timezone('Asia/Jakarta', now())
+            WHERE id = $4
+            RETURNING id, status, date, late_minutes, latitude, longitude, created_at, updated_at
+          `,
+          [
+            lateMinutes,
+            String(latitude),
+            String(longitude),
+            existing.rows[0].id,
+          ]
+        )
+      : await client.query(
+          `
+            INSERT INTO attendance (student_id, date, status, late_minutes, latitude, longitude, created_at, updated_at)
+            VALUES ($1, $2::date, 'Hadir', $3, $4, $5, timezone('Asia/Jakarta', now()), timezone('Asia/Jakarta', now()))
+            RETURNING id, status, date, late_minutes, latitude, longitude, created_at, updated_at
+          `,
+          [studentId, today, lateMinutes, String(latitude), String(longitude)]
+        )
+
+    await client.query("COMMIT")
+
+    return NextResponse.json({
+      attendance: result.rows[0],
+      distance: typeof distance === "number" ? Math.round(distance) : null,
+      today,
+    })
+  } catch (error) {
+    await client.query("ROLLBACK")
+    console.error("Error submitting student attendance:", error)
+    return NextResponse.json(
+      { error: "Gagal menyimpan absensi" },
+      { status: 500 }
+    )
+  } finally {
+    client.release()
+  }
+}
+
+function getDistance(
+  settings: AttendanceSettings | undefined,
+  latitude: number,
+  longitude: number
+) {
+  if (!settings?.latitude || !settings.longitude) return null
+
+  const targetLatitude = Number(settings.latitude)
+  const targetLongitude = Number(settings.longitude)
+
+  if (Number.isNaN(targetLatitude) || Number.isNaN(targetLongitude)) return null
+
+  const earthRadius = 6371e3
+  const phi1 = (latitude * Math.PI) / 180
+  const phi2 = (targetLatitude * Math.PI) / 180
+  const deltaPhi = ((targetLatitude - latitude) * Math.PI) / 180
+  const deltaLambda = ((targetLongitude - longitude) * Math.PI) / 180
+  const a =
+    Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+    Math.cos(phi1) *
+      Math.cos(phi2) *
+      Math.sin(deltaLambda / 2) *
+      Math.sin(deltaLambda / 2)
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+
+  return earthRadius * c
+}
+
+function getLateMinutes(deadlineTime: string | null | undefined) {
+  if (!deadlineTime) return null
+
+  const jakartaNow = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" })
+  )
+  const [hour = 0, minute = 0, second = 0] = deadlineTime
+    .split(":")
+    .map((item) => Number(item))
+  const deadline = new Date(jakartaNow)
+  deadline.setHours(hour, minute, second, 0)
+
+  return Math.max(
+    0,
+    Math.floor((jakartaNow.getTime() - deadline.getTime()) / 60000)
+  )
+}
+
+function getJakartaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}

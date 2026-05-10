@@ -11,11 +11,19 @@ const pool = new Pool({
 
 const db = drizzle(pool, { schema })
 
+const vercelUrl = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL}`
+  : undefined
+const configuredAppUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL
 const appUrl =
-  process.env.NEXT_PUBLIC_APP_URL ||
-  process.env.BETTER_AUTH_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ||
-  "http://localhost:3000"
+  configuredAppUrl && !configuredAppUrl.includes("localhost")
+    ? configuredAppUrl
+    : vercelUrl || configuredAppUrl || "http://localhost:3000"
+const trustedOrigins = Array.from(
+  new Set(
+    [appUrl, vercelUrl].filter((origin): origin is string => Boolean(origin))
+  )
+)
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -30,7 +38,7 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
   },
-  trustedOrigins: [appUrl],
+  trustedOrigins,
 })
 
 export type Session = typeof auth.$Infer.Session.session

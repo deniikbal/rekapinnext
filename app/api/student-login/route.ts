@@ -53,7 +53,19 @@ export async function POST(request: NextRequest) {
       await Promise.all([
         pool.query(
           `
-          SELECT id, status, date, late_minutes, latitude, longitude, created_at, updated_at
+          SELECT
+            id,
+            status,
+            date,
+            late_minutes,
+            latitude,
+            longitude,
+            CASE
+              WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
+              ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+            END AS attendance_time,
+            (created_at AT TIME ZONE 'UTC') AS created_at,
+            (updated_at AT TIME ZONE 'UTC') AS updated_at
           FROM attendance
           WHERE student_id = $1
             AND (date + interval '7 hours')::date = $2::date

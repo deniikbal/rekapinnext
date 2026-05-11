@@ -121,13 +121,23 @@ export async function POST(request: NextRequest) {
           `
             UPDATE attendance
             SET
-              status = 'Hadir',
+              status = 'hadir',
+              date = timezone('UTC', now()),
               late_minutes = $1,
               latitude = $2,
               longitude = $3,
-              updated_at = timezone('Asia/Jakarta', now())
+              updated_at = now()
             WHERE id = $4
-            RETURNING id, status, date, late_minutes, latitude, longitude, created_at, updated_at
+            RETURNING
+              id,
+              status,
+              date,
+              late_minutes,
+              latitude,
+              longitude,
+              created_at,
+              updated_at,
+              to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
           `,
           [
             lateMinutes,
@@ -139,10 +149,19 @@ export async function POST(request: NextRequest) {
       : await client.query(
           `
             INSERT INTO attendance (student_id, date, status, late_minutes, latitude, longitude, created_at, updated_at)
-            VALUES ($1, $2::date, 'Hadir', $3, $4, $5, timezone('Asia/Jakarta', now()), timezone('Asia/Jakarta', now()))
-            RETURNING id, status, date, late_minutes, latitude, longitude, created_at, updated_at
+            VALUES ($1, timezone('UTC', now()), 'hadir', $2, $3, $4, now(), now())
+            RETURNING
+              id,
+              status,
+              date,
+              late_minutes,
+              latitude,
+              longitude,
+              created_at,
+              updated_at,
+              to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
           `,
-          [studentId, today, lateMinutes, String(latitude), String(longitude)]
+          [studentId, lateMinutes, String(latitude), String(longitude)]
         )
 
     await client.query("COMMIT")

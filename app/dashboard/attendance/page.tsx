@@ -104,6 +104,7 @@ type AttendanceRow = {
   homeroom: string | null
   status: AttendanceStatus
   date: string | null
+  attendance_time: string | null
   created_at: string | null
   updated_at: string | null
   late_minutes: number | null
@@ -272,7 +273,13 @@ export default function AttendancePage() {
       setRows((current) =>
         current.map((item) =>
           item.student_id === row.student_id
-            ? { ...item, id: data.id ?? item.id, status: nextStatus, updated_at: data.updated_at }
+            ? {
+                ...item,
+                id: data.id ?? item.id,
+                status: nextStatus,
+                attendance_time: data.attendance_time ?? item.attendance_time,
+                updated_at: data.updated_at,
+              }
             : item
         )
       )
@@ -309,6 +316,7 @@ export default function AttendancePage() {
                 late_minutes: null,
                 latitude: null,
                 longitude: null,
+                attendance_time: null,
                 updated_at: null,
               }
             : item
@@ -736,39 +744,7 @@ function getAttendanceForegroundToken(status: AttendanceStatus) {
 function getAttendanceTime(row: AttendanceRow) {
   if (row.status === "Belum Absen") return "-"
 
-  if (row.date && !isMidnightInJakarta(row.date)) {
-    return formatTimeInJakarta(addHours(row.date, 7))
-  }
-
-  if (!row.created_at) return "-"
-
-  return formatTimeInJakarta(row.created_at)
-}
-
-function formatTimeInJakarta(date: string | Date) {
-  return new Intl.DateTimeFormat("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  }).format(new Date(date))
-}
-
-function isMidnightInJakarta(date: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    hour: "2-digit",
-    hour12: false,
-    minute: "2-digit",
-    timeZone: "Asia/Jakarta",
-  }).formatToParts(new Date(date))
-
-  const hour = parts.find((part) => part.type === "hour")?.value
-  const minute = parts.find((part) => part.type === "minute")?.value
-
-  return hour === "00" && minute === "00"
-}
-
-function addHours(date: string, hours: number) {
-  return new Date(new Date(date).getTime() + hours * 60 * 60 * 1000)
+  return row.attendance_time || "-"
 }
 
 function RowActions({ row, onSave, onDelete }: { row: AttendanceRow; onSave: (row: AttendanceRow, status: AttendanceStatus) => void; onDelete: (row: AttendanceRow) => void }) {

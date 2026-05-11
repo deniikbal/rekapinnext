@@ -27,6 +27,11 @@ const attendanceSelect = `
     ELSE a.status
   END AS status,
   to_char((a.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date,
+  CASE
+    WHEN a.id IS NULL THEN NULL
+    WHEN a.date::time <> time '00:00' THEN to_char(a.date + interval '7 hours', 'HH24:MI')
+    ELSE to_char(COALESCE(a.updated_at, a.created_at) + interval '7 hours', 'HH24:MI')
+  END AS attendance_time,
   a.created_at,
   a.updated_at,
   a.late_minutes,
@@ -112,6 +117,7 @@ export async function POST(request: NextRequest) {
     for (const entry of entries) {
       const studentId = Number(entry.student_id)
       const status = String(entry.status || "").trim()
+      const dbStatus = normalizeAttendanceStatusForDb(status)
 
       if (!allowedStudentIds.has(studentId)) continue
 
@@ -132,8 +138,8 @@ export async function POST(request: NextRequest) {
             `
               UPDATE attendance
               SET
-                deleted_at = timezone('Asia/Jakarta', now()),
-                updated_at = timezone('Asia/Jakarta', now())
+                deleted_at = now(),
+                updated_at = now()
               WHERE id = $1
             `,
             [existing.rows[0].id]
@@ -143,18 +149,18 @@ export async function POST(request: NextRequest) {
         await client.query(
           `
             UPDATE attendance
-            SET status = $1, updated_at = timezone('Asia/Jakarta', now())
+            SET status = $1, updated_at = now()
             WHERE id = $2
           `,
-          [status, existing.rows[0].id]
+          [dbStatus, existing.rows[0].id]
         )
       } else {
         await client.query(
           `
             INSERT INTO attendance (student_id, date, status, created_at, updated_at)
-            VALUES ($1, $2::date, $3, timezone('Asia/Jakarta', now()), timezone('Asia/Jakarta', now()))
+            VALUES ($1, $2::date, $3, now(), now())
           `,
-          [studentId, date, status]
+          [studentId, date, dbStatus]
         )
       }
 
@@ -187,6 +193,7 @@ export async function PUT(request: NextRequest) {
     const studentId = Number(body.student_id)
     const date = body.date || new Date().toISOString().slice(0, 10)
     const status = String(body.status || "").trim()
+    const dbStatus = normalizeAttendanceStatusForDb(status)
 
     if (!studentId || Number.isNaN(studentId)) {
       return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
@@ -226,11 +233,15 @@ export async function PUT(request: NextRequest) {
             latitude = $3,
             longitude = $4,
             operator_id = $5,
-            updated_at = timezone('Asia/Jakarta', now())
+            updated_at = now()
           WHERE id = $6
-          RETURNING *
+          RETURNING *,
+            CASE
+              WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
+              ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+            END AS attendance_time
         `,
-        [status, lateMinutes, latitude, longitude, operatorId, existing.rows[0].id]
+        [dbStatus, lateMinutes, latitude, longitude, operatorId, existing.rows[0].id]
       )
     } else {
       result = await client.query(
@@ -238,14 +249,18 @@ export async function PUT(request: NextRequest) {
           INSERT INTO attendance (
             student_id, date, status, late_minutes, latitude, longitude, operator_id, created_at, updated_at
           )
-          VALUES ($1, $2::date, $3, $4, $5, $6, $7, timezone('Asia/Jakarta', now()), timezone('Asia/Jakarta', now()))
-          RETURNING *
+          VALUES ($1, $2::date, $3, $4, $5, $6, $7, now(), now())
+          RETURNING *,
+            CASE
+              WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
+              ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+            END AS attendance_time
         `,
-        [studentId, date, status, lateMinutes, latitude, longitude, operatorId]
+        [studentId, date, dbStatus, lateMinutes, latitude, longitude, operatorId]
       )
     }
 
-    if (status.toLowerCase() === "alfa") {
+    if (dbStatus === "alfa") {
       await createAlfaViolation(client, studentId, date)
     } else if (String(existing.rows[0]?.status || "").toLowerCase() === "alfa") {
       await deleteAlfaViolation(client, studentId, date)
@@ -285,8 +300,8 @@ export async function DELETE(request: NextRequest) {
           `
             UPDATE attendance
             SET
-              deleted_at = timezone('Asia/Jakarta', now()),
-              updated_at = timezone('Asia/Jakarta', now())
+              deleted_at = now(),
+              updated_at = now()
             WHERE id = $1 AND deleted_at IS NULL
             RETURNING id, student_id, status, date
           `,
@@ -296,8 +311,8 @@ export async function DELETE(request: NextRequest) {
           `
             UPDATE attendance
             SET
-              deleted_at = timezone('Asia/Jakarta', now()),
-              updated_at = timezone('Asia/Jakarta', now())
+              deleted_at = now(),
+              updated_at = now()
             WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL
             RETURNING id, student_id, status, date
           `,
@@ -333,6 +348,14 @@ export async function DELETE(request: NextRequest) {
   } finally {
     client.release()
   }
+}
+
+function normalizeAttendanceStatusForDb(status: string) {
+  const value = status.trim().toLowerCase()
+
+  if (["hadir", "sakit", "izin", "alfa"].includes(value)) return value
+
+  return status
 }
 
 async function createAlfaViolation(

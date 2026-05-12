@@ -11,6 +11,7 @@ import {
   MapPinIcon,
   MessageCircleIcon,
   MoreHorizontalIcon,
+  RefreshCwIcon,
   SearchIcon,
   SendIcon,
   SettingsIcon,
@@ -114,7 +115,13 @@ type AttendanceRow = {
   operator_name: string | null
 }
 
-const statusOptions: AttendanceStatus[] = ["Hadir", "Sakit", "Izin", "Alfa", "Belum Absen"]
+const statusOptions: AttendanceStatus[] = [
+  "Hadir",
+  "Sakit",
+  "Izin",
+  "Alfa",
+  "Belum Absen",
+]
 const pageSize = 10
 
 function getTodayDateInJakarta() {
@@ -130,11 +137,14 @@ export default function AttendancePage() {
   const [rows, setRows] = useState<AttendanceRow[]>([])
   const [query, setQuery] = useState("")
   const [classroom, setClassroom] = useState("Semua Kelas")
-  const [status, setStatus] = useState("Semua Status")
+  const [status, setStatus] = useState<"Semua Status" | AttendanceStatus>(
+    "Semua Status"
+  )
   const [selectedRows, setSelectedRows] = useState<number[]>([])
   const [currentPage, setCurrentPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
+  const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
 
@@ -177,10 +187,12 @@ export default function AttendancePage() {
     () => [
       "Semua Kelas",
       ...Array.from(
-        new Set(rows.map((row) => row.classroom).filter((item): item is string => Boolean(item)))
-      ).sort((a, b) =>
-        a.localeCompare(b, "id", { numeric: true })
-      ),
+        new Set(
+          rows
+            .map((row) => row.classroom)
+            .filter((item): item is string => Boolean(item))
+        )
+      ).sort((a, b) => a.localeCompare(b, "id", { numeric: true })),
     ],
     [rows]
   )
@@ -190,7 +202,8 @@ export default function AttendancePage() {
       const matchesQuery = `${row.name} ${row.nis ?? ""}`
         .toLowerCase()
         .includes(query.toLowerCase())
-      const matchesClassroom = classroom === "Semua Kelas" || row.classroom === classroom
+      const matchesClassroom =
+        classroom === "Semua Kelas" || row.classroom === classroom
       const matchesStatus = status === "Semua Status" || row.status === status
 
       return matchesQuery && matchesClassroom && matchesStatus
@@ -206,7 +219,8 @@ export default function AttendancePage() {
 
   const stats = useMemo(() => {
     const total = rows.length
-    const count = (target: AttendanceStatus) => rows.filter((row) => row.status === target).length
+    const count = (target: AttendanceStatus) =>
+      rows.filter((row) => row.status === target).length
     const present = count("Hadir")
 
     return {
@@ -220,12 +234,26 @@ export default function AttendancePage() {
     }
   }, [rows])
 
+  const handleStatFilter = (nextStatus: AttendanceStatus) => {
+    setStatus((current) =>
+      current === nextStatus ? "Semua Status" : nextStatus
+    )
+    setCurrentPage(1)
+  }
+
   const missingClassrooms = useMemo(() => {
-    const grouped = new Map<string, { classroom: string; missing: number; total: number }>()
+    const grouped = new Map<
+      string,
+      { classroom: string; missing: number; total: number }
+    >()
 
     for (const row of rows) {
       const key = row.classroom || "Belum ada kelas"
-      const current = grouped.get(key) || { classroom: key, missing: 0, total: 0 }
+      const current = grouped.get(key) || {
+        classroom: key,
+        missing: 0,
+        total: 0,
+      }
 
       current.total += 1
       if (row.status === "Belum Absen") current.missing += 1
@@ -234,14 +262,19 @@ export default function AttendancePage() {
 
     return Array.from(grouped.values())
       .filter((item) => item.missing > 0)
-      .sort((a, b) => a.classroom.localeCompare(b.classroom, "id", { numeric: true }))
+      .sort((a, b) =>
+        a.classroom.localeCompare(b.classroom, "id", { numeric: true })
+      )
   }, [rows])
 
   const allVisibleSelected =
     paginatedRows.length > 0 &&
     paginatedRows.every((row) => selectedRows.includes(row.student_id))
 
-  const saveAttendance = async (row: AttendanceRow, nextStatus: AttendanceStatus) => {
+  const saveAttendance = async (
+    row: AttendanceRow,
+    nextStatus: AttendanceStatus
+  ) => {
     if (nextStatus === "Belum Absen") {
       if (row.id) {
         await deleteAttendance(row)
@@ -330,9 +363,41 @@ export default function AttendancePage() {
   }
 
   const bulkDeleteAttendance = async () => {
-    const selected = rows.filter((row) => selectedRows.includes(row.student_id) && row.id)
+    const selected = rows.filter(
+      (row) => selectedRows.includes(row.student_id) && row.id
+    )
     await Promise.all(selected.map((row) => deleteAttendance(row)))
     setSelectedRows([])
+  }
+
+  const sendGlobalAlfaNotification = async () => {
+    setSendingAlfaNotification(true)
+
+    try {
+      const response = await fetch("/api/attendance/notify-alfa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengirim notifikasi alfa global")
+        return
+      }
+
+      const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0
+      toast.success(
+        `Notifikasi alfa terkirim untuk ${data.count} siswa${
+          skippedCount ? `, ${skippedCount} kelas dilewati` : ""
+        }`
+      )
+    } catch (error) {
+      console.error("Error sending global alfa notification:", error)
+      toast.error("Terjadi kesalahan saat mengirim notifikasi alfa global")
+    } finally {
+      setSendingAlfaNotification(false)
+    }
   }
 
   const toggleAll = (checked: boolean) => {
@@ -374,7 +439,8 @@ export default function AttendancePage() {
                 Rekap Absensi
               </h1>
               <p className="text-muted-foreground">
-                Data diambil dari tabel students, classrooms, teachers, attendance, dan user.
+                Data diambil dari tabel students, classrooms, teachers,
+                attendance, dan user.
               </p>
             </div>
           </div>
@@ -394,7 +460,7 @@ export default function AttendancePage() {
             <CardHeader>
               <CardTitle>Statistik Rekap</CardTitle>
               <CardDescription className="flex flex-wrap items-center gap-2">
-                Ringkasan presensi untuk tanggal {date}.
+                Klik statistik untuk memfilter data tanggal {date}.
                 {syncing ? (
                   <span className="inline-flex items-center gap-1 text-muted-foreground">
                     <Loader2Icon className="size-3.5 animate-spin" />
@@ -406,10 +472,16 @@ export default function AttendancePage() {
             <CardContent className="space-y-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Persentase hadir</p>
+                  <p className="text-sm text-muted-foreground">
+                    Persentase hadir
+                  </p>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight">{stats.percent}%</span>
-                    <Badge variant="outline">{stats.present}/{stats.total} siswa</Badge>
+                    <span className="text-4xl font-semibold tracking-tight">
+                      {stats.percent}%
+                    </span>
+                    <Badge variant="outline">
+                      {stats.present}/{stats.total} siswa
+                    </Badge>
                   </div>
                 </div>
                 <Badge variant="secondary" className="w-fit">
@@ -419,11 +491,45 @@ export default function AttendancePage() {
               </div>
               <Progress value={stats.percent} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <StatPill label="Hadir" value={stats.present} tone="present" />
-                <StatPill label="Sakit" value={stats.sick} tone="sick" />
-                <StatPill label="Izin" value={stats.permission} tone="permission" />
-                <StatPill label="Alfa" value={stats.absent} tone="alpha" />
-                <StatPill label="Belum" value={stats.missing} />
+                <StatPill
+                  label="Hadir"
+                  value={stats.present}
+                  tone="present"
+                  statusValue="Hadir"
+                  active={status === "Hadir"}
+                  onSelect={handleStatFilter}
+                />
+                <StatPill
+                  label="Sakit"
+                  value={stats.sick}
+                  tone="sick"
+                  statusValue="Sakit"
+                  active={status === "Sakit"}
+                  onSelect={handleStatFilter}
+                />
+                <StatPill
+                  label="Izin"
+                  value={stats.permission}
+                  tone="permission"
+                  statusValue="Izin"
+                  active={status === "Izin"}
+                  onSelect={handleStatFilter}
+                />
+                <StatPill
+                  label="Alfa"
+                  value={stats.absent}
+                  tone="alpha"
+                  statusValue="Alfa"
+                  active={status === "Alfa"}
+                  onSelect={handleStatFilter}
+                />
+                <StatPill
+                  label="Belum"
+                  value={stats.missing}
+                  statusValue="Belum Absen"
+                  active={status === "Belum Absen"}
+                  onSelect={handleStatFilter}
+                />
               </div>
             </CardContent>
           </Card>
@@ -433,9 +539,15 @@ export default function AttendancePage() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <CardTitle>Kelas Belum Absen</CardTitle>
-                  <CardDescription>Daftar kelas yang masih memiliki siswa belum absen.</CardDescription>
+                  <CardDescription>
+                    Daftar kelas yang masih memiliki siswa belum absen.
+                  </CardDescription>
                 </div>
-                <Badge variant={missingClassrooms.length ? "destructive" : "secondary"}>
+                <Badge
+                  variant={
+                    missingClassrooms.length ? "destructive" : "secondary"
+                  }
+                >
                   {missingClassrooms.length} kelas
                 </Badge>
               </div>
@@ -461,7 +573,8 @@ export default function AttendancePage() {
                       <div>
                         <p className="font-medium">{item.classroom}</p>
                         <p className="text-sm text-muted-foreground">
-                          {item.total - item.missing}/{item.total} siswa sudah absen
+                          {item.total - item.missing}/{item.total} siswa sudah
+                          absen
                         </p>
                       </div>
                       <Badge variant="destructive">{item.missing} belum</Badge>
@@ -475,18 +588,47 @@ export default function AttendancePage() {
           <Card>
             <CardHeader>
               <CardTitle>Aksi Cepat WhatsApp</CardTitle>
-              <CardDescription>Kirim notifikasi dan pengingat ke grup kelas.</CardDescription>
+              <CardDescription>
+                Kirim notifikasi dan pengingat ke grup kelas.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button variant="outline" className="w-full justify-start" onClick={() => toast.info("Integrasi WA endpoint belum disambungkan di halaman ini") }>
-                <MessageCircleIcon className="size-4" />
-                Kirim Notifikasi Alfa Global
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                disabled={sendingAlfaNotification || stats.absent === 0}
+                onClick={sendGlobalAlfaNotification}
+              >
+                {sendingAlfaNotification ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : (
+                  <MessageCircleIcon className="size-4" />
+                )}
+                {sendingAlfaNotification
+                  ? "Mengirim notifikasi..."
+                  : "Kirim Notifikasi Alfa ke Wali Kelas"}
               </Button>
-              <Button variant="outline" className="w-full justify-start" onClick={() => toast.info("Integrasi WA endpoint belum disambungkan di halaman ini") }>
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={() =>
+                  toast.info(
+                    "Integrasi WA endpoint belum disambungkan di halaman ini"
+                  )
+                }
+              >
                 <SendIcon className="size-4" />
                 Kirim Laporan Harian
               </Button>
-              <Button variant="outline" className="w-full justify-start" onClick={() => toast.info("Integrasi WA endpoint belum disambungkan di halaman ini") }>
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={() =>
+                  toast.info(
+                    "Integrasi WA endpoint belum disambungkan di halaman ini"
+                  )
+                }
+              >
                 <UsersIcon className="size-4" />
                 Ingatkan Kelas Belum Absen
               </Button>
@@ -499,22 +641,31 @@ export default function AttendancePage() {
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div>
                 <CardTitle>Daftar Absensi Siswa</CardTitle>
-                <CardDescription>Filter data berdasarkan nama, NIS, kelas, atau status kehadiran.</CardDescription>
+                <CardDescription>
+                  Filter data berdasarkan nama, NIS, kelas, atau status
+                  kehadiran.
+                </CardDescription>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" disabled={selectedRows.length === 0}>
                   <DownloadIcon className="size-4" />
                   Export Terpilih
                 </Button>
-                <BulkDeleteDialog selectedCount={selectedRows.length} onConfirm={bulkDeleteAttendance} />
+                <BulkDeleteDialog
+                  selectedCount={selectedRows.length}
+                  onConfirm={bulkDeleteAttendance}
+                />
               </div>
             </div>
-            <div className="grid gap-3 md:grid-cols-[1fr_180px_180px_180px_auto]">
+            <div className="grid gap-3 md:grid-cols-[1fr_160px_160px_160px_auto_auto]">
               <div className="relative">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={query}
-                  onChange={(event) => { setQuery(event.target.value); setCurrentPage(1) }}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setCurrentPage(1)
+                  }}
                   placeholder="Cari nama siswa atau NIS..."
                   className="pl-9"
                 />
@@ -529,26 +680,44 @@ export default function AttendancePage() {
                     setCurrentPage(1)
                   }}
                   aria-label="Filter tanggal rekap"
-                  className={cn(syncing && "pr-9")}
                 />
-                {syncing ? (
-                  <Loader2Icon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-                ) : null}
               </div>
-              <Select value={classroom} onValueChange={(value) => { setClassroom(value); setCurrentPage(1) }}>
-                <SelectTrigger><SelectValue placeholder="Pilih kelas" /></SelectTrigger>
+              <Select
+                value={classroom}
+                onValueChange={(value) => {
+                  setClassroom(value)
+                  setCurrentPage(1)
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Pilih kelas" />
+                </SelectTrigger>
                 <SelectContent>
-                  {classrooms.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                  {classrooms.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-              <Select value={status} onValueChange={(value) => { setStatus(value); setCurrentPage(1) }}>
+              <Select
+                value={status}
+                onValueChange={(value) => {
+                  setStatus(value as "Semua Status" | AttendanceStatus)
+                  setCurrentPage(1)
+                }}
+              >
                 <SelectTrigger>
                   <FilterIcon className="size-4" />
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Semua Status">Semua Status</SelectItem>
-                  {statusOptions.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                  {statusOptions.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
               <Button
@@ -560,6 +729,16 @@ export default function AttendancePage() {
                 }}
               >
                 Hari Ini
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => loadAttendance(true)}
+                disabled={syncing}
+                aria-label="Refresh data"
+              >
+                <RefreshCwIcon className={cn("size-4", syncing && "animate-spin")} />
               </Button>
             </div>
           </CardHeader>
@@ -577,7 +756,13 @@ export default function AttendancePage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">
-                      <Checkbox checked={allVisibleSelected} onCheckedChange={(checked) => toggleAll(Boolean(checked))} aria-label="Pilih semua baris" />
+                      <Checkbox
+                        checked={allVisibleSelected}
+                        onCheckedChange={(checked) =>
+                          toggleAll(Boolean(checked))
+                        }
+                        aria-label="Pilih semua baris"
+                      />
                     </TableHead>
                     <TableHead>Nama Siswa</TableHead>
                     <TableHead>Kelas</TableHead>
@@ -589,52 +774,99 @@ export default function AttendancePage() {
                 <TableBody>
                   {paginatedRows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={6}
+                        className="h-32 text-center text-muted-foreground"
+                      >
                         Tidak ada data absensi yang cocok dengan filter.
                       </TableCell>
                     </TableRow>
-                  ) : paginatedRows.map((row) => (
-                    <TableRow key={row.student_id} data-state={selectedRows.includes(row.student_id) ? "selected" : undefined}>
-                      <TableCell>
-                        <Checkbox checked={selectedRows.includes(row.student_id)} onCheckedChange={(checked) => toggleRow(row.student_id, Boolean(checked))} aria-label={`Pilih ${row.name}`} />
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium">{row.name}</div>
-                        <div className="text-sm text-muted-foreground">NIS {row.nis || "-"}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div>{row.classroom || "Belum ada kelas"}</div>
-                        <div className="text-sm text-muted-foreground">{row.homeroom || "-"}</div>
-                      </TableCell>
-                      <TableCell>
-                        <AttendanceButtons
-                          row={row}
-                          isSaving={savingStudentId === row.student_id}
-                          onSave={saveAttendance}
-                        />
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{getAttendanceTime(row)}</TableCell>
-                      <TableCell className="text-right"><RowActions row={row} onSave={saveAttendance} onDelete={deleteAttendance} /></TableCell>
-                    </TableRow>
-                  ))}
+                  ) : (
+                    paginatedRows.map((row) => (
+                      <TableRow
+                        key={row.student_id}
+                        data-state={
+                          selectedRows.includes(row.student_id)
+                            ? "selected"
+                            : undefined
+                        }
+                      >
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedRows.includes(row.student_id)}
+                            onCheckedChange={(checked) =>
+                              toggleRow(row.student_id, Boolean(checked))
+                            }
+                            aria-label={`Pilih ${row.name}`}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium">{row.name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            NIS {row.nis || "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div>{row.classroom || "Belum ada kelas"}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {row.homeroom || "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <AttendanceButtons
+                            row={row}
+                            isSaving={savingStudentId === row.student_id}
+                            onSave={saveAttendance}
+                          />
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {getAttendanceTime(row)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <RowActions
+                            row={row}
+                            onSave={saveAttendance}
+                            onDelete={deleteAttendance}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Menampilkan {paginatedRows.length} dari {filteredRows.length} siswa. {selectedRows.length} dipilih.
+              Menampilkan {paginatedRows.length} dari {filteredRows.length}{" "}
+              siswa. {selectedRows.length} dipilih.
             </p>
             <Pagination className="mx-0 w-fit">
               <PaginationContent>
                 <PaginationItem>
-                  <PaginationPrevious href="#" text="Sebelumnya" onClick={(event) => { event.preventDefault(); setCurrentPage((page) => Math.max(1, page - 1)) }} />
+                  <PaginationPrevious
+                    href="#"
+                    text="Sebelumnya"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setCurrentPage((page) => Math.max(1, page - 1))
+                    }}
+                  />
                 </PaginationItem>
                 <PaginationItem>
-                  <Badge variant="outline">{safeCurrentPage}/{totalPages}</Badge>
+                  <Badge variant="outline">
+                    {safeCurrentPage}/{totalPages}
+                  </Badge>
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationNext href="#" text="Berikutnya" onClick={(event) => { event.preventDefault(); setCurrentPage((page) => Math.min(totalPages, page + 1)) }} />
+                  <PaginationNext
+                    href="#"
+                    text="Berikutnya"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      setCurrentPage((page) => Math.min(totalPages, page + 1))
+                    }}
+                  />
                 </PaginationItem>
               </PaginationContent>
             </Pagination>
@@ -645,12 +877,26 @@ export default function AttendancePage() {
   )
 }
 
-function StatPill({ label, value, tone }: { label: string; value: number; tone?: "present" | "sick" | "permission" | "alpha" }) {
+function StatPill({
+  label,
+  value,
+  tone,
+  statusValue,
+  active,
+  onSelect,
+}: {
+  label: string
+  value: number
+  tone?: "present" | "sick" | "permission" | "alpha"
+  statusValue: AttendanceStatus
+  active: boolean
+  onSelect: (status: AttendanceStatus) => void
+}) {
   const borderColor =
     tone === "present"
       ? "var(--attendance-present)"
       : tone === "sick"
-        ? "oklch(0.795 0.184 86.047)"
+        ? "var(--primary)"
         : tone === "permission"
           ? "var(--attendance-permission)"
           : tone === "alpha"
@@ -658,13 +904,27 @@ function StatPill({ label, value, tone }: { label: string; value: number; tone?:
             : undefined
 
   return (
-    <div
-      className="rounded-lg border-2 bg-card p-3 text-center"
+    <Button
+      type="button"
+      variant="outline"
+      aria-pressed={active}
+      className={cn(
+        "h-auto flex-col gap-1 rounded-lg border-2 bg-card p-3 text-center hover:bg-muted/60",
+        active && "bg-muted ring-2 ring-ring/30"
+      )}
       style={borderColor ? { borderColor } : undefined}
+      onClick={() => onSelect(statusValue)}
     >
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 text-2xl font-semibold tracking-tight", tone === "alpha" && "text-destructive")}>{value}</p>
-    </div>
+      <span className="text-sm font-normal text-muted-foreground">{label}</span>
+      <span
+        className={cn(
+          "text-2xl font-semibold tracking-tight text-foreground",
+          tone === "alpha" && "text-destructive"
+        )}
+      >
+        {value}
+      </span>
+    </Button>
   )
 }
 
@@ -702,7 +962,9 @@ function AttendanceButtons({
             style={getAttendanceButtonStyle(item.status, isActive)}
             onClick={() => onSave(row, item.status)}
           >
-            {isSaving && isActive ? <Loader2Icon className="size-3.5 animate-spin" /> : null}
+            {isSaving && isActive ? (
+              <Loader2Icon className="size-3.5 animate-spin" />
+            ) : null}
             {item.label}
           </Button>
         )
@@ -747,7 +1009,15 @@ function getAttendanceTime(row: AttendanceRow) {
   return row.attendance_time || "-"
 }
 
-function RowActions({ row, onSave, onDelete }: { row: AttendanceRow; onSave: (row: AttendanceRow, status: AttendanceStatus) => void; onDelete: (row: AttendanceRow) => void }) {
+function RowActions({
+  row,
+  onSave,
+  onDelete,
+}: {
+  row: AttendanceRow
+  onSave: (row: AttendanceRow, status: AttendanceStatus) => void
+  onDelete: (row: AttendanceRow) => void
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -758,7 +1028,15 @@ function RowActions({ row, onSave, onDelete }: { row: AttendanceRow; onSave: (ro
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>Aksi Absensi</DropdownMenuLabel>
-        <DropdownMenuItem onClick={() => toast.info(row.latitude && row.longitude ? `Lokasi: ${row.latitude}, ${row.longitude}` : "Koordinat belum tersedia")}>
+        <DropdownMenuItem
+          onClick={() =>
+            toast.info(
+              row.latitude && row.longitude
+                ? `Lokasi: ${row.latitude}, ${row.longitude}`
+                : "Koordinat belum tersedia"
+            )
+          }
+        >
           <MapPinIcon className="size-4" />
           Detail koordinat
         </DropdownMenuItem>
@@ -767,7 +1045,11 @@ function RowActions({ row, onSave, onDelete }: { row: AttendanceRow; onSave: (ro
           Tandai hadir
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="text-destructive" onClick={() => onDelete(row)} disabled={!row.id}>
+        <DropdownMenuItem
+          className="text-destructive"
+          onClick={() => onDelete(row)}
+          disabled={!row.id}
+        >
           <Trash2Icon className="size-4" />
           Hapus absensi
         </DropdownMenuItem>
@@ -789,7 +1071,9 @@ function BulkAttendanceDialog({
   const [bulkDate, setBulkDate] = useState(currentDate)
   const [classroomId, setClassroomId] = useState("")
   const [bulkRows, setBulkRows] = useState<AttendanceRow[]>(rows)
-  const [bulkStatuses, setBulkStatuses] = useState<Record<number, AttendanceStatus>>({})
+  const [bulkStatuses, setBulkStatuses] = useState<
+    Record<number, AttendanceStatus>
+  >({})
   const [loadingRows, setLoadingRows] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -801,7 +1085,10 @@ function BulkAttendanceDialog({
             .filter((row) => row.classroom_id && row.classroom)
             .map((row) => [
               String(row.classroom_id),
-              { id: String(row.classroom_id), name: row.classroom || "Tanpa Kelas" },
+              {
+                id: String(row.classroom_id),
+                name: row.classroom || "Tanpa Kelas",
+              },
             ])
         ).values()
       ).sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })),
@@ -809,7 +1096,8 @@ function BulkAttendanceDialog({
   )
 
   const selectedStudents = useMemo(
-    () => bulkRows.filter((row) => String(row.classroom_id || "") === classroomId),
+    () =>
+      bulkRows.filter((row) => String(row.classroom_id || "") === classroomId),
     [bulkRows, classroomId]
   )
 
@@ -845,7 +1133,9 @@ function BulkAttendanceDialog({
 
   const applyStatusToAll = (nextStatus: AttendanceStatus) => {
     setBulkStatuses(
-      Object.fromEntries(selectedStudents.map((student) => [student.student_id, nextStatus]))
+      Object.fromEntries(
+        selectedStudents.map((student) => [student.student_id, nextStatus])
+      )
     )
   }
 
@@ -870,7 +1160,8 @@ function BulkAttendanceDialog({
           date: bulkDate,
           entries: selectedStudents.map((student) => ({
             student_id: student.student_id,
-            status: bulkStatuses[student.student_id] || student.status || "Hadir",
+            status:
+              bulkStatuses[student.student_id] || student.status || "Hadir",
           })),
         }),
       })
@@ -904,7 +1195,8 @@ function BulkAttendanceDialog({
         <DialogHeader className="shrink-0">
           <DialogTitle>Bulk Absensi Kelas</DialogTitle>
           <DialogDescription>
-            Pilih kelas dan tanggal, tandai semua hadir, lalu ubah status siswa tertentu bila diperlukan.
+            Pilih kelas dan tanggal, tandai semua hadir, lalu ubah status siswa
+            tertentu bila diperlukan.
           </DialogDescription>
         </DialogHeader>
         <div className="grid shrink-0 gap-4 md:grid-cols-[180px_1fr]">
@@ -952,18 +1244,20 @@ function BulkAttendanceDialog({
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
           <span className="text-sm text-muted-foreground">Pilih cepat:</span>
-          {(["Hadir", "Sakit", "Izin", "Alfa"] as AttendanceStatus[]).map((item) => (
-            <Button
-              key={item}
-              type="button"
-              size="sm"
-              variant={item === "Hadir" ? "default" : "outline"}
-              disabled={!classroomId || loadingRows}
-              onClick={() => applyStatusToAll(item)}
-            >
-              {item === "Hadir" ? "Hadir Semua" : item}
-            </Button>
-          ))}
+          {(["Hadir", "Sakit", "Izin", "Alfa"] as AttendanceStatus[]).map(
+            (item) => (
+              <Button
+                key={item}
+                type="button"
+                size="sm"
+                variant={item === "Hadir" ? "default" : "outline"}
+                disabled={!classroomId || loadingRows}
+                onClick={() => applyStatusToAll(item)}
+              >
+                {item === "Hadir" ? "Hadir Semua" : item}
+              </Button>
+            )
+          )}
         </div>
         <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
           <Table>
@@ -977,13 +1271,19 @@ function BulkAttendanceDialog({
             <TableBody>
               {loadingRows ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="h-28 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={3}
+                    className="h-28 text-center text-muted-foreground"
+                  >
                     Memuat data kelas...
                   </TableCell>
                 </TableRow>
               ) : selectedStudents.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="h-28 text-center text-muted-foreground">
+                  <TableCell
+                    colSpan={3}
+                    className="h-28 text-center text-muted-foreground"
+                  >
                     Pilih kelas untuk menampilkan daftar siswa.
                   </TableCell>
                 </TableRow>
@@ -992,15 +1292,25 @@ function BulkAttendanceDialog({
                   <TableRow key={student.student_id}>
                     <TableCell>
                       <div className="font-medium">{student.name}</div>
-                      <div className="text-sm text-muted-foreground">NIS {student.nis || "-"}</div>
+                      <div className="text-sm text-muted-foreground">
+                        NIS {student.nis || "-"}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{student.status}</Badge>
                     </TableCell>
                     <TableCell>
                       <ButtonGroup>
-                        {(["Hadir", "Sakit", "Izin", "Alfa"] as AttendanceStatus[]).map((item) => {
-                          const selectedStatus = bulkStatuses[student.student_id] || student.status
+                        {(
+                          [
+                            "Hadir",
+                            "Sakit",
+                            "Izin",
+                            "Alfa",
+                          ] as AttendanceStatus[]
+                        ).map((item) => {
+                          const selectedStatus =
+                            bulkStatuses[student.student_id] || student.status
                           const isActive = selectedStatus === item
 
                           return (
@@ -1036,7 +1346,10 @@ function BulkAttendanceDialog({
           <Button variant="outline" onClick={() => setOpen(false)}>
             Batal
           </Button>
-          <Button onClick={saveBulkAttendance} disabled={saving || loadingRows || !classroomId}>
+          <Button
+            onClick={saveBulkAttendance}
+            disabled={saving || loadingRows || !classroomId}
+          >
             {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}
             Simpan Bulk Absensi
           </Button>
@@ -1050,32 +1363,67 @@ function SettingsDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline"><SettingsIcon className="size-4" />Pengaturan</Button>
+        <Button variant="outline">
+          <SettingsIcon className="size-4" />
+          Pengaturan
+        </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Pengaturan Kebijakan Absensi</DialogTitle>
-          <DialogDescription>Atur lokasi sekolah, radius GPS, blokir libur nasional, dan jam operasional.</DialogDescription>
+          <DialogDescription>
+            Atur lokasi sekolah, radius GPS, blokir libur nasional, dan jam
+            operasional.
+          </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="flex min-h-56 items-center justify-center rounded-lg border bg-muted/40 text-center">
             <div className="space-y-2 px-6">
               <MapPinIcon className="mx-auto size-8 text-muted-foreground" />
-              <p className="font-medium">Map picker tersedia di halaman konfigurasi.</p>
-              <p className="text-sm text-muted-foreground">Gunakan halaman Konfigurasi Presensi untuk memilih titik GPS secara detail.</p>
+              <p className="font-medium">
+                Map picker tersedia di halaman konfigurasi.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Gunakan halaman Konfigurasi Presensi untuk memilih titik GPS
+                secara detail.
+              </p>
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-2"><Label htmlFor="start-time">Jam Mulai</Label><Input id="start-time" type="time" defaultValue="06:30" /></div>
-            <div className="space-y-2"><Label htmlFor="deadline-time">Deadline</Label><Input id="deadline-time" type="time" defaultValue="07:00" /></div>
-            <div className="space-y-2"><Label htmlFor="radius">Radius (meter)</Label><Input id="radius" type="number" defaultValue="100" /></div>
+            <div className="space-y-2">
+              <Label htmlFor="start-time">Jam Mulai</Label>
+              <Input id="start-time" type="time" defaultValue="06:30" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="deadline-time">Deadline</Label>
+              <Input id="deadline-time" type="time" defaultValue="07:00" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="radius">Radius (meter)</Label>
+              <Input id="radius" type="number" defaultValue="100" />
+            </div>
           </div>
           <div className="flex items-center justify-between rounded-lg border p-4">
-            <div><Label>Validasi GPS aktif</Label><p className="text-sm text-muted-foreground">Presensi hanya sah di dalam radius sekolah.</p></div>
+            <div>
+              <Label>Validasi GPS aktif</Label>
+              <p className="text-sm text-muted-foreground">
+                Presensi hanya sah di dalam radius sekolah.
+              </p>
+            </div>
             <Switch defaultChecked />
           </div>
         </div>
-        <DialogFooter><Button onClick={() => toast.success("Gunakan halaman Konfigurasi Presensi untuk menyimpan permanen")}>Simpan Pengaturan</Button></DialogFooter>
+        <DialogFooter>
+          <Button
+            onClick={() =>
+              toast.success(
+                "Gunakan halaman Konfigurasi Presensi untuk menyimpan permanen"
+              )
+            }
+          >
+            Simpan Pengaturan
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -1085,36 +1433,71 @@ function ReportDialog() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline"><MessageCircleIcon className="size-4" />Laporan WA</Button>
+        <Button variant="outline">
+          <MessageCircleIcon className="size-4" />
+          Laporan WA
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Kirim Laporan Belum Absen</DialogTitle>
-          <DialogDescription>Sistem akan mengirim rekap kelas yang belum melakukan absensi ke grup WhatsApp terkait.</DialogDescription>
+          <DialogDescription>
+            Sistem akan mengirim rekap kelas yang belum melakukan absensi ke
+            grup WhatsApp terkait.
+          </DialogDescription>
         </DialogHeader>
         <div className="rounded-lg border bg-card p-4">
           <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-secondary p-2 text-secondary-foreground"><TriangleAlertIcon className="size-5" /></div>
-            <div><p className="font-medium">Konfirmasi pengiriman laporan</p><p className="text-sm text-muted-foreground">Pastikan pengaturan WhatsApp dan group ID kelas sudah lengkap.</p></div>
+            <div className="rounded-lg bg-secondary p-2 text-secondary-foreground">
+              <TriangleAlertIcon className="size-5" />
+            </div>
+            <div>
+              <p className="font-medium">Konfirmasi pengiriman laporan</p>
+              <p className="text-sm text-muted-foreground">
+                Pastikan pengaturan WhatsApp dan group ID kelas sudah lengkap.
+              </p>
+            </div>
           </div>
         </div>
         <Textarea placeholder="Tambahkan pesan opsional untuk wali kelas..." />
-        <DialogFooter><Button onClick={() => toast.info("Integrasi WA endpoint belum disambungkan di halaman ini") }><SendIcon className="size-4" />Kirim Sekarang</Button></DialogFooter>
+        <DialogFooter>
+          <Button
+            onClick={() =>
+              toast.info(
+                "Integrasi WA endpoint belum disambungkan di halaman ini"
+              )
+            }
+          >
+            <SendIcon className="size-4" />
+            Kirim Sekarang
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-function BulkDeleteDialog({ selectedCount, onConfirm }: { selectedCount: number; onConfirm: () => void }) {
+function BulkDeleteDialog({
+  selectedCount,
+  onConfirm,
+}: {
+  selectedCount: number
+  onConfirm: () => void
+}) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" disabled={selectedCount === 0}><Trash2Icon className="size-4" />Hapus Terpilih</Button>
+        <Button variant="outline" disabled={selectedCount === 0}>
+          <Trash2Icon className="size-4" />
+          Hapus Terpilih
+        </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus data absensi terpilih?</AlertDialogTitle>
-          <AlertDialogDescription>{selectedCount} data akan dihapus dari rekap tanggal terpilih.</AlertDialogDescription>
+          <AlertDialogDescription>
+            {selectedCount} data akan dihapus dari rekap tanggal terpilih.
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <Separator />
         <AlertDialogFooter>

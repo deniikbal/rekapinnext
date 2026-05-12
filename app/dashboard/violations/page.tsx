@@ -12,18 +12,61 @@ import {
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 
 const allClassrooms = "Semua Kelas"
 const allCategories = "Semua Kategori"
@@ -102,7 +145,13 @@ export default function ViolationsPage() {
       if (date) params.set("date", date)
       if (classroom !== allClassrooms) params.set("classroom_id", classroom)
 
-      const [violationsResponse, studentsResponse, classroomsResponse, typesResponse, categoriesResponse] = await Promise.all([
+      const [
+        violationsResponse,
+        studentsResponse,
+        classroomsResponse,
+        typesResponse,
+        categoriesResponse,
+      ] = await Promise.all([
         fetch(`/api/violations?${params.toString()}`),
         fetch("/api/students"),
         fetch("/api/classrooms"),
@@ -110,7 +159,13 @@ export default function ViolationsPage() {
         fetch("/api/categories"),
       ])
 
-      const [violationsData, studentsData, classroomsData, typesData, categoriesData] = await Promise.all([
+      const [
+        violationsData,
+        studentsData,
+        classroomsData,
+        typesData,
+        categoriesData,
+      ] = await Promise.all([
         violationsResponse.json(),
         studentsResponse.json(),
         classroomsResponse.json(),
@@ -118,11 +173,16 @@ export default function ViolationsPage() {
         categoriesResponse.json(),
       ])
 
-      if (!violationsResponse.ok) throw new Error(violationsData.error || "Gagal memuat pelanggaran")
-      if (!studentsResponse.ok) throw new Error(studentsData.error || "Gagal memuat siswa")
-      if (!classroomsResponse.ok) throw new Error(classroomsData.error || "Gagal memuat kelas")
-      if (!typesResponse.ok) throw new Error(typesData.error || "Gagal memuat jenis pelanggaran")
-      if (!categoriesResponse.ok) throw new Error(categoriesData.error || "Gagal memuat kategori")
+      if (!violationsResponse.ok)
+        throw new Error(violationsData.error || "Gagal memuat pelanggaran")
+      if (!studentsResponse.ok)
+        throw new Error(studentsData.error || "Gagal memuat siswa")
+      if (!classroomsResponse.ok)
+        throw new Error(classroomsData.error || "Gagal memuat kelas")
+      if (!typesResponse.ok)
+        throw new Error(typesData.error || "Gagal memuat jenis pelanggaran")
+      if (!categoriesResponse.ok)
+        throw new Error(categoriesData.error || "Gagal memuat kategori")
 
       setViolations(violationsData)
       setStudents(studentsData)
@@ -131,7 +191,11 @@ export default function ViolationsPage() {
       setCategories(categoriesData)
     } catch (error) {
       console.error("Error loading violation page:", error)
-      toast.error(error instanceof Error ? error.message : "Terjadi kesalahan saat memuat data")
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat memuat data"
+      )
     } finally {
       setLoading(false)
       setSyncing(false)
@@ -160,11 +224,15 @@ export default function ViolationsPage() {
   }, [query, violations])
 
   const totalPoints = useMemo(
-    () => violations.reduce((total, item) => total + Number(item.points || 0), 0),
+    () =>
+      violations.reduce((total, item) => total + Number(item.points || 0), 0),
     [violations]
   )
 
-  const totalPages = Math.max(1, Math.ceil(filteredViolations.length / pageSize))
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredViolations.length / pageSize)
+  )
   const safeCurrentPage = Math.min(currentPage, totalPages)
   const paginatedViolations = filteredViolations.slice(
     (safeCurrentPage - 1) * pageSize,
@@ -193,9 +261,12 @@ export default function ViolationsPage() {
               Data Kedisiplinan
             </Badge>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Data Pelanggaran</h1>
+              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+                Data Pelanggaran
+              </h1>
               <p className="text-muted-foreground">
-                Kelola catatan pelanggaran siswa berdasarkan jenis pelanggaran, kategori, kelas, dan tanggal kejadian.
+                Kelola catatan pelanggaran siswa berdasarkan jenis pelanggaran,
+                kategori, kelas, dan tanggal kejadian.
               </p>
             </div>
           </div>
@@ -210,9 +281,21 @@ export default function ViolationsPage() {
         </section>
 
         <section className="grid gap-4 md:grid-cols-3">
-          <StatCard title="Catatan Tanggal Ini" value={violations.length} description={`Data pelanggaran tanggal ${date}`} />
-          <StatCard title="Poin Tanggal Ini" value={totalPoints} description="Akumulasi poin sesuai tanggal terpilih" />
-          <StatCard title="Jenis Pelanggaran" value={violationTypes.length} description="Referensi aktif tersedia" />
+          <StatCard
+            title="Catatan Tanggal Ini"
+            value={violations.length}
+            description={`Data pelanggaran tanggal ${date}`}
+          />
+          <StatCard
+            title="Poin Tanggal Ini"
+            value={totalPoints}
+            description="Akumulasi poin sesuai tanggal terpilih"
+          />
+          <StatCard
+            title="Jenis Pelanggaran"
+            value={violationTypes.length}
+            description="Referensi aktif tersedia"
+          />
         </section>
 
         <Card>
@@ -220,7 +303,10 @@ export default function ViolationsPage() {
             <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
               <div>
                 <CardTitle>Daftar Pelanggaran Siswa</CardTitle>
-                <CardDescription>Gunakan filter untuk melihat catatan pada tanggal atau kelas tertentu.</CardDescription>
+                <CardDescription>
+                  Gunakan filter untuk melihat catatan pada tanggal atau kelas
+                  tertentu.
+                </CardDescription>
               </div>
               {syncing ? (
                 <Badge variant="secondary" className="w-fit">
@@ -251,18 +337,34 @@ export default function ViolationsPage() {
                 }}
                 aria-label="Filter tanggal"
               />
-              <Select value={classroom} onValueChange={(value) => { setClassroom(value); setCurrentPage(1) }}>
+              <Select
+                value={classroom}
+                onValueChange={(value) => {
+                  setClassroom(value)
+                  setCurrentPage(1)
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Pilih kelas" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={allClassrooms}>{allClassrooms}</SelectItem>
                   {classrooms.map((item) => (
-                    <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>
+                    <SelectItem key={item.id} value={String(item.id)}>
+                      {item.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => { setDate(getTodayDateInJakarta()); setCurrentPage(1) }}>Hari Ini</Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDate(getTodayDateInJakarta())
+                  setCurrentPage(1)
+                }}
+              >
+                Hari Ini
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -280,43 +382,64 @@ export default function ViolationsPage() {
                 <TableBody>
                   {filteredViolations.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={5}
+                        className="h-32 text-center text-muted-foreground"
+                      >
                         Tidak ada data pelanggaran.
                       </TableCell>
                     </TableRow>
-                  ) : paginatedViolations.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <div className="font-medium">{item.student_name}</div>
-                        <div className="text-sm text-muted-foreground">NIS {item.nis || "-"}</div>
-                      </TableCell>
-                      <TableCell>{item.classroom || "-"}</TableCell>
-                      <TableCell className="whitespace-normal break-words">
-                        <div className="line-clamp-2 font-medium">{item.violation_name}</div>
-                        <div className="text-sm text-muted-foreground">{item.points} poin · {item.level || "-"}</div>
-                      </TableCell>
-                      <TableCell>{formatDate(item.date)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button variant="ghost" size="icon-sm" onClick={() => setEditing(item)}>
-                            <EditIcon />
-                            <span className="sr-only">Edit</span>
-                          </Button>
-                          <Button variant="ghost" size="icon-sm" className="text-destructive" onClick={() => setDeleting(item)}>
-                            <Trash2Icon />
-                            <span className="sr-only">Hapus</span>
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  ) : (
+                    paginatedViolations.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <div className="font-medium">{item.student_name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            NIS {item.nis || "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell>{item.classroom || "-"}</TableCell>
+                        <TableCell className="break-words whitespace-normal">
+                          <div className="line-clamp-2 font-medium">
+                            {item.violation_name}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            {item.points} poin · {item.level || "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell>{formatDate(item.date)}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => setEditing(item)}
+                            >
+                              <EditIcon />
+                              <span className="sr-only">Edit</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-destructive"
+                              onClick={() => setDeleting(item)}
+                            >
+                              <Trash2Icon />
+                              <span className="sr-only">Hapus</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
-              Menampilkan {paginatedViolations.length} dari {filteredViolations.length} catatan pelanggaran.
+              Menampilkan {paginatedViolations.length} dari{" "}
+              {filteredViolations.length} catatan pelanggaran.
             </p>
             <Pagination className="mx-0 w-fit">
               <PaginationContent>
@@ -331,7 +454,9 @@ export default function ViolationsPage() {
                   />
                 </PaginationItem>
                 <PaginationItem>
-                  <Badge variant="outline">{safeCurrentPage}/{totalPages}</Badge>
+                  <Badge variant="outline">
+                    {safeCurrentPage}/{totalPages}
+                  </Badge>
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext
@@ -374,14 +499,24 @@ export default function ViolationsPage() {
   )
 }
 
-function StatCard({ title, value, description }: { title: string; value: number; description: string }) {
+function StatCard({
+  title,
+  value,
+  description,
+}: {
+  title: string
+  value: number
+  description: string
+}) {
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardDescription>{title}</CardDescription>
         <CardTitle className="text-3xl">{value}</CardTitle>
       </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">{description}</CardContent>
+      <CardContent className="text-sm text-muted-foreground">
+        {description}
+      </CardContent>
     </Card>
   )
 }
@@ -411,14 +546,20 @@ function ViolationFormDialog({
   const [saving, setSaving] = useState(false)
 
   const sortedClassrooms = useMemo(
-    () => [...classrooms].sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })),
+    () =>
+      [...classrooms].sort((a, b) =>
+        a.name.localeCompare(b.name, "id", { numeric: true })
+      ),
     [classrooms]
   )
 
   const filteredStudents = useMemo(
     () =>
       students
-        .filter((student) => classroomId && String(student.classroom_id || "") === classroomId)
+        .filter(
+          (student) =>
+            classroomId && String(student.classroom_id || "") === classroomId
+        )
         .filter((student) =>
           `${student.name} ${student.nis ?? ""}`
             .toLowerCase()
@@ -431,17 +572,23 @@ function ViolationFormDialog({
   const filteredTypes = useMemo(
     () =>
       violationTypes.filter(
-        (item) => categoryId === allCategories || String(item.category_id || "") === categoryId
+        (item) =>
+          categoryId === allCategories ||
+          String(item.category_id || "") === categoryId
       ),
     [categoryId, violationTypes]
   )
 
   const toggleStudent = (id: string, checked: boolean) => {
-    setSelectedStudents((current) => checked ? [...current, id] : current.filter((item) => item !== id))
+    setSelectedStudents((current) =>
+      checked ? [...current, id] : current.filter((item) => item !== id)
+    )
   }
 
   const toggleAll = (checked: boolean) => {
-    setSelectedStudents(checked ? filteredStudents.map((student) => String(student.id)) : [])
+    setSelectedStudents(
+      checked ? filteredStudents.map((student) => String(student.id)) : []
+    )
   }
 
   const save = async () => {
@@ -460,7 +607,11 @@ function ViolationFormDialog({
       const response = await fetch("/api/violations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, violation_type_id: violationTypeId, student_ids: selectedStudents }),
+        body: JSON.stringify({
+          date,
+          violation_type_id: violationTypeId,
+          student_ids: selectedStudents,
+        }),
       })
       const data = await response.json()
 
@@ -486,13 +637,17 @@ function ViolationFormDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button><PlusIcon className="size-4" />Catat Pelanggaran</Button>
+        <Button>
+          <PlusIcon className="size-4" />
+          Catat Pelanggaran
+        </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Catat Pelanggaran</DialogTitle>
           <DialogDescription>
-            Alur input: pilih kelas, centang siswa, pilih kategori dan jenis pelanggaran, lalu pilih tanggal.
+            Alur input: pilih kelas, centang siswa, pilih kategori dan jenis
+            pelanggaran, lalu pilih tanggal.
           </DialogDescription>
         </DialogHeader>
         <div className="shrink-0 space-y-2">
@@ -505,9 +660,15 @@ function ViolationFormDialog({
               setStudentQuery("")
             }}
           >
-            <SelectTrigger className="w-full"><SelectValue placeholder="Pilih kelas" /></SelectTrigger>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Pilih kelas" />
+            </SelectTrigger>
             <SelectContent>
-              {sortedClassrooms.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}
+              {sortedClassrooms.map((item) => (
+                <SelectItem key={item.id} value={String(item.id)}>
+                  {item.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -524,33 +685,67 @@ function ViolationFormDialog({
             </div>
             <div className="min-h-0 overflow-auto rounded-lg border">
               <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10"><Checkbox checked={filteredStudents.length > 0 && filteredStudents.every((student) => selectedStudents.includes(String(student.id)))} onCheckedChange={(checked) => toggleAll(Boolean(checked))} /></TableHead>
-                  <TableHead>Siswa</TableHead>
-                  <TableHead className="w-28">Kelas</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredStudents.length === 0 ? (
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={3} className="h-28 text-center text-muted-foreground">
-                      Tidak ada siswa yang cocok dengan pencarian.
-                    </TableCell>
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={
+                          filteredStudents.length > 0 &&
+                          filteredStudents.every((student) =>
+                            selectedStudents.includes(String(student.id))
+                          )
+                        }
+                        onCheckedChange={(checked) =>
+                          toggleAll(Boolean(checked))
+                        }
+                      />
+                    </TableHead>
+                    <TableHead>Siswa</TableHead>
+                    <TableHead className="w-28">Kelas</TableHead>
                   </TableRow>
-                ) : filteredStudents.map((student) => (
-                  <TableRow key={student.id}>
-                    <TableCell><Checkbox checked={selectedStudents.includes(String(student.id))} onCheckedChange={(checked) => toggleStudent(String(student.id), Boolean(checked))} /></TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">{student.name}</span>
-                        <span className="text-sm text-muted-foreground">NIS {student.nis || "-"}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{classroomMap.get(String(student.classroom_id)) || "-"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
+                </TableHeader>
+                <TableBody>
+                  {filteredStudents.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={3}
+                        className="h-28 text-center text-muted-foreground"
+                      >
+                        Tidak ada siswa yang cocok dengan pencarian.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredStudents.map((student) => (
+                      <TableRow key={student.id}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedStudents.includes(
+                              String(student.id)
+                            )}
+                            onCheckedChange={(checked) =>
+                              toggleStudent(
+                                String(student.id),
+                                Boolean(checked)
+                              )
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{student.name}</span>
+                            <span className="text-sm text-muted-foreground">
+                              NIS {student.nis || "-"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {classroomMap.get(String(student.classroom_id)) ||
+                            "-"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
               </Table>
             </div>
           </div>
@@ -558,33 +753,67 @@ function ViolationFormDialog({
         <div className="grid w-full shrink-0 gap-5">
           <div className="space-y-2">
             <Label>Kategori Pelanggaran (Opsional)</Label>
-            <Select value={categoryId} onValueChange={(value) => { setCategoryId(value); setViolationTypeId("") }}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Semua Kategori" /></SelectTrigger>
+            <Select
+              value={categoryId}
+              onValueChange={(value) => {
+                setCategoryId(value)
+                setViolationTypeId("")
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Semua Kategori" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value={allCategories}>{allCategories}</SelectItem>
-                {categories.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}
+                {categories.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label>Jenis Pelanggaran</Label>
             <Select value={violationTypeId} onValueChange={setViolationTypeId}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Pilih Jenis Pelanggaran" /></SelectTrigger>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih Jenis Pelanggaran" />
+              </SelectTrigger>
               <SelectContent>
-                {filteredTypes.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name} · {item.points} poin</SelectItem>)}
+                {filteredTypes.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name} · {item.points} poin
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label>Tanggal Kejadian</Label>
-            <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
           </div>
         </div>
         <DialogFooter className="shrink-0">
-          <Button variant="outline" onClick={() => setOpen(false)}>Batal</Button>
-          <Button onClick={save} disabled={saving || !classroomId || !violationTypeId || selectedStudents.length === 0 || !date}>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Batal
+          </Button>
+          <Button
+            onClick={save}
+            disabled={
+              saving ||
+              !classroomId ||
+              !violationTypeId ||
+              selectedStudents.length === 0 ||
+              !date
+            }
+          >
             {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}
-            Simpan {selectedStudents.length ? `(${selectedStudents.length})` : ""}
+            Simpan{" "}
+            {selectedStudents.length ? `(${selectedStudents.length})` : ""}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -620,15 +849,25 @@ function EditViolationDialog({
   const [saving, setSaving] = useState(false)
 
   const sortedClassrooms = useMemo(
-    () => [...classrooms].sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })),
+    () =>
+      [...classrooms].sort((a, b) =>
+        a.name.localeCompare(b.name, "id", { numeric: true })
+      ),
     [classrooms]
   )
 
   const filteredStudents = useMemo(
     () =>
       students
-        .filter((student) => classroomId && String(student.classroom_id || "") === classroomId)
-        .filter((student) => `${student.name} ${student.nis ?? ""}`.toLowerCase().includes(studentQuery.toLowerCase()))
+        .filter(
+          (student) =>
+            classroomId && String(student.classroom_id || "") === classroomId
+        )
+        .filter((student) =>
+          `${student.name} ${student.nis ?? ""}`
+            .toLowerCase()
+            .includes(studentQuery.toLowerCase())
+        )
         .sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })),
     [classroomId, studentQuery, students]
   )
@@ -636,7 +875,9 @@ function EditViolationDialog({
   const filteredTypes = useMemo(
     () =>
       violationTypes.filter(
-        (item) => categoryId === allCategories || String(item.category_id || "") === categoryId
+        (item) =>
+          categoryId === allCategories ||
+          String(item.category_id || "") === categoryId
       ),
     [categoryId, violationTypes]
   )
@@ -648,7 +889,9 @@ function EditViolationDialog({
       setDate(toInputDate(violation.date))
       setClassroomId(String(violation.classroom_id || ""))
       setStudentId(String(violation.student_id))
-      setCategoryId(violation.category_id ? String(violation.category_id) : allCategories)
+      setCategoryId(
+        violation.category_id ? String(violation.category_id) : allCategories
+      )
       setViolationTypeId(String(violation.violation_type_id))
       setStudentQuery("")
     }
@@ -661,7 +904,12 @@ function EditViolationDialog({
       const response = await fetch("/api/violations", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: violation.id, student_id: studentId, date, violation_type_id: violationTypeId }),
+        body: JSON.stringify({
+          id: violation.id,
+          student_id: studentId,
+          date,
+          violation_type_id: violationTypeId,
+        }),
       })
       const data = await response.json()
 
@@ -685,7 +933,9 @@ function EditViolationDialog({
       <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Edit Pelanggaran</DialogTitle>
-          <DialogDescription>Perbarui siswa, jenis pelanggaran, dan tanggal kejadian.</DialogDescription>
+          <DialogDescription>
+            Perbarui siswa, jenis pelanggaran, dan tanggal kejadian.
+          </DialogDescription>
         </DialogHeader>
         <div className="shrink-0 space-y-2">
           <Label>Pilih Kelas</Label>
@@ -697,9 +947,15 @@ function EditViolationDialog({
               setStudentQuery("")
             }}
           >
-            <SelectTrigger className="w-full"><SelectValue placeholder="Pilih Kelas..." /></SelectTrigger>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Pilih Kelas..." />
+            </SelectTrigger>
             <SelectContent>
-              {sortedClassrooms.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}
+              {sortedClassrooms.map((item) => (
+                <SelectItem key={item.id} value={String(item.id)}>
+                  {item.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -707,7 +963,12 @@ function EditViolationDialog({
           <div className="grid min-h-0 flex-1 gap-3">
             <div className="relative">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={studentQuery} onChange={(event) => setStudentQuery(event.target.value)} placeholder="Cari nama siswa atau NIS..." className="pl-9" />
+              <Input
+                value={studentQuery}
+                onChange={(event) => setStudentQuery(event.target.value)}
+                placeholder="Cari nama siswa atau NIS..."
+                className="pl-9"
+              />
             </div>
             <div className="min-h-0 overflow-auto rounded-lg border">
               <Table>
@@ -721,15 +982,46 @@ function EditViolationDialog({
                 <TableBody>
                   {filteredStudents.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={3} className="h-28 text-center text-muted-foreground">Tidak ada siswa yang cocok dengan pencarian.</TableCell>
+                      <TableCell
+                        colSpan={3}
+                        className="h-28 text-center text-muted-foreground"
+                      >
+                        Tidak ada siswa yang cocok dengan pencarian.
+                      </TableCell>
                     </TableRow>
-                  ) : filteredStudents.map((student) => (
-                    <TableRow key={student.id} data-state={studentId === String(student.id) ? "selected" : undefined}>
-                      <TableCell><Checkbox checked={studentId === String(student.id)} onCheckedChange={(checked) => setStudentId(checked ? String(student.id) : "")} /></TableCell>
-                      <TableCell><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{student.name}</span><span className="text-sm text-muted-foreground">NIS {student.nis || "-"}</span></div></TableCell>
-                      <TableCell>{classroomMap.get(String(student.classroom_id)) || "-"}</TableCell>
-                    </TableRow>
-                  ))}
+                  ) : (
+                    filteredStudents.map((student) => (
+                      <TableRow
+                        key={student.id}
+                        data-state={
+                          studentId === String(student.id)
+                            ? "selected"
+                            : undefined
+                        }
+                      >
+                        <TableCell>
+                          <Checkbox
+                            checked={studentId === String(student.id)}
+                            onCheckedChange={(checked) =>
+                              setStudentId(checked ? String(student.id) : "")
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{student.name}</span>
+                            <span className="text-sm text-muted-foreground">
+                              NIS {student.nis || "-"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {classroomMap.get(String(student.classroom_id)) ||
+                            "-"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -738,38 +1030,78 @@ function EditViolationDialog({
         <div className="grid w-full shrink-0 gap-5">
           <div className="space-y-2">
             <Label>Kategori Pelanggaran (Opsional)</Label>
-            <Select value={categoryId} onValueChange={(value) => { setCategoryId(value); setViolationTypeId("") }}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Semua Kategori" /></SelectTrigger>
+            <Select
+              value={categoryId}
+              onValueChange={(value) => {
+                setCategoryId(value)
+                setViolationTypeId("")
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Semua Kategori" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value={allCategories}>{allCategories}</SelectItem>
-                {categories.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}
+                {categories.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label>Jenis Pelanggaran</Label>
             <Select value={violationTypeId} onValueChange={setViolationTypeId}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Pilih Jenis Pelanggaran" /></SelectTrigger>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih Jenis Pelanggaran" />
+              </SelectTrigger>
               <SelectContent>
-                {filteredTypes.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name} · {item.points} poin</SelectItem>)}
+                {filteredTypes.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name} · {item.points} poin
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label>Tanggal Kejadian</Label>
-            <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
           </div>
         </div>
         <DialogFooter className="shrink-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Batal</Button>
-          <Button onClick={save} disabled={saving || !classroomId || !studentId || !violationTypeId || !date}>{saving ? <Loader2Icon className="size-4 animate-spin" /> : null}Simpan</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Batal
+          </Button>
+          <Button
+            onClick={save}
+            disabled={
+              saving || !classroomId || !studentId || !violationTypeId || !date
+            }
+          >
+            {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}
+            Simpan
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-function DeleteViolationDialog({ violation, onOpenChange, onDeleted }: { violation: Violation | null; onOpenChange: (open: boolean) => void; onDeleted: () => void }) {
+function DeleteViolationDialog({
+  violation,
+  onOpenChange,
+  onDeleted,
+}: {
+  violation: Violation | null
+  onOpenChange: (open: boolean) => void
+  onDeleted: () => void
+}) {
   const deleteItem = async () => {
     if (!violation) return
     const response = await fetch("/api/violations", {
@@ -794,7 +1126,11 @@ function DeleteViolationDialog({ violation, onOpenChange, onDeleted }: { violati
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus data pelanggaran?</AlertDialogTitle>
           <AlertDialogDescription>
-            Catatan pelanggaran {violation?.student_name ? `milik ${violation.student_name}` : "ini"} akan dihapus dari daftar aktif.
+            Catatan pelanggaran{" "}
+            {violation?.student_name
+              ? `milik ${violation.student_name}`
+              : "ini"}{" "}
+            akan dihapus dari daftar aktif.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

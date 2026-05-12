@@ -113,6 +113,7 @@ export default function DataSiswaPage() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
+  const [classroomFilter, setClassroomFilter] = useState("all")
   const [currentPage, setCurrentPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
@@ -168,7 +169,9 @@ export default function DataSiswaPage() {
 
   const classroomMap = useMemo(
     () =>
-      new Map(sortedClassrooms.map((classroom) => [classroom.id, classroom.name])),
+      new Map(
+        sortedClassrooms.map((classroom) => [classroom.id, classroom.name])
+      ),
     [sortedClassrooms]
   )
 
@@ -176,8 +179,8 @@ export default function DataSiswaPage() {
     () =>
       [...students]
         .sort((a, b) => a.name.localeCompare(b.name, "id"))
-        .filter(
-          (student) =>
+        .filter((student) => {
+          const matchesSearch =
             student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             student.nis?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             student.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -185,8 +188,12 @@ export default function DataSiswaPage() {
               .get(student.classroom_id || 0)
               ?.toLowerCase()
               .includes(searchTerm.toLowerCase())
-        ),
-    [students, searchTerm, classroomMap]
+          const matchesClassroom =
+            classroomFilter === "all" ||
+            String(student.classroom_id) === classroomFilter
+          return matchesSearch && matchesClassroom
+        }),
+    [students, searchTerm, classroomFilter, classroomMap]
   )
 
   const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize))
@@ -260,7 +267,11 @@ export default function DataSiswaPage() {
         setCurrentPage(1)
       }
 
-      toast.success(editingStudent ? "Data siswa berhasil diperbarui" : "Siswa berhasil ditambahkan")
+      toast.success(
+        editingStudent
+          ? "Data siswa berhasil diperbarui"
+          : "Siswa berhasil ditambahkan"
+      )
       setForm(initialForm)
       setEditingStudent(null)
       setIsFormOpen(false)
@@ -577,7 +588,7 @@ export default function DataSiswaPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 flex items-center gap-4">
+            <div className="mb-4 flex items-center gap-3">
               <div className="relative max-w-sm flex-1">
                 <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -590,6 +601,25 @@ export default function DataSiswaPage() {
                   className="pl-10"
                 />
               </div>
+              <Select
+                value={classroomFilter}
+                onValueChange={(value) => {
+                  setClassroomFilter(value)
+                  setCurrentPage(1)
+                }}
+              >
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Semua Kelas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua Kelas</SelectItem>
+                  {sortedClassrooms.map((c) => (
+                    <SelectItem key={c.id} value={String(c.id)}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <Table>
@@ -647,11 +677,15 @@ export default function DataSiswaPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={() => openEditForm(student)}>
+                            <DropdownMenuItem
+                              onClick={() => openEditForm(student)}
+                            >
                               <PencilIcon />
                               Edit
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => openMutationForm(student)}>
+                            <DropdownMenuItem
+                              onClick={() => openMutationForm(student)}
+                            >
                               <UserXIcon />
                               Mutasi/Keluar
                             </DropdownMenuItem>
@@ -748,7 +782,9 @@ export default function DataSiswaPage() {
             <DialogHeader>
               <DialogTitle>Mutasi/Keluar Siswa</DialogTitle>
               <DialogDescription>
-                Ubah status {mutationStudent?.name ? `"${mutationStudent.name}"` : "siswa"} menjadi mutasi atau keluar.
+                Ubah status{" "}
+                {mutationStudent?.name ? `"${mutationStudent.name}"` : "siswa"}{" "}
+                menjadi mutasi atau keluar.
               </DialogDescription>
             </DialogHeader>
 
@@ -818,7 +854,9 @@ export default function DataSiswaPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus siswa?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data siswa {deletingStudent?.name ? `"${deletingStudent.name}"` : "ini"} akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              Data siswa{" "}
+              {deletingStudent?.name ? `"${deletingStudent.name}"` : "ini"} akan
+              dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

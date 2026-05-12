@@ -11,7 +11,10 @@ export async function GET(request: NextRequest) {
     const studentId = Number(searchParams.get("student_id"))
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(

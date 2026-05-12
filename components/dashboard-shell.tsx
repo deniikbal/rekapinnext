@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
 import {
   DatabaseIcon,
@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { signOut } from "@/lib/auth-client"
 import {
   Sidebar,
   SidebarContent,
@@ -152,6 +153,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
 function DashboardSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const [openMenus, setOpenMenus] = useState({
     master: false,
     reference: false,
@@ -171,6 +174,18 @@ function DashboardSidebar() {
     master: openMenus.master || isMasterActive,
     reference: openMenus.reference || isReferenceActive,
     setting: openMenus.setting || isSettingActive,
+  }
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true)
+
+    try {
+      await signOut()
+      router.push("/login")
+      router.refresh()
+    } finally {
+      setIsSigningOut(false)
+    }
   }
 
   return (
@@ -411,9 +426,15 @@ function DashboardSidebar() {
                   <SettingsIcon />
                   Pengaturan akun
                 </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={isSigningOut}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    void handleSignOut()
+                  }}
+                >
                   <LogOutIcon />
-                  Keluar
+                  {isSigningOut ? "Keluar..." : "Keluar"}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -78,7 +78,10 @@ export async function PUT(request: NextRequest) {
     const name = String(body.name || "").trim()
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     if (!name) {
@@ -144,7 +147,10 @@ export async function DELETE(request: NextRequest) {
     const id = Number(body.id)
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(

@@ -116,7 +116,9 @@ function normalizeSummary(rows: AttendanceHistoryRow[]) {
 }
 
 function normalizeStatus(status: string | null) {
-  const value = String(status || "").trim().toLowerCase()
+  const value = String(status || "")
+    .trim()
+    .toLowerCase()
   if (value === "hadir") return "Hadir"
   if (value === "sakit") return "Sakit"
   if (value === "izin") return "Izin"

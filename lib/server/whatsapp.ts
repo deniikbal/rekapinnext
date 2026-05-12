@@ -56,7 +56,9 @@ function normalizeText(value: unknown) {
   return text || null
 }
 
-function normalizeSettings(row: WhatsAppSettings | undefined): WhatsAppSettings | null {
+function normalizeSettings(
+  row: WhatsAppSettings | undefined
+): WhatsAppSettings | null {
   if (!row) {
     return null
   }
@@ -84,6 +86,20 @@ function getSendMessageUrl(endpointUrl: string) {
   }
 
   return buildGatewayUrl(cleanEndpoint, "/send/message")
+}
+
+function normalizeWhatsAppDestination(value: string) {
+  const trimmed = value.trim()
+
+  if (trimmed.endsWith("@g.us")) return trimmed
+
+  const phone = trimmed.replace(/@s\.whatsapp\.net$/i, "").replace(/[^\d]/g, "")
+
+  if (phone.startsWith("0")) return `62${phone.slice(1)}`
+  if (phone.startsWith("8")) return `62${phone}`
+  if (phone.startsWith("68")) return `62${phone.slice(1)}`
+
+  return phone
 }
 
 function buildGatewayHeaders(settings: WhatsAppSettings) {
@@ -243,11 +259,14 @@ export async function getWhatsAppGroups() {
     throw new Error("Endpoint gateway WhatsApp belum dikonfigurasi")
   }
 
-  const response = await fetch(buildGatewayUrl(settings.endpoint_url, "/user/my/groups"), {
-    method: "GET",
-    headers: buildGatewayHeaders(settings),
-    cache: "no-store",
-  })
+  const response = await fetch(
+    buildGatewayUrl(settings.endpoint_url, "/user/my/groups"),
+    {
+      method: "GET",
+      headers: buildGatewayHeaders(settings),
+      cache: "no-store",
+    }
+  )
 
   const data = await response.json().catch(() => null)
 
@@ -281,14 +300,18 @@ export async function getWhatsAppGroups() {
     .filter((group: WhatsAppGroup) => group.jid) as WhatsAppGroup[]
 }
 
-export async function sendWhatsAppMessage(message: string) {
+export async function sendWhatsAppMessage(message: string, target?: string) {
   const settings = await getWhatsAppSettings()
 
   if (!settings?.endpoint_url) {
     throw new Error("Endpoint gateway WhatsApp belum dikonfigurasi")
   }
 
-  if (!settings.target) {
+  const destination = target
+    ? normalizeWhatsAppDestination(target)
+    : settings.target
+
+  if (!destination) {
     throw new Error("Nomor WA / Group JID tujuan belum dikonfigurasi")
   }
 
@@ -296,8 +319,9 @@ export async function sendWhatsAppMessage(message: string) {
     method: "POST",
     headers: buildGatewayHeaders(settings),
     body: JSON.stringify({
-      to: settings.target,
-      jid: settings.target,
+      phone: destination,
+      to: destination,
+      jid: destination,
       message,
       text: message,
     }),
@@ -306,7 +330,9 @@ export async function sendWhatsAppMessage(message: string) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    throw new Error(data?.error || data?.message || "Gagal mengirim pesan WhatsApp")
+    throw new Error(
+      data?.error || data?.message || "Gagal mengirim pesan WhatsApp"
+    )
   }
 
   return data

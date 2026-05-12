@@ -1,11 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import {
-  DownloadIcon,
-  GraduationCapIcon,
-  SearchIcon,
-} from "lucide-react"
+import { DownloadIcon, GraduationCapIcon, SearchIcon } from "lucide-react"
 
 import { DashboardShell } from "@/components/dashboard-shell"
 import { MasterDataSkeleton } from "@/components/master-data-skeleton"
@@ -110,7 +106,8 @@ export default function AlumniPage() {
                 Data Alumni
               </h1>
               <p className="text-muted-foreground">
-                Menampilkan siswa yang berstatus lulus dan belum dihapus dari sistem.
+                Menampilkan siswa yang berstatus lulus dan belum dihapus dari
+                sistem.
               </p>
             </div>
           </div>
@@ -183,7 +180,8 @@ export default function AlumniPage() {
 
             <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <p className="text-sm text-muted-foreground">
-                Menampilkan {paginatedAlumni.length} dari {filteredAlumni.length} alumni
+                Menampilkan {paginatedAlumni.length} dari{" "}
+                {filteredAlumni.length} alumni
               </p>
               <Pagination className="md:mx-0 md:w-auto">
                 <PaginationContent>

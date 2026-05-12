@@ -113,9 +113,14 @@ export default function DataKelasPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(null)
-  const [deletingClassroom, setDeletingClassroom] = useState<Classroom | null>(null)
-  const [studentListClassroom, setStudentListClassroom] = useState<Classroom | null>(null)
+  const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(
+    null
+  )
+  const [deletingClassroom, setDeletingClassroom] = useState<Classroom | null>(
+    null
+  )
+  const [studentListClassroom, setStudentListClassroom] =
+    useState<Classroom | null>(null)
   const [form, setForm] = useState(initialForm)
   const [formError, setFormError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -255,7 +260,11 @@ export default function DataKelasPage() {
         setCurrentPage(1)
       }
 
-      toast.success(editingClassroom ? "Data kelas berhasil diperbarui" : "Kelas berhasil ditambahkan")
+      toast.success(
+        editingClassroom
+          ? "Data kelas berhasil diperbarui"
+          : "Kelas berhasil ditambahkan"
+      )
       setForm(initialForm)
       setEditingClassroom(null)
       setIsFormOpen(false)
@@ -383,7 +392,9 @@ export default function DataKelasPage() {
                         <SelectValue placeholder="Pilih wali kelas" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Belum ada wali kelas</SelectItem>
+                        <SelectItem value="none">
+                          Belum ada wali kelas
+                        </SelectItem>
                         {sortedTeachers.map((teacher) => (
                           <SelectItem key={teacher.id} value={teacher.id}>
                             {teacher.nama}
@@ -505,7 +516,9 @@ export default function DataKelasPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={() => openEditForm(classroom)}>
+                            <DropdownMenuItem
+                              onClick={() => openEditForm(classroom)}
+                            >
                               <PencilIcon />
                               Edit
                             </DropdownMenuItem>
@@ -616,7 +629,8 @@ export default function DataKelasPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {getClassroomStudents(students, studentListClassroom?.id).length === 0 ? (
+                {getClassroomStudents(students, studentListClassroom?.id)
+                  .length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={3}
@@ -626,13 +640,17 @@ export default function DataKelasPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  getClassroomStudents(students, studentListClassroom?.id).map((student) => (
-                    <TableRow key={student.id}>
-                      <TableCell className="font-medium">{student.name}</TableCell>
-                      <TableCell>{student.nis || "-"}</TableCell>
-                      <TableCell>{getGenderLabel(student.gender)}</TableCell>
-                    </TableRow>
-                  ))
+                  getClassroomStudents(students, studentListClassroom?.id).map(
+                    (student) => (
+                      <TableRow key={student.id}>
+                        <TableCell className="font-medium">
+                          {student.name}
+                        </TableCell>
+                        <TableCell>{student.nis || "-"}</TableCell>
+                        <TableCell>{getGenderLabel(student.gender)}</TableCell>
+                      </TableRow>
+                    )
+                  )
                 )}
               </TableBody>
             </Table>
@@ -650,7 +668,9 @@ export default function DataKelasPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus kelas?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data kelas {deletingClassroom?.name ? `"${deletingClassroom.name}"` : "ini"} akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              Data kelas{" "}
+              {deletingClassroom?.name ? `"${deletingClassroom.name}"` : "ini"}{" "}
+              akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

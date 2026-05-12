@@ -11,7 +11,10 @@ export async function GET(request: NextRequest) {
     const classroomId = searchParams.get("classroom_id")
 
     const values: Array<string | number> = []
-    const conditions = ["s.deleted_at IS NULL", "(s.status = 'aktif' OR s.status IS NULL)"]
+    const conditions = [
+      "s.deleted_at IS NULL",
+      "(s.status = 'aktif' OR s.status IS NULL)",
+    ]
 
     if (classroomId && classroomId !== "all") {
       values.push(Number(classroomId))

@@ -208,7 +208,11 @@ export default function DataGuruPage() {
         setCurrentPage(1)
       }
 
-      toast.success(editingTeacher ? "Data guru berhasil diperbarui" : "Guru berhasil ditambahkan")
+      toast.success(
+        editingTeacher
+          ? "Data guru berhasil diperbarui"
+          : "Guru berhasil ditambahkan"
+      )
       setForm(initialForm)
       setEditingTeacher(null)
       setIsFormOpen(false)
@@ -467,7 +471,10 @@ export default function DataGuruPage() {
                       <TableCell>{teacher.nip || "-"}</TableCell>
                       <TableCell>{teacher.nuptk || "-"}</TableCell>
                       <TableCell>
-                        {formatBirth(teacher.tempat_lahir, teacher.tanggal_lahir)}
+                        {formatBirth(
+                          teacher.tempat_lahir,
+                          teacher.tanggal_lahir
+                        )}
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -478,7 +485,9 @@ export default function DataGuruPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={() => openEditForm(teacher)}>
+                            <DropdownMenuItem
+                              onClick={() => openEditForm(teacher)}
+                            >
                               <PencilIcon />
                               Edit
                             </DropdownMenuItem>
@@ -574,7 +583,9 @@ export default function DataGuruPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus guru?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data guru {deletingTeacher?.nama ? `"${deletingTeacher.nama}"` : "ini"} akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              Data guru{" "}
+              {deletingTeacher?.nama ? `"${deletingTeacher.nama}"` : "ini"} akan
+              dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -597,9 +608,17 @@ export default function DataGuruPage() {
 
 function formatBirth(place: string | null, date: string | null) {
   if (!place && !date) return "-"
-  if (!place) return date
-  if (!date) return place
-  return `${place}, ${date}`
+  const formatted = date
+    ? new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date(date + "T00:00:00+07:00"))
+    : null
+  if (!place) return formatted
+  if (!formatted) return place
+  return `${place}, ${formatted}`
 }
 
 function getVisiblePages(currentPage: number, totalPages: number) {

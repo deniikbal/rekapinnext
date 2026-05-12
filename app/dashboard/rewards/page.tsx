@@ -178,15 +178,25 @@ function RewardFormDialog({
   const [saving, setSaving] = useState(false)
 
   const sortedClassrooms = useMemo(
-    () => [...classrooms].sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })),
+    () =>
+      [...classrooms].sort((a, b) =>
+        a.name.localeCompare(b.name, "id", { numeric: true })
+      ),
     [classrooms]
   )
 
   const filteredStudents = useMemo(
     () =>
       students
-        .filter((student) => classroomId && String(student.classroom_id || "") === classroomId)
-        .filter((student) => `${student.name} ${student.nis ?? ""}`.toLowerCase().includes(studentQuery.toLowerCase()))
+        .filter(
+          (student) =>
+            classroomId && String(student.classroom_id || "") === classroomId
+        )
+        .filter((student) =>
+          `${student.name} ${student.nis ?? ""}`
+            .toLowerCase()
+            .includes(studentQuery.toLowerCase())
+        )
         .sort((a, b) => a.name.localeCompare(b.name, "id", { numeric: true })),
     [classroomId, studentQuery, students]
   )
@@ -194,17 +204,23 @@ function RewardFormDialog({
   const filteredTypes = useMemo(
     () =>
       rewardTypes.filter(
-        (item) => categoryId === allCategories || String(item.category_id || "") === categoryId
+        (item) =>
+          categoryId === allCategories ||
+          String(item.category_id || "") === categoryId
       ),
     [categoryId, rewardTypes]
   )
 
   const toggleStudent = (id: string, checked: boolean) => {
-    setSelectedStudents((current) => checked ? [...current, id] : current.filter((item) => item !== id))
+    setSelectedStudents((current) =>
+      checked ? [...current, id] : current.filter((item) => item !== id)
+    )
   }
 
   const toggleAll = (checked: boolean) => {
-    setSelectedStudents(checked ? filteredStudents.map((student) => String(student.id)) : [])
+    setSelectedStudents(
+      checked ? filteredStudents.map((student) => String(student.id)) : []
+    )
   }
 
   const save = async () => {
@@ -223,7 +239,11 @@ function RewardFormDialog({
       const response = await fetch("/api/rewards", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, reward_type_id: rewardTypeId, student_ids: selectedStudents }),
+        body: JSON.stringify({
+          date,
+          reward_type_id: rewardTypeId,
+          student_ids: selectedStudents,
+        }),
       })
       const data = await response.json()
 
@@ -249,13 +269,17 @@ function RewardFormDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button><PlusIcon className="size-4" />Catat Penghargaan</Button>
+        <Button>
+          <PlusIcon className="size-4" />
+          Catat Penghargaan
+        </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Catat Penghargaan</DialogTitle>
           <DialogDescription>
-            Alur input: pilih kelas, centang siswa, pilih kategori dan jenis penghargaan, lalu pilih tanggal.
+            Alur input: pilih kelas, centang siswa, pilih kategori dan jenis
+            penghargaan, lalu pilih tanggal.
           </DialogDescription>
         </DialogHeader>
         <div className="shrink-0 space-y-2">
@@ -268,9 +292,15 @@ function RewardFormDialog({
               setStudentQuery("")
             }}
           >
-            <SelectTrigger className="w-full"><SelectValue placeholder="Pilih kelas" /></SelectTrigger>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Pilih kelas" />
+            </SelectTrigger>
             <SelectContent>
-              {sortedClassrooms.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}
+              {sortedClassrooms.map((item) => (
+                <SelectItem key={item.id} value={String(item.id)}>
+                  {item.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -289,7 +319,19 @@ function RewardFormDialog({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10"><Checkbox checked={filteredStudents.length > 0 && filteredStudents.every((student) => selectedStudents.includes(String(student.id)))} onCheckedChange={(checked) => toggleAll(Boolean(checked))} /></TableHead>
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={
+                          filteredStudents.length > 0 &&
+                          filteredStudents.every((student) =>
+                            selectedStudents.includes(String(student.id))
+                          )
+                        }
+                        onCheckedChange={(checked) =>
+                          toggleAll(Boolean(checked))
+                        }
+                      />
+                    </TableHead>
                     <TableHead>Siswa</TableHead>
                     <TableHead className="w-28">Kelas</TableHead>
                   </TableRow>
@@ -297,20 +339,44 @@ function RewardFormDialog({
                 <TableBody>
                   {filteredStudents.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={3} className="h-28 text-center text-muted-foreground">Tidak ada siswa yang cocok dengan pencarian.</TableCell>
-                    </TableRow>
-                  ) : filteredStudents.map((student) => (
-                    <TableRow key={student.id}>
-                      <TableCell><Checkbox checked={selectedStudents.includes(String(student.id))} onCheckedChange={(checked) => toggleStudent(String(student.id), Boolean(checked))} /></TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium">{student.name}</span>
-                          <span className="text-sm text-muted-foreground">NIS {student.nis || "-"}</span>
-                        </div>
+                      <TableCell
+                        colSpan={3}
+                        className="h-28 text-center text-muted-foreground"
+                      >
+                        Tidak ada siswa yang cocok dengan pencarian.
                       </TableCell>
-                      <TableCell>{classroomMap.get(String(student.classroom_id)) || "-"}</TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    filteredStudents.map((student) => (
+                      <TableRow key={student.id}>
+                        <TableCell>
+                          <Checkbox
+                            checked={selectedStudents.includes(
+                              String(student.id)
+                            )}
+                            onCheckedChange={(checked) =>
+                              toggleStudent(
+                                String(student.id),
+                                Boolean(checked)
+                              )
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{student.name}</span>
+                            <span className="text-sm text-muted-foreground">
+                              NIS {student.nis || "-"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {classroomMap.get(String(student.classroom_id)) ||
+                            "-"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -319,33 +385,67 @@ function RewardFormDialog({
         <div className="grid w-full shrink-0 gap-5">
           <div className="space-y-2">
             <Label>Kategori Penghargaan (Opsional)</Label>
-            <Select value={categoryId} onValueChange={(value) => { setCategoryId(value); setRewardTypeId("") }}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Semua Kategori" /></SelectTrigger>
+            <Select
+              value={categoryId}
+              onValueChange={(value) => {
+                setCategoryId(value)
+                setRewardTypeId("")
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Semua Kategori" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value={allCategories}>{allCategories}</SelectItem>
-                {categories.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}
+                {categories.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label>Jenis Penghargaan</Label>
             <Select value={rewardTypeId} onValueChange={setRewardTypeId}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Pilih Jenis Penghargaan" /></SelectTrigger>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih Jenis Penghargaan" />
+              </SelectTrigger>
               <SelectContent>
-                {filteredTypes.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name} · {item.points} poin</SelectItem>)}
+                {filteredTypes.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name} · {item.points} poin
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div className="space-y-2">
             <Label>Tanggal Perolehan</Label>
-            <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
           </div>
         </div>
         <DialogFooter className="shrink-0">
-          <Button variant="outline" onClick={() => setOpen(false)}>Batal</Button>
-          <Button onClick={save} disabled={saving || !classroomId || !rewardTypeId || selectedStudents.length === 0 || !date}>
+          <Button variant="outline" onClick={() => setOpen(false)}>
+            Batal
+          </Button>
+          <Button
+            onClick={save}
+            disabled={
+              saving ||
+              !classroomId ||
+              !rewardTypeId ||
+              selectedStudents.length === 0 ||
+              !date
+            }
+          >
             {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}
-            Simpan {selectedStudents.length ? `(${selectedStudents.length})` : ""}
+            Simpan{" "}
+            {selectedStudents.length ? `(${selectedStudents.length})` : ""}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -380,7 +480,13 @@ export default function RewardsPage() {
       if (date) params.set("date", date)
       if (classroom !== allClassrooms) params.set("classroom_id", classroom)
 
-      const [rewardsResponse, studentsResponse, classroomsResponse, typesResponse, categoriesResponse] = await Promise.all([
+      const [
+        rewardsResponse,
+        studentsResponse,
+        classroomsResponse,
+        typesResponse,
+        categoriesResponse,
+      ] = await Promise.all([
         fetch(`/api/rewards?${params.toString()}`),
         fetch("/api/students"),
         fetch("/api/classrooms"),
@@ -388,7 +494,13 @@ export default function RewardsPage() {
         fetch("/api/categories"),
       ])
 
-      const [rewardsData, studentsData, classroomsData, typesData, categoriesData] = await Promise.all([
+      const [
+        rewardsData,
+        studentsData,
+        classroomsData,
+        typesData,
+        categoriesData,
+      ] = await Promise.all([
         rewardsResponse.json(),
         studentsResponse.json(),
         classroomsResponse.json(),
@@ -396,11 +508,16 @@ export default function RewardsPage() {
         categoriesResponse.json(),
       ])
 
-      if (!rewardsResponse.ok) throw new Error(rewardsData.error || "Gagal memuat penghargaan")
-      if (!studentsResponse.ok) throw new Error(studentsData.error || "Gagal memuat siswa")
-      if (!classroomsResponse.ok) throw new Error(classroomsData.error || "Gagal memuat kelas")
-      if (!typesResponse.ok) throw new Error(typesData.error || "Gagal memuat jenis penghargaan")
-      if (!categoriesResponse.ok) throw new Error(categoriesData.error || "Gagal memuat kategori")
+      if (!rewardsResponse.ok)
+        throw new Error(rewardsData.error || "Gagal memuat penghargaan")
+      if (!studentsResponse.ok)
+        throw new Error(studentsData.error || "Gagal memuat siswa")
+      if (!classroomsResponse.ok)
+        throw new Error(classroomsData.error || "Gagal memuat kelas")
+      if (!typesResponse.ok)
+        throw new Error(typesData.error || "Gagal memuat jenis penghargaan")
+      if (!categoriesResponse.ok)
+        throw new Error(categoriesData.error || "Gagal memuat kategori")
 
       setRewards(rewardsData)
       setStudents(studentsData)
@@ -409,7 +526,11 @@ export default function RewardsPage() {
       setCategories(categoriesData)
     } catch (error) {
       console.error("Error loading reward page:", error)
-      toast.error(error instanceof Error ? error.message : "Terjadi kesalahan saat memuat data")
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat memuat data"
+      )
     } finally {
       setLoading(false)
       setSyncing(false)
@@ -463,7 +584,9 @@ export default function RewardsPage() {
     setEditing(reward)
     setForm({
       student_id: String(reward.student_id),
-      category_id: reward.category_id ? String(reward.category_id) : allCategories,
+      category_id: reward.category_id
+        ? String(reward.category_id)
+        : allCategories,
       reward_type_id: String(reward.reward_type_id),
       date: toInputDate(reward.date),
     })
@@ -501,7 +624,9 @@ export default function RewardsPage() {
       setEditing(null)
       setForm(initialForm)
       await loadData()
-      toast.success(editing ? "Data penghargaan diperbarui" : "Data penghargaan ditambahkan")
+      toast.success(
+        editing ? "Data penghargaan diperbarui" : "Data penghargaan ditambahkan"
+      )
     } catch (error) {
       console.error("Error saving reward:", error)
       toast.error("Terjadi kesalahan saat menyimpan penghargaan")
@@ -561,9 +686,12 @@ export default function RewardsPage() {
               Data Prestasi
             </Badge>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Data Penghargaan</h1>
+              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+                Data Penghargaan
+              </h1>
               <p className="text-muted-foreground">
-                Kelola catatan penghargaan siswa berdasarkan jenis penghargaan, kategori, kelas, dan tanggal perolehan.
+                Kelola catatan penghargaan siswa berdasarkan jenis penghargaan,
+                kategori, kelas, dan tanggal perolehan.
               </p>
             </div>
           </div>
@@ -596,15 +724,24 @@ export default function RewardsPage() {
                     <Label htmlFor="student">Nama Siswa</Label>
                     <Select
                       value={form.student_id}
-                      onValueChange={(value) => setForm((current) => ({ ...current, student_id: value }))}
+                      onValueChange={(value) =>
+                        setForm((current) => ({
+                          ...current,
+                          student_id: value,
+                        }))
+                      }
                     >
                       <SelectTrigger id="student" className="w-full">
                         <SelectValue placeholder="Pilih siswa" />
                       </SelectTrigger>
                       <SelectContent className="max-h-72">
                         {students.map((student) => (
-                          <SelectItem key={student.id} value={String(student.id)}>
-                            {student.name} {student.nis ? `(${student.nis})` : ""}
+                          <SelectItem
+                            key={student.id}
+                            value={String(student.id)}
+                          >
+                            {student.name}{" "}
+                            {student.nis ? `(${student.nis})` : ""}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -627,9 +764,14 @@ export default function RewardsPage() {
                         <SelectValue placeholder="Semua kategori" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={allCategories}>Semua Kategori</SelectItem>
+                        <SelectItem value={allCategories}>
+                          Semua Kategori
+                        </SelectItem>
                         {categories.map((category) => (
-                          <SelectItem key={category.id} value={String(category.id)}>
+                          <SelectItem
+                            key={category.id}
+                            value={String(category.id)}
+                          >
                             {category.name}
                           </SelectItem>
                         ))}
@@ -641,7 +783,12 @@ export default function RewardsPage() {
                     <Label htmlFor="reward-type">Jenis Penghargaan</Label>
                     <Select
                       value={form.reward_type_id}
-                      onValueChange={(value) => setForm((current) => ({ ...current, reward_type_id: value }))}
+                      onValueChange={(value) =>
+                        setForm((current) => ({
+                          ...current,
+                          reward_type_id: value,
+                        }))
+                      }
                     >
                       <SelectTrigger id="reward-type" className="w-full">
                         <SelectValue placeholder="Pilih penghargaan" />
@@ -662,7 +809,12 @@ export default function RewardsPage() {
                       id="date"
                       type="date"
                       value={form.date}
-                      onChange={(event) => setForm((current) => ({ ...current, date: event.target.value }))}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          date: event.target.value,
+                        }))
+                      }
                       required
                     />
                   </div>
@@ -685,21 +837,27 @@ export default function RewardsPage() {
               <CardDescription>Total Catatan</CardDescription>
               <CardTitle className="text-3xl">{rewards.length}</CardTitle>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">Catatan pada filter aktif.</CardContent>
+            <CardContent className="text-sm text-muted-foreground">
+              Catatan pada filter aktif.
+            </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Total Poin</CardDescription>
               <CardTitle className="text-3xl">+{totalPoints}</CardTitle>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">Akumulasi poin penghargaan.</CardContent>
+            <CardContent className="text-sm text-muted-foreground">
+              Akumulasi poin penghargaan.
+            </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Jenis Penghargaan</CardDescription>
               <CardTitle className="text-3xl">{rewardTypes.length}</CardTitle>
             </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">Referensi reward aktif.</CardContent>
+            <CardContent className="text-sm text-muted-foreground">
+              Referensi reward aktif.
+            </CardContent>
           </Card>
         </div>
 
@@ -708,7 +866,9 @@ export default function RewardsPage() {
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <div>
                 <CardTitle>Daftar Penghargaan</CardTitle>
-                <CardDescription>Menampilkan {filteredRewards.length} data penghargaan.</CardDescription>
+                <CardDescription>
+                  Menampilkan {filteredRewards.length} data penghargaan.
+                </CardDescription>
               </div>
               {syncing && (
                 <Badge variant="outline" className="w-fit">
@@ -730,7 +890,11 @@ export default function RewardsPage() {
                   className="pl-9"
                 />
               </div>
-              <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+              <Input
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+              />
               <Select value={classroom} onValueChange={setClassroom}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Pilih kelas" />
@@ -744,7 +908,9 @@ export default function RewardsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => setDate("")}>Semua Tanggal</Button>
+              <Button variant="outline" onClick={() => setDate("")}>
+                Semua Tanggal
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -765,9 +931,12 @@ export default function RewardsPage() {
                     paginatedRewards.map((reward) => (
                       <TableRow key={reward.id}>
                         <TableCell>
-                          <div className="font-medium">{reward.student_name}</div>
+                          <div className="font-medium">
+                            {reward.student_name}
+                          </div>
                           <div className="text-xs text-muted-foreground">
-                            {reward.nis || "Tanpa NIS"} {reward.classroom ? `• ${reward.classroom}` : ""}
+                            {reward.nis || "Tanpa NIS"}{" "}
+                            {reward.classroom ? `• ${reward.classroom}` : ""}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -777,10 +946,14 @@ export default function RewardsPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">{reward.category_name || "Tanpa kategori"}</Badge>
+                          <Badge variant="outline">
+                            {reward.category_name || "Tanpa kategori"}
+                          </Badge>
                         </TableCell>
                         <TableCell>{formatDate(reward.date)}</TableCell>
-                        <TableCell className="text-right font-semibold">+{reward.points}</TableCell>
+                        <TableCell className="text-right font-semibold">
+                          +{reward.points}
+                        </TableCell>
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -790,7 +963,9 @@ export default function RewardsPage() {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => openEditForm(reward)}>
+                              <DropdownMenuItem
+                                onClick={() => openEditForm(reward)}
+                              >
                                 <EditIcon />
                                 Edit
                               </DropdownMenuItem>
@@ -808,7 +983,10 @@ export default function RewardsPage() {
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                      <TableCell
+                        colSpan={6}
+                        className="h-32 text-center text-muted-foreground"
+                      >
                         Belum ada data penghargaan untuk filter ini.
                       </TableCell>
                     </TableRow>
@@ -834,7 +1012,9 @@ export default function RewardsPage() {
                   />
                 </PaginationItem>
                 <PaginationItem>
-                  <span className="px-3 text-sm font-medium">{safeCurrentPage}</span>
+                  <span className="px-3 text-sm font-medium">
+                    {safeCurrentPage}
+                  </span>
                 </PaginationItem>
                 <PaginationItem>
                   <PaginationNext
@@ -852,12 +1032,16 @@ export default function RewardsPage() {
         </Card>
       </main>
 
-      <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => !open && setDeleting(null)}>
+      <AlertDialog
+        open={Boolean(deleting)}
+        onOpenChange={(open) => !open && setDeleting(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus data penghargaan?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data penghargaan untuk {deleting?.student_name} akan dihapus dari daftar aktif.
+              Data penghargaan untuk {deleting?.student_name} akan dihapus dari
+              daftar aktif.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

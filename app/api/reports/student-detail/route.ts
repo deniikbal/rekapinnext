@@ -11,7 +11,10 @@ export async function GET(request: NextRequest) {
     const studentId = Number(searchParams.get("student_id"))
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     const [studentResult, violationsResult, rewardsResult] = await Promise.all([
@@ -50,7 +53,10 @@ export async function GET(request: NextRequest) {
     const student = studentResult.rows[0]
 
     if (!student) {
-      return NextResponse.json({ error: "Siswa tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({

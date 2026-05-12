@@ -10,6 +10,21 @@ const classroomSelect = `
   COUNT(s.id)::int AS student_count
 `
 
+function normalizeWhatsAppTarget(value: unknown) {
+  const text = typeof value === "string" ? value.trim() : ""
+
+  if (!text) return null
+  if (text.endsWith("@g.us")) return text
+
+  const phone = text.replace(/@s\.whatsapp\.net$/i, "").replace(/[^\d]/g, "")
+
+  if (phone.startsWith("0")) return `62${phone.slice(1)}`
+  if (phone.startsWith("8")) return `62${phone}`
+  if (phone.startsWith("68")) return `62${phone.slice(1)}`
+
+  return phone || null
+}
+
 export async function GET() {
   try {
     const result = await pool.query(`
@@ -52,7 +67,7 @@ export async function POST(request: NextRequest) {
       [
         name,
         body.teacher_id ? String(body.teacher_id).trim() : null,
-        body.wa_group_id ? String(body.wa_group_id).trim() : null,
+        normalizeWhatsAppTarget(body.wa_group_id),
       ]
     )
 
@@ -73,7 +88,10 @@ export async function PUT(request: NextRequest) {
     const name = String(body.name || "").trim()
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID kelas tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID kelas tidak valid" },
+        { status: 400 }
+      )
     }
 
     if (!name) {
@@ -103,13 +121,16 @@ export async function PUT(request: NextRequest) {
       [
         name,
         body.teacher_id ? String(body.teacher_id).trim() : null,
-        body.wa_group_id ? String(body.wa_group_id).trim() : null,
+        normalizeWhatsAppTarget(body.wa_group_id),
         id,
       ]
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Kelas tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kelas tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json(result.rows[0])
@@ -128,7 +149,10 @@ export async function DELETE(request: NextRequest) {
     const id = Number(body.id)
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID kelas tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID kelas tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -142,7 +166,10 @@ export async function DELETE(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Kelas tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kelas tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true })

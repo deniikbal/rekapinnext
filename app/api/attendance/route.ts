@@ -44,7 +44,8 @@ const attendanceSelect = `
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const date = searchParams.get("date") || new Date().toISOString().slice(0, 10)
+    const date =
+      searchParams.get("date") || new Date().toISOString().slice(0, 10)
 
     const result = await pool.query(
       `
@@ -85,21 +86,35 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const classroomId = Number(body.classroom_id)
     const date = body.date || new Date().toISOString().slice(0, 10)
-    const entries: BulkAttendanceEntry[] = Array.isArray(body.entries) ? body.entries : []
+    const entries: BulkAttendanceEntry[] = Array.isArray(body.entries)
+      ? body.entries
+      : []
 
     if (!classroomId || Number.isNaN(classroomId)) {
-      return NextResponse.json({ error: "Kelas wajib dipilih" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Kelas wajib dipilih" },
+        { status: 400 }
+      )
     }
 
     if (entries.length === 0) {
-      return NextResponse.json({ error: "Data absensi tidak boleh kosong" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Data absensi tidak boleh kosong" },
+        { status: 400 }
+      )
     }
 
     const studentIds = entries.map((entry) => Number(entry.student_id))
     const statuses = entries.map((entry) => String(entry.status || "").trim())
 
-    if (studentIds.some((id) => !id || Number.isNaN(id)) || statuses.some((item) => !item)) {
-      return NextResponse.json({ error: "Data absensi tidak valid" }, { status: 400 })
+    if (
+      studentIds.some((id) => !id || Number.isNaN(id)) ||
+      statuses.some((item) => !item)
+    ) {
+      return NextResponse.json(
+        { error: "Data absensi tidak valid" },
+        { status: 400 }
+      )
     }
 
     await client.query("BEGIN")
@@ -112,7 +127,9 @@ export async function POST(request: NextRequest) {
       `,
       [classroomId]
     )
-    const allowedStudentIds = new Set(students.rows.map((student) => Number(student.id)))
+    const allowedStudentIds = new Set(
+      students.rows.map((student) => Number(student.id))
+    )
 
     for (const entry of entries) {
       const studentId = Number(entry.student_id)
@@ -166,7 +183,9 @@ export async function POST(request: NextRequest) {
 
       if (status.toLowerCase() === "alfa") {
         await createAlfaViolation(client, studentId, date)
-      } else if (String(existing.rows[0]?.status || "").toLowerCase() === "alfa") {
+      } else if (
+        String(existing.rows[0]?.status || "").toLowerCase() === "alfa"
+      ) {
         await deleteAlfaViolation(client, studentId, date)
       }
     }
@@ -196,11 +215,17 @@ export async function PUT(request: NextRequest) {
     const dbStatus = normalizeAttendanceStatusForDb(status)
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     if (!status) {
-      return NextResponse.json({ error: "Status absensi wajib diisi" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Status absensi wajib diisi" },
+        { status: 400 }
+      )
     }
 
     await client.query("BEGIN")
@@ -216,7 +241,8 @@ export async function PUT(request: NextRequest) {
       [studentId, date]
     )
 
-    const lateMinutes = body.late_minutes === undefined ? null : Number(body.late_minutes)
+    const lateMinutes =
+      body.late_minutes === undefined ? null : Number(body.late_minutes)
     const latitude = body.latitude ? String(body.latitude).trim() : null
     const longitude = body.longitude ? String(body.longitude).trim() : null
     const operatorId = body.operator_id ? String(body.operator_id).trim() : null
@@ -241,7 +267,14 @@ export async function PUT(request: NextRequest) {
               ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
             END AS attendance_time
         `,
-        [dbStatus, lateMinutes, latitude, longitude, operatorId, existing.rows[0].id]
+        [
+          dbStatus,
+          lateMinutes,
+          latitude,
+          longitude,
+          operatorId,
+          existing.rows[0].id,
+        ]
       )
     } else {
       result = await client.query(
@@ -256,13 +289,23 @@ export async function PUT(request: NextRequest) {
               ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
             END AS attendance_time
         `,
-        [studentId, date, dbStatus, lateMinutes, latitude, longitude, operatorId]
+        [
+          studentId,
+          date,
+          dbStatus,
+          lateMinutes,
+          latitude,
+          longitude,
+          operatorId,
+        ]
       )
     }
 
     if (dbStatus === "alfa") {
       await createAlfaViolation(client, studentId, date)
-    } else if (String(existing.rows[0]?.status || "").toLowerCase() === "alfa") {
+    } else if (
+      String(existing.rows[0]?.status || "").toLowerCase() === "alfa"
+    ) {
       await deleteAlfaViolation(client, studentId, date)
     }
 
@@ -290,7 +333,10 @@ export async function DELETE(request: NextRequest) {
     const date = body.date || new Date().toISOString().slice(0, 10)
 
     if (!attendanceId && (!studentId || Number.isNaN(studentId))) {
-      return NextResponse.json({ error: "ID absensi tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID absensi tidak valid" },
+        { status: 400 }
+      )
     }
 
     await client.query("BEGIN")

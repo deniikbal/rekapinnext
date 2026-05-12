@@ -21,7 +21,13 @@ const PDF_CONSTANTS = {
     f4: { width: 215.9, height: 330 },
   },
   STUDENT_INFO: { LABEL_X: 20, COLON_X: 55, VALUE_X: 60 },
-  KOP_SURAT: { X: 15, Y: 10, WIDTH: 180, HEIGHT: 35, PATH: "/img/kop_surat.png" },
+  KOP_SURAT: {
+    X: 15,
+    Y: 10,
+    WIDTH: 180,
+    HEIGHT: 35,
+    PATH: "/img/kop_surat.png",
+  },
 }
 
 function formatDate(value: string | Date) {
@@ -34,10 +40,16 @@ function formatDate(value: string | Date) {
 
 function renderTable(
   doc: jsPDF,
-  config: { columns: string[]; rows: Array<Array<string | number>>; startY: number; paperSize: PaperSize }
+  config: {
+    columns: string[]
+    rows: Array<Array<string | number>>
+    startY: number
+    paperSize: PaperSize
+  }
 ) {
   const { columns, rows, startY, paperSize } = config
-  const { COL_WIDTHS, HEADER_HEIGHT, BASE_ROW_HEIGHT, TOTAL_WIDTH } = PDF_CONSTANTS.TABLE
+  const { COL_WIDTHS, HEADER_HEIGHT, BASE_ROW_HEIGHT, TOTAL_WIDTH } =
+    PDF_CONSTANTS.TABLE
   const pageHeight = PDF_CONSTANTS.PAPER_SIZES[paperSize].height
   const maxTableHeight = pageHeight - PDF_CONSTANTS.MARGINS.BOTTOM
   let currentY = startY
@@ -50,7 +62,9 @@ function renderTable(
 
     let currentX = PDF_CONSTANTS.MARGINS.LEFT
     columns.forEach((header, index) => {
-      doc.text(header, currentX + COL_WIDTHS[index] / 2, y + 5, { align: "center" })
+      doc.text(header, currentX + COL_WIDTHS[index] / 2, y + 5, {
+        align: "center",
+      })
       currentX += COL_WIDTHS[index]
     })
 
@@ -85,7 +99,12 @@ function renderTable(
       if (index === 1) {
         doc.text(lines, currentX + 2, currentY + 4)
       } else {
-        doc.text(String(cell), currentX + COL_WIDTHS[index] / 2, currentY + rowHeight / 2 + 1.5, { align: "center" })
+        doc.text(
+          String(cell),
+          currentX + COL_WIDTHS[index] / 2,
+          currentY + rowHeight / 2 + 1.5,
+          { align: "center" }
+        )
       }
       currentX += COL_WIDTHS[index]
     })
@@ -103,7 +122,10 @@ function renderTable(
   return currentY
 }
 
-export async function generateViolationPDF(data: any, options: PDFOptions = { paperSize: "a4" }) {
+export async function generateViolationPDF(
+  data: any,
+  options: PDFOptions = { paperSize: "a4" }
+) {
   const { default: JsPDF } = await import("jspdf")
   const { paperSize = "a4", returnData = false } = options
   const { student, violations = [], rewards = [] } = data
@@ -116,23 +138,39 @@ export async function generateViolationPDF(data: any, options: PDFOptions = { pa
   let y = 55
 
   try {
-    doc.addImage(PDF_CONSTANTS.KOP_SURAT.PATH, "PNG", PDF_CONSTANTS.KOP_SURAT.X, PDF_CONSTANTS.KOP_SURAT.Y, PDF_CONSTANTS.KOP_SURAT.WIDTH, PDF_CONSTANTS.KOP_SURAT.HEIGHT)
+    doc.addImage(
+      PDF_CONSTANTS.KOP_SURAT.PATH,
+      "PNG",
+      PDF_CONSTANTS.KOP_SURAT.X,
+      PDF_CONSTANTS.KOP_SURAT.Y,
+      PDF_CONSTANTS.KOP_SURAT.WIDTH,
+      PDF_CONSTANTS.KOP_SURAT.HEIGHT
+    )
   } catch {
     y = 25
     doc.setFontSize(18)
     doc.setFont("times", "bold")
-    doc.text("LAPORAN PELANGGARAN SISWA", size.width / 2, y, { align: "center" })
+    doc.text("LAPORAN PELANGGARAN SISWA", size.width / 2, y, {
+      align: "center",
+    })
     y += 10
   }
 
   doc.setFontSize(14)
   doc.setFont("times", "bold")
-  if (y > 30) doc.text("REKAP PELANGGARAN DAN PENGHARGAAN SISWA", size.width / 2, y, { align: "center" })
+  if (y > 30)
+    doc.text("REKAP PELANGGARAN DAN PENGHARGAAN SISWA", size.width / 2, y, {
+      align: "center",
+    })
   y += 13
 
   doc.setFontSize(12)
   doc.setFont("times", "normal")
-  doc.text("Berikut adalah data pelanggaran dan penghargaan atas nama :", PDF_CONSTANTS.MARGINS.LEFT, y)
+  doc.text(
+    "Berikut adalah data pelanggaran dan penghargaan atas nama :",
+    PDF_CONSTANTS.MARGINS.LEFT,
+    y
+  )
   y += 7
 
   const drawInfo = (label: string, value: string) => {
@@ -157,7 +195,12 @@ export async function generateViolationPDF(data: any, options: PDFOptions = { pa
   if (violations.length > 0) {
     y = renderTable(doc, {
       columns: ["No.", "Jenis Pelanggaran", "Point", "Tanggal"],
-      rows: violations.map((violation: any, index: number) => [index + 1, violation.name, violation.points, formatDate(violation.date)]),
+      rows: violations.map((violation: any, index: number) => [
+        index + 1,
+        violation.name,
+        violation.points,
+        formatDate(violation.date),
+      ]),
       startY: y,
       paperSize,
     })
@@ -175,7 +218,12 @@ export async function generateViolationPDF(data: any, options: PDFOptions = { pa
   if (rewards.length > 0) {
     y = renderTable(doc, {
       columns: ["No.", "Jenis Penghargaan", "Point", "Tanggal"],
-      rows: rewards.map((reward: any, index: number) => [index + 1, reward.name, reward.points, formatDate(reward.date)]),
+      rows: rewards.map((reward: any, index: number) => [
+        index + 1,
+        reward.name,
+        reward.points,
+        formatDate(reward.date),
+      ]),
       startY: y,
       paperSize,
     })
@@ -196,8 +244,14 @@ export async function generateViolationPDF(data: any, options: PDFOptions = { pa
     y += 10
   }
 
-  const violationTotal = violations.reduce((total: number, violation: any) => total + Number(violation.points || 0), 0)
-  const rewardTotal = rewards.reduce((total: number, reward: any) => total + Number(reward.points || 0), 0)
+  const violationTotal = violations.reduce(
+    (total: number, violation: any) => total + Number(violation.points || 0),
+    0
+  )
+  const rewardTotal = rewards.reduce(
+    (total: number, reward: any) => total + Number(reward.points || 0),
+    0
+  )
   const total = Math.max(0, violationTotal - rewardTotal)
 
   doc.setFont("times", "bold")
@@ -205,11 +259,19 @@ export async function generateViolationPDF(data: any, options: PDFOptions = { pa
   y += 5
   doc.setFont("times", "normal")
   doc.setFontSize(11)
-  doc.text(`Pelanggaran: ${violationTotal} poin  |  Penghargaan: ${rewardTotal} poin  |  Total: ${total} poin`, PDF_CONSTANTS.MARGINS.LEFT, y)
+  doc.text(
+    `Pelanggaran: ${violationTotal} poin  |  Penghargaan: ${rewardTotal} poin  |  Total: ${total} poin`,
+    PDF_CONSTANTS.MARGINS.LEFT,
+    y
+  )
   y += 7
 
   const fullText = `Berdasarkan rekap pelanggaran dan penghargaan total poin akhir siswa ${student.name} adalah : ${total}`
-  doc.text(doc.splitTextToSize(fullText, size.width - 40), PDF_CONSTANTS.MARGINS.LEFT, y)
+  doc.text(
+    doc.splitTextToSize(fullText, size.width - 40),
+    PDF_CONSTANTS.MARGINS.LEFT,
+    y
+  )
   y += 10
 
   const sigX = PDF_CONSTANTS.SIGNATURE.X
@@ -219,7 +281,12 @@ export async function generateViolationPDF(data: any, options: PDFOptions = { pa
   y += 25
   doc.setFont("times", "bold")
   doc.text("Drs. M. Cucu Ansorulloh, M.Pd", sigX, y)
-  doc.line(sigX, y + 1, sigX + doc.getTextWidth("Drs. M. Cucu Ansorulloh, M.Pd"), y + 1)
+  doc.line(
+    sigX,
+    y + 1,
+    sigX + doc.getTextWidth("Drs. M. Cucu Ansorulloh, M.Pd"),
+    y + 1
+  )
   y += 5
   doc.setFont("times", "normal")
   doc.text("NIP : 197008152014101001", sigX, y)

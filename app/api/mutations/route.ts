@@ -42,7 +42,10 @@ export async function PUT(request: NextRequest) {
     const id = Number(body.id)
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -60,7 +63,10 @@ export async function PUT(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Siswa tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true })

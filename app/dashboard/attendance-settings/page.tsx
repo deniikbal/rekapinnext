@@ -202,13 +202,17 @@ export default function AttendanceSettingsPage() {
                 Konfigurasi Presensi
               </h1>
               <p className="text-muted-foreground">
-                Atur lokasi GPS sekolah, radius presensi, dan jam operasional absensi.
+                Atur lokasi GPS sekolah, radius presensi, dan jam operasional
+                absensi.
               </p>
             </div>
           </div>
         </section>
 
-        <form onSubmit={handleSubmit} className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
+        <form
+          onSubmit={handleSubmit}
+          className="grid gap-4 lg:grid-cols-[1fr_1.1fr]"
+        >
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -216,7 +220,8 @@ export default function AttendanceSettingsPage() {
                 Lokasi Presensi
               </CardTitle>
               <CardDescription>
-                Klik peta atau gunakan tombol ambil posisi untuk menentukan titik sekolah.
+                Klik peta atau gunakan tombol ambil posisi untuk menentukan
+                titik sekolah.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

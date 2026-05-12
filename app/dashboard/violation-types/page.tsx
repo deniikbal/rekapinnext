@@ -153,9 +153,7 @@ export default function ViolationTypesPage() {
           (type) =>
             type.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             type.level?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            type.category_name
-              ?.toLowerCase()
-              .includes(searchTerm.toLowerCase())
+            type.category_name?.toLowerCase().includes(searchTerm.toLowerCase())
         ),
     [types, searchTerm]
   )
@@ -287,7 +285,8 @@ export default function ViolationTypesPage() {
                 Jenis Pelanggaran
               </h1>
               <p className="text-muted-foreground">
-                Kelola referensi jenis pelanggaran, poin, tingkat, dan kategorinya.
+                Kelola referensi jenis pelanggaran, poin, tingkat, dan
+                kategorinya.
               </p>
             </div>
           </div>
@@ -395,7 +394,10 @@ export default function ViolationTypesPage() {
                       <SelectContent>
                         <SelectItem value="none">Belum ada kategori</SelectItem>
                         {sortedCategories.map((category) => (
-                          <SelectItem key={category.id} value={String(category.id)}>
+                          <SelectItem
+                            key={category.id}
+                            value={String(category.id)}
+                          >
                             {category.name}
                           </SelectItem>
                         ))}
@@ -427,7 +429,8 @@ export default function ViolationTypesPage() {
             <div>
               <CardTitle>Daftar Jenis Pelanggaran</CardTitle>
               <CardDescription>
-                Data aktif dari violation_types yang terhubung dengan categories.
+                Data aktif dari violation_types yang terhubung dengan
+                categories.
               </CardDescription>
             </div>
           </CardHeader>
@@ -483,7 +486,9 @@ export default function ViolationTypesPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={() => openEditForm(type)}>
+                            <DropdownMenuItem
+                              onClick={() => openEditForm(type)}
+                            >
                               <PencilIcon />
                               Edit
                             </DropdownMenuItem>
@@ -505,7 +510,8 @@ export default function ViolationTypesPage() {
 
             <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <p className="text-sm text-muted-foreground">
-                Menampilkan {paginatedTypes.length} dari {filteredTypes.length} pelanggaran
+                Menampilkan {paginatedTypes.length} dari {filteredTypes.length}{" "}
+                pelanggaran
               </p>
               <Pagination className="md:mx-0 md:w-auto">
                 <PaginationContent>
@@ -578,7 +584,9 @@ export default function ViolationTypesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus jenis pelanggaran?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data pelanggaran {deletingType?.name ? `"${deletingType.name}"` : "ini"} akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              Data pelanggaran{" "}
+              {deletingType?.name ? `"${deletingType.name}"` : "ini"} akan
+              dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

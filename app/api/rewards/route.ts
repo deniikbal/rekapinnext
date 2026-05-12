@@ -29,12 +29,18 @@ export async function GET(request: NextRequest) {
     const date = searchParams.get("date")
     const classroomId = searchParams.get("classroom_id")
 
-    const conditions = ["r.deleted_at IS NULL", "s.deleted_at IS NULL", "(s.status = 'aktif' OR s.status IS NULL)"]
+    const conditions = [
+      "r.deleted_at IS NULL",
+      "s.deleted_at IS NULL",
+      "(s.status = 'aktif' OR s.status IS NULL)",
+    ]
     const values: Array<string | number> = []
 
     if (date) {
       values.push(date)
-      conditions.push(`(r.date + interval '7 hours')::date = $${values.length}::date`)
+      conditions.push(
+        `(r.date + interval '7 hours')::date = $${values.length}::date`
+      )
     }
 
     if (classroomId && classroomId !== "all") {
@@ -75,12 +81,21 @@ export async function POST(request: NextRequest) {
       ? body.student_ids.map((id: number | string) => Number(id))
       : [Number(body.student_id)]
 
-    if (studentIds.length === 0 || studentIds.some((id: number) => !id || Number.isNaN(id))) {
-      return NextResponse.json({ error: "Pilih minimal satu siswa" }, { status: 400 })
+    if (
+      studentIds.length === 0 ||
+      studentIds.some((id: number) => !id || Number.isNaN(id))
+    ) {
+      return NextResponse.json(
+        { error: "Pilih minimal satu siswa" },
+        { status: 400 }
+      )
     }
 
     if (!rewardTypeId || Number.isNaN(rewardTypeId)) {
-      return NextResponse.json({ error: "Jenis penghargaan wajib dipilih" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Jenis penghargaan wajib dipilih" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -97,7 +112,10 @@ export async function POST(request: NextRequest) {
       [studentIds, rewardTypeId, date]
     )
 
-    return NextResponse.json({ success: true, inserted: result.rowCount }, { status: 201 })
+    return NextResponse.json(
+      { success: true, inserted: result.rowCount },
+      { status: 201 }
+    )
   } catch (error) {
     console.error("Error creating reward:", error)
     return NextResponse.json(
@@ -116,19 +134,31 @@ export async function PUT(request: NextRequest) {
     const date = body.date
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID penghargaan tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID penghargaan tidak valid" },
+        { status: 400 }
+      )
     }
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "Siswa wajib dipilih" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Siswa wajib dipilih" },
+        { status: 400 }
+      )
     }
 
     if (!rewardTypeId || Number.isNaN(rewardTypeId)) {
-      return NextResponse.json({ error: "Jenis penghargaan wajib dipilih" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Jenis penghargaan wajib dipilih" },
+        { status: 400 }
+      )
     }
 
     if (!date) {
-      return NextResponse.json({ error: "Tanggal wajib diisi" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Tanggal wajib diisi" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -146,7 +176,10 @@ export async function PUT(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Data penghargaan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Data penghargaan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true })
@@ -165,7 +198,10 @@ export async function DELETE(request: NextRequest) {
     const id = Number(body.id)
 
     if (!id || Number.isNaN(id)) {
-      return NextResponse.json({ error: "ID penghargaan tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID penghargaan tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -179,7 +215,10 @@ export async function DELETE(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Data penghargaan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Data penghargaan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true })

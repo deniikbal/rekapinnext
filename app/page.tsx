@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import Image from "next/image"
+import { toast } from "sonner"
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -32,9 +33,11 @@ import {
   RadioIcon,
   ScanLineIcon,
   SchoolIcon,
+  SearchIcon,
   ShieldCheckIcon,
   SparklesIcon,
   SunIcon,
+  TriangleAlertIcon,
   UserIcon,
   UserRoundIcon,
   XCircleIcon,
@@ -69,6 +72,7 @@ type StudentPortal = {
     photo: string | null
     classroom: string
     homeroom: string
+    is_chief: boolean
   }
   today: string
   attendance: Attendance | null
@@ -322,7 +326,7 @@ function LoginView({
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-[inherit] px-6 py-8">
+    <div className="flex flex-1 flex-col overflow-hidden rounded-[inherit] px-6 py-5">
       <section className="text-center">
         <Image
           src="/img/login-hero.png"
@@ -330,18 +334,18 @@ function LoginView({
           width={520}
           height={520}
           priority
-          className="mx-auto aspect-[1.12/1] w-full max-w-[320px] object-contain"
+          className="mx-auto aspect-[1.12/1] w-full max-w-[200px] object-contain"
         />
-        <h1 className="mt-5 text-3xl leading-tight font-black tracking-tight text-attendance-permission">
+        <h1 className="mt-3 text-2xl leading-tight font-black tracking-tight text-attendance-permission">
           Selamat Datang!
         </h1>
-        <p className="mt-2 text-base font-semibold text-muted-foreground">
+        <p className="mt-1 text-sm font-semibold text-muted-foreground">
           Aplikasi Absensi Siswa
         </p>
       </section>
 
-      <form onSubmit={onSubmit} className="mt-9 space-y-6">
-        <div className="space-y-3">
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <div className="space-y-2">
           <label
             htmlFor="student-nis"
             className="text-sm font-bold text-muted-foreground"
@@ -358,14 +362,14 @@ function LoginView({
               value={nis}
               onChange={(event) => onNisChange(event.target.value)}
               autoComplete="username"
-              className="h-14 rounded-2xl border-border bg-card pr-14 pl-14 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-attendance-permission/20"
+              className="h-12 rounded-2xl border-border bg-card pr-12 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-attendance-permission/20"
               required
             />
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute top-1/2 right-2 size-10 -translate-y-1/2 rounded-xl text-attendance-permission hover:text-attendance-permission"
+              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 rounded-xl text-attendance-permission hover:text-attendance-permission"
               onClick={() => setIsScannerOpen(true)}
               aria-label="Scan barcode kartu pelajar"
             >
@@ -375,13 +379,13 @@ function LoginView({
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             Gunakan NISN dari kartu pelajar.
           </p>
           <Button
             type="button"
             variant="link"
-            className="h-auto px-0 text-sm font-bold text-attendance-permission"
+            className="h-auto px-0 text-xs font-bold text-attendance-permission"
             onClick={() => setIsScannerOpen(true)}
           >
             Scan kartu
@@ -390,15 +394,15 @@ function LoginView({
 
         <Button
           type="submit"
-          className="h-14 w-full rounded-2xl bg-attendance-permission text-base font-bold text-attendance-permission-foreground shadow-lg shadow-attendance-permission/25 hover:bg-attendance-permission/90"
+          className="h-12 w-full rounded-2xl bg-attendance-permission text-base font-bold text-attendance-permission-foreground shadow-lg shadow-attendance-permission/25 hover:bg-attendance-permission/90"
           disabled={isLoading}
         >
           {isLoading ? "Memeriksa NISN..." : "Masuk"}
         </Button>
       </form>
 
-      <div className="mt-auto pt-8 text-center">
-        <p className="text-sm font-medium text-muted-foreground">
+      <div className="mt-auto pt-5 text-center">
+        <p className="text-xs font-medium text-muted-foreground">
           Belum punya akun?{" "}
           <a
             href="#"
@@ -409,7 +413,7 @@ function LoginView({
         </p>
         <Button
           variant="ghost"
-          className="mt-3 h-auto rounded-full px-4 py-2 text-[11px] font-black tracking-[0.14em] text-muted-foreground uppercase"
+          className="mt-2 h-auto rounded-full px-4 py-1.5 text-[11px] font-black tracking-[0.14em] text-muted-foreground uppercase"
           asChild
         >
           <a href="/login">Login Guru / Wali Kelas</a>
@@ -555,12 +559,13 @@ function BarcodeScannerDialog({
   )
 }
 
-type StudentTab = "home" | "history" | "notifikasi" | "profile"
+type StudentTab = "home" | "history" | "notifikasi" | "kelas" | "profile"
 
 const studentTabs = [
   { value: "home", label: "Beranda", icon: HomeIcon },
   { value: "history", label: "Riwayat", icon: HistoryIcon },
-  { value: "notifikasi", label: "Notifikasi", icon: BellIcon },
+  { value: "kelas", label: "Absen", icon: SchoolIcon, captainOnly: true },
+  { value: "notifikasi", label: "Poin", icon: SparklesIcon },
   { value: "profile", label: "Profil", icon: UserRoundIcon },
 ] as const
 
@@ -628,7 +633,7 @@ function AttendanceView({
   ])
 
   return (
-    <div className="relative flex flex-1 flex-col pb-28">
+    <div className="relative flex flex-1 flex-col pb-20">
       {activeTab === "home" ? (
         <HomeTab
           portal={portal}
@@ -650,7 +655,11 @@ function AttendanceView({
         />
       ) : null}
 
-      {activeTab === "notifikasi" ? <NotificationsTab /> : null}
+      {activeTab === "notifikasi" ? <PointsDetailTab portal={portal} /> : null}
+
+      {activeTab === "kelas" && portal.student.is_chief ? (
+        <CaptainTab portal={portal} />
+      ) : null}
 
       {activeTab === "profile" ? (
         <StudentProfileTab
@@ -661,7 +670,7 @@ function AttendanceView({
         />
       ) : null}
 
-      <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+      <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} isCaptain={portal.student.is_chief} />
     </div>
   )
 }
@@ -723,7 +732,7 @@ function HomeTab({
 
   if (hasCheckedIn || isHoliday) {
     return (
-      <div className="flex flex-col gap-5 pb-6">
+      <div className="flex flex-col gap-4 pb-6">
         <GreetingHeader
           portal={portal}
           initials={initials}
@@ -744,7 +753,7 @@ function HomeTab({
         {bannerBlock}
 
         <div className="px-5">
-          <MonthStatsGrid summary={portal.summary} />
+          <MonthStatsGrid summary={portal.summary} portal={portal} />
         </div>
 
         <div className="px-5">
@@ -799,28 +808,28 @@ function GreetingHeader({
   onOpenProfile: () => void
 }) {
   return (
-    <header className="flex items-center gap-3 px-5 pt-7">
+    <header className="flex items-center gap-3 px-5 pt-5">
       <button
         type="button"
         onClick={onOpenProfile}
         aria-label="Buka profil"
         className="shrink-0 rounded-full ring-2 ring-transparent transition hover:ring-attendance-permission/30"
       >
-        <Avatar className="size-12 border border-border/60 shadow-sm">
+        <Avatar className="size-10 border border-border/60 shadow-sm">
           {portal.student.photo ? (
             <AvatarImage src={portal.student.photo} alt={portal.student.name} />
           ) : null}
-          <AvatarFallback className="bg-attendance-permission/10 font-black text-attendance-permission">
+          <AvatarFallback className="bg-attendance-permission/10 text-sm font-black text-attendance-permission">
             {initials}
           </AvatarFallback>
         </Avatar>
       </button>
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-muted-foreground">
+        <p className="text-[10px] font-medium text-muted-foreground">
           Selamat datang
         </p>
-        <h1 className="truncate text-base font-black tracking-tight">
+        <h1 className="truncate text-sm font-black tracking-tight">
           {portal.student.name}
         </h1>
       </div>
@@ -828,10 +837,10 @@ function GreetingHeader({
       <Button
         variant="outline"
         size="icon"
-        className="size-11 rounded-full border-border/60 bg-card shadow-sm"
+        className="size-9 rounded-full border-border/60 bg-card shadow-sm"
         aria-label="Notifikasi"
       >
-        <BellIcon className="size-5" />
+        <BellIcon className="size-4" />
       </Button>
     </header>
   )
@@ -875,52 +884,51 @@ function HeroStatusCard({
   const PillIcon = pill.icon
 
   return (
-    <div className="relative overflow-hidden rounded-[2rem] bg-attendance-permission p-6 text-attendance-permission-foreground shadow-xl shadow-attendance-permission/30">
+    <div className="relative overflow-hidden rounded-[1.5rem] bg-attendance-permission p-5 text-attendance-permission-foreground shadow-xl shadow-attendance-permission/30">
       <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-foreground/5" />
       <div className="pointer-events-none absolute -right-6 -bottom-10 size-36 rounded-full bg-background/10" />
-      <div className="pointer-events-none absolute -bottom-2 left-10 size-14 rounded-full bg-background/10" />
 
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide uppercase opacity-80">
+            <p className="text-[10px] font-semibold tracking-wide uppercase opacity-80">
               Hari ini
             </p>
-            <p className="mt-1 text-sm font-semibold opacity-95">
+            <p className="mt-0.5 text-xs font-semibold opacity-95">
               {formatShortDate(portal.today)}
             </p>
           </div>
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black tracking-wide backdrop-blur",
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide backdrop-blur",
               pill.tone
             )}
           >
-            <PillIcon className="size-3.5" />
+            <PillIcon className="size-3" />
             {pill.label}
           </span>
         </div>
 
-        <div className="mt-7 flex items-end gap-2">
-          <p className="text-5xl leading-none font-black tracking-tight tabular-nums">
+        <div className="mt-5 flex items-end gap-2">
+          <p className="text-4xl leading-none font-black tracking-tight tabular-nums">
             {hour}
-            <span className="mx-1 opacity-70">:</span>
+            <span className="mx-0.5 opacity-70">:</span>
             {minute}
           </p>
-          <p className="pb-1.5 text-sm font-bold tabular-nums opacity-80">
+          <p className="pb-1 text-xs font-bold tabular-nums opacity-80">
             :{second} WIB
           </p>
         </div>
 
         {hasCheckedIn && attendanceTime ? (
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-background/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">
-            <CheckCircle2Icon className="size-3.5" />
-            Absen datang pukul {attendanceTime} WIB
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+            <CheckCircle2Icon className="size-3" />
+            Absen pukul {attendanceTime} WIB
             {lateMinutes > 0 ? ` · telat ${lateMinutes}m` : null}
           </div>
         ) : isHoliday && portal.holiday?.name ? (
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-background/15 px-3 py-1.5 text-xs font-semibold backdrop-blur">
-            <SparklesIcon className="size-3.5" />
+          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+            <SparklesIcon className="size-3" />
             {portal.holiday.name}
           </div>
         ) : null}
@@ -929,28 +937,76 @@ function HeroStatusCard({
   )
 }
 
-function MonthStatsGrid({ summary }: { summary: StudentPortal["summary"] }) {
-  const monthLabel = new Intl.DateTimeFormat("id-ID", {
-    month: "long",
-    year: "numeric",
-  }).format(new Date())
+function MonthStatsGrid({
+  summary,
+  portal,
+}: {
+  summary: StudentPortal["summary"]
+  portal: StudentPortal
+}) {
+  const currentMonth = portal.today.slice(0, 7)
+  const [selectedMonth, setSelectedMonth] = useState(currentMonth)
+  const [monthSummary, setMonthSummary] = useState(summary)
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (selectedMonth === currentMonth) {
+      setMonthSummary(summary)
+      return
+    }
+
+    let cancelled = false
+    setLoading(true)
+
+    fetch(
+      `/api/student-history?student_id=${portal.student.id}&month=${selectedMonth}`
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        setMonthSummary(data.summary)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedMonth, currentMonth, summary, portal.student.id])
+
+  const monthLabel = formatMonthLabel(selectedMonth)
+  const canGoNext = selectedMonth < currentMonth
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-end justify-between gap-3">
+    <section className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
             Rangkuman absensi
           </p>
-          <h2 className="text-lg font-black tracking-tight">{monthLabel}</h2>
+          <h2 className="text-sm font-black tracking-tight">{monthLabel}</h2>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
-          <CalendarCheckIcon className="size-3.5" />
-          Bulan ini
-        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setSelectedMonth(addMonths(selectedMonth, -1))}
+            className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted"
+          >
+            <ChevronLeftIcon className="size-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+            disabled={!canGoNext}
+            className="flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-40"
+          >
+            <ChevronRightIcon className="size-4" />
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2">
         {summaryItems.map((item) => {
           const tone = statTones[summaryTone[item.key]]
           const Icon = tone.icon
@@ -958,25 +1014,26 @@ function MonthStatsGrid({ summary }: { summary: StudentPortal["summary"] }) {
           return (
             <div
               key={item.key}
-              className="rounded-2xl border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="rounded-xl border bg-card p-3 shadow-sm"
             >
               <div
                 className={cn(
-                  "flex size-10 items-center justify-center rounded-xl",
+                  "flex size-8 items-center justify-center rounded-lg",
                   tone.iconBg
                 )}
               >
-                <Icon className="size-5" />
+                <Icon className="size-4" />
               </div>
               <p
                 className={cn(
-                  "mt-3 text-3xl font-black tabular-nums",
-                  tone.value
+                  "mt-2 text-2xl font-black tabular-nums",
+                  tone.value,
+                  loading && "opacity-50"
                 )}
               >
-                {summary[item.key]}
+                {monthSummary[item.key]}
               </p>
-              <p className="mt-0.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
+              <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
                 {item.label}
               </p>
             </div>
@@ -989,29 +1046,26 @@ function MonthStatsGrid({ summary }: { summary: StudentPortal["summary"] }) {
 
 function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
   return (
-    <section className="rounded-2xl border bg-card p-4 shadow-sm">
-      <div className="flex items-center gap-4">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-attendance-permission/10 text-attendance-permission">
-          <Building2Icon className="size-6" />
+    <section className="rounded-xl border bg-card p-3 shadow-sm">
+      <div className="flex items-center gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-attendance-permission/10 text-attendance-permission">
+          <Building2Icon className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            Sekolah
-          </p>
-          <h3 className="truncate text-sm font-black tracking-tight">
+          <h3 className="truncate text-xs font-black tracking-tight">
             {SCHOOL_INFO.name}
           </h3>
-          <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+          <p className="truncate text-[11px] font-medium text-muted-foreground">
             {SCHOOL_INFO.address}
           </p>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
+      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-2">
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
             Kelas
           </p>
-          <p className="mt-0.5 truncate text-sm font-bold">
+          <p className="truncate text-xs font-bold">
             {portal.student.classroom}
           </p>
         </div>
@@ -1019,7 +1073,7 @@ function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
           <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
             Wali kelas
           </p>
-          <p className="mt-0.5 truncate text-sm font-bold">
+          <p className="truncate text-xs font-bold">
             {portal.student.homeroom}
           </p>
         </div>
@@ -1036,33 +1090,33 @@ function RecentActivityCard({
   onSeeAll: () => void
 }) {
   return (
-    <section className="rounded-2xl border bg-card shadow-sm">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
+    <section className="rounded-xl border bg-card shadow-sm">
+      <header className="flex items-center justify-between gap-3 px-3 py-2.5">
         <div>
-          <h3 className="text-sm font-black tracking-tight">
+          <h3 className="text-xs font-black tracking-tight">
             Riwayat terakhir
           </h3>
-          <p className="text-xs font-medium text-muted-foreground">
+          <p className="text-[10px] font-medium text-muted-foreground">
             5 absensi terakhir
           </p>
         </div>
         <button
           type="button"
           onClick={onSeeAll}
-          className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1.5 text-[11px] font-black tracking-wide text-foreground uppercase transition hover:bg-muted/80"
+          className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[10px] font-black tracking-wide text-foreground uppercase transition hover:bg-muted/80"
         >
           Semua
-          <ArrowUpRightIcon className="size-3.5" />
+          <ArrowUpRightIcon className="size-3" />
         </button>
       </header>
 
       {entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <HistoryIcon className="size-5" />
+        <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+          <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <HistoryIcon className="size-4" />
           </div>
-          <p className="text-sm font-bold">Belum ada riwayat</p>
-          <p className="max-w-56 text-xs font-medium text-muted-foreground">
+          <p className="text-xs font-bold">Belum ada riwayat</p>
+          <p className="max-w-56 text-[11px] font-medium text-muted-foreground">
             Absensi pertamamu akan muncul di sini setelah melakukan absen
             datang.
           </p>
@@ -1075,20 +1129,20 @@ function RecentActivityCard({
             const Icon = meta.icon
 
             return (
-              <li key={entry.id} className="flex items-center gap-3 px-4 py-3">
+              <li key={entry.id} className="flex items-center gap-2.5 px-3 py-2.5">
                 <div
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                    "flex size-8 shrink-0 items-center justify-center rounded-lg",
                     tone.iconBg
                   )}
                 >
-                  <Icon className="size-5" />
+                  <Icon className="size-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">
+                  <p className="truncate text-xs font-bold">
                     {formatDate(entry.date)}
                   </p>
-                  <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+                  <p className="truncate text-[10px] font-medium text-muted-foreground">
                     {meta.timeLabel}
                   </p>
                 </div>
@@ -1111,8 +1165,8 @@ function RecentActivityCard({
 
 function AbsenHeader() {
   return (
-    <header className="flex items-center justify-center px-5 pt-7">
-      <h1 className="text-lg font-black tracking-tight">Absen Datang</h1>
+    <header className="flex items-center justify-center px-5 pt-5">
+      <h1 className="text-sm font-black tracking-tight">Absen Datang</h1>
     </header>
   )
 }
@@ -1162,38 +1216,38 @@ function AbsenMainCard({
   const radius = portal.settings?.radius
 
   return (
-    <div className="rounded-3xl border bg-card p-6 shadow-sm">
+    <div className="rounded-2xl border bg-card p-5 shadow-sm">
       <div className="text-center">
-        <p className="text-sm font-semibold text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           Waktu Sekarang
         </p>
-        <p className="mt-2 text-5xl font-black tracking-tight text-attendance-permission tabular-nums">
+        <p className="mt-1 text-4xl font-black tracking-tight text-attendance-permission tabular-nums">
           {hour}:{minute}:{second}
         </p>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">
+        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
           {formatShortDate(portal.today)}
         </p>
       </div>
 
-      <div className="mt-5 flex justify-center">
+      <div className="mt-4 flex justify-center">
         <SchoolIllustration />
       </div>
 
-      <div className="mt-4 flex justify-center">
+      <div className="mt-3 flex justify-center">
         <span
           className={cn(
-            "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-black",
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black",
             statusPill.tone
           )}
         >
-          <StatusIcon className="size-4" />
+          <StatusIcon className="size-3.5" />
           {statusPill.label}
         </span>
       </div>
 
-      <div className="my-5 border-t border-border/60" />
+      <div className="my-4 border-t border-border/60" />
 
-      <ul className="space-y-4">
+      <ul className="space-y-3">
         <InfoRow
           icon={Building2Icon}
           label="Sekolah"
@@ -1217,13 +1271,13 @@ function AbsenMainCard({
         onClick={onCheckIn}
         disabled={buttonState.disabled}
         className={cn(
-          "mt-6 h-14 w-full gap-2 rounded-2xl text-base font-black shadow-lg transition",
+          "mt-5 h-12 w-full gap-2 rounded-xl text-sm font-black shadow-lg transition",
           buttonState.disabled
             ? "bg-muted text-muted-foreground shadow-none hover:bg-muted"
             : "bg-attendance-permission text-attendance-permission-foreground shadow-attendance-permission/25 hover:bg-attendance-permission/90"
         )}
       >
-        <ButtonIcon className="size-5" />
+        <ButtonIcon className="size-4" />
         {buttonState.label}
       </Button>
     </div>
@@ -1240,13 +1294,13 @@ function InfoRow({
   value: string
 }) {
   return (
-    <li className="flex items-center gap-4">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-attendance-permission/10 text-attendance-permission">
-        <Icon className="size-5" />
+    <li className="flex items-center gap-3">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-attendance-permission/10 text-attendance-permission">
+        <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <p className="mt-0.5 truncate text-sm font-bold">{value}</p>
+        <p className="text-[10px] font-medium text-muted-foreground">{label}</p>
+        <p className="truncate text-xs font-bold">{value}</p>
       </div>
     </li>
   )
@@ -1460,13 +1514,13 @@ function SchoolIllustration() {
 
 function SyaratCard() {
   return (
-    <div className="flex items-start gap-3 rounded-2xl bg-attendance-present/10 p-4">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-card shadow-sm">
-        <ShieldCheckIcon className="size-6 text-attendance-present" />
+    <div className="flex items-start gap-2.5 rounded-xl bg-attendance-present/10 p-3">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-card shadow-sm">
+        <ShieldCheckIcon className="size-4 text-attendance-present" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-black tracking-tight">Syarat Absen Datang</p>
-        <p className="mt-1 text-xs leading-5 font-medium text-muted-foreground">
+        <p className="text-xs font-black tracking-tight">Syarat Absen Datang</p>
+        <p className="mt-0.5 text-[11px] leading-4 font-medium text-muted-foreground">
           Kamu harus berada dalam radius area sekolah untuk dapat melakukan
           absensi.
         </p>
@@ -1635,6 +1689,8 @@ const summaryTone: Record<(typeof summaryItems)[number]["key"], StatTone> = {
   alfa: "absent",
 }
 
+type HistoryFilter = "semua" | "hadir" | "sakit" | "izin" | "alfa"
+
 function StudentHistoryTab({
   portal,
   onBack,
@@ -1649,6 +1705,7 @@ function StudentHistoryTab({
   )
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
+  const [filter, setFilter] = useState<HistoryFilter>("semua")
 
   useEffect(() => {
     let cancelled = false
@@ -1697,174 +1754,254 @@ function StudentHistoryTab({
   const isCurrentMonth = selectedMonth === currentMonth
   const canGoNext = selectedMonth < currentMonth
 
+  const filteredHistory = useMemo(() => {
+    if (filter === "semua") return history
+    return history.filter((h) => h.status.toLowerCase() === filter)
+  }, [history, filter])
+
+  const totalDays = summary.hadir + summary.sakit + summary.izin + summary.alfa
+  const attendanceRate =
+    totalDays > 0 ? Math.round((summary.hadir / totalDays) * 100) : 0
+  const streakLabel =
+    attendanceRate >= 90
+      ? "Rajin banget!"
+      : attendanceRate >= 75
+        ? "Lumayan rajin"
+        : attendanceRate >= 50
+          ? "Harus semangat"
+          : "Ayo lebih rajin"
+  const StreakIcon =
+    attendanceRate >= 75
+      ? SparklesIcon
+      : attendanceRate >= 50
+        ? ClockIcon
+        : TriangleAlertIcon
+
   return (
-    <div className="space-y-5 px-5 pt-7 pb-6">
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="size-11 rounded-full border-border/60 bg-card shadow-sm"
-          onClick={onBack}
-          aria-label="Kembali ke beranda"
-        >
-          <ArrowLeftIcon className="size-5" />
-        </Button>
-        <h1 className="text-base font-black tracking-tight">Riwayat Absensi</h1>
-        {!isCurrentMonth ? (
+    <div className="flex flex-col gap-4 pb-6">
+      {/* Hero header */}
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-10 text-attendance-permission-foreground">
+        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
+        <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
+        <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
+
+        <div className="relative flex items-center justify-between gap-3">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="h-9 rounded-full px-3 text-xs font-black text-attendance-permission hover:bg-attendance-permission/10 hover:text-attendance-permission"
-            onClick={() => setSelectedMonth(currentMonth)}
+            variant="outline"
+            size="icon"
+            className="size-9 rounded-full border-background/30 bg-background/10 text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
+            onClick={onBack}
+            aria-label="Kembali"
           >
-            <CalendarDaysIcon className="size-4" />
-            Bulan ini
+            <ArrowLeftIcon className="size-4" />
           </Button>
-        ) : (
-          <span className="size-11" aria-hidden="true" />
-        )}
+          <p className="text-xs font-black tracking-tight">Riwayat Absensi</p>
+          {!isCurrentMonth ? (
+            <Button
+              type="button"
+              size="sm"
+              className="h-9 rounded-full border border-background/20 bg-background/15 px-3 text-[11px] font-black text-attendance-permission-foreground backdrop-blur hover:bg-background/25"
+              onClick={() => setSelectedMonth(currentMonth)}
+            >
+              Bulan ini
+            </Button>
+          ) : (
+            <span className="size-9" aria-hidden="true" />
+          )}
+        </div>
+
+        <div className="relative mt-4">
+          <div className="flex items-end gap-3">
+            <div>
+              <p className="text-5xl leading-none font-black tracking-tight tabular-nums">
+                {attendanceRate}%
+              </p>
+              <p className="mt-1 text-[10px] font-black tracking-wider uppercase opacity-80">
+                Kehadiran bulan ini
+              </p>
+            </div>
+            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-black backdrop-blur">
+              <StreakIcon className="size-3.5" />
+              {streakLabel}
+            </div>
+          </div>
+
+          {/* Month switcher */}
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-background/20 bg-background/10 p-1 backdrop-blur">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSelectedMonth(addMonths(selectedMonth, -1))}
+              className="size-8 rounded-lg text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
+              aria-label="Bulan sebelumnya"
+            >
+              <ChevronLeftIcon className="size-4" />
+            </Button>
+            <div className="flex flex-1 items-center justify-center gap-1.5">
+              <CalendarDaysIcon className="size-3.5" />
+              <span className="text-xs font-black tracking-tight">
+                {formatMonthLabel(selectedMonth)}
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+              disabled={!canGoNext}
+              className="size-8 rounded-lg text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground disabled:opacity-40"
+              aria-label="Bulan berikutnya"
+            >
+              <ChevronRightIcon className="size-4" />
+            </Button>
+          </div>
+        </div>
       </div>
 
-      <MonthPicker
-        selectedMonth={selectedMonth}
-        onPrev={() => setSelectedMonth(addMonths(selectedMonth, -1))}
-        onNext={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-        canGoNext={canGoNext}
-      />
-
-      <section className="rounded-2xl border bg-card p-4 shadow-sm">
-        <div className="grid grid-cols-4 gap-2">
+      <div className="-mt-3 flex flex-col gap-3 px-5">
+        {/* Stats cards */}
+        <section className="grid grid-cols-4 gap-2">
           {summaryItems.map((item) => {
             const tone = statTones[summaryTone[item.key]]
+            const Icon = tone.icon
+            const isActive = filter === item.key
             return (
-              <div key={item.key} className="text-center">
+              <button
+                key={item.key}
+                type="button"
+                onClick={() =>
+                  setFilter(isActive ? "semua" : (item.key as HistoryFilter))
+                }
+                className={cn(
+                  "flex flex-col items-center gap-1 rounded-2xl border bg-card p-2.5 shadow-sm transition",
+                  isActive
+                    ? "border-attendance-permission/40 ring-2 ring-attendance-permission/20"
+                    : "hover:-translate-y-0.5"
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    tone.iconBg
+                  )}
+                >
+                  <Icon className="size-3.5" />
+                </div>
                 <p
-                  className={cn("text-2xl font-black tabular-nums", tone.value)}
+                  className={cn(
+                    "text-xl font-black tabular-nums leading-none",
+                    tone.value
+                  )}
                 >
                   {summary[item.key]}
                 </p>
-                <p className="mt-1 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                <p className="text-[9px] font-black tracking-wide text-muted-foreground uppercase">
                   {item.label}
                 </p>
-              </div>
+              </button>
             )
           })}
+        </section>
+
+        {/* Filter pill row */}
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
+            {filter === "semua"
+              ? `${history.length} Aktivitas`
+              : `${filteredHistory.length} ${filter}`}
+          </p>
+          {filter !== "semua" ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 rounded-full px-2 text-[11px] font-bold text-attendance-permission"
+              onClick={() => setFilter("semua")}
+            >
+              Reset filter
+            </Button>
+          ) : null}
         </div>
-      </section>
 
-      {error ? (
-        <Alert variant="destructive" className="rounded-2xl">
-          <AlertTitle>Gagal memuat riwayat</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+        {error ? (
+          <Alert variant="destructive" className="rounded-2xl">
+            <AlertTitle>Gagal memuat riwayat</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
 
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
         {isLoading ? (
-          <div className="py-12 text-center text-sm font-medium text-muted-foreground">
-            Memuat data…
+          <div className="flex flex-col items-center gap-2 py-12">
+            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-attendance-permission" />
+            <p className="text-xs font-medium text-muted-foreground">
+              Memuat riwayat…
+            </p>
           </div>
-        ) : history.length > 0 ? (
-          <ul className="divide-y divide-border/70">
-            {history.map((entry) => (
-              <HistoryRow key={entry.id} entry={entry} />
-            ))}
-          </ul>
-        ) : (
-          <div className="flex flex-col items-center gap-2 py-10 text-center">
+        ) : filteredHistory.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border bg-card py-10 text-center shadow-sm">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <HistoryIcon className="size-5" />
             </div>
-            <p className="text-sm font-bold">Belum ada data</p>
+            <p className="text-sm font-bold">
+              {filter === "semua" ? "Belum ada riwayat" : `Tidak ada ${filter}`}
+            </p>
             <p className="max-w-60 text-xs font-medium text-muted-foreground">
-              Tidak ada absensi yang tercatat pada{" "}
-              {formatMonthLabel(selectedMonth)}.
+              {filter === "semua"
+                ? `Tidak ada absensi yang tercatat pada ${formatMonthLabel(selectedMonth)}.`
+                : "Coba pilih filter lain."}
             </p>
           </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {filteredHistory.map((entry) => (
+              <HistoryCard key={entry.id} entry={entry} />
+            ))}
+          </ul>
         )}
-      </section>
 
-      <section className="rounded-2xl border bg-card p-4 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-attendance-permission/10 text-attendance-permission">
-            <InfoIcon className="size-5" />
+        {/* Legend */}
+        <section className="rounded-2xl border bg-card p-3 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-attendance-permission/10 text-attendance-permission">
+              <InfoIcon className="size-4" />
+            </div>
+            <div>
+              <h2 className="text-xs font-black tracking-tight">
+                Keterangan Status
+              </h2>
+              <p className="text-[10px] font-medium text-muted-foreground">
+                Tap kartu stats di atas untuk filter cepat
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-sm font-black tracking-tight">
-              Keterangan status
-            </h2>
-            <p className="text-xs font-medium text-muted-foreground">
-              Warna dan ikon setiap status absensi
-            </p>
+          <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+            <StatusLegend
+              icon={CheckCircle2Icon}
+              label="Hadir"
+              tone="present"
+            />
+            <StatusLegend icon={HeartPulseIcon} label="Sakit" tone="sick" />
+            <StatusLegend icon={MailIcon} label="Izin" tone="permission" />
+            <StatusLegend icon={XCircleIcon} label="Alfa" tone="absent" />
           </div>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 text-xs font-bold">
-          <StatusLegend icon={CheckCircle2Icon} label="Hadir" tone="present" />
-          <StatusLegend icon={HeartPulseIcon} label="Sakit" tone="sick" />
-          <StatusLegend icon={MailIcon} label="Izin" tone="permission" />
-          <StatusLegend icon={XCircleIcon} label="Alfa" tone="absent" />
-        </div>
-      </section>
-    </div>
-  )
-}
-
-function MonthPicker({
-  selectedMonth,
-  onPrev,
-  onNext,
-  canGoNext,
-}: {
-  selectedMonth: string
-  onPrev: () => void
-  onNext: () => void
-  canGoNext: boolean
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border bg-card p-2 shadow-sm">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={onPrev}
-        className="size-10 rounded-xl text-muted-foreground hover:bg-muted"
-        aria-label="Bulan sebelumnya"
-      >
-        <ChevronLeftIcon className="size-5" />
-      </Button>
-      <div className="flex items-center gap-2 text-center">
-        <CalendarDaysIcon className="size-4 text-attendance-permission" />
-        <span className="text-sm font-black tracking-tight">
-          {formatMonthLabel(selectedMonth)}
-        </span>
+        </section>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={onNext}
-        disabled={!canGoNext}
-        className="size-10 rounded-xl text-muted-foreground hover:bg-muted disabled:opacity-40"
-        aria-label="Bulan berikutnya"
-      >
-        <ChevronRightIcon className="size-5" />
-      </Button>
     </div>
   )
 }
 
-function HistoryRow({ entry }: { entry: StudentHistoryEntry }) {
+function HistoryCard({ entry }: { entry: StudentHistoryEntry }) {
   const meta = getHistoryMeta(entry)
   const tone = statTones[toneToStat(meta.tone)]
   const Icon = meta.icon
 
   return (
-    <li className="flex items-center gap-3 px-4 py-4">
+    <li className="flex items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 shadow-sm">
       <div
         className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-2xl",
+          "flex size-10 shrink-0 items-center justify-center rounded-xl",
           tone.iconBg
         )}
       >
@@ -1874,13 +2011,13 @@ function HistoryRow({ entry }: { entry: StudentHistoryEntry }) {
         <p className="truncate text-sm font-black tracking-tight">
           {formatDate(entry.date)}
         </p>
-        <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">
+        <p className="truncate text-[11px] font-medium text-muted-foreground">
           {meta.timeLabel}
         </p>
       </div>
       <Badge
         className={cn(
-          "rounded-full px-3 py-1 text-[10px] font-black tracking-wide uppercase hover:opacity-90",
+          "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase",
           tone.badge
         )}
       >
@@ -1913,19 +2050,336 @@ function StatusLegend({
   )
 }
 
-function NotificationsTab() {
+type PointEntry = { id: number; name: string; points: number; date: string }
+type PointsDetail = {
+  violations: PointEntry[]
+  rewards: PointEntry[]
+}
+type PointFilter = "semua" | "pelanggaran" | "reward"
+
+function PointsDetailTab({ portal }: { portal: StudentPortal }) {
+  const [data, setData] = useState<PointsDetail | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [filter, setFilter] = useState<PointFilter>("semua")
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      setIsLoading(true)
+      try {
+        const res = await fetch(
+          `/api/reports/student-detail?student_id=${portal.student.id}`
+        )
+        if (cancelled || !res.ok) return
+        const json = await res.json()
+        setData({ violations: json.violations, rewards: json.rewards })
+      } catch {
+        // silent
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [portal.student.id])
+
+  const totalViolation =
+    data?.violations.reduce((s, v) => s + v.points, 0) ?? 0
+  const totalReward = data?.rewards.reduce((s, r) => s + r.points, 0) ?? 0
+  const totalPoints = totalViolation - totalReward
+
+  const combinedEntries = useMemo(() => {
+    const items: {
+      id: string
+      name: string
+      points: number
+      date: string
+      type: "pelanggaran" | "reward"
+    }[] = []
+    for (const v of data?.violations ?? []) {
+      items.push({
+        id: `v-${v.id}`,
+        name: v.name,
+        points: v.points,
+        date: v.date,
+        type: "pelanggaran",
+      })
+    }
+    for (const r of data?.rewards ?? []) {
+      items.push({
+        id: `r-${r.id}`,
+        name: r.name,
+        points: r.points,
+        date: r.date,
+        type: "reward",
+      })
+    }
+    items.sort(
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+    )
+    return items
+  }, [data])
+
+  const filteredEntries = useMemo(() => {
+    if (filter === "semua") return combinedEntries
+    return combinedEntries.filter((e) => e.type === filter)
+  }, [combinedEntries, filter])
+
+  // Visual tone for total score
+  const scoreTone =
+    totalPoints > 0
+      ? "text-destructive"
+      : totalPoints < 0
+        ? "text-attendance-present"
+        : "text-attendance-permission-foreground"
+  const scoreLabel =
+    totalPoints > 0
+      ? "Perlu diperbaiki"
+      : totalPoints < 0
+        ? "Kerja bagus!"
+        : "Seimbang"
+  const ScoreIcon =
+    totalPoints > 0
+      ? TriangleAlertIcon
+      : totalPoints < 0
+        ? SparklesIcon
+        : InfoIcon
+
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 py-20 text-center">
-      <div className="flex size-16 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-        <BellIcon className="size-7" />
+    <div className="flex flex-col gap-4 pb-6">
+      {/* Hero header with total score */}
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-10 text-attendance-permission-foreground">
+        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
+        <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
+        <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
+
+        <div className="relative">
+          <div className="flex items-center gap-2 text-[10px] font-black tracking-wider uppercase opacity-90">
+            <SparklesIcon className="size-3.5" />
+            Poin Siswa
+          </div>
+          <h1 className="mt-1 text-xl font-black tracking-tight">
+            Detail Poin
+          </h1>
+          <p className="mt-0.5 text-xs font-semibold opacity-90">
+            Ringkasan pelanggaran dan reward kamu
+          </p>
+
+          <div className="mt-5 flex items-end gap-3">
+            <div>
+              <p className="text-6xl leading-none font-black tracking-tight tabular-nums">
+                {totalPoints > 0 ? "+" : ""}
+                {totalPoints}
+              </p>
+              <p className="mt-1 text-[10px] font-black tracking-wider uppercase opacity-80">
+                Poin Total
+              </p>
+            </div>
+            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-black backdrop-blur">
+              <ScoreIcon className="size-3.5" />
+              {scoreLabel}
+            </div>
+          </div>
+        </div>
       </div>
-      <h2 className="text-lg font-black tracking-tight">
-        Tidak ada notifikasi
-      </h2>
-      <p className="max-w-60 text-sm font-medium text-muted-foreground">
-        Pemberitahuan penting dari sekolah akan tampil di sini.
-      </p>
+
+      <div className="-mt-2 flex flex-col gap-3 px-5">
+        {/* Breakdown cards */}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-2xl border bg-card p-3 shadow-lg shadow-foreground/5">
+            <div className="flex items-center gap-2">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+                <XCircleIcon className="size-4" />
+              </div>
+              <p className="text-[10px] font-black tracking-wider uppercase text-muted-foreground">
+                Pelanggaran
+              </p>
+            </div>
+            <p className="mt-2 text-2xl font-black tabular-nums text-destructive">
+              {totalViolation}
+            </p>
+            <p className="text-[10px] font-medium text-muted-foreground">
+              {data?.violations.length ?? 0} kejadian
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-card p-3 shadow-lg shadow-foreground/5">
+            <div className="flex items-center gap-2">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
+                <CheckCircle2Icon className="size-4" />
+              </div>
+              <p className="text-[10px] font-black tracking-wider uppercase text-muted-foreground">
+                Reward
+              </p>
+            </div>
+            <p className="mt-2 text-2xl font-black tabular-nums text-attendance-present">
+              {totalReward}
+            </p>
+            <p className="text-[10px] font-medium text-muted-foreground">
+              {data?.rewards.length ?? 0} kejadian
+            </p>
+          </div>
+        </div>
+
+        {/* Filter tabs */}
+        <div className="flex gap-1.5 rounded-full border bg-card p-1 shadow-sm">
+          <PointFilterPill
+            label="Semua"
+            count={combinedEntries.length}
+            active={filter === "semua"}
+            onClick={() => setFilter("semua")}
+          />
+          <PointFilterPill
+            label="Pelanggaran"
+            count={data?.violations.length ?? 0}
+            active={filter === "pelanggaran"}
+            onClick={() => setFilter("pelanggaran")}
+            activeTone="bg-destructive text-destructive-foreground"
+          />
+          <PointFilterPill
+            label="Reward"
+            count={data?.rewards.length ?? 0}
+            active={filter === "reward"}
+            onClick={() => setFilter("reward")}
+            activeTone="bg-attendance-present text-attendance-present-foreground"
+          />
+        </div>
+
+        {/* Entries list */}
+        {isLoading ? (
+          <div className="flex flex-col items-center gap-2 py-12">
+            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-attendance-permission" />
+            <p className="text-xs font-medium text-muted-foreground">
+              Memuat data poin…
+            </p>
+          </div>
+        ) : filteredEntries.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border bg-card py-10 text-center shadow-sm">
+            <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <SparklesIcon className="size-5" />
+            </div>
+            <p className="text-sm font-bold">
+              {filter === "pelanggaran"
+                ? "Tidak ada pelanggaran"
+                : filter === "reward"
+                  ? "Belum ada reward"
+                  : "Belum ada data"}
+            </p>
+            <p className="max-w-56 text-xs font-medium text-muted-foreground">
+              {filter === "pelanggaran"
+                ? "Pertahankan ya, jangan sampai ada pelanggaran."
+                : filter === "reward"
+                  ? "Terus berprestasi untuk dapat reward!"
+                  : "Riwayat poin akan muncul di sini."}
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {filteredEntries.map((entry) => (
+              <PointEntryCard key={entry.id} entry={entry} />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
+  )
+}
+
+function PointFilterPill({
+  label,
+  count,
+  active,
+  onClick,
+  activeTone = "bg-attendance-permission text-attendance-permission-foreground",
+}: {
+  label: string
+  count: number
+  active: boolean
+  onClick: () => void
+  activeTone?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-black transition",
+        active
+          ? activeTone + " shadow-md"
+          : "text-muted-foreground hover:text-foreground"
+      )}
+    >
+      {label}
+      <span
+        className={cn(
+          "rounded-full px-1.5 text-[9px] tabular-nums",
+          active ? "bg-background/25" : "bg-muted"
+        )}
+      >
+        {count}
+      </span>
+    </button>
+  )
+}
+
+function PointEntryCard({
+  entry,
+}: {
+  entry: {
+    id: string
+    name: string
+    points: number
+    date: string
+    type: "pelanggaran" | "reward"
+  }
+}) {
+  const isViolation = entry.type === "pelanggaran"
+  const tone = isViolation
+    ? {
+        icon: XCircleIcon,
+        badge: "bg-destructive/10 text-destructive",
+        iconBg: "bg-destructive/10 text-destructive",
+        sign: "+",
+      }
+    : {
+        icon: CheckCircle2Icon,
+        badge: "bg-attendance-present/10 text-attendance-present",
+        iconBg: "bg-attendance-present/10 text-attendance-present",
+        sign: "-",
+      }
+  const Icon = tone.icon
+
+  return (
+    <li className="flex items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 shadow-sm">
+      <div
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-xl",
+          tone.iconBg
+        )}
+      >
+        <Icon className="size-5" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold tracking-tight">
+          {entry.name}
+        </p>
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {formatDate(entry.date)}
+        </p>
+      </div>
+      <Badge
+        className={cn(
+          "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-black tabular-nums",
+          tone.badge
+        )}
+      >
+        {tone.sign}
+        {entry.points} poin
+      </Badge>
+    </li>
   )
 }
 
@@ -1940,31 +2394,42 @@ function StudentProfileTab({
   onLogout: () => void
   onBack: () => void
 }) {
+  const totalDays =
+    portal.summary.hadir +
+    portal.summary.sakit +
+    portal.summary.izin +
+    portal.summary.alfa
+  const attendanceRate =
+    totalDays > 0
+      ? Math.round((portal.summary.hadir / totalDays) * 100)
+      : 0
+
   return (
-    <div className="flex flex-1 flex-col gap-5 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2.5rem] bg-attendance-permission px-5 pt-7 pb-20 text-attendance-permission-foreground sm:rounded-t-[2.5rem]">
-        {/* Decorative rings */}
+    <div className="flex flex-1 flex-col gap-4 pb-6">
+      {/* Hero header */}
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-5 pb-20 text-attendance-permission-foreground sm:rounded-t-[2.5rem]">
         <div className="pointer-events-none absolute -top-10 -left-10 size-36 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-8 -bottom-16 size-40 rounded-full bg-background/10" />
+        <div className="pointer-events-none absolute -bottom-2 left-12 size-14 rounded-full bg-background/10" />
 
         <div className="relative flex items-center justify-between gap-3">
           <Button
             type="button"
             variant="outline"
             size="icon"
-            className="size-10 rounded-full border-background/30 bg-background/10 text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
+            className="size-9 rounded-full border-background/30 bg-background/10 text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
             onClick={onBack}
             aria-label="Kembali"
           >
-            <ArrowLeftIcon className="size-5" />
+            <ArrowLeftIcon className="size-4" />
           </Button>
-          <p className="text-sm font-black tracking-tight">Profil Saya</p>
-          <span className="size-10" aria-hidden="true" />
+          <p className="text-xs font-black tracking-tight">Profil Saya</p>
+          <span className="size-9" aria-hidden="true" />
         </div>
 
         <div className="relative mt-6 flex flex-col items-center">
           <div className="relative">
-            <div className="flex size-28 items-center justify-center overflow-hidden rounded-full border-[5px] border-background/30 bg-background shadow-2xl shadow-foreground/20">
+            <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border-4 border-background/30 bg-background shadow-2xl shadow-foreground/30">
               {portal.student.photo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -1980,82 +2445,145 @@ function StudentProfileTab({
             </div>
             <button
               type="button"
-              className="absolute right-0 bottom-1 flex size-9 items-center justify-center rounded-full border-[3px] border-background bg-card text-foreground shadow-md transition hover:scale-105"
+              className="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full border-2 border-background bg-card text-foreground shadow-md transition hover:scale-105"
               aria-label="Ubah foto"
             >
-              <PencilIcon className="size-4" />
+              <PencilIcon className="size-3.5" />
             </button>
           </div>
 
-          <h2 className="mt-4 text-xl font-black tracking-tight">
+          <h2 className="mt-4 text-lg font-black tracking-tight">
             {portal.student.name}
           </h2>
-          <p className="mt-1 text-xs font-semibold tracking-wide opacity-90">
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold opacity-90">
+            <BadgeCheckIcon className="size-3.5" />
             NISN {portal.student.nis}
-          </p>
-          <p className="mt-0.5 text-xs font-semibold opacity-90">
-            {portal.student.classroom} · SMAN 1 BANTARUJEG
-          </p>
+          </div>
+
+          {/* Status chips */}
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2.5 py-1 text-[10px] font-black backdrop-blur">
+              <SchoolIcon className="size-3" />
+              {portal.student.classroom}
+            </span>
+            {portal.student.is_chief ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-background/25 px-2.5 py-1 text-[10px] font-black backdrop-blur">
+                <SparklesIcon className="size-3" />
+                Ketua Kelas
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 
-      <div className="-mt-14 space-y-4 px-5">
-        <ProfileSection
-          title="Data Diri"
-          icon={UserIcon}
-          iconClassName="bg-attendance-permission/15 text-attendance-permission"
-        >
-          <ProfileMenuItem
-            icon={UserIcon}
-            label="Nama Lengkap"
-            value={portal.student.name}
-          />
-          <ProfileMenuItem
-            icon={BadgeCheckIcon}
-            label="NISN"
-            value={portal.student.nis}
-          />
-          <ProfileMenuItem
-            icon={BookOpenIcon}
-            label="Kelas"
-            value={portal.student.classroom}
-          />
-          <ProfileMenuItem
-            icon={SchoolIcon}
-            label="Wali kelas"
-            value={portal.student.homeroom}
-          />
-        </ProfileSection>
+      <div className="-mt-3 flex flex-col gap-3 px-5">
+        {/* Quick stats */}
+        <section className="grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
+              <CheckCircle2Icon className="size-4" />
+            </div>
+            <p className="mt-1.5 text-xl font-black tabular-nums text-attendance-present leading-none">
+              {attendanceRate}%
+            </p>
+            <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
+              Kehadiran
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-attendance-permission/10 text-attendance-permission">
+              <CalendarCheckIcon className="size-4" />
+            </div>
+            <p className="mt-1.5 text-xl font-black tabular-nums text-attendance-permission leading-none">
+              {portal.summary.hadir}
+            </p>
+            <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
+              Hari Hadir
+            </p>
+          </div>
+          <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+              <XCircleIcon className="size-4" />
+            </div>
+            <p className="mt-1.5 text-xl font-black tabular-nums text-destructive leading-none">
+              {portal.summary.alfa}
+            </p>
+            <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
+              Alfa
+            </p>
+          </div>
+        </section>
 
-        <ProfileSection
-          title="Pengaturan Akun"
-          icon={LockIcon}
-          iconClassName="bg-primary/15 text-primary-foreground dark:text-primary"
-        >
-          <ProfileMenuItem icon={LockIcon} label="Ubah Password" />
-          <ProfileMenuItem icon={BellIcon} label="Notifikasi" />
-          <ProfileMenuItem icon={LanguagesIcon} label="Bahasa" />
-        </ProfileSection>
+        {/* Data diri card */}
+        <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <header className="flex items-center gap-2.5 border-b border-border/60 bg-muted/30 px-4 py-2.5">
+            <div className="flex size-7 items-center justify-center rounded-lg bg-attendance-permission/15 text-attendance-permission">
+              <UserIcon className="size-3.5" />
+            </div>
+            <h3 className="text-xs font-black tracking-tight">Data Diri</h3>
+          </header>
+          <div className="divide-y divide-border/60">
+            <ProfileInfoRow
+              icon={UserIcon}
+              label="Nama Lengkap"
+              value={portal.student.name}
+            />
+            <ProfileInfoRow
+              icon={BadgeCheckIcon}
+              label="NISN"
+              value={portal.student.nis}
+            />
+            <ProfileInfoRow
+              icon={BookOpenIcon}
+              label="Kelas"
+              value={portal.student.classroom}
+            />
+            <ProfileInfoRow
+              icon={SchoolIcon}
+              label="Wali Kelas"
+              value={portal.student.homeroom}
+            />
+            <ProfileInfoRow
+              icon={Building2Icon}
+              label="Sekolah"
+              value={SCHOOL_INFO.name}
+            />
+          </div>
+        </section>
 
-        <ProfileSection
-          title="Lainnya"
-          icon={InfoIcon}
-          iconClassName="bg-muted text-muted-foreground"
-        >
-          <ProfileMenuItem icon={HelpCircleIcon} label="Bantuan" />
-          <ProfileMenuItem icon={InfoIcon} label="Tentang Aplikasi" />
-          <ProfileMenuItem icon={ShieldCheckIcon} label="Kebijakan Privasi" />
-          <ProfileMenuItem icon={FileTextIcon} label="Syarat & Ketentuan" />
-        </ProfileSection>
-
+        {/* Logout */}
         <button
           type="button"
           onClick={onLogout}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 font-black text-destructive shadow-sm transition hover:bg-destructive/10"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 text-sm font-black text-destructive shadow-sm transition hover:bg-destructive/10"
         >
-          <LogOutIcon className="size-5" />
+          <LogOutIcon className="size-4" />
           Keluar Akun
         </button>
+      </div>
+    </div>
+  )
+}
+
+function ProfileInfoRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof UserIcon
+  label: string
+  value: string
+}) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+        <Icon className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+          {label}
+        </p>
+        <p className="mt-0.5 truncate text-sm font-bold">{value}</p>
       </div>
     </div>
   )
@@ -2073,17 +2601,17 @@ function ProfileSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <header className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
+    <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+      <header className="flex items-center gap-2.5 border-b border-border/60 px-3 py-2.5">
         <div
           className={cn(
-            "flex size-8 items-center justify-center rounded-lg",
+            "flex size-7 items-center justify-center rounded-md",
             iconClassName
           )}
         >
-          <Icon className="size-4" />
+          <Icon className="size-3.5" />
         </div>
-        <h3 className="text-sm font-black tracking-tight">{title}</h3>
+        <h3 className="text-xs font-black tracking-tight">{title}</h3>
       </header>
       <div className="divide-y divide-border/60">{children}</div>
     </section>
@@ -2102,17 +2630,17 @@ function ProfileMenuItem({
   return (
     <button
       type="button"
-      className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-muted/50"
+      className="flex w-full items-center justify-between gap-2.5 px-3 py-2.5 text-left transition hover:bg-muted/50"
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="truncate text-sm font-semibold text-foreground">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate text-xs font-semibold text-foreground">
           {label}
         </span>
       </div>
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-1.5">
         {value ? (
-          <span className="truncate text-xs font-bold text-muted-foreground">
+          <span className="truncate text-[11px] font-bold text-muted-foreground">
             {value}
           </span>
         ) : null}
@@ -2122,17 +2650,534 @@ function ProfileMenuItem({
   )
 }
 
+type Classmate = {
+  id: number
+  name: string
+  nis: string
+  attendance_status: string | null
+  attendance_time: string | null
+}
+
+type CaptainStatus = "hadir" | "sakit" | "izin" | "alfa"
+type CaptainFilter = "semua" | "belum" | CaptainStatus
+
+const captainStatusOptions: {
+  value: CaptainStatus
+  label: string
+  short: string
+  icon: typeof CheckCircle2Icon
+  activeTone: string
+  badgeTone: string
+  textTone: string
+}[] = [
+  {
+    value: "hadir",
+    label: "Hadir",
+    short: "H",
+    icon: CheckCircle2Icon,
+    activeTone:
+      "bg-attendance-present text-attendance-present-foreground shadow-attendance-present/30",
+    badgeTone: "bg-attendance-present/10 text-attendance-present",
+    textTone: "text-attendance-present",
+  },
+  {
+    value: "sakit",
+    label: "Sakit",
+    short: "S",
+    icon: HeartPulseIcon,
+    activeTone: "bg-primary text-primary-foreground shadow-primary/30",
+    badgeTone: "bg-primary/10 text-primary-foreground dark:text-primary",
+    textTone: "text-primary-foreground dark:text-primary",
+  },
+  {
+    value: "izin",
+    label: "Izin",
+    short: "I",
+    icon: MailIcon,
+    activeTone:
+      "bg-attendance-permission text-attendance-permission-foreground shadow-attendance-permission/30",
+    badgeTone: "bg-attendance-permission/10 text-attendance-permission",
+    textTone: "text-attendance-permission",
+  },
+  {
+    value: "alfa",
+    label: "Alfa",
+    short: "A",
+    icon: XCircleIcon,
+    activeTone: "bg-destructive text-destructive-foreground shadow-destructive/30",
+    badgeTone: "bg-destructive/10 text-destructive",
+    textTone: "text-destructive",
+  },
+]
+
+const captainStatusMap = Object.fromEntries(
+  captainStatusOptions.map((opt) => [opt.value, opt])
+) as Record<CaptainStatus, (typeof captainStatusOptions)[number]>
+
+function CaptainTab({ portal }: { portal: StudentPortal }) {
+  const [selectedDate, setSelectedDate] = useState(portal.today)
+  const [classmates, setClassmates] = useState<Classmate[]>([])
+  const [statusMap, setStatusMap] = useState<Record<number, CaptainStatus>>({})
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [search, setSearch] = useState("")
+  const [filter, setFilter] = useState<CaptainFilter>("semua")
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      setIsLoading(true)
+      setStatusMap({})
+      try {
+        const res = await fetch(
+          `/api/student-captain?student_id=${portal.student.id}&date=${selectedDate}`
+        )
+        if (cancelled || !res.ok) return
+        const data = await res.json()
+        setClassmates(data.classmates)
+      } catch {
+        // silent
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [portal.student.id, selectedDate])
+
+  const stats = useMemo(() => {
+    const base = { hadir: 0, sakit: 0, izin: 0, alfa: 0, belum: 0 }
+    for (const c of classmates) {
+      const status = c.attendance_status?.toLowerCase() as
+        | CaptainStatus
+        | undefined
+      if (status && status in base) base[status]++
+      else base.belum++
+    }
+    return base
+  }, [classmates])
+
+  const markedCount = Object.keys(statusMap).length
+
+  const filteredClassmates = useMemo(() => {
+    return classmates.filter((c) => {
+      const status = c.attendance_status?.toLowerCase() as
+        | CaptainStatus
+        | undefined
+      if (filter === "belum" && status) return false
+      if (filter !== "semua" && filter !== "belum" && status !== filter)
+        return false
+      if (search) {
+        const q = search.toLowerCase()
+        if (
+          !c.name.toLowerCase().includes(q) &&
+          !c.nis.toLowerCase().includes(q)
+        )
+          return false
+      }
+      return true
+    })
+  }, [classmates, filter, search])
+
+  function setStatus(id: number, status: CaptainStatus) {
+    setStatusMap((prev) => {
+      if (prev[id] === status) {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      }
+      return { ...prev, [id]: status }
+    })
+  }
+
+  function markAllHadir() {
+    const map: Record<number, CaptainStatus> = { ...statusMap }
+    for (const c of classmates) {
+      if (!c.attendance_status) map[c.id] = "hadir"
+    }
+    setStatusMap(map)
+  }
+
+  function clearAll() {
+    setStatusMap({})
+  }
+
+  async function submit() {
+    if (!markedCount) return
+    setIsSubmitting(true)
+
+    try {
+      const res = await fetch("/api/student-captain-attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          captain_id: portal.student.id,
+          date: selectedDate,
+          entries: Object.entries(statusMap).map(([id, status]) => ({
+            student_id: Number(id),
+            status,
+          })),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error)
+
+      toast.success(`Berhasil menyimpan absensi ${data.count} siswa`)
+      setStatusMap({})
+      const reload = await fetch(
+        `/api/student-captain?student_id=${portal.student.id}&date=${selectedDate}`
+      )
+      if (reload.ok) {
+        const d = await reload.json()
+        setClassmates(d.classmates)
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const yesterday = useMemo(() => {
+    const d = new Date(portal.today + "T00:00:00")
+    d.setDate(d.getDate() - 1)
+    return d.toISOString().slice(0, 10)
+  }, [portal.today])
+
+  return (
+    <div className="flex flex-col gap-4 pb-24">
+      {/* Hero header */}
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-8 text-attendance-permission-foreground">
+        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
+        <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
+
+        <div className="relative">
+          <div className="flex items-center gap-2 text-[10px] font-black tracking-wider uppercase opacity-90">
+            <SchoolIcon className="size-3.5" />
+            Ketua Kelas · {portal.student.classroom}
+          </div>
+          <h1 className="mt-1 text-xl font-black tracking-tight">
+            Absensi Kelas
+          </h1>
+          <p className="mt-0.5 text-xs font-semibold opacity-90">
+            Bantu teman yang tidak bisa absen sendiri
+          </p>
+
+          {/* Date picker */}
+          <div className="mt-4 flex items-center gap-2">
+            <div className="relative flex-1">
+              <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 opacity-70" />
+              <input
+                type="date"
+                value={selectedDate}
+                max={portal.today}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="h-10 w-full rounded-xl border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-attendance-permission-foreground placeholder:text-attendance-permission-foreground/60 backdrop-blur focus:outline-none [color-scheme:dark]"
+              />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className={cn(
+                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-attendance-permission-foreground backdrop-blur hover:bg-background/25",
+                selectedDate === portal.today && "bg-background/30"
+              )}
+              onClick={() => setSelectedDate(portal.today)}
+            >
+              Hari ini
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className={cn(
+                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-attendance-permission-foreground backdrop-blur hover:bg-background/25",
+                selectedDate === yesterday && "bg-background/30"
+              )}
+              onClick={() => setSelectedDate(yesterday)}
+            >
+              Kemarin
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="-mt-2 flex flex-col gap-3 px-5">
+        {/* Stats overview */}
+        <section className="grid grid-cols-5 gap-1.5 rounded-2xl border bg-card p-2 shadow-lg shadow-foreground/5">
+          <CaptainStatChip
+            label="Belum"
+            count={stats.belum}
+            active={filter === "belum"}
+            onClick={() => setFilter(filter === "belum" ? "semua" : "belum")}
+            tone="bg-muted text-foreground"
+            textColor="text-muted-foreground"
+          />
+          {captainStatusOptions.map((opt) => (
+            <CaptainStatChip
+              key={opt.value}
+              label={opt.label}
+              count={stats[opt.value]}
+              active={filter === opt.value}
+              onClick={() =>
+                setFilter(filter === opt.value ? "semua" : opt.value)
+              }
+              tone={opt.badgeTone}
+              textColor={opt.textTone}
+            />
+          ))}
+        </section>
+
+        {/* Search */}
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama atau NIS..."
+            className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-attendance-permission/20"
+          />
+        </div>
+
+        {/* Quick action */}
+        {stats.belum > 0 ? (
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 flex-1 rounded-xl border-attendance-present/30 bg-attendance-present/5 text-xs font-black text-attendance-present hover:bg-attendance-present/10 hover:text-attendance-present"
+              onClick={markAllHadir}
+            >
+              <CheckCircle2Icon className="size-4" />
+              Tandai Semua Hadir ({stats.belum})
+            </Button>
+            {markedCount > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 rounded-xl px-3 text-xs font-black"
+                onClick={clearAll}
+              >
+                Reset
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Classmate list */}
+        {isLoading ? (
+          <div className="flex flex-col items-center gap-2 py-12">
+            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-attendance-permission" />
+            <p className="text-xs font-medium text-muted-foreground">
+              Memuat data kelas…
+            </p>
+          </div>
+        ) : filteredClassmates.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border bg-card py-10 text-center shadow-sm">
+            <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <UserRoundIcon className="size-5" />
+            </div>
+            <p className="text-sm font-bold">
+              {search || filter !== "semua"
+                ? "Tidak ada siswa"
+                : "Belum ada data kelas"}
+            </p>
+            <p className="max-w-60 text-xs font-medium text-muted-foreground">
+              {search || filter !== "semua"
+                ? "Coba ubah kata kunci atau filter."
+                : "Data teman sekelas belum tersedia."}
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {filteredClassmates.map((c) => (
+              <CaptainStudentCard
+                key={c.id}
+                classmate={c}
+                currentStatus={statusMap[c.id]}
+                onSetStatus={(status) => setStatus(c.id, status)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {/* Sticky submit bar */}
+      {markedCount > 0 ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] px-4 pb-[calc(env(safe-area-inset-bottom)+4.5rem)]">
+          <Button
+            type="button"
+            onClick={submit}
+            disabled={isSubmitting}
+            className="h-12 w-full rounded-2xl bg-attendance-permission text-sm font-black text-attendance-permission-foreground shadow-xl shadow-attendance-permission/40 hover:bg-attendance-permission/90"
+          >
+            {isSubmitting ? (
+              <>
+                <div className="size-4 animate-spin rounded-full border-2 border-attendance-permission-foreground/30 border-t-attendance-permission-foreground" />
+                Menyimpan…
+              </>
+            ) : (
+              <>
+                <CheckCircle2Icon className="size-4" />
+                Simpan {markedCount} Perubahan
+              </>
+            )}
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function CaptainStatChip({
+  label,
+  count,
+  active,
+  onClick,
+  tone,
+  textColor,
+}: {
+  label: string
+  count: number
+  active: boolean
+  onClick: () => void
+  tone: string
+  textColor?: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 transition",
+        active ? tone + " shadow-sm" : "hover:bg-muted/50"
+      )}
+    >
+      <span className={cn("text-base font-black tabular-nums leading-none", !active && textColor)}>
+        {count}
+      </span>
+      <span className={cn("text-[9px] font-black tracking-wide uppercase", !active && textColor, !active && !textColor && "text-muted-foreground")}>
+        {label}
+      </span>
+    </button>
+  )
+}
+
+function CaptainStudentCard({
+  classmate,
+  currentStatus,
+  onSetStatus,
+}: {
+  classmate: Classmate
+  currentStatus: CaptainStatus | undefined
+  onSetStatus: (status: CaptainStatus) => void
+}) {
+  const existing = classmate.attendance_status?.toLowerCase() as
+    | CaptainStatus
+    | undefined
+  const activeStatus = currentStatus ?? existing
+  const activeMeta = activeStatus ? captainStatusMap[activeStatus] : null
+  const initial = classmate.name
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase()
+  const isChanged = currentStatus && currentStatus !== existing
+  const isNew = currentStatus && !existing
+
+  return (
+    <li
+      className={cn(
+        "overflow-hidden rounded-2xl border bg-card shadow-sm transition",
+        isChanged || isNew
+          ? "border-attendance-permission/40 ring-2 ring-attendance-permission/10"
+          : ""
+      )}
+    >
+      <div className="flex items-center gap-3 px-3 py-2.5">
+        <div
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-black",
+            activeMeta
+              ? activeMeta.badgeTone
+              : "bg-muted text-muted-foreground"
+          )}
+        >
+          {initial}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold tracking-tight">
+            {classmate.name}
+          </p>
+          <p className="truncate text-[11px] font-medium text-muted-foreground">
+            {classmate.nis}
+            {classmate.attendance_time
+              ? ` · ${classmate.attendance_time} WIB`
+              : null}
+          </p>
+        </div>
+        {activeMeta ? (
+          <Badge
+            className={cn(
+              "rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase",
+              activeMeta.badgeTone,
+              isChanged || isNew ? "ring-2 ring-attendance-permission/20" : ""
+            )}
+          >
+            {activeMeta.label}
+          </Badge>
+        ) : null}
+      </div>
+      <div className="grid grid-cols-4 gap-1 border-t border-border/60 bg-muted/30 p-1.5">
+        {captainStatusOptions.map((opt) => {
+          const isActive = activeStatus === opt.value
+          const Icon = opt.icon
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => onSetStatus(opt.value)}
+              className={cn(
+                "flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-black transition",
+                isActive
+                  ? opt.activeTone + " shadow-md"
+                  : "bg-background text-muted-foreground hover:bg-background/80"
+              )}
+            >
+              <Icon className="size-3.5" />
+              {opt.label}
+            </button>
+          )
+        })}
+      </div>
+    </li>
+  )
+}
+
 function StudentBottomNav({
   activeTab,
   onTabChange,
+  isCaptain,
 }: {
   activeTab: StudentTab
   onTabChange: (tab: StudentTab) => void
+  isCaptain: boolean
 }) {
+  const visibleTabs = studentTabs.filter(
+    (tab) => !("captainOnly" in tab && tab.captainOnly) || isCaptain
+  )
+
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[430px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-      <div className="pointer-events-auto flex w-full items-center gap-1 rounded-full border bg-card/90 p-1.5 shadow-xl shadow-foreground/10 backdrop-blur">
-        {studentTabs.map((tab) => {
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[430px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+      <div className="pointer-events-auto flex w-full items-center gap-0.5 rounded-full border bg-card/90 p-1 shadow-xl shadow-foreground/10 backdrop-blur">
+        {visibleTabs.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.value
 
@@ -2142,13 +3187,13 @@ function StudentBottomNav({
               type="button"
               onClick={() => onTabChange(tab.value)}
               className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 rounded-full px-2 py-2 text-[10px] font-black tracking-wide text-muted-foreground transition-all",
+                "flex flex-1 flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-black tracking-wide text-muted-foreground transition-all",
                 isActive &&
                   "bg-attendance-permission text-attendance-permission-foreground shadow-md shadow-attendance-permission/30"
               )}
               aria-pressed={isActive}
             >
-              <Icon className="size-5" />
+              <Icon className="size-4" />
               <span className="leading-none">{tab.label}</span>
             </button>
           )
@@ -2171,7 +3216,8 @@ function getTodayAttendanceTime(
   )
   if (todayEntry?.attendance_time) return todayEntry.attendance_time
 
-  if (portal.attendance.attendance_time) return portal.attendance.attendance_time
+  if (portal.attendance.attendance_time)
+    return portal.attendance.attendance_time
 
   const source = portal.attendance.created_at || portal.attendance.updated_at
   if (!source) return null

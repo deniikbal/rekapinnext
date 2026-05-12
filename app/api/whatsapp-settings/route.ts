@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { getWhatsAppSettings, saveWhatsAppSettings } from "@/lib/server/whatsapp"
+import {
+  getWhatsAppSettings,
+  saveWhatsAppSettings,
+} from "@/lib/server/whatsapp"
 
 export async function GET() {
   try {

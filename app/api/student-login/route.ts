@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
           s.nis,
           s.photo,
           s.classroom_id,
+          s.is_chief,
           COALESCE(c.name, '-') AS classroom,
           COALESCE(t.nama, '-') AS homeroom
         FROM students s

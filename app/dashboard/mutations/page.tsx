@@ -154,7 +154,8 @@ export default function MutationsPage() {
             <div>
               <CardTitle>Daftar Mutasi & Keluar</CardTitle>
               <CardDescription>
-                Data diambil dari tabel students dan relasi nama kelas dari classrooms.
+                Data diambil dari tabel students dan relasi nama kelas dari
+                classrooms.
               </CardDescription>
             </div>
           </CardHeader>
@@ -219,7 +220,9 @@ export default function MutationsPage() {
                           disabled={restoringId === student.id}
                         >
                           <RotateCcwIcon className="size-4" />
-                          {restoringId === student.id ? "Memproses..." : "Aktifkan"}
+                          {restoringId === student.id
+                            ? "Memproses..."
+                            : "Aktifkan"}
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -230,7 +233,8 @@ export default function MutationsPage() {
 
             <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <p className="text-sm text-muted-foreground">
-                Menampilkan {paginatedStudents.length} dari {filteredStudents.length} data
+                Menampilkan {paginatedStudents.length} dari{" "}
+                {filteredStudents.length} data
               </p>
               <Pagination className="md:mx-0 md:w-auto">
                 <PaginationContent>

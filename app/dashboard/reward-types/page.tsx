@@ -150,9 +150,7 @@ export default function RewardTypesPage() {
         .filter(
           (type) =>
             type.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            type.category_name
-              ?.toLowerCase()
-              .includes(searchTerm.toLowerCase())
+            type.category_name?.toLowerCase().includes(searchTerm.toLowerCase())
         ),
     [types, searchTerm]
   )
@@ -282,7 +280,8 @@ export default function RewardTypesPage() {
                 Jenis Reward
               </h1>
               <p className="text-muted-foreground">
-                Kelola referensi jenis penghargaan, poin tambahan, dan kategorinya.
+                Kelola referensi jenis penghargaan, poin tambahan, dan
+                kategorinya.
               </p>
             </div>
           </div>
@@ -367,7 +366,10 @@ export default function RewardTypesPage() {
                       <SelectContent>
                         <SelectItem value="none">Belum ada kategori</SelectItem>
                         {sortedCategories.map((category) => (
-                          <SelectItem key={category.id} value={String(category.id)}>
+                          <SelectItem
+                            key={category.id}
+                            value={String(category.id)}
+                          >
                             {category.name}
                           </SelectItem>
                         ))}
@@ -455,7 +457,9 @@ export default function RewardTypesPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={() => openEditForm(type)}>
+                            <DropdownMenuItem
+                              onClick={() => openEditForm(type)}
+                            >
                               <PencilIcon />
                               Edit
                             </DropdownMenuItem>
@@ -477,7 +481,8 @@ export default function RewardTypesPage() {
 
             <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <p className="text-sm text-muted-foreground">
-                Menampilkan {paginatedTypes.length} dari {filteredTypes.length} reward
+                Menampilkan {paginatedTypes.length} dari {filteredTypes.length}{" "}
+                reward
               </p>
               <Pagination className="md:mx-0 md:w-auto">
                 <PaginationContent>
@@ -550,7 +555,9 @@ export default function RewardTypesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus jenis reward?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data reward {deletingType?.name ? `"${deletingType.name}"` : "ini"} akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              Data reward{" "}
+              {deletingType?.name ? `"${deletingType.name}"` : "ini"} akan
+              dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

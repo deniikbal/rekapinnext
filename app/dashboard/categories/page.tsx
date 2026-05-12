@@ -86,7 +86,9 @@ export default function CategoriesPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<Category | null>(null)
-  const [deletingCategory, setDeletingCategory] = useState<Category | null>(null)
+  const [deletingCategory, setDeletingCategory] = useState<Category | null>(
+    null
+  )
   const [form, setForm] = useState(initialForm)
   const [formError, setFormError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -121,7 +123,10 @@ export default function CategoriesPage() {
     [categories, searchTerm]
   )
 
-  const totalPages = Math.max(1, Math.ceil(filteredCategories.length / pageSize))
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredCategories.length / pageSize)
+  )
   const safeCurrentPage = Math.min(currentPage, totalPages)
   const visiblePages = getVisiblePages(safeCurrentPage, totalPages)
   const paginatedCategories = filteredCategories.slice(
@@ -212,7 +217,9 @@ export default function CategoriesPage() {
       }
 
       setCategories((currentCategories) =>
-        currentCategories.filter((category) => category.id !== deletingCategory.id)
+        currentCategories.filter(
+          (category) => category.id !== deletingCategory.id
+        )
       )
       toast.success("Kategori berhasil dihapus")
       setDeletingCategory(null)
@@ -373,7 +380,9 @@ export default function CategoriesPage() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem onClick={() => openEditForm(category)}>
+                            <DropdownMenuItem
+                              onClick={() => openEditForm(category)}
+                            >
                               <PencilIcon />
                               Edit
                             </DropdownMenuItem>
@@ -469,7 +478,9 @@ export default function CategoriesPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus kategori?</AlertDialogTitle>
             <AlertDialogDescription>
-              Data kategori {deletingCategory?.name ? `"${deletingCategory.name}"` : "ini"} akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              Data kategori{" "}
+              {deletingCategory?.name ? `"${deletingCategory.name}"` : "ini"}{" "}
+              akan dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

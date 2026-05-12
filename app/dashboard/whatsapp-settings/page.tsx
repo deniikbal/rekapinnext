@@ -243,7 +243,8 @@ export default function WhatsAppSettingsPage() {
                 WhatsApp Configuration
               </h1>
               <p className="text-muted-foreground">
-                Kelola koneksi gateway, otomasi notifikasi, dan pencarian grup WhatsApp.
+                Kelola koneksi gateway, otomasi notifikasi, dan pencarian grup
+                WhatsApp.
               </p>
             </div>
           </div>
@@ -282,7 +283,8 @@ export default function WhatsAppSettingsPage() {
                     Kredensial Gateway
                   </CardTitle>
                   <CardDescription>
-                    Atur endpoint server dan autentikasi device WhatsApp gateway.
+                    Atur endpoint server dan autentikasi device WhatsApp
+                    gateway.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2">
@@ -366,7 +368,8 @@ export default function WhatsAppSettingsPage() {
                     <div className="space-y-1">
                       <Label>Status Otomasi</Label>
                       <p className="text-sm text-muted-foreground">
-                        Kirim rekap otomatis ke nomor atau grup tujuan setiap hari.
+                        Kirim rekap otomatis ke nomor atau grup tujuan setiap
+                        hari.
                       </p>
                     </div>
                     <Switch
@@ -438,7 +441,8 @@ export default function WhatsAppSettingsPage() {
                     Pencarian Grup
                   </CardTitle>
                   <CardDescription>
-                    Muat daftar grup dari gateway lalu salin JID untuk target otomasi.
+                    Muat daftar grup dari gateway lalu salin JID untuk target
+                    otomasi.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -482,7 +486,7 @@ export default function WhatsAppSettingsPage() {
                               {group.members || 0} anggota
                             </Badge>
                           </div>
-                          <p className="break-all text-sm text-muted-foreground">
+                          <p className="text-sm break-all text-muted-foreground">
                             {group.jid}
                           </p>
                         </div>
@@ -502,7 +506,8 @@ export default function WhatsAppSettingsPage() {
                       <div className="rounded-lg border border-dashed p-8 text-center">
                         <p className="font-medium">Daftar grup belum dimuat</p>
                         <p className="text-sm text-muted-foreground">
-                          Klik tombol Muat Grup untuk mengambil daftar grup dari gateway.
+                          Klik tombol Muat Grup untuk mengambil daftar grup dari
+                          gateway.
                         </p>
                       </div>
                     ) : null}
@@ -519,7 +524,8 @@ export default function WhatsAppSettingsPage() {
                     {filteredGroups.length > 0 ? (
                       <div className="flex flex-col gap-3 border-t pt-4 md:flex-row md:items-center md:justify-between">
                         <p className="text-sm text-muted-foreground">
-                          Menampilkan {paginatedGroups.length} dari {filteredGroups.length} grup
+                          Menampilkan {paginatedGroups.length} dari{" "}
+                          {filteredGroups.length} grup
                         </p>
                         <div className="flex items-center justify-end gap-2">
                           <Button
@@ -527,7 +533,9 @@ export default function WhatsAppSettingsPage() {
                             variant="outline"
                             size="sm"
                             onClick={() =>
-                              setCurrentGroupPage((page) => Math.max(1, page - 1))
+                              setCurrentGroupPage((page) =>
+                                Math.max(1, page - 1)
+                              )
                             }
                             disabled={currentGroupPage === 1}
                           >

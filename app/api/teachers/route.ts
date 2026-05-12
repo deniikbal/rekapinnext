@@ -76,7 +76,10 @@ export async function PUT(request: NextRequest) {
     const nama = String(body.nama || "").trim()
 
     if (!id) {
-      return NextResponse.json({ error: "ID guru tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID guru tidak valid" },
+        { status: 400 }
+      )
     }
 
     if (!nama) {
@@ -112,7 +115,10 @@ export async function PUT(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Guru tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Guru tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json(result.rows[0])
@@ -131,7 +137,10 @@ export async function DELETE(request: NextRequest) {
     const id = String(body.id || "").trim()
 
     if (!id) {
-      return NextResponse.json({ error: "ID guru tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID guru tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -145,7 +154,10 @@ export async function DELETE(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Guru tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Guru tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true })

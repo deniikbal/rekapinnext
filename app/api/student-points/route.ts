@@ -1,1 +1,5 @@
-// This endpoint is no longer used. Safe to delete this file.
+import { NextResponse } from "next/server"
+
+export async function GET() {
+  return NextResponse.json({ error: "Endpoint tidak digunakan" }, { status: 410 })
+}

@@ -1,0 +1,208 @@
+"use client"
+
+import { useEffect, useMemo, useState } from "react"
+import { ChevronDownIcon } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import { NativeSelect } from "@/components/ui/native-select"
+import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
+
+const gradeOrder = ["X", "XI", "XII"] as const
+
+type GradeAttendance = {
+  grade: string
+  percentage: number
+  classes: { name: string; percentage: number }[]
+}
+
+const months = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+]
+
+export function AttendanceByGrade() {
+  const now = new Date()
+  const [month, setMonth] = useState(now.getMonth() + 1)
+  const [year] = useState(now.getFullYear())
+  const [data, setData] = useState<GradeAttendance[]>([])
+  const [loading, setLoading] = useState(true)
+  const [openGrades, setOpenGrades] = useState<Record<string, boolean>>({
+    X: false,
+    XI: false,
+    XII: false,
+  })
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadData() {
+      setLoading(true)
+      try {
+        const res = await fetch(`/api/attendance-by-grade?month=${month}&year=${year}`)
+        const json = res.ok ? await res.json() : []
+        if (!cancelled) setData(json)
+      } catch {
+        if (!cancelled) setData([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void Promise.resolve().then(loadData)
+
+    return () => {
+      cancelled = true
+    }
+  }, [month, year])
+
+  const grades = useMemo(() => {
+    return gradeOrder.map((grade) => {
+      return (
+        data.find((item) => item.grade.toUpperCase() === grade) ?? {
+          grade,
+          percentage: 0,
+          classes: [],
+        }
+      )
+    })
+  }, [data])
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <CardTitle>Kehadiran Per Angkatan</CardTitle>
+            <CardDescription>
+              Ringkasan kehadiran kelas X, XI, dan XII dalam satu baris.
+            </CardDescription>
+          </div>
+          <NativeSelect
+            value={month}
+            onChange={(e) => setMonth(Number(e.target.value))}
+            className="w-full sm:w-auto"
+          >
+            {months.map((name, i) => (
+              <option key={i} value={i + 1}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="grid grid-cols-3 gap-3">
+            {gradeOrder.map((grade) => (
+              <div key={grade} className="rounded-2xl border bg-card p-3">
+                <Skeleton className="h-4 w-14" />
+                <Skeleton className="mt-3 h-8 w-20" />
+                <Skeleton className="mt-4 h-2 w-full" />
+                <div className="mt-4 space-y-2">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : data.length === 0 ? (
+          <p className="rounded-2xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+            Belum ada data kehadiran bulan ini.
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-3">
+            {grades.map((grade) => {
+              const isOpen = openGrades[grade.grade] ?? false
+
+              return (
+                <Collapsible
+                  key={grade.grade}
+                  open={isOpen}
+                  onOpenChange={(open) =>
+                    setOpenGrades((current) => ({
+                      ...current,
+                      [grade.grade]: open,
+                    }))
+                  }
+                  className="flex min-w-0 flex-col rounded-2xl border bg-card p-3 shadow-sm"
+                >
+                  <CollapsibleTrigger className="group flex w-full items-start justify-between gap-2 text-left">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Badge className="rounded-full bg-primary/10 px-2 py-0.5 text-primary-foreground hover:bg-primary/10 dark:text-primary">
+                          Kelas {grade.grade}
+                        </Badge>
+                        <span className="text-xs font-black tabular-nums text-muted-foreground">
+                          {grade.classes.length} kelas
+                        </span>
+                      </div>
+                      <p className="mt-3 text-3xl font-black tracking-tight text-primary-foreground tabular-nums dark:text-primary">
+                        {grade.percentage.toFixed(2)}%
+                      </p>
+                      <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                        Rata-rata hadir
+                      </p>
+                    </div>
+                    <ChevronDownIcon className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+                  </CollapsibleTrigger>
+
+                  <Progress value={grade.percentage} className="mt-3 h-2" />
+
+                  <CollapsibleContent>
+                    <div className="mt-4 flex flex-1 flex-col gap-2">
+                      {grade.classes.length === 0 ? (
+                        <p className="rounded-xl bg-muted/40 px-3 py-4 text-center text-xs font-medium text-muted-foreground">
+                          Belum ada kelas
+                        </p>
+                      ) : (
+                        grade.classes.map((cls) => (
+                          <div
+                            key={cls.name}
+                            className="rounded-xl bg-muted/40 p-2"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate font-bold">
+                                {cls.name}
+                              </span>
+                              <span className="shrink-0 font-black tabular-nums text-muted-foreground">
+                                {cls.percentage.toFixed(2)}%
+                              </span>
+                            </div>
+                            <Progress value={cls.percentage} className="mt-2" />
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

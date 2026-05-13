@@ -336,7 +336,7 @@ function LoginView({
           priority
           className="mx-auto aspect-[1.12/1] w-full max-w-[200px] object-contain"
         />
-        <h1 className="mt-3 text-2xl leading-tight font-black tracking-tight text-attendance-permission">
+        <h1 className="mt-3 text-2xl leading-tight font-black tracking-tight text-primary-foreground dark:text-primary">
           Selamat Datang!
         </h1>
         <p className="mt-1 text-sm font-semibold text-muted-foreground">
@@ -362,14 +362,14 @@ function LoginView({
               value={nis}
               onChange={(event) => onNisChange(event.target.value)}
               autoComplete="username"
-              className="h-12 rounded-2xl border-border bg-card pr-12 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-attendance-permission/20"
+              className="h-12 rounded-2xl border-border bg-card pr-12 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-primary/30"
               required
             />
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 rounded-xl text-attendance-permission hover:text-attendance-permission"
+              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 rounded-xl text-primary-foreground hover:text-primary-foreground dark:text-primary dark:hover:text-primary"
               onClick={() => setIsScannerOpen(true)}
               aria-label="Scan barcode kartu pelajar"
             >
@@ -385,7 +385,7 @@ function LoginView({
           <Button
             type="button"
             variant="link"
-            className="h-auto px-0 text-xs font-bold text-attendance-permission"
+            className="h-auto px-0 text-xs font-bold text-primary-foreground dark:text-primary"
             onClick={() => setIsScannerOpen(true)}
           >
             Scan kartu
@@ -394,7 +394,7 @@ function LoginView({
 
         <Button
           type="submit"
-          className="h-12 w-full rounded-2xl bg-attendance-permission text-base font-bold text-attendance-permission-foreground shadow-lg shadow-attendance-permission/25 hover:bg-attendance-permission/90"
+          className="h-12 w-full rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90"
           disabled={isLoading}
         >
           {isLoading ? "Memeriksa NISN..." : "Masuk"}
@@ -406,7 +406,7 @@ function LoginView({
           Belum punya akun?{" "}
           <a
             href="#"
-            className="font-bold text-attendance-permission hover:underline"
+            className="font-bold text-primary-foreground hover:underline dark:text-primary"
           >
             Hubungi sekolah
           </a>
@@ -540,8 +540,8 @@ function BarcodeScannerDialog({
             muted
             playsInline
           />
-          <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-attendance-permission" />
-          <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 bg-attendance-permission shadow-[0_0_18px_var(--attendance-permission)]" />
+          <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-primary" />
+          <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 bg-primary shadow-[0_0_18px_var(--primary)]" />
         </div>
 
         {scannerError ? (
@@ -813,13 +813,13 @@ function GreetingHeader({
         type="button"
         onClick={onOpenProfile}
         aria-label="Buka profil"
-        className="shrink-0 rounded-full ring-2 ring-transparent transition hover:ring-attendance-permission/30"
+        className="shrink-0 rounded-full ring-2 ring-transparent transition hover:ring-primary/30"
       >
         <Avatar className="size-10 border border-border/60 shadow-sm">
           {portal.student.photo ? (
             <AvatarImage src={portal.student.photo} alt={portal.student.name} />
           ) : null}
-          <AvatarFallback className="bg-attendance-permission/10 text-sm font-black text-attendance-permission">
+          <AvatarFallback className="bg-primary/15 text-sm font-black text-primary-foreground dark:text-primary">
             {initials}
           </AvatarFallback>
         </Avatar>
@@ -878,13 +878,13 @@ function HeroStatusCard({
       : {
           label: "Belum Absen",
           icon: ClockIcon,
-          tone: "bg-background/25 text-attendance-permission-foreground",
+          tone: "bg-background/25 text-primary-foreground",
         }
 
   const PillIcon = pill.icon
 
   return (
-    <div className="relative overflow-hidden rounded-[1.5rem] bg-attendance-permission p-5 text-attendance-permission-foreground shadow-xl shadow-attendance-permission/30">
+    <div className="relative overflow-hidden rounded-[1.5rem] bg-primary p-5 text-primary-foreground shadow-xl shadow-primary/30">
       <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-foreground/5" />
       <div className="pointer-events-none absolute -right-6 -bottom-10 size-36 rounded-full bg-background/10" />
 
@@ -950,25 +950,30 @@ function MonthStatsGrid({
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (selectedMonth === currentMonth) {
-      setMonthSummary(summary)
-      return
-    }
-
     let cancelled = false
-    setLoading(true)
 
-    fetch(
-      `/api/student-history?student_id=${portal.student.id}&month=${selectedMonth}`
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
+    async function loadMonthSummary() {
+      if (selectedMonth === currentMonth) {
+        setMonthSummary(summary)
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+
+      try {
+        const res = await fetch(
+          `/api/student-history?student_id=${portal.student.id}&month=${selectedMonth}`
+        )
+        const data = res.ok ? await res.json() : null
         if (cancelled || !data) return
         setMonthSummary(data.summary)
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    }
+
+    void Promise.resolve().then(loadMonthSummary)
 
     return () => {
       cancelled = true
@@ -1048,7 +1053,7 @@ function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
   return (
     <section className="rounded-xl border bg-card p-3 shadow-sm">
       <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-attendance-permission/10 text-attendance-permission">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-foreground dark:text-primary">
           <Building2Icon className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
@@ -1221,7 +1226,7 @@ function AbsenMainCard({
         <p className="text-xs font-semibold text-muted-foreground">
           Waktu Sekarang
         </p>
-        <p className="mt-1 text-4xl font-black tracking-tight text-attendance-permission tabular-nums">
+        <p className="mt-1 text-4xl font-black tracking-tight text-primary-foreground tabular-nums dark:text-primary">
           {hour}:{minute}:{second}
         </p>
         <p className="mt-0.5 text-xs font-medium text-muted-foreground">
@@ -1274,7 +1279,7 @@ function AbsenMainCard({
           "mt-5 h-12 w-full gap-2 rounded-xl text-sm font-black shadow-lg transition",
           buttonState.disabled
             ? "bg-muted text-muted-foreground shadow-none hover:bg-muted"
-            : "bg-attendance-permission text-attendance-permission-foreground shadow-attendance-permission/25 hover:bg-attendance-permission/90"
+            : "bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90"
         )}
       >
         <ButtonIcon className="size-4" />
@@ -1295,7 +1300,7 @@ function InfoRow({
 }) {
   return (
     <li className="flex items-center gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-attendance-permission/10 text-attendance-permission">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary-foreground dark:text-primary">
         <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -1337,7 +1342,7 @@ function SchoolIllustration() {
       />
 
       {/* Clouds */}
-      <g fill="var(--attendance-permission)" opacity="0.22">
+      <g fill="var(--primary)" opacity="0.22">
         <ellipse cx="50" cy="32" rx="18" ry="6" />
         <ellipse cx="62" cy="28" rx="12" ry="5" />
         <ellipse cx="262" cy="40" rx="16" ry="6" />
@@ -1350,7 +1355,7 @@ function SchoolIllustration() {
           cx="38"
           cy="112"
           r="18"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.3"
         />
         <rect
@@ -1358,14 +1363,14 @@ function SchoolIllustration() {
           y="126"
           width="6"
           height="14"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.5"
         />
         <circle
           cx="72"
           cy="122"
           r="12"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.22"
         />
         <rect
@@ -1373,7 +1378,7 @@ function SchoolIllustration() {
           y="132"
           width="4"
           height="10"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.45"
         />
       </g>
@@ -1383,7 +1388,7 @@ function SchoolIllustration() {
           cx="282"
           cy="112"
           r="18"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.3"
         />
         <rect
@@ -1391,14 +1396,14 @@ function SchoolIllustration() {
           y="126"
           width="6"
           height="14"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.5"
         />
         <circle
           cx="248"
           cy="122"
           r="12"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.22"
         />
         <rect
@@ -1406,7 +1411,7 @@ function SchoolIllustration() {
           y="132"
           width="4"
           height="10"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
           opacity="0.45"
         />
       </g>
@@ -1417,20 +1422,20 @@ function SchoolIllustration() {
         y1="72"
         x2="196"
         y2="96"
-        stroke="var(--attendance-permission)"
+        stroke="var(--primary)"
         strokeWidth="1.5"
         opacity="0.55"
       />
       <path
         d="M196 74 L206 79 L196 84 Z"
-        fill="var(--attendance-permission)"
+        fill="var(--primary)"
         opacity="0.6"
       />
 
       {/* Roof */}
       <path
         d="M112 106 L160 76 L208 106 Z"
-        fill="var(--attendance-permission)"
+        fill="var(--primary)"
         opacity="0.55"
       />
       {/* Body */}
@@ -1440,7 +1445,7 @@ function SchoolIllustration() {
         width="80"
         height="42"
         rx="2"
-        fill="var(--attendance-permission)"
+        fill="var(--primary)"
         opacity="0.3"
       />
       {/* Door */}
@@ -1450,7 +1455,7 @@ function SchoolIllustration() {
         width="20"
         height="24"
         rx="1"
-        fill="var(--attendance-permission)"
+        fill="var(--primary)"
         opacity="0.75"
       />
       <circle cx="165" cy="137" r="1.3" fill="var(--background)" />
@@ -1478,7 +1483,7 @@ function SchoolIllustration() {
         cy="96"
         r="5"
         fill="none"
-        stroke="var(--attendance-permission)"
+        stroke="var(--primary)"
         strokeWidth="1"
       />
       <line
@@ -1486,7 +1491,7 @@ function SchoolIllustration() {
         y1="96"
         x2="160"
         y2="92"
-        stroke="var(--attendance-permission)"
+        stroke="var(--primary)"
         strokeWidth="1"
         strokeLinecap="round"
       />
@@ -1495,7 +1500,7 @@ function SchoolIllustration() {
         y1="96"
         x2="163"
         y2="96"
-        stroke="var(--attendance-permission)"
+        stroke="var(--primary)"
         strokeWidth="1"
         strokeLinecap="round"
       />
@@ -1504,7 +1509,7 @@ function SchoolIllustration() {
       <g transform="translate(160, 54)">
         <path
           d="M0 24 C-6 16 -16 10 -16 -2 C-16 -13 -7 -22 0 -22 C7 -22 16 -13 16 -2 C16 10 6 16 0 24 Z"
-          fill="var(--attendance-permission)"
+          fill="var(--primary)"
         />
         <circle cy="-4" r="6" fill="var(--background)" />
       </g>
@@ -1669,9 +1674,9 @@ const statTones: Record<
     icon: HeartPulseIcon,
   },
   permission: {
-    badge: "bg-attendance-permission/10 text-attendance-permission",
-    value: "text-attendance-permission",
-    iconBg: "bg-attendance-permission/15 text-attendance-permission",
+    badge: "bg-primary/10 text-primary-foreground dark:text-primary",
+    value: "text-primary-foreground dark:text-primary",
+    iconBg: "bg-primary/15 text-primary-foreground dark:text-primary",
     icon: MailIcon,
   },
   absent: {
@@ -1780,7 +1785,7 @@ function StudentHistoryTab({
   return (
     <div className="flex flex-col gap-4 pb-6">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-10 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
         <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
@@ -1790,7 +1795,7 @@ function StudentHistoryTab({
             type="button"
             variant="outline"
             size="icon"
-            className="size-9 rounded-full border-background/30 bg-background/10 text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
+            className="size-9 rounded-full border-background/30 bg-background/10 text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
             onClick={onBack}
             aria-label="Kembali"
           >
@@ -1801,7 +1806,7 @@ function StudentHistoryTab({
             <Button
               type="button"
               size="sm"
-              className="h-9 rounded-full border border-background/20 bg-background/15 px-3 text-[11px] font-black text-attendance-permission-foreground backdrop-blur hover:bg-background/25"
+              className="h-9 rounded-full border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25"
               onClick={() => setSelectedMonth(currentMonth)}
             >
               Bulan ini
@@ -1834,7 +1839,7 @@ function StudentHistoryTab({
               variant="ghost"
               size="icon"
               onClick={() => setSelectedMonth(addMonths(selectedMonth, -1))}
-              className="size-8 rounded-lg text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
+              className="size-8 rounded-lg text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
               aria-label="Bulan sebelumnya"
             >
               <ChevronLeftIcon className="size-4" />
@@ -1851,7 +1856,7 @@ function StudentHistoryTab({
               size="icon"
               onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
               disabled={!canGoNext}
-              className="size-8 rounded-lg text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground disabled:opacity-40"
+              className="size-8 rounded-lg text-primary-foreground hover:bg-background/20 hover:text-primary-foreground disabled:opacity-40"
               aria-label="Bulan berikutnya"
             >
               <ChevronRightIcon className="size-4" />
@@ -1877,7 +1882,7 @@ function StudentHistoryTab({
                 className={cn(
                   "flex flex-col items-center gap-1 rounded-2xl border bg-card p-2.5 shadow-sm transition",
                   isActive
-                    ? "border-attendance-permission/40 ring-2 ring-attendance-permission/20"
+                    ? "border-primary/40 ring-2 ring-primary/20"
                     : "hover:-translate-y-0.5"
                 )}
               >
@@ -1917,7 +1922,7 @@ function StudentHistoryTab({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 rounded-full px-2 text-[11px] font-bold text-attendance-permission"
+              className="h-7 rounded-full px-2 text-[11px] font-bold text-primary-foreground dark:text-primary"
               onClick={() => setFilter("semua")}
             >
               Reset filter
@@ -1934,7 +1939,7 @@ function StudentHistoryTab({
 
         {isLoading ? (
           <div className="flex flex-col items-center gap-2 py-12">
-            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-attendance-permission" />
+            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
             <p className="text-xs font-medium text-muted-foreground">
               Memuat riwayat…
             </p>
@@ -1964,7 +1969,7 @@ function StudentHistoryTab({
         {/* Legend */}
         <section className="rounded-2xl border bg-card p-3 shadow-sm">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-attendance-permission/10 text-attendance-permission">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-foreground dark:text-primary">
               <InfoIcon className="size-4" />
             </div>
             <div>
@@ -2135,7 +2140,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
       ? "text-destructive"
       : totalPoints < 0
         ? "text-attendance-present"
-        : "text-attendance-permission-foreground"
+        : "text-primary-foreground"
   const scoreLabel =
     totalPoints > 0
       ? "Perlu diperbaiki"
@@ -2152,7 +2157,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
   return (
     <div className="flex flex-col gap-4 pb-6">
       {/* Hero header with total score */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-10 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
         <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
@@ -2251,7 +2256,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
         {/* Entries list */}
         {isLoading ? (
           <div className="flex flex-col items-center gap-2 py-12">
-            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-attendance-permission" />
+            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
             <p className="text-xs font-medium text-muted-foreground">
               Memuat data poin…
             </p>
@@ -2293,7 +2298,7 @@ function PointFilterPill({
   count,
   active,
   onClick,
-  activeTone = "bg-attendance-permission text-attendance-permission-foreground",
+  activeTone = "bg-primary text-primary-foreground",
 }: {
   label: string
   count: number
@@ -2407,7 +2412,7 @@ function StudentProfileTab({
   return (
     <div className="flex flex-1 flex-col gap-4 pb-6">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-5 pb-20 text-attendance-permission-foreground sm:rounded-t-[2.5rem]">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-5 pb-20 text-primary-foreground sm:rounded-t-[2.5rem]">
         <div className="pointer-events-none absolute -top-10 -left-10 size-36 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-8 -bottom-16 size-40 rounded-full bg-background/10" />
         <div className="pointer-events-none absolute -bottom-2 left-12 size-14 rounded-full bg-background/10" />
@@ -2417,7 +2422,7 @@ function StudentProfileTab({
             type="button"
             variant="outline"
             size="icon"
-            className="size-9 rounded-full border-background/30 bg-background/10 text-attendance-permission-foreground hover:bg-background/20 hover:text-attendance-permission-foreground"
+            className="size-9 rounded-full border-background/30 bg-background/10 text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
             onClick={onBack}
             aria-label="Kembali"
           >
@@ -2438,7 +2443,7 @@ function StudentProfileTab({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="text-3xl font-black text-attendance-permission">
+                <span className="text-3xl font-black text-primary-foreground dark:text-primary">
                   {initials}
                 </span>
               )}
@@ -2467,8 +2472,8 @@ function StudentProfileTab({
               {portal.student.classroom}
             </span>
             {portal.student.is_chief ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/25 px-2.5 py-1 text-[10px] font-black backdrop-blur">
-                <SparklesIcon className="size-3" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-[10px] font-black text-foreground shadow-sm">
+                <SparklesIcon className="size-3 text-primary-foreground dark:text-primary" />
                 Ketua Kelas
               </span>
             ) : null}
@@ -2491,10 +2496,10 @@ function StudentProfileTab({
             </p>
           </div>
           <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
-            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-attendance-permission/10 text-attendance-permission">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary-foreground dark:text-primary">
               <CalendarCheckIcon className="size-4" />
             </div>
-            <p className="mt-1.5 text-xl font-black tabular-nums text-attendance-permission leading-none">
+            <p className="mt-1.5 text-xl font-black tabular-nums text-primary-foreground dark:text-primary leading-none">
               {portal.summary.hadir}
             </p>
             <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
@@ -2517,7 +2522,7 @@ function StudentProfileTab({
         {/* Data diri card */}
         <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
           <header className="flex items-center gap-2.5 border-b border-border/60 bg-muted/30 px-4 py-2.5">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-attendance-permission/15 text-attendance-permission">
+            <div className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary-foreground dark:text-primary">
               <UserIcon className="size-3.5" />
             </div>
             <h3 className="text-xs font-black tracking-tight">Data Diri</h3>
@@ -2695,9 +2700,9 @@ const captainStatusOptions: {
     short: "I",
     icon: MailIcon,
     activeTone:
-      "bg-attendance-permission text-attendance-permission-foreground shadow-attendance-permission/30",
-    badgeTone: "bg-attendance-permission/10 text-attendance-permission",
-    textTone: "text-attendance-permission",
+      "bg-primary text-primary-foreground shadow-primary/30",
+    badgeTone: "bg-primary/10 text-primary-foreground dark:text-primary",
+    textTone: "text-primary-foreground dark:text-primary",
   },
   {
     value: "alfa",
@@ -2851,7 +2856,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
   return (
     <div className="flex flex-col gap-4 pb-24">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-8 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-8 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
 
@@ -2876,14 +2881,14 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
                 value={selectedDate}
                 max={portal.today}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-10 w-full rounded-xl border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-attendance-permission-foreground placeholder:text-attendance-permission-foreground/60 backdrop-blur focus:outline-none [color-scheme:dark]"
+                className="h-10 w-full rounded-xl border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-primary-foreground placeholder:text-primary-foreground/60 backdrop-blur focus:outline-none [color-scheme:dark]"
               />
             </div>
             <Button
               type="button"
               size="sm"
               className={cn(
-                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-attendance-permission-foreground backdrop-blur hover:bg-background/25",
+                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25",
                 selectedDate === portal.today && "bg-background/30"
               )}
               onClick={() => setSelectedDate(portal.today)}
@@ -2894,7 +2899,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
               type="button"
               size="sm"
               className={cn(
-                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-attendance-permission-foreground backdrop-blur hover:bg-background/25",
+                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25",
                 selectedDate === yesterday && "bg-background/30"
               )}
               onClick={() => setSelectedDate(yesterday)}
@@ -2939,7 +2944,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau NIS..."
-            className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-attendance-permission/20"
+            className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
@@ -2973,7 +2978,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
         {/* Classmate list */}
         {isLoading ? (
           <div className="flex flex-col items-center gap-2 py-12">
-            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-attendance-permission" />
+            <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
             <p className="text-xs font-medium text-muted-foreground">
               Memuat data kelas…
             </p>
@@ -3015,11 +3020,11 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
             type="button"
             onClick={submit}
             disabled={isSubmitting}
-            className="h-12 w-full rounded-2xl bg-attendance-permission text-sm font-black text-attendance-permission-foreground shadow-xl shadow-attendance-permission/40 hover:bg-attendance-permission/90"
+            className="h-12 w-full rounded-2xl bg-primary text-sm font-black text-primary-foreground shadow-xl shadow-primary/40 hover:bg-primary/90"
           >
             {isSubmitting ? (
               <>
-                <div className="size-4 animate-spin rounded-full border-2 border-attendance-permission-foreground/30 border-t-attendance-permission-foreground" />
+                <div className="size-4 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />
                 Menyimpan…
               </>
             ) : (
@@ -3097,7 +3102,7 @@ function CaptainStudentCard({
       className={cn(
         "overflow-hidden rounded-2xl border bg-card shadow-sm transition",
         isChanged || isNew
-          ? "border-attendance-permission/40 ring-2 ring-attendance-permission/10"
+          ? "border-primary/40 ring-2 ring-primary/10"
           : ""
       )}
     >
@@ -3128,7 +3133,7 @@ function CaptainStudentCard({
             className={cn(
               "rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase",
               activeMeta.badgeTone,
-              isChanged || isNew ? "ring-2 ring-attendance-permission/20" : ""
+              isChanged || isNew ? "ring-2 ring-primary/20" : ""
             )}
           >
             {activeMeta.label}
@@ -3189,7 +3194,7 @@ function StudentBottomNav({
               className={cn(
                 "flex flex-1 flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-black tracking-wide text-muted-foreground transition-all",
                 isActive &&
-                  "bg-attendance-permission text-attendance-permission-foreground shadow-md shadow-attendance-permission/30"
+                  "bg-primary text-primary-foreground shadow-md shadow-primary/30"
               )}
               aria-pressed={isActive}
             >

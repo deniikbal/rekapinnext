@@ -453,6 +453,7 @@ export default function ViolationTypesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-20">ID</TableHead>
                   <TableHead>Nama Pelanggaran</TableHead>
                   <TableHead>Kategori</TableHead>
                   <TableHead>Poin</TableHead>
@@ -464,7 +465,7 @@ export default function ViolationTypesPage() {
                 {filteredTypes.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={5}
+                      colSpan={6}
                       className="h-24 text-center text-muted-foreground"
                     >
                       Tidak ada data jenis pelanggaran.
@@ -473,6 +474,11 @@ export default function ViolationTypesPage() {
                 ) : (
                   paginatedTypes.map((type) => (
                     <TableRow key={type.id}>
+                      <TableCell>
+                        <Badge variant="secondary" className="font-mono">
+                          #{type.id}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="font-medium">{type.name}</TableCell>
                       <TableCell>{type.category_name || "-"}</TableCell>
                       <TableCell>{type.points}</TableCell>

@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useState } from "react"
@@ -14,7 +15,6 @@ import {
   TriangleAlertIcon,
   GraduationCapIcon,
   UserXIcon,
-  HomeIcon,
   LayoutDashboardIcon,
   LogOutIcon,
   MessageCircleIcon,
@@ -94,16 +94,13 @@ const masterNavigation = [
   { title: "Alumni", href: "/dashboard/alumni", icon: GraduationCapIcon },
   { title: "Mutasi/Keluar", href: "/dashboard/mutations", icon: UserXIcon },
   { title: "Users", href: "/dashboard/users", icon: UserCogIcon },
-]
-
-const referenceNavigation = [
   { title: "Kategori", href: "/dashboard/categories", icon: TagsIcon },
   {
-    title: "Pelanggaran",
+    title: "Jenis Pelanggaran",
     href: "/dashboard/violation-types",
     icon: TriangleAlertIcon,
   },
-  { title: "Reward", href: "/dashboard/reward-types", icon: TrophyIcon },
+  { title: "Jenis Reward", href: "/dashboard/reward-types", icon: TrophyIcon },
 ]
 
 const settingNavigation = [
@@ -157,14 +154,10 @@ function DashboardSidebar() {
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [openMenus, setOpenMenus] = useState({
     master: false,
-    reference: false,
     setting: false,
   })
 
   const isMasterActive = masterNavigation.some((item) =>
-    pathname.startsWith(item.href)
-  )
-  const isReferenceActive = referenceNavigation.some((item) =>
     pathname.startsWith(item.href)
   )
   const isSettingActive = settingNavigation.some((item) =>
@@ -172,7 +165,6 @@ function DashboardSidebar() {
   )
   const visibleMenus = {
     master: openMenus.master || isMasterActive,
-    reference: openMenus.reference || isReferenceActive,
     setting: openMenus.setting || isSettingActive,
   }
 
@@ -195,13 +187,20 @@ function DashboardSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/dashboard">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <HomeIcon className="size-4" />
+                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-background ring-1 ring-border">
+                  <Image
+                    src="/logo.png"
+                    alt="Logo sekolah"
+                    width={32}
+                    height={32}
+                    className="size-full object-contain p-1"
+                    priority
+                  />
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">RekapinNext</span>
+                  <span className="truncate font-semibold">SMAN 1 Bantarujeg</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    School Dashboard
+                    Dashboard Rekapin
                   </span>
                 </div>
               </Link>
@@ -259,51 +258,6 @@ function DashboardSidebar() {
                 {visibleMenus.master ? (
                   <SidebarMenuSub>
                     {masterNavigation.map((item) => (
-                      <SidebarMenuSubItem key={item.title}>
-                        <SidebarMenuSubButton
-                          asChild
-                          isActive={pathname.startsWith(item.href)}
-                        >
-                          <Link href={item.href}>
-                            <item.icon />
-                            <span>{item.title}</span>
-                          </Link>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                  </SidebarMenuSub>
-                ) : null}
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Referensi</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={isReferenceActive}
-                  tooltip="Referensi"
-                  onClick={() =>
-                    setOpenMenus((current) => ({
-                      ...current,
-                      reference: visibleMenus.reference ? false : true,
-                    }))
-                  }
-                >
-                  <TagsIcon />
-                  <span>Referensi</span>
-                  <ChevronDownIcon
-                    className={`ml-auto size-4 transition-transform ${
-                      visibleMenus.reference ? "rotate-180" : ""
-                    }`}
-                  />
-                </SidebarMenuButton>
-                {visibleMenus.reference ? (
-                  <SidebarMenuSub>
-                    {referenceNavigation.map((item) => (
                       <SidebarMenuSubItem key={item.title}>
                         <SidebarMenuSubButton
                           asChild

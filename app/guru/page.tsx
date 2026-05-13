@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import Image from "next/image"
+import Link from "next/link"
 import {
   AlertCircleIcon,
   CalendarCheckIcon,
@@ -8,19 +10,15 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClipboardCheckIcon,
-  ClockIcon,
-  HeartPulseIcon,
   HistoryIcon,
   HomeIcon,
   Loader2Icon,
   LogOutIcon,
-  MailIcon,
   SparklesIcon,
   TrophyIcon,
   UserIcon,
   UsersIcon,
   XCircleIcon,
-  XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -109,9 +107,18 @@ export default function GuruPage() {
   const [checkingSession, setCheckingSession] = useState(true)
 
   useEffect(() => {
-    const saved = localStorage.getItem(storageKey)
-    if (saved) setSession(JSON.parse(saved))
-    setCheckingSession(false)
+    let cancelled = false
+
+    void Promise.resolve().then(() => {
+      if (cancelled) return
+      const saved = localStorage.getItem(storageKey)
+      if (saved) setSession(JSON.parse(saved))
+      setCheckingSession(false)
+    })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function handleLogin(e: React.FormEvent) {
@@ -154,41 +161,125 @@ export default function GuruPage() {
 
   if (!session) {
     return (
-      <main className="min-h-svh bg-muted/40 font-sans text-foreground">
-        <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col items-center justify-center bg-background px-6 py-8 sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:rounded-[2.5rem] sm:border sm:shadow-2xl">
-          <div className="flex size-20 items-center justify-center rounded-full bg-attendance-permission/10 text-attendance-permission">
-            <CalendarCheckIcon className="size-9" />
-          </div>
-          <h1 className="mt-4 text-2xl font-black tracking-tight">
-            Portal Guru
-          </h1>
-          <p className="mt-1 text-center text-sm text-muted-foreground">
-            Masukkan NIP untuk memantau kehadiran kelas Anda
-          </p>
-          <form onSubmit={handleLogin} className="mt-6 w-full space-y-4">
-            <Input
-              value={nip}
-              onChange={(e) => setNip(e.target.value)}
-              placeholder="Masukkan NIP"
-              className="h-12 rounded-2xl text-center text-base font-bold"
-              required
-            />
-            <Button
-              type="submit"
-              disabled={isLoggingIn}
-              className="h-12 w-full rounded-2xl bg-attendance-permission text-base font-black text-attendance-permission-foreground shadow-lg shadow-attendance-permission/25 hover:bg-attendance-permission/90"
+      <main className="relative flex h-svh overflow-hidden bg-background font-sans text-foreground">
+        <div className="pointer-events-none absolute -top-32 left-1/2 size-80 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-28 bottom-10 size-72 rounded-full bg-accent/50 blur-3xl" />
+
+        <section className="relative mx-auto flex h-svh w-full max-w-5xl flex-col px-5 pt-0 pb-4 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-center md:gap-10 md:px-8 md:py-8 lg:px-10">
+          <div className="order-2 flex flex-1 flex-col justify-center gap-3 text-center md:order-1 md:gap-5 md:text-left">
+            <Badge className="mx-auto w-fit rounded-full bg-primary/10 px-3 py-1 text-primary hover:bg-primary/10 md:mx-0">
+              <CalendarCheckIcon className="size-3.5" />
+              Portal Presensi Wali Kelas
+            </Badge>
+
+            <div className="space-y-2">
+              <h1 className="text-2xl font-black tracking-tight md:text-5xl">
+                Portal Guru
+              </h1>
+              <p className="mx-auto max-w-md text-xs leading-5 text-muted-foreground md:mx-0 md:text-base md:leading-6">
+                Masuk menggunakan NIP untuk mengelola absensi, rekap, dan poin
+                siswa kelas Anda.
+              </p>
+            </div>
+
+            <form
+              onSubmit={handleLogin}
+              className="mx-auto w-full max-w-sm space-y-3 md:mx-0 md:space-y-4"
             >
-              {isLoggingIn ? "Memverifikasi..." : "Masuk"}
-            </Button>
-          </form>
-          <Button
-            variant="ghost"
-            className="mt-4 text-xs font-bold text-muted-foreground"
-            asChild
-          >
-            <a href="/">← Kembali ke Siswa</a>
-          </Button>
-        </div>
+              <div className="space-y-2 text-left">
+                <label
+                  htmlFor="nip-input"
+                  className="text-xs font-black uppercase tracking-wider text-muted-foreground"
+                >
+                  Nomor Induk Pegawai (NIP)
+                </label>
+                <div className="relative">
+                  <UserIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="nip-input"
+                    value={nip}
+                    onChange={(e) => setNip(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="username"
+                    placeholder=""                    className="h-12 rounded-2xl bg-muted/60 pl-9 text-center text-base font-bold tracking-wide shadow-sm md:h-13"
+                    required
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={isLoggingIn}
+                className="h-12 w-full rounded-2xl text-base font-black shadow-lg shadow-primary/20 active:scale-[0.98] md:h-13"
+              >
+                {isLoggingIn ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2Icon className="size-4 animate-spin" />
+                    Memverifikasi...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Masuk Portal
+                    <ChevronRightIcon className="size-4" />
+                  </span>
+                )}
+              </Button>
+            </form>
+
+            <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-1.5 md:mx-0 md:items-start md:gap-3">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
+                <CheckCircle2Icon className="size-3.5 text-primary" />
+                Data tersinkron otomatis setelah login
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 rounded-full text-xs font-bold text-muted-foreground"
+                asChild
+              >
+                <Link href="/">
+                  <ChevronLeftIcon className="size-3.5" />
+                  Kembali ke halaman Siswa
+                </Link>
+              </Button>
+            </div>
+
+            <div className="hidden grid-cols-3 gap-2 pt-1 md:grid">
+              {[
+                { icon: ClipboardCheckIcon, label: "Absensi" },
+                { icon: HistoryIcon, label: "Rekap" },
+                { icon: TrophyIcon, label: "Poin" },
+              ].map((item) => {
+                const Icon = item.icon
+                return (
+                  <div
+                    key={item.label}
+                    className="flex flex-col items-center gap-1 rounded-2xl bg-muted/50 px-2 py-3 text-xs font-black text-muted-foreground"
+                  >
+                    <Icon className="size-4 text-primary" />
+                    {item.label}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="order-1 -mx-5 flex h-[43svh] shrink-0 items-start justify-center px-0 pt-0 pb-1 md:order-2 md:mx-0 md:h-auto md:min-h-[640px] md:p-0">
+            <div className="relative flex w-full justify-center overflow-hidden">
+              <div className="pointer-events-none absolute top-1/2 left-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl md:size-96" />
+              <div className="pointer-events-none absolute inset-x-10 bottom-2 h-10 rounded-full bg-foreground/10 blur-2xl" />
+              <Image
+                src="/img/login-guru.png"
+                alt="Ilustrasi Portal Guru"
+                width={900}
+                height={1080}
+                sizes="(min-width: 768px) 44vw, 100vw"
+                className="relative -mt-8 h-auto w-full max-w-[520px] object-contain drop-shadow-2xl sm:-mt-12 md:mt-0 md:max-w-[680px]"
+                priority
+              />
+            </div>
+          </div>
+        </section>
       </main>
     )
   }
@@ -235,7 +326,7 @@ function TeacherPortal({
                   className={cn(
                     "flex flex-1 flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-black tracking-wide text-muted-foreground transition-all",
                     isActive &&
-                      "bg-attendance-permission text-attendance-permission-foreground shadow-md shadow-attendance-permission/30"
+                      "bg-primary text-primary-foreground shadow-md shadow-primary/30"
                   )}
                 >
                   <Icon className="size-4" />
@@ -322,7 +413,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
   return (
     <div className="flex flex-col gap-4 pb-6">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-8 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-8 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
         <div className="relative">
@@ -331,7 +422,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
             {session.name}
           </h1>
           <div className="mt-2 flex items-center gap-2">
-            <Badge className="rounded-full bg-background/20 px-2 py-0.5 text-[10px] font-black backdrop-blur">
+            <Badge className="rounded-full bg-background/20 px-2 py-0.5 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/20">
               <UsersIcon className="size-3" />
               {session.classroom_name || "Wali Kelas"}
             </Badge>
@@ -343,12 +434,12 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               value={date}
               max={getJakartaDate()}
               onChange={(e) => setDate(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold backdrop-blur focus:outline-none [color-scheme:dark]"
+              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground backdrop-blur focus:outline-none [color-scheme:dark]"
             />
             <Button
               size="sm"
               className={cn(
-                "h-9 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black backdrop-blur hover:bg-background/25",
+                "h-9 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25 hover:text-primary-foreground",
                 date === getJakartaDate() && "bg-background/30"
               )}
               onClick={() => setDate(getJakartaDate())}
@@ -372,14 +463,14 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               </p>
             </div>
             <div className="text-right">
-              <p className="text-3xl font-black tabular-nums text-attendance-permission">
+              <p className="text-3xl font-black tabular-nums text-primary-foreground dark:text-primary">
                 {progress}%
               </p>
             </div>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-attendance-permission transition-all"
+              className="h-full rounded-full bg-primary transition-all"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -439,7 +530,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 rounded-full text-[11px] font-bold text-attendance-permission"
+              className="h-7 rounded-full text-[11px] font-bold text-primary-foreground dark:text-primary"
               onClick={() => setFilter("all")}
             >
               Reset
@@ -558,13 +649,27 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
 
   useEffect(() => {
     if (!session.classroom_id) return
-    setIsLoading(true)
-    fetch(
-      `/api/guru-rekap?classroom_id=${session.classroom_id}&start_date=${startDate}&end_date=${endDate}`
-    )
-      .then((r) => (r.ok ? r.json() : []))
-      .then(setData)
-      .finally(() => setIsLoading(false))
+
+    let cancelled = false
+
+    async function loadRekap() {
+      setIsLoading(true)
+      try {
+        const res = await fetch(
+          `/api/guru-rekap?classroom_id=${session.classroom_id}&start_date=${startDate}&end_date=${endDate}`
+        )
+        const json = res.ok ? await res.json() : []
+        if (!cancelled) setData(json)
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    void loadRekap()
+
+    return () => {
+      cancelled = true
+    }
   }, [session.classroom_id, startDate, endDate])
 
   const totals = useMemo(() => {
@@ -597,7 +702,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-6 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="relative">
           <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
@@ -612,7 +717,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               <Button
                 key={p}
                 size="sm"
-                className="h-8 flex-1 rounded-xl border border-background/20 bg-background/15 text-[10px] font-black backdrop-blur hover:bg-background/25"
+                className="h-8 flex-1 rounded-xl border border-background/20 bg-background/15 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/25 hover:text-primary-foreground"
                 onClick={() => setPreset(p)}
               >
                 {p === "today" ? "Hari Ini" : p === "week" ? "7 Hari" : "Bulan Ini"}
@@ -626,7 +731,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               value={startDate}
               max={endDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold backdrop-blur [color-scheme:dark]"
+              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground backdrop-blur [color-scheme:dark]"
             />
             <span className="text-xs font-bold opacity-70">—</span>
             <input
@@ -635,7 +740,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               min={startDate}
               max={today}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold backdrop-blur [color-scheme:dark]"
+              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground backdrop-blur [color-scheme:dark]"
             />
           </div>
         </div>
@@ -711,7 +816,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
                       pct >= 90
                         ? "bg-attendance-present/10 text-attendance-present"
                         : pct >= 75
-                          ? "bg-attendance-permission/10 text-attendance-permission"
+                          ? "bg-primary/10 text-primary-foreground dark:text-primary"
                           : pct >= 50
                             ? "bg-primary/10 text-primary-foreground dark:text-primary"
                             : "bg-destructive/10 text-destructive"
@@ -836,7 +941,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
 
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-6 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="relative">
           <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
@@ -899,7 +1004,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   onClick={() => openDetail(s)}
                   className="flex w-full items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
                 >
-                  <div className="flex size-9 items-center justify-center rounded-full bg-attendance-permission/10 text-xs font-black text-attendance-permission">
+                  <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary-foreground dark:text-primary">
                     {s.name
                       .split(" ")
                       .slice(0, 2)
@@ -1045,10 +1150,10 @@ function TeacherProfileTab({
 }) {
   return (
     <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-attendance-permission px-5 pt-6 pb-10 text-attendance-permission-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="relative flex flex-col items-center pt-4">
-          <div className="flex size-20 items-center justify-center rounded-full border-4 border-background/30 bg-background text-2xl font-black text-attendance-permission shadow-2xl">
+          <div className="flex size-20 items-center justify-center rounded-full border-4 border-background/30 bg-background text-2xl font-black text-primary-foreground shadow-2xl dark:text-primary">
             {session.name
               .split(" ")
               .slice(0, 2)
@@ -1062,7 +1167,7 @@ function TeacherProfileTab({
           <p className="mt-0.5 text-[11px] font-semibold opacity-90">
             NIP {session.nip}
           </p>
-          <Badge className="mt-2 rounded-full bg-background/20 px-3 py-0.5 text-[10px] font-black backdrop-blur">
+          <Badge className="mt-2 rounded-full bg-background/20 px-3 py-0.5 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/20">
             <UsersIcon className="size-3" />
             {session.classroom_name || "-"}
           </Badge>
@@ -1072,7 +1177,7 @@ function TeacherProfileTab({
       <div className="flex flex-col gap-3 px-5">
         <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
           <header className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-3 py-2">
-            <div className="flex size-7 items-center justify-center rounded-md bg-attendance-permission/10 text-attendance-permission">
+            <div className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary-foreground dark:text-primary">
               <UserIcon className="size-3.5" />
             </div>
             <h3 className="text-xs font-black tracking-tight">Data Guru</h3>

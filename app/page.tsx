@@ -670,7 +670,11 @@ function AttendanceView({
         />
       ) : null}
 
-      <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} isCaptain={portal.student.is_chief} />
+      <StudentBottomNav
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        isCaptain={portal.student.is_chief}
+      />
     </div>
   )
 }
@@ -730,7 +734,19 @@ function HomeTab({
       </div>
     ) : null
 
-  if (hasCheckedIn || isHoliday) {
+  if (isHoliday && !hasCheckedIn) {
+    return (
+      <div className="flex flex-col gap-4 pb-6">
+        <div className="px-5 pt-5">
+          <HolidayHero portal={portal} now={now} />
+        </div>
+
+        {bannerBlock}
+      </div>
+    )
+  }
+
+  if (hasCheckedIn) {
     return (
       <div className="flex flex-col gap-4 pb-6">
         <GreetingHeader
@@ -1134,7 +1150,10 @@ function RecentActivityCard({
             const Icon = meta.icon
 
             return (
-              <li key={entry.id} className="flex items-center gap-2.5 px-3 py-2.5">
+              <li
+                key={entry.id}
+                className="flex items-center gap-2.5 px-3 py-2.5"
+              >
                 <div
                   className={cn(
                     "flex size-8 shrink-0 items-center justify-center rounded-lg",
@@ -1234,21 +1253,37 @@ function AbsenMainCard({
         </p>
       </div>
 
-      <div className="mt-4 flex justify-center">
-        <SchoolIllustration />
-      </div>
+      {isHoliday ? (
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <HolidayIllustration />
+          <div className="text-center">
+            <p className="text-sm font-black tracking-tight text-primary-foreground dark:text-primary">
+              {portal.holiday?.name || "Hari Libur"}
+            </p>
+            <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+              Absensi tidak aktif hari ini
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="mt-4 flex justify-center">
+            <SchoolIllustration />
+          </div>
 
-      <div className="mt-3 flex justify-center">
-        <span
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black",
-            statusPill.tone
-          )}
-        >
-          <StatusIcon className="size-3.5" />
-          {statusPill.label}
-        </span>
-      </div>
+          <div className="mt-3 flex justify-center">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black",
+                statusPill.tone
+              )}
+            >
+              <StatusIcon className="size-3.5" />
+              {statusPill.label}
+            </span>
+          </div>
+        </>
+      )}
 
       <div className="my-4 border-t border-border/60" />
 
@@ -1271,20 +1306,105 @@ function AbsenMainCard({
         />
       </ul>
 
-      <Button
-        type="button"
-        onClick={onCheckIn}
-        disabled={buttonState.disabled}
-        className={cn(
-          "mt-5 h-12 w-full gap-2 rounded-xl text-sm font-black shadow-lg transition",
-          buttonState.disabled
-            ? "bg-muted text-muted-foreground shadow-none hover:bg-muted"
-            : "bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90"
-        )}
-      >
-        <ButtonIcon className="size-4" />
-        {buttonState.label}
-      </Button>
+      {!isHoliday ? (
+        <Button
+          type="button"
+          onClick={onCheckIn}
+          disabled={buttonState.disabled}
+          className={cn(
+            "mt-5 h-12 w-full gap-2 rounded-xl text-sm font-black shadow-lg transition",
+            buttonState.disabled
+              ? "bg-muted text-muted-foreground shadow-none hover:bg-muted"
+              : "bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90"
+          )}
+        >
+          <ButtonIcon className="size-4" />
+          {buttonState.label}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function HolidayHero({
+  portal,
+  now,
+}: {
+  portal: StudentPortal
+  now: Date
+}) {
+  const { hour, minute, second } = useMemo(() => splitClock(now), [now])
+  const isWeekend = Boolean(portal.holiday?.isWeekend)
+  const holidayName =
+    portal.holiday?.name ||
+    (isWeekend ? "Akhir Pekan" : "Hari Libur Nasional")
+  const pillLabel = isWeekend ? "Akhir Pekan" : "Hari Libur"
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Top row: status pill + clock */}
+      <div className="flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-black tracking-wide uppercase text-primary-foreground dark:text-primary">
+          <SunIcon className="size-3" />
+          {pillLabel}
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
+          <ClockIcon className="size-3" />
+          {hour}:{minute}:{second}
+        </span>
+      </div>
+
+      {/* Illustration */}
+      <div className="-mx-5">
+        <HolidayIllustration />
+      </div>
+
+      {/* Title block */}
+      <div className="space-y-1.5 text-center">
+        <p className="text-[10px] font-black tracking-[0.25em] text-muted-foreground uppercase">
+          Selamat Libur
+        </p>
+        <h2 className="text-balance text-2xl leading-tight font-black tracking-tight">
+          {holidayName}
+        </h2>
+        <p className="text-xs font-medium text-muted-foreground">
+          {formatShortDate(portal.today)}
+        </p>
+      </div>
+
+      {/* Notice */}
+      <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-card p-3 shadow-sm">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-foreground dark:text-primary">
+          <SparklesIcon className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-black tracking-tight">
+            Absensi nonaktif hari ini
+          </p>
+          <p className="mt-0.5 text-[11px] leading-4 font-medium text-muted-foreground">
+            Nikmati waktu istirahatmu. Sampai jumpa kembali di hari sekolah
+            berikutnya.
+          </p>
+        </div>
+      </div>
+
+      {/* School info */}
+      <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-card p-3 shadow-sm">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-foreground dark:text-primary">
+          <Building2Icon className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+            Sekolah
+          </p>
+          <p className="mt-0.5 truncate text-sm font-black tracking-tight">
+            {SCHOOL_INFO.name}
+          </p>
+          <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
+            {SCHOOL_INFO.address}
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
@@ -1351,13 +1471,7 @@ function SchoolIllustration() {
 
       {/* Left trees */}
       <g>
-        <circle
-          cx="38"
-          cy="112"
-          r="18"
-          fill="var(--primary)"
-          opacity="0.3"
-        />
+        <circle cx="38" cy="112" r="18" fill="var(--primary)" opacity="0.3" />
         <rect
           x="35"
           y="126"
@@ -1366,13 +1480,7 @@ function SchoolIllustration() {
           fill="var(--primary)"
           opacity="0.5"
         />
-        <circle
-          cx="72"
-          cy="122"
-          r="12"
-          fill="var(--primary)"
-          opacity="0.22"
-        />
+        <circle cx="72" cy="122" r="12" fill="var(--primary)" opacity="0.22" />
         <rect
           x="70"
           y="132"
@@ -1384,13 +1492,7 @@ function SchoolIllustration() {
       </g>
       {/* Right trees */}
       <g>
-        <circle
-          cx="282"
-          cy="112"
-          r="18"
-          fill="var(--primary)"
-          opacity="0.3"
-        />
+        <circle cx="282" cy="112" r="18" fill="var(--primary)" opacity="0.3" />
         <rect
           x="279"
           y="126"
@@ -1399,13 +1501,7 @@ function SchoolIllustration() {
           fill="var(--primary)"
           opacity="0.5"
         />
-        <circle
-          cx="248"
-          cy="122"
-          r="12"
-          fill="var(--primary)"
-          opacity="0.22"
-        />
+        <circle cx="248" cy="122" r="12" fill="var(--primary)" opacity="0.22" />
         <rect
           x="246"
           y="132"
@@ -1426,11 +1522,7 @@ function SchoolIllustration() {
         strokeWidth="1.5"
         opacity="0.55"
       />
-      <path
-        d="M196 74 L206 79 L196 84 Z"
-        fill="var(--primary)"
-        opacity="0.6"
-      />
+      <path d="M196 74 L206 79 L196 84 Z" fill="var(--primary)" opacity="0.6" />
 
       {/* Roof */}
       <path
@@ -1517,6 +1609,18 @@ function SchoolIllustration() {
   )
 }
 
+function HolidayIllustration() {
+  return (
+    <Image
+      src="/img/holiday.png"
+      alt="Ilustrasi hari libur"
+      width={600}
+      height={400}
+      className="h-auto w-full"
+      priority={false}
+    />
+  )
+}
 function SyaratCard() {
   return (
     <div className="flex items-start gap-2.5 rounded-xl bg-attendance-present/10 p-3">
@@ -1896,7 +2000,7 @@ function StudentHistoryTab({
                 </div>
                 <p
                   className={cn(
-                    "text-xl font-black tabular-nums leading-none",
+                    "text-xl leading-none font-black tabular-nums",
                     tone.value
                   )}
                 >
@@ -2092,8 +2196,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
     }
   }, [portal.student.id])
 
-  const totalViolation =
-    data?.violations.reduce((s, v) => s + v.points, 0) ?? 0
+  const totalViolation = data?.violations.reduce((s, v) => s + v.points, 0) ?? 0
   const totalReward = data?.rewards.reduce((s, r) => s + r.points, 0) ?? 0
   const totalPoints = totalViolation - totalReward
 
@@ -2200,11 +2303,11 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
               <div className="flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
                 <XCircleIcon className="size-4" />
               </div>
-              <p className="text-[10px] font-black tracking-wider uppercase text-muted-foreground">
+              <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
                 Pelanggaran
               </p>
             </div>
-            <p className="mt-2 text-2xl font-black tabular-nums text-destructive">
+            <p className="mt-2 text-2xl font-black text-destructive tabular-nums">
               {totalViolation}
             </p>
             <p className="text-[10px] font-medium text-muted-foreground">
@@ -2216,11 +2319,11 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
               <div className="flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
                 <CheckCircle2Icon className="size-4" />
               </div>
-              <p className="text-[10px] font-black tracking-wider uppercase text-muted-foreground">
+              <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
                 Reward
               </p>
             </div>
-            <p className="mt-2 text-2xl font-black tabular-nums text-attendance-present">
+            <p className="mt-2 text-2xl font-black text-attendance-present tabular-nums">
               {totalReward}
             </p>
             <p className="text-[10px] font-medium text-muted-foreground">
@@ -2405,9 +2508,7 @@ function StudentProfileTab({
     portal.summary.izin +
     portal.summary.alfa
   const attendanceRate =
-    totalDays > 0
-      ? Math.round((portal.summary.hadir / totalDays) * 100)
-      : 0
+    totalDays > 0 ? Math.round((portal.summary.hadir / totalDays) * 100) : 0
 
   return (
     <div className="flex flex-1 flex-col gap-4 pb-6">
@@ -2488,7 +2589,7 @@ function StudentProfileTab({
             <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
               <CheckCircle2Icon className="size-4" />
             </div>
-            <p className="mt-1.5 text-xl font-black tabular-nums text-attendance-present leading-none">
+            <p className="mt-1.5 text-xl leading-none font-black text-attendance-present tabular-nums">
               {attendanceRate}%
             </p>
             <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
@@ -2499,7 +2600,7 @@ function StudentProfileTab({
             <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary-foreground dark:text-primary">
               <CalendarCheckIcon className="size-4" />
             </div>
-            <p className="mt-1.5 text-xl font-black tabular-nums text-primary-foreground dark:text-primary leading-none">
+            <p className="mt-1.5 text-xl leading-none font-black text-primary-foreground tabular-nums dark:text-primary">
               {portal.summary.hadir}
             </p>
             <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
@@ -2510,7 +2611,7 @@ function StudentProfileTab({
             <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
               <XCircleIcon className="size-4" />
             </div>
-            <p className="mt-1.5 text-xl font-black tabular-nums text-destructive leading-none">
+            <p className="mt-1.5 text-xl leading-none font-black text-destructive tabular-nums">
               {portal.summary.alfa}
             </p>
             <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
@@ -2699,8 +2800,7 @@ const captainStatusOptions: {
     label: "Izin",
     short: "I",
     icon: MailIcon,
-    activeTone:
-      "bg-primary text-primary-foreground shadow-primary/30",
+    activeTone: "bg-primary text-primary-foreground shadow-primary/30",
     badgeTone: "bg-primary/10 text-primary-foreground dark:text-primary",
     textTone: "text-primary-foreground dark:text-primary",
   },
@@ -2709,7 +2809,8 @@ const captainStatusOptions: {
     label: "Alfa",
     short: "A",
     icon: XCircleIcon,
-    activeTone: "bg-destructive text-destructive-foreground shadow-destructive/30",
+    activeTone:
+      "bg-destructive text-destructive-foreground shadow-destructive/30",
     badgeTone: "bg-destructive/10 text-destructive",
     textTone: "text-destructive",
   },
@@ -2881,7 +2982,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
                 value={selectedDate}
                 max={portal.today}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-10 w-full rounded-xl border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-primary-foreground placeholder:text-primary-foreground/60 backdrop-blur focus:outline-none [color-scheme:dark]"
+                className="h-10 w-full rounded-xl border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur placeholder:text-primary-foreground/60 focus:outline-none"
               />
             </div>
             <Button
@@ -2944,7 +3045,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau NIS..."
-            className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </div>
 
@@ -3064,10 +3165,21 @@ function CaptainStatChip({
         active ? tone + " shadow-sm" : "hover:bg-muted/50"
       )}
     >
-      <span className={cn("text-base font-black tabular-nums leading-none", !active && textColor)}>
+      <span
+        className={cn(
+          "text-base leading-none font-black tabular-nums",
+          !active && textColor
+        )}
+      >
         {count}
       </span>
-      <span className={cn("text-[9px] font-black tracking-wide uppercase", !active && textColor, !active && !textColor && "text-muted-foreground")}>
+      <span
+        className={cn(
+          "text-[9px] font-black tracking-wide uppercase",
+          !active && textColor,
+          !active && !textColor && "text-muted-foreground"
+        )}
+      >
         {label}
       </span>
     </button>
@@ -3101,18 +3213,14 @@ function CaptainStudentCard({
     <li
       className={cn(
         "overflow-hidden rounded-2xl border bg-card shadow-sm transition",
-        isChanged || isNew
-          ? "border-primary/40 ring-2 ring-primary/10"
-          : ""
+        isChanged || isNew ? "border-primary/40 ring-2 ring-primary/10" : ""
       )}
     >
       <div className="flex items-center gap-3 px-3 py-2.5">
         <div
           className={cn(
             "flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-black",
-            activeMeta
-              ? activeMeta.badgeTone
-              : "bg-muted text-muted-foreground"
+            activeMeta ? activeMeta.badgeTone : "bg-muted text-muted-foreground"
           )}
         >
           {initial}

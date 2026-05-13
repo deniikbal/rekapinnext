@@ -87,9 +87,7 @@ export default function LoginPage() {
           <div className="relative p-6">
             <div className="flex items-center justify-between rounded-lg border bg-card/90 px-3 py-2.5 text-[11px] shadow-sm">
               <span className="text-muted-foreground">Versi</span>
-              <span className="font-semibold tracking-wide">
-                2.0.0
-              </span>
+              <span className="font-semibold tracking-wide">2.0.0</span>
             </div>
           </div>
         </aside>

@@ -89,9 +89,14 @@ export default function PiketPage() {
   const [search, setSearch] = useState("")
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
   const [isPending, setIsPending] = useState<number | null>(null)
-  const [expandedClasses, setExpandedClasses] = useState<Record<string, boolean>>({})
+  const [expandedClasses, setExpandedClasses] = useState<
+    Record<string, boolean>
+  >({})
   const [filterTypeId, setFilterTypeId] = useState<number | null>(null)
-  const [deleteConfirm, setDeleteConfirm] = useState<{ id: number; name: string } | null>(null)
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    id: number
+    name: string
+  } | null>(null)
   const [isWADialogOpen, setIsWADialogOpen] = useState(false)
   const [waGroups, setWAGroups] = useState<{ name: string; jid: string }[]>([])
   const [fetchingGroups, setFetchingGroups] = useState(false)
@@ -131,8 +136,7 @@ export default function PiketPage() {
     return students
       .filter(
         (s) =>
-          s.name.toLowerCase().includes(q) ||
-          s.nis?.toLowerCase().includes(q)
+          s.name.toLowerCase().includes(q) || s.nis?.toLowerCase().includes(q)
       )
       .slice(0, 5)
   }, [students, search])
@@ -140,9 +144,7 @@ export default function PiketPage() {
   const quickTypes = useMemo(() => {
     const targets = ["berhias", "seragam", "terlambat"]
     return targets
-      .map((t) =>
-        violationTypes.find((v) => v.name.toLowerCase().includes(t))
-      )
+      .map((t) => violationTypes.find((v) => v.name.toLowerCase().includes(t)))
       .filter(Boolean) as ViolationType[]
   }, [violationTypes])
 
@@ -183,7 +185,10 @@ export default function PiketPage() {
       const keyword = qt.name.toLowerCase().split(" ")[0]
       let count = 0
       for (const v of todayRecap) {
-        if (v.violation_name?.toLowerCase().includes(keyword) || v.violation_type_id === qt.id) {
+        if (
+          v.violation_name?.toLowerCase().includes(keyword) ||
+          v.violation_type_id === qt.id
+        ) {
           count++
         }
       }
@@ -193,7 +198,10 @@ export default function PiketPage() {
   }, [todayRecap, quickTypes])
 
   const lateRecap = useMemo(
-    () => todayRecap.filter((v) => v.violation_name?.toLowerCase().includes("terlambat")),
+    () =>
+      todayRecap.filter((v) =>
+        v.violation_name?.toLowerCase().includes("terlambat")
+      ),
     [todayRecap]
   )
 
@@ -266,12 +274,18 @@ export default function PiketPage() {
     setIsSendingToWalikelas(true)
     try {
       // Group late students by classroom
-      const byClass: Record<string, { students: string[]; wa_group_id: string | null }> = {}
+      const byClass: Record<
+        string,
+        { students: string[]; wa_group_id: string | null }
+      > = {}
       for (const v of lateRecap) {
         const cls = v.classroom || "Lainnya"
         if (!byClass[cls]) {
           const classroom = classrooms.find((c) => c.name === cls)
-          byClass[cls] = { students: [], wa_group_id: classroom?.wa_group_id || null }
+          byClass[cls] = {
+            students: [],
+            wa_group_id: classroom?.wa_group_id || null,
+          }
         }
         byClass[cls].students.push(v.student_name)
       }
@@ -292,7 +306,8 @@ export default function PiketPage() {
           skipped++
           continue
         }
-        const message = `*REKAP SISWA TERLAMBAT*\n_${dateStr}_\n*Kelas: ${cls}*\n\n` +
+        const message =
+          `*REKAP SISWA TERLAMBAT*\n_${dateStr}_\n*Kelas: ${cls}*\n\n` +
           data.students.map((name, i) => `${i + 1}. ${name}`).join("\n") +
           `\n\n_Dicatat via Piket OSIS Digital_`
 
@@ -306,7 +321,10 @@ export default function PiketPage() {
 
       if (sent > 0) {
         toast.success(`Berhasil kirim ke ${sent} walikelas`, {
-          description: skipped > 0 ? `${skipped} kelas dilewati (WA belum diatur)` : undefined,
+          description:
+            skipped > 0
+              ? `${skipped} kelas dilewati (WA belum diatur)`
+              : undefined,
         })
       } else if (skipped > 0) {
         toast.error("Semua kelas belum punya nomor WA walikelas")
@@ -405,7 +423,9 @@ export default function PiketPage() {
                   Piket OSIS
                 </div>
                 <h1 className="mt-1 text-xl font-black tracking-tight">
-                  {activeTab === "home" ? "Catat Pelanggaran" : "Rekap Hari Ini"}
+                  {activeTab === "home"
+                    ? "Catat Pelanggaran"
+                    : "Rekap Hari Ini"}
                 </h1>
                 <p className="mt-0.5 text-[11px] font-semibold opacity-90">
                   {todayLabel}
@@ -431,7 +451,7 @@ export default function PiketPage() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-52 rounded-2xl">
-                    <DropdownMenuLabel className="text-[10px] font-black tracking-wider uppercase text-muted-foreground">
+                    <DropdownMenuLabel className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
                       Kirim Rekap
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -479,7 +499,7 @@ export default function PiketPage() {
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Cari nama atau NIS siswa..."
                       autoFocus
-                      className="h-12 w-full rounded-2xl border bg-card pr-10 pl-12 text-sm font-medium shadow-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-attendance-permission/30"
+                      className="h-12 w-full rounded-2xl border bg-card pr-10 pl-12 text-sm font-medium shadow-sm placeholder:text-muted-foreground focus:ring-2 focus:ring-attendance-permission/30 focus:outline-none"
                     />
                     {search ? (
                       <button
@@ -543,7 +563,9 @@ export default function PiketPage() {
                         <SearchIcon className="size-6" />
                       </div>
                       <p className="text-sm font-bold">Siswa tidak ditemukan</p>
-                      <p className="text-xs text-muted-foreground">Coba kata kunci lain</p>
+                      <p className="text-xs text-muted-foreground">
+                        Coba kata kunci lain
+                      </p>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -553,7 +575,8 @@ export default function PiketPage() {
                       <div>
                         <p className="text-sm font-black">Mulai Mencatat</p>
                         <p className="mt-1 max-w-56 text-xs text-muted-foreground">
-                          Cari siswa, pilih dari hasil, lalu tap jenis pelanggaran.
+                          Cari siswa, pilih dari hasil, lalu tap jenis
+                          pelanggaran.
                         </p>
                       </div>
                     </div>
@@ -662,7 +685,7 @@ export default function PiketPage() {
                               </p>
                             ) : null}
                           </div>
-                          <Badge className="shrink-0 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[10px] font-black tabular-nums text-destructive">
+                          <Badge className="shrink-0 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[10px] font-black text-destructive tabular-nums">
                             +{type.points}
                           </Badge>
                         </button>
@@ -672,7 +695,7 @@ export default function PiketPage() {
 
                   <Button
                     variant="ghost"
-                    className="mx-auto mt-2 h-10 rounded-full px-6 text-xs font-black text-muted-foreground uppercase tracking-wider"
+                    className="mx-auto mt-2 h-10 rounded-full px-6 text-xs font-black tracking-wider text-muted-foreground uppercase"
                     onClick={() => setSelectedStudent(null)}
                   >
                     <XIcon className="size-3.5" />
@@ -692,23 +715,29 @@ export default function PiketPage() {
                   const style = nameLower.includes("berhias")
                     ? {
                         icon: SparklesIcon,
-                        iconBg: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
-                        activeBorder: "border-pink-500/40 ring-2 ring-pink-500/20 bg-pink-500/5",
+                        iconBg:
+                          "bg-pink-500/10 text-pink-600 dark:text-pink-400",
+                        activeBorder:
+                          "border-pink-500/40 ring-2 ring-pink-500/20 bg-pink-500/5",
                         label: "Berhias",
                         value: "text-pink-600 dark:text-pink-400",
                       }
                     : nameLower.includes("seragam")
                       ? {
                           icon: ShirtIcon,
-                          iconBg: "bg-attendance-permission/10 text-attendance-permission",
-                          activeBorder: "border-attendance-permission/40 ring-2 ring-attendance-permission/20 bg-attendance-permission/5",
+                          iconBg:
+                            "bg-attendance-permission/10 text-attendance-permission",
+                          activeBorder:
+                            "border-attendance-permission/40 ring-2 ring-attendance-permission/20 bg-attendance-permission/5",
                           label: "Seragam",
                           value: "text-attendance-permission",
                         }
                       : {
                           icon: ClockIcon,
-                          iconBg: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
-                          activeBorder: "border-orange-500/40 ring-2 ring-orange-500/20 bg-orange-500/5",
+                          iconBg:
+                            "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+                          activeBorder:
+                            "border-orange-500/40 ring-2 ring-orange-500/20 bg-orange-500/5",
                           label: "Terlambat",
                           value: "text-orange-600 dark:text-orange-400",
                         }
@@ -748,7 +777,7 @@ export default function PiketPage() {
                       </div>
                       <p
                         className={cn(
-                          "text-2xl font-black tabular-nums leading-none",
+                          "text-2xl leading-none font-black tabular-nums",
                           style.value
                         )}
                       >
@@ -888,7 +917,9 @@ export default function PiketPage() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Batal</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete}>Hapus</AlertDialogAction>
+              <AlertDialogAction onClick={handleDelete}>
+                Hapus
+              </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

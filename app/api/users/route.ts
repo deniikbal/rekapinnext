@@ -104,13 +104,19 @@ export async function PUT(request: NextRequest) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "User tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json(result.rows[0])
   } catch (error) {
     console.error("Error updating user:", error)
-    return NextResponse.json({ error: "Gagal mengupdate user" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal mengupdate user" },
+      { status: 500 }
+    )
   }
 }
 
@@ -123,10 +129,16 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 })
     }
 
-    const result = await pool.query(`DELETE FROM "user" WHERE id = $1 RETURNING id`, [id])
+    const result = await pool.query(
+      `DELETE FROM "user" WHERE id = $1 RETURNING id`,
+      [id]
+    )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "User tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json({ success: true })

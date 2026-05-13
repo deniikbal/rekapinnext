@@ -61,7 +61,9 @@ export function AttendanceByGrade() {
     async function loadData() {
       setLoading(true)
       try {
-        const res = await fetch(`/api/attendance-by-grade?month=${month}&year=${year}`)
+        const res = await fetch(
+          `/api/attendance-by-grade?month=${month}&year=${year}`
+        )
         const json = res.ok ? await res.json() : []
         if (!cancelled) setData(json)
       } catch {
@@ -155,7 +157,7 @@ export function AttendanceByGrade() {
                         <Badge className="rounded-full bg-primary/10 px-2 py-0.5 text-primary-foreground hover:bg-primary/10 dark:text-primary">
                           Kelas {grade.grade}
                         </Badge>
-                        <span className="text-xs font-black tabular-nums text-muted-foreground">
+                        <span className="text-xs font-black text-muted-foreground tabular-nums">
                           {grade.classes.length} kelas
                         </span>
                       </div>
@@ -187,7 +189,7 @@ export function AttendanceByGrade() {
                               <span className="truncate font-bold">
                                 {cls.name}
                               </span>
-                              <span className="shrink-0 font-black tabular-nums text-muted-foreground">
+                              <span className="shrink-0 font-black text-muted-foreground tabular-nums">
                                 {cls.percentage.toFixed(2)}%
                               </span>
                             </div>

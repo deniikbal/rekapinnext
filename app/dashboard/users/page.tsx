@@ -96,10 +96,20 @@ export default function UsersPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [deletingUser, setDeletingUser] = useState<User | null>(null)
-  const [editForm, setEditForm] = useState({ name: "", email: "", role: "", password: "" })
+  const [editForm, setEditForm] = useState({
+    name: "",
+    email: "",
+    role: "",
+    password: "",
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [createForm, setCreateForm] = useState({ name: "", email: "", role: "user", password: "" })
+  const [createForm, setCreateForm] = useState({
+    name: "",
+    email: "",
+    role: "user",
+    password: "",
+  })
   const [showEditPassword, setShowEditPassword] = useState(false)
   const [showCreatePassword, setShowCreatePassword] = useState(false)
   const pageSize = 10
@@ -124,7 +134,12 @@ export default function UsersPage() {
 
   const openEdit = (user: User) => {
     setEditingUser(user)
-    setEditForm({ name: user.name, email: user.email, role: user.role || "", password: "" })
+    setEditForm({
+      name: user.name,
+      email: user.email,
+      role: user.role || "",
+      password: "",
+    })
   }
 
   const handleEdit = async (e: FormEvent) => {
@@ -412,7 +427,10 @@ export default function UsersPage() {
           </CardContent>
         </Card>
 
-        <Dialog open={!!editingUser} onOpenChange={(open) => !open && setEditingUser(null)}>
+        <Dialog
+          open={!!editingUser}
+          onOpenChange={(open) => !open && setEditingUser(null)}
+        >
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit Pengguna</DialogTitle>
@@ -423,7 +441,9 @@ export default function UsersPage() {
                 <Input
                   id="edit-name"
                   value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, name: e.target.value })
+                  }
                   required
                 />
               </div>
@@ -433,7 +453,9 @@ export default function UsersPage() {
                   id="edit-email"
                   type="email"
                   value={editForm.email}
-                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, email: e.target.value })
+                  }
                   required
                 />
               </div>
@@ -441,7 +463,9 @@ export default function UsersPage() {
                 <Label htmlFor="edit-role">Role</Label>
                 <Select
                   value={editForm.role}
-                  onValueChange={(value) => setEditForm({ ...editForm, role: value })}
+                  onValueChange={(value) =>
+                    setEditForm({ ...editForm, role: value })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Pilih role" />
@@ -459,7 +483,9 @@ export default function UsersPage() {
                     id="edit-password"
                     type={showEditPassword ? "text" : "password"}
                     value={editForm.password}
-                    onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, password: e.target.value })
+                    }
                     placeholder="Kosongkan jika tidak ingin mengubah"
                     className="pr-10"
                   />
@@ -471,7 +497,11 @@ export default function UsersPage() {
                     onClick={() => setShowEditPassword(!showEditPassword)}
                     tabIndex={-1}
                   >
-                    {showEditPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+                    {showEditPassword ? (
+                      <EyeOffIcon className="size-4" />
+                    ) : (
+                      <EyeIcon className="size-4" />
+                    )}
                   </Button>
                 </div>
               </div>
@@ -495,7 +525,9 @@ export default function UsersPage() {
                 <Input
                   id="create-name"
                   value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, name: e.target.value })
+                  }
                   required
                 />
               </div>
@@ -505,7 +537,9 @@ export default function UsersPage() {
                   id="create-email"
                   type="email"
                   value={createForm.email}
-                  onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                  onChange={(e) =>
+                    setCreateForm({ ...createForm, email: e.target.value })
+                  }
                   required
                 />
               </div>
@@ -516,7 +550,9 @@ export default function UsersPage() {
                     id="create-password"
                     type={showCreatePassword ? "text" : "password"}
                     value={createForm.password}
-                    onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                    onChange={(e) =>
+                      setCreateForm({ ...createForm, password: e.target.value })
+                    }
                     required
                     className="pr-10"
                   />
@@ -528,7 +564,11 @@ export default function UsersPage() {
                     onClick={() => setShowCreatePassword(!showCreatePassword)}
                     tabIndex={-1}
                   >
-                    {showCreatePassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
+                    {showCreatePassword ? (
+                      <EyeOffIcon className="size-4" />
+                    ) : (
+                      <EyeIcon className="size-4" />
+                    )}
                   </Button>
                 </div>
               </div>
@@ -536,7 +576,9 @@ export default function UsersPage() {
                 <Label htmlFor="create-role">Role</Label>
                 <Select
                   value={createForm.role}
-                  onValueChange={(value) => setCreateForm({ ...createForm, role: value })}
+                  onValueChange={(value) =>
+                    setCreateForm({ ...createForm, role: value })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Pilih role" />
@@ -556,7 +598,10 @@ export default function UsersPage() {
           </DialogContent>
         </Dialog>
 
-        <AlertDialog open={!!deletingUser} onOpenChange={(open) => !open && setDeletingUser(null)}>
+        <AlertDialog
+          open={!!deletingUser}
+          onOpenChange={(open) => !open && setDeletingUser(null)}
+        >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Hapus Pengguna</AlertDialogTitle>

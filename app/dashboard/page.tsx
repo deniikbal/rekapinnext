@@ -287,7 +287,9 @@ export default function DashboardPage() {
     setIsTopPointDetailLoading(true)
 
     try {
-      const res = await fetch(`/api/reports/violations?student_id=${student.id}`)
+      const res = await fetch(
+        `/api/reports/violations?student_id=${student.id}`
+      )
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Gagal memuat detail")
       setTopPointDetails(json)
@@ -305,7 +307,9 @@ export default function DashboardPage() {
   async function downloadTopPointPdf(student: TopPointStudent) {
     setPdfLoadingStudentId(student.id)
     try {
-      const res = await fetch(`/api/reports/student-detail?student_id=${student.id}`)
+      const res = await fetch(
+        `/api/reports/student-detail?student_id=${student.id}`
+      )
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Gagal memuat data PDF")
       await generateViolationPDF(json)
@@ -533,8 +537,14 @@ export default function DashboardPage() {
                   Belum ada data kehadiran minggu ini.
                 </div>
               ) : (
-                <ChartContainer config={chartConfig} className="h-[300px] w-full">
-                  <AreaChart data={attendanceData} margin={{ left: 8, right: 8 }}>
+                <ChartContainer
+                  config={chartConfig}
+                  className="h-[300px] w-full"
+                >
+                  <AreaChart
+                    data={attendanceData}
+                    margin={{ left: 8, right: 8 }}
+                  >
                     <CartesianGrid vertical={false} />
                     <XAxis
                       dataKey="day"
@@ -714,7 +724,8 @@ export default function DashboardPage() {
                           {item.classroom}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
-                          {item.homeroom} · {formatNumber(item.studentsCount)} siswa
+                          {item.homeroom} · {formatNumber(item.studentsCount)}{" "}
+                          siswa
                         </p>
                       </div>
                       <Button
@@ -743,7 +754,8 @@ export default function DashboardPage() {
                   Rincian Terlambat {selectedLateClassroom?.classroom}
                 </DialogTitle>
                 <DialogDescription>
-                  Data pelanggaran ID #1 bulan {months[lateMonth - 1]} {lateYear}.
+                  Data pelanggaran ID #1 bulan {months[lateMonth - 1]}{" "}
+                  {lateYear}.
                 </DialogDescription>
               </DialogHeader>
               <div className="min-h-0 overflow-y-auto rounded-xl border">
@@ -778,10 +790,12 @@ export default function DashboardPage() {
             <DialogContent className="grid max-h-[85vh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
               <DialogHeader>
                 <DialogTitle>
-                  Rincian Terlambat {selectedLateDay?.day}, {selectedLateDay ? formatDateID(selectedLateDay.date) : ""}
+                  Rincian Terlambat {selectedLateDay?.day},{" "}
+                  {selectedLateDay ? formatDateID(selectedLateDay.date) : ""}
                 </DialogTitle>
                 <DialogDescription>
-                  Data pelanggaran ID #1 bulan {months[lateMonth - 1]} {lateYear}.
+                  Data pelanggaran ID #1 bulan {months[lateMonth - 1]}{" "}
+                  {lateYear}.
                 </DialogDescription>
               </DialogHeader>
               <div className="min-h-0 overflow-y-auto rounded-xl border">
@@ -839,7 +853,9 @@ export default function DashboardPage() {
                           variant="secondary"
                           className="size-7 justify-center rounded-full p-0"
                         >
-                          {(topPointData.page - 1) * topPointData.pageSize + index + 1}
+                          {(topPointData.page - 1) * topPointData.pageSize +
+                            index +
+                            1}
                         </Badge>
                         <div className="min-w-0 flex-1">
                           <button
@@ -859,7 +875,8 @@ export default function DashboardPage() {
                             {formatNumber(item.totalPoints)}
                           </div>
                           <p className="mt-1 text-[10px] text-muted-foreground">
-                            P: {formatNumber(item.violationPoints)} · R: {formatNumber(item.rewardPoints)}
+                            P: {formatNumber(item.violationPoints)} · R:{" "}
+                            {formatNumber(item.rewardPoints)}
                           </p>
                         </div>
                       </div>
@@ -875,7 +892,9 @@ export default function DashboardPage() {
                         variant="outline"
                         size="icon-sm"
                         disabled={topPointData.page <= 1}
-                        onClick={() => setPointsPage((page) => Math.max(1, page - 1))}
+                        onClick={() =>
+                          setPointsPage((page) => Math.max(1, page - 1))
+                        }
                         aria-label="Halaman sebelumnya"
                       >
                         <ChevronLeftIcon className="size-4" />
@@ -915,17 +934,20 @@ export default function DashboardPage() {
                   Rincian Pelanggaran {selectedTopPointStudent?.name}
                 </DialogTitle>
                 <DialogDescription>
-                  Daftar pelanggaran siswa. Cetak PDF lengkap tersedia seperti di halaman laporan.
+                  Daftar pelanggaran siswa. Cetak PDF lengkap tersedia seperti
+                  di halaman laporan.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/30 p-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">
-                    {selectedTopPointStudent?.classroom || "-"} · NIS {selectedTopPointStudent?.nis || "-"}
+                    {selectedTopPointStudent?.classroom || "-"} · NIS{" "}
+                    {selectedTopPointStudent?.nis || "-"}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Total poin: {formatNumber(selectedTopPointStudent?.totalPoints ?? 0)}
+                    Total poin:{" "}
+                    {formatNumber(selectedTopPointStudent?.totalPoints ?? 0)}
                   </p>
                 </div>
                 <Button

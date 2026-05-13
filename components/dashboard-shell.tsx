@@ -198,7 +198,9 @@ function DashboardSidebar() {
                   />
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">SMAN 1 Bantarujeg</span>
+                  <span className="truncate font-semibold">
+                    SMAN 1 Bantarujeg
+                  </span>
                   <span className="truncate text-xs text-muted-foreground">
                     Dashboard Rekapin
                   </span>

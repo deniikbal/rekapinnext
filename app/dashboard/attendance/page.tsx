@@ -738,7 +738,9 @@ export default function AttendancePage() {
                 disabled={syncing}
                 aria-label="Refresh data"
               >
-                <RefreshCwIcon className={cn("size-4", syncing && "animate-spin")} />
+                <RefreshCwIcon
+                  className={cn("size-4", syncing && "animate-spin")}
+                />
               </Button>
             </div>
           </CardHeader>

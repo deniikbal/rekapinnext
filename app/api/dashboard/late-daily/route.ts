@@ -19,7 +19,12 @@ export async function GET(request: NextRequest) {
       date: string
       late_count: string
       students_count: string
-      details: Array<{ id: number; student_name: string; nis: string | null; classroom: string | null }>
+      details: Array<{
+        id: number
+        student_name: string
+        nis: string | null
+        classroom: string | null
+      }>
     }>(
       `
         SELECT

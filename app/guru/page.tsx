@@ -189,7 +189,7 @@ export default function GuruPage() {
               <div className="space-y-2 text-left">
                 <label
                   htmlFor="nip-input"
-                  className="text-xs font-black uppercase tracking-wider text-muted-foreground"
+                  className="text-xs font-black tracking-wider text-muted-foreground uppercase"
                 >
                   Nomor Induk Pegawai (NIP)
                 </label>
@@ -201,7 +201,8 @@ export default function GuruPage() {
                     onChange={(e) => setNip(e.target.value)}
                     inputMode="numeric"
                     autoComplete="username"
-                    placeholder=""                    className="h-12 rounded-2xl bg-muted/60 pl-9 text-center text-base font-bold tracking-wide shadow-sm md:h-13"
+                    placeholder=""
+                    className="h-12 rounded-2xl bg-muted/60 pl-9 text-center text-base font-bold tracking-wide shadow-sm md:h-13"
                     required
                   />
                 </div>
@@ -388,7 +389,14 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
   }
 
   const stats = useMemo(() => {
-    const s = { hadir: 0, sakit: 0, izin: 0, alfa: 0, belum: 0, total: students.length }
+    const s = {
+      hadir: 0,
+      sakit: 0,
+      izin: 0,
+      alfa: 0,
+      belum: 0,
+      total: students.length,
+    }
     for (const st of students) {
       const key = st.status?.toLowerCase() as Status | undefined
       if (key && key in s) s[key]++
@@ -434,7 +442,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               value={date}
               max={getJakartaDate()}
               onChange={(e) => setDate(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground backdrop-blur focus:outline-none [color-scheme:dark]"
+              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
             />
             <Button
               size="sm"
@@ -463,7 +471,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               </p>
             </div>
             <div className="text-right">
-              <p className="text-3xl font-black tabular-nums text-primary-foreground dark:text-primary">
+              <p className="text-3xl font-black text-primary-foreground tabular-nums dark:text-primary">
                 {progress}%
               </p>
             </div>
@@ -487,9 +495,14 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               { key: "belum", label: "Belum", count: stats.belum },
             ] as const
           ).map((item) => {
-            const cfg = item.key === "belum"
-              ? { text: "text-muted-foreground", bg: "bg-muted", ring: "ring-muted-foreground/20" }
-              : statusConfig[item.key as Status]
+            const cfg =
+              item.key === "belum"
+                ? {
+                    text: "text-muted-foreground",
+                    bg: "bg-muted",
+                    ring: "ring-muted-foreground/20",
+                  }
+                : statusConfig[item.key as Status]
             const isActive = filter === item.key
             return (
               <button
@@ -503,7 +516,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               >
                 <span
                   className={cn(
-                    "text-base font-black tabular-nums leading-none",
+                    "text-base leading-none font-black tabular-nums",
                     cfg.text
                   )}
                 >
@@ -511,7 +524,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                 </span>
                 <span
                   className={cn(
-                    "text-[9px] font-black uppercase tracking-wider",
+                    "text-[9px] font-black tracking-wider uppercase",
                     cfg.text
                   )}
                 >
@@ -525,7 +538,8 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
         {filter !== "all" ? (
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-bold text-muted-foreground">
-              Filter: <span className="font-black uppercase">{filter}</span> · {filteredStudents.length} siswa
+              Filter: <span className="font-black uppercase">{filter}</span> ·{" "}
+              {filteredStudents.length} siswa
             </p>
             <Button
               variant="ghost"
@@ -567,7 +581,9 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                     <div
                       className={cn(
                         "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-black",
-                        cfg ? cfg.bg + " " + cfg.text : "bg-muted text-muted-foreground"
+                        cfg
+                          ? cfg.bg + " " + cfg.text
+                          : "bg-muted text-muted-foreground"
                       )}
                     >
                       {s.name
@@ -581,9 +597,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                       <p className="truncate text-sm font-bold">{s.name}</p>
                       <p className="text-[10px] text-muted-foreground">
                         {s.nis}
-                        {s.attendance_time
-                          ? ` · ${s.attendance_time} WIB`
-                          : ""}
+                        {s.attendance_time ? ` · ${s.attendance_time} WIB` : ""}
                       </p>
                     </div>
                     {cfg ? (
@@ -643,7 +657,15 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
   const [startDate, setStartDate] = useState(firstOfMonth)
   const [endDate, setEndDate] = useState(today)
   const [data, setData] = useState<
-    { id: number; name: string; nis: string; hadir: number; sakit: number; izin: number; alfa: number }[]
+    {
+      id: number
+      name: string
+      nis: string
+      hadir: number
+      sakit: number
+      izin: number
+      alfa: number
+    }[]
   >([])
   const [isLoading, setIsLoading] = useState(true)
 
@@ -720,7 +742,11 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
                 className="h-8 flex-1 rounded-xl border border-background/20 bg-background/15 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/25 hover:text-primary-foreground"
                 onClick={() => setPreset(p)}
               >
-                {p === "today" ? "Hari Ini" : p === "week" ? "7 Hari" : "Bulan Ini"}
+                {p === "today"
+                  ? "Hari Ini"
+                  : p === "week"
+                    ? "7 Hari"
+                    : "Bulan Ini"}
               </Button>
             ))}
           </div>
@@ -731,7 +757,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               value={startDate}
               max={endDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground backdrop-blur [color-scheme:dark]"
+              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur"
             />
             <span className="text-xs font-bold opacity-70">—</span>
             <input
@@ -740,7 +766,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               min={startDate}
               max={today}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground backdrop-blur [color-scheme:dark]"
+              className="h-9 flex-1 rounded-xl border border-background/20 bg-background/15 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur"
             />
           </div>
         </div>
@@ -760,7 +786,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               >
                 <p
                   className={cn(
-                    "text-xl font-black tabular-nums leading-none",
+                    "text-xl leading-none font-black tabular-nums",
                     cfg.text
                   )}
                 >
@@ -838,10 +864,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
                     return (
                       <div
                         key={k}
-                        className={cn(
-                          "rounded-lg p-1.5 text-center",
-                          cfg.bg
-                        )}
+                        className={cn("rounded-lg p-1.5 text-center", cfg.bg)}
                       >
                         <p
                           className={cn(
@@ -968,7 +991,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                 Total Pelanggaran
               </p>
             </div>
-            <p className="mt-2 text-2xl font-black tabular-nums text-destructive">
+            <p className="mt-2 text-2xl font-black text-destructive tabular-nums">
               {totals.violation}
             </p>
           </div>
@@ -981,7 +1004,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                 Total Reward
               </p>
             </div>
-            <p className="mt-2 text-2xl font-black tabular-nums text-attendance-present">
+            <p className="mt-2 text-2xl font-black text-attendance-present tabular-nums">
               {totals.reward}
             </p>
           </div>
@@ -1019,10 +1042,10 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Badge className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-black tabular-nums text-destructive">
+                    <Badge className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-black text-destructive tabular-nums">
                       -{s.violation_points}
                     </Badge>
-                    <Badge className="rounded-full bg-attendance-present/10 px-2 py-0.5 text-[10px] font-black tabular-nums text-attendance-present">
+                    <Badge className="rounded-full bg-attendance-present/10 px-2 py-0.5 text-[10px] font-black text-attendance-present tabular-nums">
                       +{s.reward_points}
                     </Badge>
                   </div>
@@ -1060,7 +1083,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                     <div className="flex size-6 items-center justify-center rounded-md bg-destructive/10 text-destructive">
                       <XCircleIcon className="size-3.5" />
                     </div>
-                    <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                    <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
                       Pelanggaran ({detail?.violations.length ?? 0})
                     </p>
                   </div>
@@ -1080,7 +1103,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                               {formatDateID(v.date)}
                             </p>
                           </div>
-                          <Badge className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-black tabular-nums text-destructive">
+                          <Badge className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-black text-destructive tabular-nums">
                             +{v.points}
                           </Badge>
                         </li>
@@ -1099,7 +1122,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                     <div className="flex size-6 items-center justify-center rounded-md bg-attendance-present/10 text-attendance-present">
                       <TrophyIcon className="size-3.5" />
                     </div>
-                    <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                    <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
                       Reward ({detail?.rewards.length ?? 0})
                     </p>
                   </div>
@@ -1119,7 +1142,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                               {formatDateID(r.date)}
                             </p>
                           </div>
-                          <Badge className="rounded-full bg-attendance-present/10 px-2 py-0.5 text-[10px] font-black tabular-nums text-attendance-present">
+                          <Badge className="rounded-full bg-attendance-present/10 px-2 py-0.5 text-[10px] font-black text-attendance-present tabular-nums">
                             -{r.points}
                           </Badge>
                         </li>
@@ -1184,19 +1207,19 @@ function TeacherProfileTab({
           </header>
           <div className="divide-y divide-border/60">
             <div className="px-3 py-2.5">
-              <p className="text-[10px] font-black uppercase text-muted-foreground">
+              <p className="text-[10px] font-black text-muted-foreground uppercase">
                 Nama
               </p>
               <p className="text-xs font-bold">{session.name}</p>
             </div>
             <div className="px-3 py-2.5">
-              <p className="text-[10px] font-black uppercase text-muted-foreground">
+              <p className="text-[10px] font-black text-muted-foreground uppercase">
                 NIP
               </p>
               <p className="text-xs font-bold">{session.nip}</p>
             </div>
             <div className="px-3 py-2.5">
-              <p className="text-[10px] font-black uppercase text-muted-foreground">
+              <p className="text-[10px] font-black text-muted-foreground uppercase">
                 Wali Kelas
               </p>
               <p className="text-xs font-bold">

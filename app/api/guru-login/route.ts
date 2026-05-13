@@ -6,7 +6,8 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 export async function POST(request: NextRequest) {
   try {
     const { nip } = await request.json()
-    if (!nip) return NextResponse.json({ error: "NIP wajib diisi" }, { status: 400 })
+    if (!nip)
+      return NextResponse.json({ error: "NIP wajib diisi" }, { status: 400 })
 
     const result = await pool.query(
       `SELECT t.id, t.nama AS name, t.nip, c.id AS classroom_id, c.name AS classroom_name
@@ -18,7 +19,10 @@ export async function POST(request: NextRequest) {
     )
 
     if (!result.rows[0]) {
-      return NextResponse.json({ error: "NIP tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "NIP tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json(result.rows[0])

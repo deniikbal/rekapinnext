@@ -40,7 +40,10 @@ export async function POST(request: NextRequest) {
 
     // Filter valid entries
     const validEntries = entries
-      .map((e) => ({ student_id: Number(e.student_id), status: String(e.status).toLowerCase() }))
+      .map((e) => ({
+        student_id: Number(e.student_id),
+        status: String(e.status).toLowerCase(),
+      }))
       .filter((e) => validStatuses.includes(e.status))
 
     if (!validEntries.length) {
@@ -54,14 +57,21 @@ export async function POST(request: NextRequest) {
       `SELECT id FROM students WHERE id = ANY($1::int[]) AND classroom_id = $2 AND deleted_at IS NULL AND (status = 'aktif' OR status IS NULL)`,
       [studentIds, classroomId]
     )
-    const validSet = new Set(validStudents.rows.map((r: { id: number }) => Number(r.id)))
+    const validSet = new Set(
+      validStudents.rows.map((r: { id: number }) => Number(r.id))
+    )
 
     // Batch check existing attendance
     const existingResult = await client.query(
       `SELECT id, student_id FROM attendance WHERE student_id = ANY($1::int[]) AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL`,
       [studentIds, date]
     )
-    const existingMap = new Map(existingResult.rows.map((r: { id: number; student_id: number }) => [Number(r.student_id), Number(r.id)]))
+    const existingMap = new Map(
+      existingResult.rows.map((r: { id: number; student_id: number }) => [
+        Number(r.student_id),
+        Number(r.id),
+      ])
+    )
 
     const toUpdate: { id: number; status: string }[] = []
     const toInsert: { student_id: number; status: string }[] = []
@@ -90,11 +100,17 @@ export async function POST(request: NextRequest) {
 
     // Batch insert
     if (toInsert.length) {
-      const dateExpr = date === today
-        ? `timezone('UTC', now())`
-        : `('${date}'::date + (now() AT TIME ZONE 'Asia/Jakarta')::time) AT TIME ZONE 'Asia/Jakarta'`
+      const dateExpr =
+        date === today
+          ? `timezone('UTC', now())`
+          : `('${date}'::date + (now() AT TIME ZONE 'Asia/Jakarta')::time) AT TIME ZONE 'Asia/Jakarta'`
 
-      const values = toInsert.map((_, i) => `($${i * 2 + 1}::int, ${dateExpr}, $${i * 2 + 2}::text, now(), now())`).join(",")
+      const values = toInsert
+        .map(
+          (_, i) =>
+            `($${i * 2 + 1}::int, ${dateExpr}, $${i * 2 + 2}::text, now(), now())`
+        )
+        .join(",")
       await client.query(
         `INSERT INTO attendance (student_id, date, status, created_at, updated_at) VALUES ${values}`,
         toInsert.flatMap((r) => [r.student_id, r.status])
@@ -103,7 +119,10 @@ export async function POST(request: NextRequest) {
 
     await client.query("COMMIT")
 
-    return NextResponse.json({ success: true, count: toUpdate.length + toInsert.length })
+    return NextResponse.json({
+      success: true,
+      count: toUpdate.length + toInsert.length,
+    })
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {})
     console.error("Error captain attendance:", error)

@@ -23,7 +23,10 @@ export async function GET(request: NextRequest) {
       start = `${month}-01`
       end = `${month}-31`
     } else {
-      return NextResponse.json({ error: "Range tanggal wajib" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Range tanggal wajib" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(

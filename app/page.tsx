@@ -256,7 +256,7 @@ export default function StudentRootPage() {
 
   return (
     <main className="min-h-svh bg-muted/40 font-sans text-foreground">
-      <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:rounded-[2.5rem] sm:border sm:shadow-2xl sm:shadow-foreground/10">
+      <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:border sm:shadow-2xl sm:shadow-foreground/10">
         {portal ? (
           <AttendanceView
             portal={portal}
@@ -326,25 +326,38 @@ function LoginView({
   }
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden rounded-[inherit] px-6 py-5">
+    <div className="flex flex-1 flex-col overflow-hidden">
+      {/* Header: school name + clock */}
+      <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
+          <Image src="/logo.png" alt="" width={24} height={24} className="size-6" />
+          {SCHOOL_INFO.name}
+        </span>
+        <LoginClock />
+      </div>
+
       <section className="text-center">
-        <Image
-          src="/img/login-hero.png"
-          alt="Ilustrasi siswa dengan aplikasi absensi"
-          width={520}
-          height={520}
-          priority
-          className="mx-auto aspect-[1.12/1] w-full max-w-[200px] object-contain"
-        />
-        <h1 className="mt-3 text-2xl leading-tight font-black tracking-tight text-primary-foreground dark:text-primary">
-          Selamat Datang!
-        </h1>
-        <p className="mt-1 text-sm font-semibold text-muted-foreground">
-          Aplikasi Absensi Siswa
-        </p>
+        <div className="-mx-0">
+          <Image
+            src="/img/hero.png"
+            alt="Ilustrasi siswa dengan aplikasi absensi"
+            width={520}
+            height={520}
+            priority
+            className="h-[200px] w-full object-cover"
+          />
+        </div>
+        <div className="px-6">
+          <h1 className="mt-3 text-2xl leading-tight font-black tracking-tight text-primary-foreground dark:text-primary">
+            Selamat Datang!
+          </h1>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">
+            Aplikasi Absensi Siswa
+          </p>
+        </div>
       </section>
 
-      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+      <form onSubmit={onSubmit} className="mt-6 space-y-4 px-6">
         <div className="space-y-2">
           <label
             htmlFor="student-nis"
@@ -401,7 +414,7 @@ function LoginView({
         </Button>
       </form>
 
-      <div className="mt-auto pt-5 text-center">
+      <div className="mt-auto px-6 pt-5 pb-5 text-center">
         <p className="text-xs font-medium text-muted-foreground">
           Belum punya akun?{" "}
           <a
@@ -426,6 +439,21 @@ function LoginView({
         onDetected={handleBarcodeDetected}
       />
     </div>
+  )
+}
+
+function LoginClock() {
+  const [now, setNow] = useState(new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const { hour, minute, second } = splitClock(now)
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
+      <ClockIcon className="size-3" />
+      {hour}:{minute}:{second}
+    </span>
   )
 }
 
@@ -1889,23 +1917,21 @@ function StudentHistoryTab({
   return (
     <div className="flex flex-col gap-4 pb-6">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-4 pb-10 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
         <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
 
+        <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
+          <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
+          <span className="text-[10px] font-black tracking-tight">{SCHOOL_INFO.name}</span>
+        </div>
+
         <div className="relative flex items-center justify-between gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-9 rounded-full border-background/30 bg-background/10 text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
-            onClick={onBack}
-            aria-label="Kembali"
-          >
-            <ArrowLeftIcon className="size-4" />
-          </Button>
-          <p className="text-xs font-black tracking-tight">Riwayat Absensi</p>
+          <p className="flex items-center gap-1.5 text-xs font-black tracking-tight">
+            <HistoryIcon className="size-3.5" />
+            Riwayat Absensi
+          </p>
           {!isCurrentMonth ? (
             <Button
               type="button"
@@ -2260,10 +2286,15 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
   return (
     <div className="flex flex-col gap-4 pb-6">
       {/* Hero header with total score */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-4 pb-10 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
         <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
+
+        <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
+          <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
+          <span className="text-[10px] font-black tracking-tight">{SCHOOL_INFO.name}</span>
+        </div>
 
         <div className="relative">
           <div className="flex items-center gap-2 text-[10px] font-black tracking-wider uppercase opacity-90">
@@ -2513,27 +2544,17 @@ function StudentProfileTab({
   return (
     <div className="flex flex-1 flex-col gap-4 pb-6">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-5 pb-20 text-primary-foreground sm:rounded-t-[2.5rem]">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-4 pb-8 text-primary-foreground">
         <div className="pointer-events-none absolute -top-10 -left-10 size-36 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-8 -bottom-16 size-40 rounded-full bg-background/10" />
         <div className="pointer-events-none absolute -bottom-2 left-12 size-14 rounded-full bg-background/10" />
 
-        <div className="relative flex items-center justify-between gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-9 rounded-full border-background/30 bg-background/10 text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
-            onClick={onBack}
-            aria-label="Kembali"
-          >
-            <ArrowLeftIcon className="size-4" />
-          </Button>
-          <p className="text-xs font-black tracking-tight">Profil Saya</p>
-          <span className="size-9" aria-hidden="true" />
+        <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
+          <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
+          <span className="text-[10px] font-black tracking-tight">{SCHOOL_INFO.name}</span>
         </div>
 
-        <div className="relative mt-6 flex flex-col items-center">
+        <div className="relative flex flex-col items-center">
           <div className="relative">
             <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border-4 border-background/30 bg-background shadow-2xl shadow-foreground/30">
               {portal.student.photo ? (

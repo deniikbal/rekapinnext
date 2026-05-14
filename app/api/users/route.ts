@@ -3,6 +3,8 @@ import { Pool } from "pg"
 
 import { hashPassword } from "better-auth/crypto"
 
+import { writeActivityLog } from "@/lib/server/activity-log"
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 })
@@ -63,6 +65,16 @@ export async function POST(request: NextRequest) {
         [id]
       )
 
+      await writeActivityLog({
+        pool,
+        request,
+        action: "create",
+        entity: "users",
+        entityId: id,
+        description: `Membuat user ${result.rows[0].name}`,
+        after: result.rows[0],
+      })
+
       return NextResponse.json(result.rows[0], { status: 201 })
     } catch (err) {
       await client.query("ROLLBACK")
@@ -84,6 +96,11 @@ export async function PUT(request: NextRequest) {
     if (!id) {
       return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 })
     }
+
+    const beforeResult = await pool.query(
+      `SELECT id, name, email, email_verified, image, role, created_at, updated_at FROM "user" WHERE id = $1`,
+      [id]
+    )
 
     await pool.query(
       `UPDATE "user" SET name = COALESCE($1, name), email = COALESCE($2, email), role = COALESCE($3, role), updated_at = now() WHERE id = $4`,
@@ -110,6 +127,18 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "update",
+      entity: "users",
+      entityId: id,
+      description: `Mengubah user ${result.rows[0].name}`,
+      before: beforeResult.rows[0],
+      after: result.rows[0],
+      metadata: password ? { password_changed: true } : undefined,
+    })
+
     return NextResponse.json(result.rows[0])
   } catch (error) {
     console.error("Error updating user:", error)
@@ -129,6 +158,11 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 })
     }
 
+    const beforeResult = await pool.query(
+      `SELECT id, name, email, email_verified, image, role, created_at, updated_at FROM "user" WHERE id = $1`,
+      [id]
+    )
+
     const result = await pool.query(
       `DELETE FROM "user" WHERE id = $1 RETURNING id`,
       [id]
@@ -140,6 +174,16 @@ export async function DELETE(request: NextRequest) {
         { status: 404 }
       )
     }
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "delete",
+      entity: "users",
+      entityId: id,
+      description: `Menghapus user ${beforeResult.rows[0]?.name || id}`,
+      before: beforeResult.rows[0],
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Pool } from "pg"
 
+import { writeActivityLog } from "@/lib/server/activity-log"
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 })
@@ -48,6 +50,11 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    const beforeResult = await pool.query(
+      `SELECT id, name, nis, status, mutation_reason, mutation_date FROM students WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+
     const result = await pool.query(
       `
         UPDATE students
@@ -68,6 +75,17 @@ export async function PUT(request: NextRequest) {
         { status: 404 }
       )
     }
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "update",
+      entity: "students",
+      entityId: id,
+      description: `Mengembalikan siswa ${beforeResult.rows[0]?.name || id} menjadi aktif`,
+      before: beforeResult.rows[0],
+      after: { id, status: "aktif" },
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

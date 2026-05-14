@@ -20,6 +20,7 @@ import { toast } from "sonner"
 
 import { AttendanceByGrade } from "@/components/attendance-by-grade"
 import { DashboardShell } from "@/components/dashboard-shell"
+import { logExportActivity } from "@/lib/activity-log-client"
 import { generateViolationPDF } from "@/lib/pdf-utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -313,6 +314,18 @@ export default function DashboardPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Gagal memuat data PDF")
       await generateViolationPDF(json)
+      await logExportActivity({
+        description: `Mengunduh PDF laporan pelanggaran ${json.student?.name || student.name}`,
+        entity: "reports",
+        entityId: student.id,
+        metadata: {
+          type: "pdf",
+          report: "dashboard_top_point_student",
+          student_id: student.id,
+          student_name: json.student?.name || student.name,
+          classroom: json.student?.className,
+        },
+      })
       toast.success("PDF laporan berhasil diunduh")
     } catch (error) {
       toast.error(

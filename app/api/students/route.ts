@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Pool } from "pg"
 
+import { writeActivityLog } from "@/lib/server/activity-log"
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 })
@@ -61,6 +63,16 @@ export async function POST(request: NextRequest) {
       ]
     )
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "create",
+      entity: "students",
+      entityId: result.rows[0].id,
+      description: `Membuat siswa ${result.rows[0].name}`,
+      after: result.rows[0],
+    })
+
     return NextResponse.json(result.rows[0], { status: 201 })
   } catch (error) {
     console.error("Error creating student:", error)
@@ -90,6 +102,11 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const beforeResult = await pool.query(
+      `SELECT ${studentSelect} FROM students WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
 
     const result = await pool.query(
       `
@@ -131,6 +148,17 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "update",
+      entity: "students",
+      entityId: id,
+      description: `Mengubah siswa ${result.rows[0].name}`,
+      before: beforeResult.rows[0],
+      after: result.rows[0],
+    })
+
     return NextResponse.json(result.rows[0])
   } catch (error) {
     console.error("Error updating student:", error)
@@ -153,6 +181,11 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    const beforeResult = await pool.query(
+      `SELECT ${studentSelect} FROM students WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+
     const result = await pool.query(
       `
         UPDATE students
@@ -169,6 +202,16 @@ export async function DELETE(request: NextRequest) {
         { status: 404 }
       )
     }
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "delete",
+      entity: "students",
+      entityId: id,
+      description: `Menghapus siswa ${beforeResult.rows[0]?.name || id}`,
+      before: beforeResult.rows[0],
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

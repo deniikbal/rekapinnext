@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Pool } from "pg"
 
+import { writeActivityLog } from "@/lib/server/activity-log"
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 })
@@ -59,6 +61,16 @@ export async function POST(request: NextRequest) {
       ]
     )
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "create",
+      entity: "teachers",
+      entityId: result.rows[0].id,
+      description: `Membuat guru ${result.rows[0].nama}`,
+      after: result.rows[0],
+    })
+
     return NextResponse.json(result.rows[0], { status: 201 })
   } catch (error) {
     console.error("Error creating teacher:", error)
@@ -88,6 +100,11 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const beforeResult = await pool.query(
+      `SELECT ${teacherSelect} FROM teachers WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
 
     const result = await pool.query(
       `
@@ -121,6 +138,17 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "update",
+      entity: "teachers",
+      entityId: id,
+      description: `Mengubah guru ${result.rows[0].nama}`,
+      before: beforeResult.rows[0],
+      after: result.rows[0],
+    })
+
     return NextResponse.json(result.rows[0])
   } catch (error) {
     console.error("Error updating teacher:", error)
@@ -143,6 +171,11 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    const beforeResult = await pool.query(
+      `SELECT ${teacherSelect} FROM teachers WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+
     const result = await pool.query(
       `
         UPDATE teachers
@@ -159,6 +192,16 @@ export async function DELETE(request: NextRequest) {
         { status: 404 }
       )
     }
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "delete",
+      entity: "teachers",
+      entityId: id,
+      description: `Menghapus guru ${beforeResult.rows[0]?.nama || id}`,
+      before: beforeResult.rows[0],
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { logAuthActivity } from "@/lib/activity-log-client"
 import { signIn } from "@/lib/auth-client"
 
 export default function LoginPage() {
@@ -29,7 +30,14 @@ export default function LoginPage() {
       await signIn.email(
         { email, password },
         {
-          onSuccess: () => router.push("/dashboard"),
+          onSuccess: async () => {
+            await logAuthActivity({
+              action: "login",
+              description: `Login dashboard ${email}`,
+              metadata: { email },
+            })
+            router.push("/dashboard")
+          },
           onError: (ctx: { error: { message: string } }) => {
             setError(ctx.error.message || "Gagal masuk")
           },
@@ -46,7 +54,12 @@ export default function LoginPage() {
     <main className="relative flex min-h-svh items-center justify-center overflow-hidden bg-primary/15 px-4 py-6 md:px-8">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,var(--primary)_1px,transparent_1.5px)] [background-size:18px_18px] opacity-35" />
       <div className="absolute inset-0 bg-[linear-gradient(135deg,var(--primary)_0%,transparent_28%,transparent_72%,var(--primary)_100%)] opacity-20" />
-      <Card className="relative grid w-full max-w-4xl gap-0 overflow-hidden rounded-xl border bg-card p-0 shadow-sm md:min-h-[430px] md:grid-cols-[0.85fr_1.4fr]">
+      <div className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-primary/10 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 left-1/2 size-80 -translate-x-1/2 rounded-full bg-accent/50 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-5 left-1/2 h-28 w-[min(860px,calc(100%-2rem))] -translate-x-1/2 rounded-full bg-primary/25 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 left-1/2 h-32 w-[min(760px,calc(100%-3rem))] -translate-x-1/2 bg-[radial-gradient(circle_at_center,var(--primary)_1.5px,transparent_2px)] [background-size:18px_18px] opacity-30" />
+
+      <Card className="relative z-10 grid w-full max-w-4xl gap-0 overflow-hidden rounded-xl border bg-card p-0 shadow-sm md:min-h-[430px] md:grid-cols-[0.85fr_1.4fr]">
         <aside className="relative hidden overflow-hidden border-r bg-primary/10 md:flex md:flex-col md:justify-between">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,var(--primary)_1px,transparent_1.5px)] [background-size:14px_14px] opacity-30" />
           <div className="absolute inset-0 bg-gradient-to-b from-card/35 via-card/75 to-card" />
@@ -75,17 +88,33 @@ export default function LoginPage() {
 
             <div className="border-l-4 border-primary py-0.5 pl-4">
               <h3 className="text-lg font-semibold tracking-tight">
-                Portal dashboard ujian
+                Dashboard Rekapin
               </h3>
               <p className="mt-1.5 max-w-56 text-xs leading-5 text-muted-foreground">
                 Kelola absensi, pelanggaran, dan penghargaan dalam satu
                 dashboard.
               </p>
             </div>
+
+            <div className="relative -mx-4 mt-1 -mb-8 h-44 overflow-hidden">
+              <div className="pointer-events-none absolute top-1/2 left-1/2 size-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
+              <div className="pointer-events-none absolute inset-x-8 bottom-2 h-10 rounded-full bg-foreground/10 blur-2xl" />
+              <Image
+                src="/img/login-guru.png"
+                alt="Ilustrasi dashboard Rekapin"
+                width={420}
+                height={500}
+                sizes="280px"
+                className="relative mx-auto -mt-10 h-auto w-full max-w-[260px] object-contain drop-shadow-2xl"
+              />
+            </div>
           </div>
 
           <div className="relative p-6">
-            <div className="flex items-center justify-between rounded-lg border bg-card/90 px-3 py-2.5 text-[11px] shadow-sm">
+            <div className="pointer-events-none absolute inset-x-3 bottom-0 h-16 rounded-full bg-primary/25 blur-2xl" />
+            <div className="pointer-events-none absolute right-4 bottom-6 size-32 rounded-full bg-accent/60 blur-3xl" />
+            <div className="pointer-events-none absolute bottom-10 -left-8 size-24 rounded-full bg-primary/20 blur-2xl" />
+            <div className="relative flex items-center justify-between rounded-lg border bg-card/90 px-3 py-2.5 text-[11px] shadow-sm">
               <span className="text-muted-foreground">Versi</span>
               <span className="font-semibold tracking-wide">2.0.0</span>
             </div>

@@ -10,6 +10,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClipboardCheckIcon,
+  ClockIcon,
   HistoryIcon,
   HomeIcon,
   Loader2Icon,
@@ -34,6 +35,10 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 const storageKey = "rekapin-teacher-session"
+
+const SCHOOL_INFO = {
+  name: "SMAN 1 BANTARUJEG",
+}
 
 type TeacherSession = {
   id: number
@@ -166,15 +171,15 @@ export default function GuruPage() {
         <div className="pointer-events-none absolute -right-28 bottom-10 size-72 rounded-full bg-accent/50 blur-3xl" />
 
         <section className="relative mx-auto flex h-svh w-full max-w-5xl flex-col px-5 pt-0 pb-4 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-center md:gap-10 md:px-8 md:py-8 lg:px-10">
-          <div className="order-2 flex flex-1 flex-col justify-center gap-3 text-center md:order-1 md:gap-5 md:text-left">
+          <div className="order-2 flex flex-1 flex-col justify-start gap-3 text-center md:order-1 md:justify-center md:gap-5 md:text-left">
             <Badge className="mx-auto w-fit rounded-full bg-primary/10 px-3 py-1 text-primary hover:bg-primary/10 md:mx-0">
               <CalendarCheckIcon className="size-3.5" />
-              Portal Presensi Wali Kelas
+              Presensi Wali Kelas
             </Badge>
 
             <div className="space-y-2">
               <h1 className="text-2xl font-black tracking-tight md:text-5xl">
-                Portal Guru
+                Rekapin Wali Kelas
               </h1>
               <p className="mx-auto max-w-md text-xs leading-5 text-muted-foreground md:mx-0 md:text-base md:leading-6">
                 Masuk menggunakan NIP untuk mengelola absensi, rekap, dan poin
@@ -220,7 +225,7 @@ export default function GuruPage() {
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    Masuk Portal
+                    Masuk
                     <ChevronRightIcon className="size-4" />
                   </span>
                 )}
@@ -265,8 +270,22 @@ export default function GuruPage() {
             </div>
           </div>
 
-          <div className="order-1 -mx-5 flex h-[43svh] shrink-0 items-start justify-center px-0 pt-0 pb-1 md:order-2 md:mx-0 md:h-auto md:min-h-[640px] md:p-0">
-            <div className="relative flex w-full justify-center overflow-hidden">
+          <div className="order-1 -mx-5 flex h-[28svh] shrink-0 flex-col px-5 pt-3 pb-0 md:order-2 md:mx-0 md:h-auto md:min-h-[640px] md:p-0">
+            <div className="relative z-10 flex items-center justify-between md:hidden">
+              <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
+                <Image
+                  src="/logo.png"
+                  alt="Logo sekolah"
+                  width={24}
+                  height={24}
+                  className="size-6"
+                />
+                {SCHOOL_INFO.name}
+              </span>
+              <LoginClock />
+            </div>
+
+            <div className="relative -mx-5 flex w-[calc(100%+2.5rem)] justify-center overflow-hidden">
               <div className="pointer-events-none absolute top-1/2 left-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl md:size-96" />
               <div className="pointer-events-none absolute inset-x-10 bottom-2 h-10 rounded-full bg-foreground/10 blur-2xl" />
               <Image
@@ -275,7 +294,7 @@ export default function GuruPage() {
                 width={900}
                 height={1080}
                 sizes="(min-width: 768px) 44vw, 100vw"
-                className="relative -mt-8 h-auto w-full max-w-[520px] object-contain drop-shadow-2xl sm:-mt-12 md:mt-0 md:max-w-[680px]"
+                className="relative -mt-20 h-auto w-full max-w-[460px] object-contain drop-shadow-2xl sm:-mt-24 md:mt-0 md:max-w-[680px]"
                 priority
               />
             </div>
@@ -286,6 +305,48 @@ export default function GuruPage() {
   }
 
   return <TeacherPortal session={session} onLogout={handleLogout} />
+}
+
+function LoginClock() {
+  const [now, setNow] = useState(new Date())
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  const parts = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(now)
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "00"
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00"
+  const second = parts.find((part) => part.type === "second")?.value ?? "00"
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
+      <ClockIcon className="size-3" />
+      {hour}:{minute}:{second}
+    </span>
+  )
+}
+
+function SchoolHeroInfo() {
+  return (
+    <Badge className="mb-4 w-fit rounded-full bg-background/30 px-5 py-3 text-xs leading-none font-black tracking-tight text-primary-foreground shadow-lg shadow-foreground/20 backdrop-blur hover:bg-background/30">
+      <Image
+        src="/logo.png"
+        alt="Logo sekolah"
+        width={24}
+        height={24}
+        className="size-5 shrink-0"
+      />
+      {SCHOOL_INFO.name}
+    </Badge>
+  )
 }
 
 function TeacherPortal({
@@ -425,6 +486,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
         <div className="relative">
+          <SchoolHeroInfo />
           <p className="text-[11px] font-semibold opacity-90">{greeting} 👋</p>
           <h1 className="mt-0.5 text-lg font-black tracking-tight">
             {session.name}
@@ -727,6 +789,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
       <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="relative">
+          <SchoolHeroInfo />
           <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
             Rekap Absensi
           </p>
@@ -967,6 +1030,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
       <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
         <div className="relative">
+          <SchoolHeroInfo />
           <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
             Poin Siswa
           </p>
@@ -1175,25 +1239,30 @@ function TeacherProfileTab({
     <div className="flex flex-col gap-4 pb-6">
       <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
         <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
-        <div className="relative flex flex-col items-center pt-4">
-          <div className="flex size-20 items-center justify-center rounded-full border-4 border-background/30 bg-background text-2xl font-black text-primary-foreground shadow-2xl dark:text-primary">
-            {session.name
-              .split(" ")
-              .slice(0, 2)
-              .map((w) => w[0])
-              .join("")
-              .toUpperCase()}
+        <div className="relative flex flex-col pt-4">
+          <div className="-mt-4">
+            <SchoolHeroInfo />
           </div>
-          <h2 className="mt-3 text-lg font-black tracking-tight">
-            {session.name}
-          </h2>
-          <p className="mt-0.5 text-[11px] font-semibold opacity-90">
-            NIP {session.nip}
-          </p>
-          <Badge className="mt-2 rounded-full bg-background/20 px-3 py-0.5 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/20">
-            <UsersIcon className="size-3" />
-            {session.classroom_name || "-"}
-          </Badge>
+          <div className="flex flex-col items-center">
+            <div className="flex size-20 items-center justify-center rounded-full border-4 border-background/30 bg-background text-2xl font-black text-primary-foreground shadow-2xl dark:text-primary">
+              {session.name
+                .split(" ")
+                .slice(0, 2)
+                .map((w) => w[0])
+                .join("")
+                .toUpperCase()}
+            </div>
+            <h2 className="mt-3 text-lg font-black tracking-tight">
+              {session.name}
+            </h2>
+            <p className="mt-0.5 text-[11px] font-semibold opacity-90">
+              NIP {session.nip}
+            </p>
+            <Badge className="mt-2 rounded-full bg-background/20 px-3 py-0.5 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/20">
+              <UsersIcon className="size-3" />
+              {session.classroom_name || "-"}
+            </Badge>
+          </div>
         </div>
       </div>
 

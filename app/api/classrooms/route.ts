@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Pool } from "pg"
 
+import { writeActivityLog } from "@/lib/server/activity-log"
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 })
@@ -71,6 +73,16 @@ export async function POST(request: NextRequest) {
       ]
     )
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "create",
+      entity: "classrooms",
+      entityId: result.rows[0].id,
+      description: `Membuat kelas ${result.rows[0].name}`,
+      after: result.rows[0],
+    })
+
     return NextResponse.json(result.rows[0], { status: 201 })
   } catch (error) {
     console.error("Error creating classroom:", error)
@@ -100,6 +112,11 @@ export async function PUT(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    const beforeResult = await pool.query(
+      `SELECT id, name, teacher_id, wa_group_id, created_at, updated_at, deleted_at FROM classrooms WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
 
     const result = await pool.query(
       `
@@ -133,6 +150,17 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    await writeActivityLog({
+      pool,
+      request,
+      action: "update",
+      entity: "classrooms",
+      entityId: id,
+      description: `Mengubah kelas ${result.rows[0].name}`,
+      before: beforeResult.rows[0],
+      after: result.rows[0],
+    })
+
     return NextResponse.json(result.rows[0])
   } catch (error) {
     console.error("Error updating classroom:", error)
@@ -155,6 +183,11 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    const beforeResult = await pool.query(
+      `SELECT id, name, teacher_id, wa_group_id, created_at, updated_at, deleted_at FROM classrooms WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+
     const result = await pool.query(
       `
         UPDATE classrooms
@@ -171,6 +204,16 @@ export async function DELETE(request: NextRequest) {
         { status: 404 }
       )
     }
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "delete",
+      entity: "classrooms",
+      entityId: id,
+      description: `Menghapus kelas ${beforeResult.rows[0]?.name || id}`,
+      before: beforeResult.rows[0],
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {

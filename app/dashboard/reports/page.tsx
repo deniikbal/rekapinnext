@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
+import { logExportActivity } from "@/lib/activity-log-client"
 import { exportAttendanceToExcel } from "@/lib/excel-utils"
 import { generateViolationPDF } from "@/lib/pdf-utils"
 import { Badge } from "@/components/ui/badge"
@@ -187,6 +188,19 @@ export default function ReportsPage() {
       }
 
       await generateViolationPDF(data)
+      await logExportActivity({
+        description: `Mengunduh PDF laporan pelanggaran ${data.student?.name || "siswa"}`,
+        entity: "reports",
+        entityId: student.id,
+        metadata: {
+          type: "pdf",
+          report: "student_violation",
+          student_id: student.id,
+          student_name: data.student?.name,
+          classroom: data.student?.className,
+          active_tab: activeTab,
+        },
+      })
       toast.success("PDF laporan berhasil diunduh")
     } catch (error) {
       console.error("Error generating violation PDF:", error)
@@ -301,6 +315,21 @@ export default function ReportsPage() {
         endDate,
         classroomName: selectedClassroomName,
         dateRangeDisplay: `${formatDate(startDate)} s/d ${formatDate(endDate)}`,
+      })
+      await logExportActivity({
+        description: "Mengunduh Excel laporan absensi",
+        entity: "reports",
+        metadata: {
+          type: "excel",
+          report: "attendance",
+          start_date: startDate,
+          end_date: endDate,
+          classroom_id: selectedClassroom,
+          classroom_name: selectedClassroomName,
+          search: query || null,
+          exported_rows: filteredAttendance.length,
+          active_tab: activeTab,
+        },
       })
       toast.success("Laporan absensi Excel berhasil diunduh")
     } catch (error) {

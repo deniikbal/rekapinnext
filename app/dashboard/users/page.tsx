@@ -12,6 +12,7 @@ import {
   ShieldCheckIcon,
   Trash2Icon,
   UserCogIcon,
+  UserCheckIcon,
   XCircleIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -107,7 +108,7 @@ export default function UsersPage() {
   const [createForm, setCreateForm] = useState({
     name: "",
     email: "",
-    role: "user",
+    role: "guru",
     password: "",
   })
   const [showEditPassword, setShowEditPassword] = useState(false)
@@ -197,7 +198,7 @@ export default function UsersPage() {
       const created = await res.json()
       setUsers((prev) => [...prev, created])
       setIsCreateOpen(false)
-      setCreateForm({ name: "", email: "", role: "user", password: "" })
+      setCreateForm({ name: "", email: "", role: "guru", password: "" })
       toast.success("User berhasil dibuat")
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal membuat user")
@@ -472,7 +473,7 @@ export default function UsersPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="user">User</SelectItem>
+                    <SelectItem value="guru">Guru</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -585,7 +586,7 @@ export default function UsersPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="admin">Admin</SelectItem>
-                    <SelectItem value="user">User</SelectItem>
+                    <SelectItem value="guru">Guru</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -634,7 +635,12 @@ function getRoleBadge(role: string | null) {
     )
   }
 
-  return <Badge variant="outline">{role || "user"}</Badge>
+  return (
+    <Badge className="bg-attendance-present/10 text-attendance-present hover:bg-attendance-present/10">
+      <UserCheckIcon className="size-3.5" />
+      Guru
+    </Badge>
+  )
 }
 
 function getInitials(name: string) {

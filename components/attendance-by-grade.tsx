@@ -19,8 +19,15 @@ import {
 import { NativeSelect } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
 const gradeOrder = ["X", "XI", "XII"] as const
+
+const rankBadgeClassNames = [
+  "bg-primary text-primary-foreground hover:bg-primary",
+  "bg-accent text-accent-foreground hover:bg-accent",
+  "bg-secondary text-secondary-foreground hover:bg-secondary",
+]
 
 type GradeAttendance = {
   grade: string
@@ -99,7 +106,7 @@ export function AttendanceByGrade() {
           <div className="space-y-1">
             <CardTitle>Kehadiran Per Angkatan</CardTitle>
             <CardDescription>
-              Ringkasan kehadiran kelas X, XI, dan XII dalam satu baris.
+              Ringkasan kehadiran kelas X, XI, dan XII per bulan.
             </CardDescription>
           </div>
           <NativeSelect
@@ -117,7 +124,7 @@ export function AttendanceByGrade() {
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {gradeOrder.map((grade) => (
               <div key={grade} className="rounded-2xl border bg-card p-3">
                 <Skeleton className="h-4 w-14" />
@@ -135,7 +142,7 @@ export function AttendanceByGrade() {
             Belum ada data kehadiran bulan ini.
           </p>
         ) : (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {grades.map((grade) => {
               const isOpen = openGrades[grade.grade] ?? false
 
@@ -180,15 +187,27 @@ export function AttendanceByGrade() {
                           Belum ada kelas
                         </p>
                       ) : (
-                        grade.classes.map((cls) => (
+                        grade.classes.map((cls, index) => (
                           <div
                             key={cls.name}
                             className="rounded-xl bg-muted/40 p-2"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="truncate font-bold">
-                                {cls.name}
-                              </span>
+                              <div className="flex min-w-0 items-center gap-2">
+                                <Badge
+                                  variant="secondary"
+                                  className={cn(
+                                    "size-5 shrink-0 justify-center rounded-full p-0 text-[10px]",
+                                    rankBadgeClassNames[index] ??
+                                      "bg-muted text-muted-foreground hover:bg-muted"
+                                  )}
+                                >
+                                  {index + 1}
+                                </Badge>
+                                <span className="truncate font-bold">
+                                  {cls.name}
+                                </span>
+                              </div>
                               <span className="shrink-0 font-black text-muted-foreground tabular-nums">
                                 {cls.percentage.toFixed(2)}%
                               </span>

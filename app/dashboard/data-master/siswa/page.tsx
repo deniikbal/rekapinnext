@@ -33,7 +33,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -77,6 +76,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+type StudentOrganizationRole = "none" | "class_captain" | "osis"
+
 interface Student {
   id: number
   name: string
@@ -87,6 +88,7 @@ interface Student {
   created_at: string
   updated_at: string
   is_chief: boolean
+  organization_role: StudentOrganizationRole | null
   status: string
   photo: string | null
   pob: string | null
@@ -105,7 +107,7 @@ const initialForm = {
   pob: "",
   dob: "",
   classroom_id: "",
-  is_chief: false,
+  organization_role: "none" as StudentOrganizationRole,
 }
 
 export default function DataSiswaPage() {
@@ -220,7 +222,7 @@ export default function DataSiswaPage() {
       pob: student.pob || "",
       dob: student.dob || "",
       classroom_id: student.classroom_id ? String(student.classroom_id) : "",
-      is_chief: student.is_chief,
+      organization_role: getStudentOrganizationRole(student),
     })
     setFormError("")
     setIsFormOpen(true)
@@ -243,7 +245,8 @@ export default function DataSiswaPage() {
           pob: form.pob,
           dob: form.dob,
           classroom_id: form.classroom_id,
-          is_chief: form.is_chief,
+          is_chief: form.organization_role === "class_captain",
+          organization_role: form.organization_role,
         }),
       })
 
@@ -315,6 +318,7 @@ export default function DataSiswaPage() {
           dob: mutationStudent.dob,
           classroom_id: mutationStudent.classroom_id,
           is_chief: mutationStudent.is_chief,
+          organization_role: getStudentOrganizationRole(mutationStudent),
           status: mutationForm.status,
           mutation_reason: mutationForm.mutation_reason,
           mutation_date: new Date().toISOString().slice(0, 10),
@@ -378,6 +382,12 @@ export default function DataSiswaPage() {
   const getGenderLabel = (gender: string | null) => {
     if (!gender) return "-"
     return gender === "L" ? "Laki-laki" : "Perempuan"
+  }
+
+  const getOrganizationRoleLabel = (role: StudentOrganizationRole) => {
+    if (role === "class_captain") return "Ketua Kelas"
+    if (role === "osis") return "OSIS"
+    return "Tidak ada"
   }
 
   if (loading) {
@@ -540,23 +550,31 @@ export default function DataSiswaPage() {
                     </Select>
                   </div>
 
-                  <div className="flex items-center gap-3 rounded-lg border p-3 md:col-span-2">
-                    <Checkbox
-                      id="is_chief"
-                      checked={form.is_chief}
-                      onCheckedChange={(checked) =>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="organization_role">Peran Siswa</Label>
+                    <Select
+                      value={form.organization_role}
+                      onValueChange={(value) =>
                         setForm((current) => ({
                           ...current,
-                          is_chief: checked === true,
+                          organization_role: value as StudentOrganizationRole,
                         }))
                       }
-                    />
-                    <div className="space-y-1 leading-none">
-                      <Label htmlFor="is_chief">Ketua Kelas</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Tandai jika siswa ini adalah ketua kelas.
-                      </p>
-                    </div>
+                    >
+                      <SelectTrigger id="organization_role" className="w-full">
+                        <SelectValue placeholder="Pilih peran siswa" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Tidak ada</SelectItem>
+                        <SelectItem value="class_captain">
+                          Ketua Kelas
+                        </SelectItem>
+                        <SelectItem value="osis">OSIS</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground">
+                      Pilih jika siswa menjabat sebagai ketua kelas atau OSIS.
+                    </p>
                   </div>
                 </div>
 
@@ -651,12 +669,11 @@ export default function DataSiswaPage() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <span>{student.nis || "-"}</span>
-                          {student.is_chief && (
-                            <Badge
-                              variant="outline"
-                              className="border-primary/30 bg-primary/10 text-primary"
-                            >
-                              Ketua Kelas
+                          {getStudentOrganizationRole(student) !== "none" && (
+                            <Badge variant="outline">
+                              {getOrganizationRoleLabel(
+                                getStudentOrganizationRole(student)
+                              )}
                             </Badge>
                           )}
                         </div>
@@ -875,6 +892,12 @@ export default function DataSiswaPage() {
       </AlertDialog>
     </DashboardShell>
   )
+}
+
+function getStudentOrganizationRole(student: Student): StudentOrganizationRole {
+  if (student.organization_role === "class_captain") return "class_captain"
+  if (student.organization_role === "osis") return "osis"
+  return student.is_chief ? "class_captain" : "none"
 }
 
 function getVisiblePages(currentPage: number, totalPages: number) {

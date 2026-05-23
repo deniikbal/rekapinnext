@@ -34,6 +34,7 @@ import {
   ScanLineIcon,
   SchoolIcon,
   SearchIcon,
+  ShieldAlertIcon,
   SparklesIcon,
   SunIcon,
   TriangleAlertIcon,
@@ -54,6 +55,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { PiketMobile } from "@/components/piket-mobile"
 import { cn } from "@/lib/utils"
 
 const storageKey = "rekapin-student-nis"
@@ -72,6 +74,7 @@ type StudentPortal = {
     classroom: string
     homeroom: string
     is_chief: boolean
+    organization_role: "none" | "class_captain" | "osis" | null
   }
   today: string
   attendance: Attendance | null
@@ -329,7 +332,13 @@ function LoginView({
       {/* Header: school name + clock */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3">
         <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
-          <Image src="/logo.png" alt="" width={24} height={24} className="size-6" />
+          <Image
+            src="/logo.png"
+            alt=""
+            width={24}
+            height={24}
+            className="size-6"
+          />
           {SCHOOL_INFO.name}
         </span>
         <LoginClock />
@@ -449,7 +458,7 @@ function LoginClock() {
   }, [])
   const { hour, minute, second } = splitClock(now)
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black text-foreground tabular-nums shadow-sm">
       <ClockIcon className="size-3" />
       {hour}:{minute}:{second}
     </span>
@@ -586,12 +595,19 @@ function BarcodeScannerDialog({
   )
 }
 
-type StudentTab = "home" | "history" | "notifikasi" | "kelas" | "profile"
+type StudentTab =
+  | "home"
+  | "history"
+  | "notifikasi"
+  | "kelas"
+  | "piket"
+  | "profile"
 
 const studentTabs = [
   { value: "home", label: "Beranda", icon: HomeIcon },
   { value: "history", label: "Riwayat", icon: HistoryIcon },
   { value: "kelas", label: "Absen", icon: SchoolIcon, captainOnly: true },
+  { value: "piket", label: "Piket", icon: ShieldAlertIcon, osisOnly: true },
   { value: "notifikasi", label: "Poin", icon: SparklesIcon },
   { value: "profile", label: "Profil", icon: UserRoundIcon },
 ] as const
@@ -688,6 +704,10 @@ function AttendanceView({
         <CaptainTab portal={portal} />
       ) : null}
 
+      {activeTab === "piket" && portal.student.organization_role === "osis" ? (
+        <PiketMobile embedded />
+      ) : null}
+
       {activeTab === "profile" ? (
         <StudentProfileTab
           portal={portal}
@@ -701,6 +721,7 @@ function AttendanceView({
         activeTab={activeTab}
         onTabChange={setActiveTab}
         isCaptain={portal.student.is_chief}
+        isOsis={portal.student.organization_role === "osis"}
       />
     </div>
   )
@@ -835,7 +856,6 @@ function HomeTab({
       </div>
 
       {bannerBlock}
-
     </div>
   )
 }
@@ -1352,29 +1372,22 @@ function AbsenMainCard({
   )
 }
 
-function HolidayHero({
-  portal,
-  now,
-}: {
-  portal: StudentPortal
-  now: Date
-}) {
+function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
   const { hour, minute, second } = useMemo(() => splitClock(now), [now])
   const isWeekend = Boolean(portal.holiday?.isWeekend)
   const holidayName =
-    portal.holiday?.name ||
-    (isWeekend ? "Akhir Pekan" : "Hari Libur Nasional")
+    portal.holiday?.name || (isWeekend ? "Akhir Pekan" : "Hari Libur Nasional")
   const pillLabel = isWeekend ? "Akhir Pekan" : "Hari Libur"
 
   return (
     <div className="flex flex-col gap-5">
       {/* Top row: status pill + clock */}
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-black tracking-wide uppercase text-primary-foreground dark:text-primary">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-black tracking-wide text-primary-foreground uppercase dark:text-primary">
           <SunIcon className="size-3" />
           {pillLabel}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black text-foreground tabular-nums shadow-sm">
           <ClockIcon className="size-3" />
           {hour}:{minute}:{second}
         </span>
@@ -1390,7 +1403,7 @@ function HolidayHero({
         <p className="text-[10px] font-black tracking-[0.25em] text-muted-foreground uppercase">
           Selamat Libur
         </p>
-        <h2 className="text-balance text-2xl leading-tight font-black tracking-tight">
+        <h2 className="text-2xl leading-tight font-black tracking-tight text-balance">
           {holidayName}
         </h2>
         <p className="text-xs font-medium text-muted-foreground">
@@ -1904,8 +1917,16 @@ function StudentHistoryTab({
         <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
 
         <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
-          <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
-          <span className="text-[10px] font-black tracking-tight">{SCHOOL_INFO.name}</span>
+          <Image
+            src="/logo.png"
+            alt=""
+            width={20}
+            height={20}
+            className="size-5"
+          />
+          <span className="text-[10px] font-black tracking-tight">
+            {SCHOOL_INFO.name}
+          </span>
         </div>
 
         <div className="relative flex items-center justify-between gap-3">
@@ -2273,8 +2294,16 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
         <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
 
         <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
-          <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
-          <span className="text-[10px] font-black tracking-tight">{SCHOOL_INFO.name}</span>
+          <Image
+            src="/logo.png"
+            alt=""
+            width={20}
+            height={20}
+            className="size-5"
+          />
+          <span className="text-[10px] font-black tracking-tight">
+            {SCHOOL_INFO.name}
+          </span>
         </div>
 
         <div className="relative">
@@ -2531,8 +2560,16 @@ function StudentProfileTab({
         <div className="pointer-events-none absolute -bottom-2 left-12 size-14 rounded-full bg-background/10" />
 
         <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
-          <Image src="/logo.png" alt="" width={20} height={20} className="size-5" />
-          <span className="text-[10px] font-black tracking-tight">{SCHOOL_INFO.name}</span>
+          <Image
+            src="/logo.png"
+            alt=""
+            width={20}
+            height={20}
+            className="size-5"
+          />
+          <span className="text-[10px] font-black tracking-tight">
+            {SCHOOL_INFO.name}
+          </span>
         </div>
 
         <div className="relative flex flex-col items-center">
@@ -3280,14 +3317,18 @@ function StudentBottomNav({
   activeTab,
   onTabChange,
   isCaptain,
+  isOsis,
 }: {
   activeTab: StudentTab
   onTabChange: (tab: StudentTab) => void
   isCaptain: boolean
+  isOsis: boolean
 }) {
-  const visibleTabs = studentTabs.filter(
-    (tab) => !("captainOnly" in tab && tab.captainOnly) || isCaptain
-  )
+  const visibleTabs = studentTabs.filter((tab) => {
+    if ("captainOnly" in tab && tab.captainOnly) return isCaptain
+    if ("osisOnly" in tab && tab.osisOnly) return isOsis
+    return true
+  })
 
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[430px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">

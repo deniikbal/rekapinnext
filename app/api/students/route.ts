@@ -9,12 +9,41 @@ const pool = new Pool({
 
 const studentSelect = `
   id, name, nis, email, classroom_id, gender,
-  created_at, updated_at, deleted_at, is_chief,
+  created_at, updated_at, deleted_at, is_chief, organization_role,
   status, photo, mutation_reason, mutation_date, pob, dob
 `
 
+const validOrganizationRoles = new Set(["none", "class_captain", "osis"])
+
+let ensureOrganizationRoleColumnPromise: Promise<void> | null = null
+
+function ensureOrganizationRoleColumn() {
+  ensureOrganizationRoleColumnPromise ??= pool
+    .query(
+      `ALTER TABLE students
+       ADD COLUMN IF NOT EXISTS organization_role text DEFAULT 'none';
+
+       UPDATE students
+       SET organization_role = 'class_captain'
+       WHERE is_chief = true
+         AND (organization_role IS NULL OR organization_role = 'none')`
+    )
+    .then(() => undefined)
+
+  return ensureOrganizationRoleColumnPromise
+}
+
+function normalizeOrganizationRole(value: unknown, isChief: boolean) {
+  const role =
+    typeof value === "string" ? value : isChief ? "class_captain" : "none"
+
+  return validOrganizationRoles.has(role) ? role : "none"
+}
+
 export async function GET() {
   try {
+    await ensureOrganizationRoleColumn()
+
     const result = await pool.query(`
       SELECT ${studentSelect}
       FROM students
@@ -44,12 +73,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    await ensureOrganizationRoleColumn()
+
+    const organizationRole = normalizeOrganizationRole(
+      body.organization_role,
+      Boolean(body.is_chief)
+    )
+
     const result = await pool.query(
       `
         INSERT INTO students (
-          name, nis, gender, pob, dob, classroom_id, is_chief, status
+          name, nis, gender, pob, dob, classroom_id, is_chief, organization_role, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, 'aktif')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'aktif')
         RETURNING ${studentSelect}
       `,
       [
@@ -59,7 +95,8 @@ export async function POST(request: NextRequest) {
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
         body.classroom_id ? Number(body.classroom_id) : null,
-        Boolean(body.is_chief),
+        organizationRole === "class_captain",
+        organizationRole,
       ]
     )
 
@@ -103,6 +140,13 @@ export async function PUT(request: NextRequest) {
       )
     }
 
+    await ensureOrganizationRoleColumn()
+
+    const organizationRole = normalizeOrganizationRole(
+      body.organization_role,
+      Boolean(body.is_chief)
+    )
+
     const beforeResult = await pool.query(
       `SELECT ${studentSelect} FROM students WHERE id = $1 AND deleted_at IS NULL`,
       [id]
@@ -119,11 +163,12 @@ export async function PUT(request: NextRequest) {
           dob = $5,
           classroom_id = $6,
           is_chief = $7,
-          status = COALESCE($8, status),
-          mutation_reason = COALESCE($9, mutation_reason),
-          mutation_date = COALESCE($10, mutation_date),
+          organization_role = $8,
+          status = COALESCE($9, status),
+          mutation_reason = COALESCE($10, mutation_reason),
+          mutation_date = COALESCE($11, mutation_date),
           updated_at = now()
-        WHERE id = $11 AND deleted_at IS NULL
+        WHERE id = $12 AND deleted_at IS NULL
         RETURNING ${studentSelect}
       `,
       [
@@ -133,7 +178,8 @@ export async function PUT(request: NextRequest) {
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
         body.classroom_id ? Number(body.classroom_id) : null,
-        Boolean(body.is_chief),
+        organizationRole === "class_captain",
+        organizationRole,
         body.status || null,
         body.mutation_reason ? String(body.mutation_reason).trim() : null,
         body.mutation_date || null,
@@ -171,6 +217,8 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    await ensureOrganizationRoleColumn()
+
     const body = await request.json()
     const id = Number(body.id)
 

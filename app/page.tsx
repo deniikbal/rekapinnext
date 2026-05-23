@@ -731,7 +731,9 @@ function HomeTab({
   banner: BannerProps
 }) {
   const hasCheckedIn = Boolean(portal.attendance)
-  const isHoliday = Boolean(portal.holiday?.isHoliday)
+  const isHoliday =
+    Boolean(portal.holiday?.isHoliday) &&
+    portal.settings?.is_holiday_block_enabled !== false
   const lateMinutes = Number(portal.attendance?.late_minutes || 0)
   const attendanceTime = useMemo(
     () => getTodayAttendanceTime(portal, historyData),

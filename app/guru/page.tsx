@@ -166,91 +166,95 @@ export default function GuruPage() {
 
   if (!session) {
     return (
-      <main className="relative flex h-svh overflow-hidden bg-background font-sans text-foreground">
-        <div className="pointer-events-none absolute -top-32 left-1/2 size-80 -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute -right-28 bottom-10 size-72 rounded-full bg-accent/50 blur-3xl" />
+      <main className="min-h-svh bg-muted/40 font-sans text-foreground">
+        <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:border sm:shadow-2xl sm:shadow-foreground/10">
 
-        <section className="relative mx-auto flex h-svh w-full max-w-5xl flex-col px-5 pt-0 pb-4 md:grid md:grid-cols-[1.05fr_0.95fr] md:items-center md:gap-10 md:px-8 md:py-8 lg:px-10">
-          <div className="order-2 flex flex-1 flex-col justify-start gap-3 text-center md:order-1 md:justify-center md:gap-5 md:text-left">
-            <Badge className="mx-auto w-fit rounded-full bg-primary/10 px-3 py-1 text-primary hover:bg-primary/10 md:mx-0">
-              <CalendarCheckIcon className="size-3.5" />
-              Presensi Wali Kelas
-            </Badge>
+          {/* Header: logo + jam */}
+          <div className="flex items-center justify-between px-5 pt-4 pb-3">
+            <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
+              <Image src="/logo.png" alt="" width={24} height={24} className="size-6" />
+              {SCHOOL_INFO.name}
+            </span>
+            <LoginClock />
+          </div>
 
+          {/* Hero image */}
+          <div className="-mb-4 px-4">
+            <Image
+              src="/img/login-guru.png"
+              alt="Ilustrasi Portal Guru"
+              width={520}
+              height={400}
+              priority
+              className="h-auto w-full object-contain"
+            />
+          </div>
+
+          {/* Judul */}
+          <div className="px-6 pt-1 pb-2">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1">
+              <CalendarCheckIcon className="size-3.5 text-primary-foreground dark:text-primary" />
+              <span className="text-[11px] font-black text-primary-foreground dark:text-primary">Portal Wali Kelas</span>
+            </div>
+            <h1 className="text-2xl font-black leading-tight tracking-tight">
+              Selamat Datang
+              <span className="block text-primary-foreground dark:text-primary">Kembali 👋</span>
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Masuk dengan NIP untuk mengelola absensi siswa kelas Anda.
+            </p>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleLogin} className="flex flex-1 flex-col gap-4 px-6 pt-2 pb-6">
             <div className="space-y-2">
-              <h1 className="text-2xl font-black tracking-tight md:text-5xl">
-                Rekapin Wali Kelas
-              </h1>
-              <p className="mx-auto max-w-md text-xs leading-5 text-muted-foreground md:mx-0 md:text-base md:leading-6">
-                Masuk menggunakan NIP untuk mengelola absensi, rekap, dan poin
-                siswa kelas Anda.
+              <label
+                htmlFor="nip-input"
+                className="text-xs font-black tracking-wider text-muted-foreground uppercase"
+              >
+                Nomor Induk Pegawai (NIP)
+              </label>
+              <div className="relative">
+                <div className="pointer-events-none absolute inset-y-0 left-4 flex items-center">
+                  <UserIcon className="size-4 text-muted-foreground" />
+                </div>
+                <Input
+                  id="nip-input"
+                  value={nip}
+                  onChange={(e) => setNip(e.target.value)}
+                  inputMode="numeric"
+                  autoComplete="username"
+                  placeholder="Masukkan NIP Anda"
+                  className="h-12 rounded-2xl border-border bg-card pl-11 pr-4 text-base font-bold tracking-wide shadow-sm placeholder:text-muted-foreground/60 focus-visible:ring-primary/30"
+                  required
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Gunakan NIP yang terdaftar di sistem sekolah.
               </p>
             </div>
 
-            <form
-              onSubmit={handleLogin}
-              className="mx-auto w-full max-w-sm space-y-3 md:mx-0 md:space-y-4"
+            <Button
+              id="guru-login-btn"
+              type="submit"
+              disabled={isLoggingIn}
+              className="h-12 w-full rounded-2xl text-base font-black shadow-lg shadow-primary/25 active:scale-[0.98]"
             >
-              <div className="space-y-2 text-left">
-                <label
-                  htmlFor="nip-input"
-                  className="text-xs font-black tracking-wider text-muted-foreground uppercase"
-                >
-                  Nomor Induk Pegawai (NIP)
-                </label>
-                <div className="relative">
-                  <UserIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="nip-input"
-                    value={nip}
-                    onChange={(e) => setNip(e.target.value)}
-                    inputMode="numeric"
-                    autoComplete="username"
-                    placeholder=""
-                    className="h-12 rounded-2xl bg-muted/60 pl-9 text-center text-base font-bold tracking-wide shadow-sm md:h-13"
-                    required
-                  />
-                </div>
-              </div>
+              {isLoggingIn ? (
+                <span className="flex items-center gap-2">
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Memverifikasi...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  Masuk ke Portal
+                  <ChevronRightIcon className="size-4" />
+                </span>
+              )}
+            </Button>
 
-              <Button
-                type="submit"
-                disabled={isLoggingIn}
-                className="h-12 w-full rounded-2xl text-base font-black shadow-lg shadow-primary/20 active:scale-[0.98] md:h-13"
-              >
-                {isLoggingIn ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2Icon className="size-4 animate-spin" />
-                    Memverifikasi...
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    Masuk
-                    <ChevronRightIcon className="size-4" />
-                  </span>
-                )}
-              </Button>
-            </form>
-
-            <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-1.5 md:mx-0 md:items-start md:gap-3">
-              <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
-                <CheckCircle2Icon className="size-3.5 text-primary" />
-                Data tersinkron otomatis setelah login
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 rounded-full text-xs font-bold text-muted-foreground"
-                asChild
-              >
-                <Link href="/">
-                  <ChevronLeftIcon className="size-3.5" />
-                  Kembali ke halaman Siswa
-                </Link>
-              </Button>
-            </div>
-
-            <div className="hidden grid-cols-3 gap-2 pt-1 md:grid">
+            {/* Fitur singkat */}
+            <div className="grid grid-cols-3 gap-2">
               {[
                 { icon: ClipboardCheckIcon, label: "Absensi" },
                 { icon: HistoryIcon, label: "Rekap" },
@@ -260,46 +264,30 @@ export default function GuruPage() {
                 return (
                   <div
                     key={item.label}
-                    className="flex flex-col items-center gap-1 rounded-2xl bg-muted/50 px-2 py-3 text-xs font-black text-muted-foreground"
+                    className="flex flex-col items-center gap-1.5 rounded-2xl bg-muted/60 py-3 text-[11px] font-black text-muted-foreground"
                   >
-                    <Icon className="size-4 text-primary" />
+                    <Icon className="size-4 text-primary-foreground dark:text-primary" />
                     {item.label}
                   </div>
                 )
               })}
             </div>
-          </div>
 
-          <div className="order-1 -mx-5 flex h-[28svh] shrink-0 flex-col px-5 pt-3 pb-0 md:order-2 md:mx-0 md:h-auto md:min-h-[640px] md:p-0">
-            <div className="relative z-10 flex items-center justify-between md:hidden">
-              <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
-                <Image
-                  src="/logo.png"
-                  alt="Logo sekolah"
-                  width={24}
-                  height={24}
-                  className="size-6"
-                />
-                {SCHOOL_INFO.name}
-              </span>
-              <LoginClock />
+            <div className="mt-auto flex flex-col items-center gap-2 pt-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                <CheckCircle2Icon className="size-3.5 text-attendance-present" />
+                Data absensi tersinkron otomatis
+              </div>
+              <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs font-bold text-muted-foreground" asChild>
+                <Link href="/">
+                  <ChevronLeftIcon className="size-3.5" />
+                  Kembali ke Portal Siswa
+                </Link>
+              </Button>
             </div>
+          </form>
 
-            <div className="relative -mx-5 flex w-[calc(100%+2.5rem)] justify-center overflow-hidden">
-              <div className="pointer-events-none absolute top-1/2 left-1/2 size-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl md:size-96" />
-              <div className="pointer-events-none absolute inset-x-10 bottom-2 h-10 rounded-full bg-foreground/10 blur-2xl" />
-              <Image
-                src="/img/login-guru.png"
-                alt="Ilustrasi Portal Guru"
-                width={900}
-                height={1080}
-                sizes="(min-width: 768px) 44vw, 100vw"
-                className="relative -mt-20 h-auto w-full max-w-[460px] object-contain drop-shadow-2xl sm:-mt-24 md:mt-0 md:max-w-[680px]"
-                priority
-              />
-            </div>
-          </div>
-        </section>
+        </div>
       </main>
     )
   }
@@ -307,14 +295,12 @@ export default function GuruPage() {
   return <TeacherPortal session={session} onLogout={handleLogout} />
 }
 
-function LoginClock() {
+function useClockTime() {
   const [now, setNow] = useState(new Date())
-
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(id)
   }, [])
-
   const parts = new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
     hour: "2-digit",
@@ -322,17 +308,25 @@ function LoginClock() {
     second: "2-digit",
     hour12: false,
   }).formatToParts(now)
-  const hour = parts.find((part) => part.type === "hour")?.value ?? "00"
-  const minute = parts.find((part) => part.type === "minute")?.value ?? "00"
-  const second = parts.find((part) => part.type === "second")?.value ?? "00"
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "00"
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "00"
+  const second = parts.find((p) => p.type === "second")?.value ?? "00"
+  return `${hour}:${minute}:${second}`
+}
 
+/** Versi mobile — standalone pill dengan icon */
+function LoginClock() {
+  const time = useClockTime()
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
       <ClockIcon className="size-3" />
-      {hour}:{minute}:{second}
+      {time}
     </span>
   )
 }
+
+/** Versi overlay panel kiri — dark glassmorphism pill */
+
 
 function SchoolHeroInfo() {
   return (

@@ -34,7 +34,6 @@ import {
   ScanLineIcon,
   SchoolIcon,
   SearchIcon,
-  ShieldCheckIcon,
   SparklesIcon,
   SunIcon,
   TriangleAlertIcon,
@@ -837,9 +836,6 @@ function HomeTab({
 
       {bannerBlock}
 
-      <div className="px-5">
-        <SyaratCard />
-      </div>
     </div>
   )
 }
@@ -1651,23 +1647,6 @@ function HolidayIllustration() {
     />
   )
 }
-function SyaratCard() {
-  return (
-    <div className="flex items-start gap-2.5 rounded-xl bg-attendance-present/10 p-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-card shadow-sm">
-        <ShieldCheckIcon className="size-4 text-attendance-present" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-black tracking-tight">Syarat Absen Datang</p>
-        <p className="mt-0.5 text-[11px] leading-4 font-medium text-muted-foreground">
-          Kamu harus berada dalam radius area sekolah untuk dapat melakukan
-          absensi.
-        </p>
-      </div>
-    </div>
-  )
-}
-
 function getStatusPill({
   hasCheckedIn,
   isHoliday,

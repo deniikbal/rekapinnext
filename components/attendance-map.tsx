@@ -75,7 +75,18 @@ export function AttendanceMap({
         </LayersControl.BaseLayer>
       </LayersControl>
       <MapClickHandler onChange={onChange} />
-      <Marker position={[latitude, longitude]} icon={markerIcon} />
+      <Marker
+        draggable
+        position={[latitude, longitude]}
+        icon={markerIcon}
+        eventHandlers={{
+          dragend(event) {
+            const marker = event.target as L.Marker
+            const position = marker.getLatLng()
+            onChange(position.lat, position.lng)
+          },
+        }}
+      />
       <Circle
         center={[latitude, longitude]}
         radius={radius}

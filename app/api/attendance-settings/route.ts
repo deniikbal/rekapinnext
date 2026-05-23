@@ -11,6 +11,17 @@ const settingsSelect = `
   created_at, updated_at, deleted_at
 `
 
+const defaultSettings = {
+  latitude: "-6.917464",
+  longitude: "107.619123",
+  radius: 100,
+  is_gps_active: true,
+  start_time: "06:30",
+  end_time: "15:00",
+  deadline_time: "07:00",
+  is_holiday_block_enabled: true,
+}
+
 export async function GET() {
   try {
     const result = await pool.query(`
@@ -26,6 +37,51 @@ export async function GET() {
     console.error("Error fetching attendance settings:", error)
     return NextResponse.json(
       { error: "Failed to fetch attendance settings" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function POST() {
+  try {
+    const existing = await pool.query(`
+      SELECT ${settingsSelect}
+      FROM attendance_settings
+      WHERE deleted_at IS NULL
+      ORDER BY id ASC
+      LIMIT 1
+    `)
+
+    if (existing.rows[0]) {
+      return NextResponse.json(existing.rows[0])
+    }
+
+    const result = await pool.query(
+      `
+        INSERT INTO attendance_settings (
+          latitude, longitude, radius, is_gps_active, start_time,
+          end_time, deadline_time, is_holiday_block_enabled
+        )
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        RETURNING ${settingsSelect}
+      `,
+      [
+        defaultSettings.latitude,
+        defaultSettings.longitude,
+        defaultSettings.radius,
+        defaultSettings.is_gps_active,
+        defaultSettings.start_time,
+        defaultSettings.end_time,
+        defaultSettings.deadline_time,
+        defaultSettings.is_holiday_block_enabled,
+      ]
+    )
+
+    return NextResponse.json(result.rows[0], { status: 201 })
+  } catch (error) {
+    console.error("Error seeding attendance settings:", error)
+    return NextResponse.json(
+      { error: "Failed to seed attendance settings" },
       { status: 500 }
     )
   }

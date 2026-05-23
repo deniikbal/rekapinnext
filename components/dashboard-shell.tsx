@@ -101,6 +101,12 @@ const masterNavigation = [
     icon: TriangleAlertIcon,
   },
   { title: "Jenis Reward", href: "/dashboard/reward-types", icon: TrophyIcon },
+  {
+    title: "Pengaturan Absen",
+    href: "/dashboard/attendance-settings",
+    icon: SlidersHorizontalIcon,
+    adminOnly: true,
+  },
 ]
 
 const adminNavigation = [
@@ -117,11 +123,6 @@ const adminNavigation = [
 ]
 
 const settingNavigation = [
-  {
-    title: "Konfigurasi Absen",
-    href: "/dashboard/attendance-settings",
-    icon: SlidersHorizontalIcon,
-  },
   {
     title: "WhatsApp",
     href: "/dashboard/whatsapp-settings",
@@ -457,7 +458,10 @@ function DashboardSidebar({
   const isAdmin = role?.toLowerCase() === "admin"
   const isGuru = role?.toLowerCase() === "guru"
   const canShowMaster = role !== null && !isGuru
-  const isMasterActive = masterNavigation.some((item) =>
+  const visibleMasterNavigation = masterNavigation.filter(
+    (item) => !item.adminOnly || isAdmin
+  )
+  const isMasterActive = visibleMasterNavigation.some((item) =>
     pathname.startsWith(item.href)
   )
   const isSettingActive = settingNavigation.some((item) =>
@@ -473,7 +477,11 @@ function DashboardSidebar({
       router.replace("/dashboard")
     }
 
-    if (role !== null && !isAdmin && isSettingActive) {
+    if (
+      role !== null &&
+      !isAdmin &&
+      (isSettingActive || pathname.startsWith("/dashboard/attendance-settings"))
+    ) {
       router.replace("/dashboard")
     }
   }, [isAdmin, isGuru, isSettingActive, pathname, role, router])
@@ -558,7 +566,7 @@ function DashboardSidebar({
                   </SidebarMenuButton>
                   {visibleMenus.master ? (
                     <SidebarMenuSub>
-                      {masterNavigation.map((item) => (
+                      {visibleMasterNavigation.map((item) => (
                         <SidebarMenuSubItem key={item.title}>
                           <SidebarMenuSubButton
                             asChild

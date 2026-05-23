@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic"
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
+  CalendarOffIcon,
   ClockIcon,
+  DatabaseZapIcon,
   Loader2Icon,
   LocateFixedIcon,
   MapPinIcon,
@@ -64,6 +66,7 @@ export default function AttendanceSettingsPage() {
   const [settings, setSettings] = useState<AttendanceSettings>(defaultSettings)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [seeding, setSeeding] = useState(false)
   const [locating, setLocating] = useState(false)
 
   useEffect(() => {
@@ -149,6 +152,42 @@ export default function AttendanceSettingsPage() {
     }
   }
 
+  const handleSeedSettings = async () => {
+    setSeeding(true)
+
+    try {
+      const response = await fetch("/api/attendance-settings", {
+        method: "POST",
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal memuat konfigurasi default")
+        return
+      }
+
+      setSettings({
+        id: data.id,
+        latitude: data.latitude ?? defaultSettings.latitude,
+        longitude: data.longitude ?? defaultSettings.longitude,
+        radius: data.radius ?? defaultSettings.radius,
+        is_gps_active: data.is_gps_active ?? defaultSettings.is_gps_active,
+        start_time: data.start_time ?? defaultSettings.start_time,
+        end_time: data.end_time ?? defaultSettings.end_time,
+        deadline_time: data.deadline_time ?? defaultSettings.deadline_time,
+        is_holiday_block_enabled:
+          data.is_holiday_block_enabled ??
+          defaultSettings.is_holiday_block_enabled,
+      })
+      toast.success("Konfigurasi default berhasil dimuat")
+    } catch (error) {
+      console.error("Error seeding attendance settings:", error)
+      toast.error("Terjadi kesalahan saat memuat konfigurasi default")
+    } finally {
+      setSeeding(false)
+    }
+  }
+
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       toast.error("Browser tidak mendukung geolocation")
@@ -195,18 +234,34 @@ export default function AttendanceSettingsPage() {
           <div className="flex flex-col gap-2">
             <Badge variant="secondary" className="w-fit">
               <SettingsIcon className="size-3.5" />
-              Setting
+              Pengaturan Absen
             </Badge>
             <div>
               <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Konfigurasi Presensi
+                Pengaturan Absen
               </h1>
-              <p className="text-muted-foreground">
-                Atur lokasi GPS sekolah, radius presensi, dan jam operasional
-                absensi.
+              <p className="max-w-3xl text-muted-foreground">
+                Kelola satu record aktif tabel attendance_settings untuk lokasi
+                sekolah, radius GPS, jam operasional, toleransi terlambat, dan
+                blokir absensi saat Sabtu, Minggu, atau libur nasional.
               </p>
             </div>
           </div>
+          {!settings.id ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSeedSettings}
+              disabled={seeding}
+            >
+              {seeding ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <DatabaseZapIcon className="size-4" />
+              )}
+              {seeding ? "Memuat Default..." : "Load Default"}
+            </Button>
+          ) : null}
         </section>
 
         <form
@@ -220,8 +275,8 @@ export default function AttendanceSettingsPage() {
                 Lokasi Presensi
               </CardTitle>
               <CardDescription>
-                Klik peta atau gunakan tombol ambil posisi untuk menentukan
-                titik sekolah.
+                Klik peta, geser marker, atau gunakan tombol ambil posisi untuk
+                menentukan titik utama absensi.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -322,9 +377,14 @@ export default function AttendanceSettingsPage() {
                 </div>
                 <div className="flex items-center justify-between rounded-lg border p-4">
                   <div className="space-y-1">
-                    <Label>Blokir Hari Libur</Label>
+                    <Label className="flex items-center gap-2">
+                      <CalendarOffIcon className="size-4" />
+                      Blokir Hari Libur
+                    </Label>
                     <p className="text-sm text-muted-foreground">
-                      Nonaktifkan presensi otomatis saat hari libur.
+                      Nonaktifkan absen siswa saat Sabtu, Minggu, dan libur
+                      nasional. Pastikan aktif agar tampilan online tidak tetap
+                      membuka tombol absen pada hari libur.
                     </p>
                   </div>
                   <Switch

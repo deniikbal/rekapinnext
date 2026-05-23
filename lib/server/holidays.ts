@@ -80,6 +80,10 @@ async function fetchNagerHolidays(year: number) {
 }
 
 function getIsWeekend(date: string) {
-  const day = new Date(`${date}T00:00:00+07:00`).getDay()
+  const [year, month, dayOfMonth] = date.split("-").map(Number)
+
+  if (!year || !month || !dayOfMonth) return false
+
+  const day = new Date(Date.UTC(year, month - 1, dayOfMonth)).getUTCDay()
   return day === 0 || day === 6
 }

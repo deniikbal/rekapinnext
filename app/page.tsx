@@ -460,16 +460,19 @@ function LoginView({
 }
 
 function LoginClock() {
-  const [now, setNow] = useState(new Date())
+  const [now, setNow] = useState<Date | null>(null)
+
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000)
     return () => clearInterval(id)
   }, [])
-  const { hour, minute, second } = splitClock(now)
+
+  const time = now ? splitClock(now) : null
+
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black text-foreground tabular-nums shadow-sm">
       <ClockIcon className="size-3" />
-      {hour}:{minute}:{second}
+      {time ? `${time.hour}:${time.minute}:${time.second}` : "--:--:--"}
     </span>
   )
 }

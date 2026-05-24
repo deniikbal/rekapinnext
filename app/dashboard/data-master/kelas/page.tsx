@@ -366,7 +366,7 @@ export default function DataKelasPage() {
             Data Kelas
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola data kelas, wali kelas, dan grup WhatsApp kelas.
+            Kelola data kelas, wali kelas, dan nomor WhatsApp Wali Kelas.
           </p>
         </section>
 
@@ -388,9 +388,9 @@ export default function DataKelasPage() {
             ringClass="ring-blue-500/20"
           />
           <StatCard
-            label="Grup WA"
+            label="WA Wali Kelas"
             value={stats.withWa}
-            description="Target WhatsApp terisi"
+            description="WhatsApp Wali Kelas terisi"
             icon={MessageCircleIcon}
             accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
             ringClass="ring-pink-500/20"
@@ -430,7 +430,7 @@ export default function DataKelasPage() {
               <div className="relative md:col-span-5">
                 <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Cari kelas, wali, atau grup WA..."
+                  placeholder="Cari kelas, wali, atau WhatsApp Wali Kelas..."
                   value={searchTerm}
                   onChange={(event) => handleSearchChange(event.target.value)}
                   className="pl-8"
@@ -487,7 +487,7 @@ export default function DataKelasPage() {
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Nama Kelas</TableHead>
                     <TableHead>Wali Kelas</TableHead>
-                    <TableHead>Grup WhatsApp</TableHead>
+                    <TableHead>WhatsApp Wali Kelas</TableHead>
                     <TableHead>Jumlah Siswa</TableHead>
                     <TableHead>Diperbarui</TableHead>
                     <TableHead className="w-32 text-right">Aksi</TableHead>
@@ -656,7 +656,7 @@ export default function DataKelasPage() {
                 {editingClassroom ? "Edit Kelas" : "Tambah Kelas"}
               </DialogTitle>
               <DialogDescription>
-                Isi data kelas, wali kelas, dan ID grup WhatsApp.
+                Isi data kelas, wali kelas, dan nomor WhatsApp Wali Kelas.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4">
@@ -705,7 +705,7 @@ export default function DataKelasPage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="wa_group_id">WhatsApp Group ID</Label>
+                <Label htmlFor="wa_group_id">WhatsApp Wali Kelas</Label>
                 <Input
                   id="wa_group_id"
                   value={form.wa_group_id}
@@ -715,7 +715,7 @@ export default function DataKelasPage() {
                       wa_group_id: event.target.value,
                     }))
                   }
-                  placeholder="1203630xxxx@g.us"
+                  placeholder="Contoh: 0857xxxxxxxx"
                 />
               </div>
             </div>

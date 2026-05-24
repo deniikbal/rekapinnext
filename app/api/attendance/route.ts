@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const date =
-      searchParams.get("date") || new Date().toISOString().slice(0, 10)
+      searchParams.get("date") || getJakartaDate()
 
     const result = await pool.query(
       `
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const classroomId = Number(body.classroom_id)
-    const date = body.date || new Date().toISOString().slice(0, 10)
+    const date = body.date || getJakartaDate()
     const entries: BulkAttendanceEntry[] = Array.isArray(body.entries)
       ? body.entries
       : []
@@ -208,7 +208,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json()
     const studentId = Number(body.student_id)
-    const date = body.date || new Date().toISOString().slice(0, 10)
+    const date = body.date || getJakartaDate()
     const status = String(body.status || "").trim()
     const dbStatus = normalizeAttendanceStatusForDb(status)
 
@@ -328,7 +328,7 @@ export async function DELETE(request: NextRequest) {
     const body = await request.json()
     const attendanceId = body.id ? String(body.id).trim() : ""
     const studentId = Number(body.student_id)
-    const date = body.date || new Date().toISOString().slice(0, 10)
+    const date = body.date || getJakartaDate()
 
     if (!attendanceId && (!studentId || Number.isNaN(studentId))) {
       return NextResponse.json(
@@ -483,3 +483,13 @@ async function deleteAlfaViolation(
     [studentId, date]
   )
 }
+
+function getJakartaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+

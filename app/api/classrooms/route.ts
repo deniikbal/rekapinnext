@@ -13,14 +13,21 @@ function normalizeWhatsAppTarget(value: unknown) {
 
   if (!text) return null
   if (text.endsWith("@g.us")) return text
+  if (text.endsWith("@s.whatsapp.net")) return text
 
-  const phone = text.replace(/@s\.whatsapp\.net$/i, "").replace(/[^\d]/g, "")
+  const phone = text.replace(/[^\d]/g, "")
+  if (!phone) return null
 
-  if (phone.startsWith("0")) return `62${phone.slice(1)}`
-  if (phone.startsWith("8")) return `62${phone}`
-  if (phone.startsWith("68")) return `62${phone.slice(1)}`
+  let cleanPhone = phone
+  if (phone.startsWith("0")) {
+    cleanPhone = `62${phone.slice(1)}`
+  } else if (phone.startsWith("8")) {
+    cleanPhone = `62${phone}`
+  } else if (phone.startsWith("68")) {
+    cleanPhone = `62${phone.slice(1)}`
+  }
 
-  return phone || null
+  return `${cleanPhone}@s.whatsapp.net`
 }
 
 export async function GET() {

@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const violationTypeId = Number(body.violation_type_id)
-    const date = body.date || new Date().toISOString().slice(0, 10)
+    const date = body.date || getJakartaDate()
     const studentIds = Array.isArray(body.student_ids)
       ? body.student_ids.map((id: number | string) => Number(id))
       : []
@@ -239,3 +239,13 @@ export async function DELETE(request: NextRequest) {
     )
   }
 }
+
+function getJakartaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+

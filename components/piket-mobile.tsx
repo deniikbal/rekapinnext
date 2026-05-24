@@ -275,6 +275,11 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
   }
 
   async function handleSendToWalikelas() {
+    if (lateRecap.length === 0) {
+      toast.success("Tidak ada siswa terlambat hari ini")
+      return
+    }
+
     setIsSendingToWalikelas(true)
     try {
       // Group late students by classroom
@@ -304,9 +309,11 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
 
       let sent = 0
       let skipped = 0
+      let failed = 0
+      let lastError = ""
 
       for (const [cls, data] of Object.entries(byClass)) {
-        if (!data.wa_group_id) {
+        if (!data.wa_group_id || data.wa_group_id.endsWith("@g.us")) {
           skipped++
           continue
         }
@@ -315,25 +322,38 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
           data.students.map((name, i) => `${i + 1}. ${name}`).join("\n") +
           `\n\n_Dicatat via Piket OSIS Digital_`
 
-        const res = await fetch("/api/piket-wa", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ target: data.wa_group_id, message }),
-        })
-        if (res.ok) sent++
+        try {
+          const res = await fetch("/api/piket-wa", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ target: data.wa_group_id, message }),
+          })
+          if (res.ok) {
+            sent++
+          } else {
+            failed++
+            const errData = await res.json().catch(() => null)
+            lastError = errData?.error || `HTTP ${res.status}`
+          }
+        } catch (e) {
+          failed++
+          lastError = e instanceof Error ? e.message : "Kesalahan jaringan"
+        }
       }
 
       if (sent > 0) {
         toast.success(`Berhasil kirim ke ${sent} walikelas`, {
           description:
-            skipped > 0
-              ? `${skipped} kelas dilewati (WA belum diatur)`
+            skipped > 0 || failed > 0
+              ? `${skipped} kelas dilewati, ${failed} gagal`
               : undefined,
+        })
+      } else if (failed > 0) {
+        toast.error("Gagal mengirim rekap ke walikelas", {
+          description: lastError || "Pastikan gateway WhatsApp aktif dan terhubung",
         })
       } else if (skipped > 0) {
         toast.error("Semua kelas belum punya nomor WA walikelas")
-      } else {
-        toast.success("Tidak ada siswa terlambat hari ini")
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal mengirim")

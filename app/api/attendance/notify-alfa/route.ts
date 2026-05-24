@@ -45,7 +45,7 @@ function buildAlfaMessage(
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}))
-    const date = String(body.date || new Date().toISOString().slice(0, 10))
+    const date = String(body.date || getJakartaDate())
 
     const result = await pool.query<AlfaStudent>(
       `
@@ -96,11 +96,11 @@ export async function POST(request: NextRequest) {
       []
 
     for (const item of grouped.values()) {
-      if (!item.target) {
+      if (!item.target || item.target.endsWith("@g.us")) {
         skipped.push({
           classroom: item.classroom,
           count: item.students.length,
-          reason: "Nomor WA / Group JID kelas belum diisi",
+          reason: "Nomor WA wali kelas belum diisi (ID grup dilewati)",
         })
         continue
       }
@@ -140,3 +140,13 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
+function getJakartaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+

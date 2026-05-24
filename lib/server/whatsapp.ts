@@ -88,14 +88,20 @@ function normalizeWhatsAppDestination(value: string) {
   const trimmed = value.trim()
 
   if (trimmed.endsWith("@g.us")) return trimmed
+  if (trimmed.endsWith("@s.whatsapp.net")) return trimmed
 
-  const phone = trimmed.replace(/@s\.whatsapp\.net$/i, "").replace(/[^\d]/g, "")
+  const phone = trimmed.replace(/[^\d]/g, "")
+  let cleanPhone = phone
 
-  if (phone.startsWith("0")) return `62${phone.slice(1)}`
-  if (phone.startsWith("8")) return `62${phone}`
-  if (phone.startsWith("68")) return `62${phone.slice(1)}`
+  if (phone.startsWith("0")) {
+    cleanPhone = `62${phone.slice(1)}`
+  } else if (phone.startsWith("8")) {
+    cleanPhone = `62${phone}`
+  } else if (phone.startsWith("68")) {
+    cleanPhone = `62${phone.slice(1)}`
+  }
 
-  return phone
+  return `${cleanPhone}@s.whatsapp.net`
 }
 
 function buildGatewayHeaders(settings: WhatsAppSettings) {

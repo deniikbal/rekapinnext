@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool } from "pg"
+import { pool } from "@/lib/server/db"
 
 import {
   ensureActivityLogsTable,
@@ -7,10 +7,6 @@ import {
   requireAdmin,
   writeActivityLog,
 } from "@/lib/server/activity-log"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 export async function POST(request: NextRequest) {
   try {
@@ -47,7 +43,7 @@ export async function PATCH(request: NextRequest) {
   try {
     await ensureActivityLogsTable(pool)
 
-    const actor = await getCurrentActor(pool)
+    const actor = await getCurrentActor(pool, request)
     if (!actor?.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
@@ -94,7 +90,9 @@ export async function GET(request: NextRequest) {
     const scope = searchParams.get("scope")
     const mode = searchParams.get("mode")
     const actor =
-      scope === "mine" ? await getCurrentActor(pool) : await requireAdmin(pool)
+      scope === "mine"
+        ? await getCurrentActor(pool, request)
+        : await requireAdmin(pool, request)
 
     if (!actor?.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })

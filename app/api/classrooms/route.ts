@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool } from "pg"
+import { pool } from "@/lib/server/db"
 
 import { writeActivityLog } from "@/lib/server/activity-log"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 const classroomSelect = `
   c.id, c.name, c.created_at, c.updated_at, c.deleted_at, c.teacher_id, c.wa_group_id,
@@ -32,7 +28,7 @@ export async function GET() {
     const result = await pool.query(`
       SELECT ${classroomSelect}
       FROM classrooms c
-      LEFT JOIN students s ON s.classroom_id = c.id AND s.deleted_at IS NULL
+      LEFT JOIN students s ON s.classroom_id = c.id AND s.deleted_at IS NULL AND s.status = 'aktif'
       WHERE c.deleted_at IS NULL
       GROUP BY c.id
       ORDER BY c.name ASC
@@ -132,7 +128,7 @@ export async function PUT(request: NextRequest) {
           (
             SELECT COUNT(s.id)::int
             FROM students s
-            WHERE s.classroom_id = c.id AND s.deleted_at IS NULL
+            WHERE s.classroom_id = c.id AND s.deleted_at IS NULL AND s.status = 'aktif'
           ) AS student_count
       `,
       [

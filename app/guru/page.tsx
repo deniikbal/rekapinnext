@@ -172,7 +172,7 @@ export default function GuruPage() {
           {/* Header: logo + jam */}
           <div className="flex items-center justify-between px-5 pt-4 pb-3">
             <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
-              <Image src="/logo.png" alt="" width={24} height={24} className="size-6" />
+              <Image src="/logo.webp" alt="" width={24} height={24} className="size-6" />
               {SCHOOL_INFO.name}
             </span>
             <LoginClock />
@@ -181,7 +181,7 @@ export default function GuruPage() {
           {/* Hero image */}
           <div className="-mb-4 px-4">
             <Image
-              src="/img/login-guru.png"
+              src="/img/login-guru.webp"
               alt="Ilustrasi Portal Guru"
               width={520}
               height={400}
@@ -332,7 +332,7 @@ function SchoolHeroInfo() {
   return (
     <Badge className="mb-4 w-fit rounded-full bg-background/30 px-5 py-3 text-xs leading-none font-black tracking-tight text-primary-foreground shadow-lg shadow-foreground/20 backdrop-blur hover:bg-background/30">
       <Image
-        src="/logo.png"
+        src="/logo.webp"
         alt="Logo sekolah"
         width={24}
         height={24}

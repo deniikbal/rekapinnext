@@ -1,8 +1,4 @@
-import { Pool } from "pg"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
+import { pool } from "@/lib/server/db"
 
 export interface WhatsAppSettings {
   id: number | null
@@ -336,4 +332,77 @@ export async function sendWhatsAppMessage(message: string, target?: string) {
   }
 
   return data
+}
+
+function getJakartaDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+}
+
+function formatIndonesianDate(date: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "full",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(`${date}T00:00:00+07:00`))
+}
+
+export async function sendAllClassesMissingAttendanceRecap() {
+  const date = getJakartaDate()
+  const result = await pool.query<{
+    classroom: string
+    student_count: number
+    attendance_count: number
+  }>(
+    `
+      SELECT
+        c.name AS classroom,
+        COUNT(DISTINCT s.id)::int AS student_count,
+        COUNT(DISTINCT a.student_id)::int AS attendance_count
+      FROM classrooms c
+      LEFT JOIN students s
+        ON s.classroom_id = c.id
+        AND s.deleted_at IS NULL
+        AND (s.status = 'aktif' OR s.status IS NULL)
+      LEFT JOIN attendance a
+        ON a.student_id = s.id
+        AND (a.date + interval '7 hours')::date = $1::date
+        AND a.deleted_at IS NULL
+      WHERE c.deleted_at IS NULL
+      GROUP BY c.id, c.name
+      HAVING COUNT(DISTINCT s.id) > COUNT(DISTINCT a.student_id)
+      ORDER BY c.name ASC
+    `,
+    [date]
+  )
+
+  const title = `Rekap input presensi ${formatIndonesianDate(date)}`
+  const rows = result.rows
+
+  const message = rows.length
+    ? [
+        `*${title}*`,
+        "",
+        "Kelas yang belum lengkap menginput presensi:",
+        ...rows.map(
+          (row, index) =>
+            `${index + 1}. ${row.classroom}: ${row.attendance_count}/${row.student_count} siswa`
+        ),
+      ].join("\n")
+    : [`*${title}*`, "", "Semua kelas sudah lengkap menginput presensi."].join(
+        "\n"
+      )
+
+  const sendResult = await sendWhatsAppMessage(message)
+
+  return {
+    success: true,
+    date,
+    total_missing_classes: rows.length,
+    message,
+    result: sendResult,
+  }
 }

@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool } from "pg"
+import { pool } from "@/lib/server/db"
 
 import { writeActivityLog } from "@/lib/server/activity-log"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 const teacherSelect = `
   id, nama, nip, nuptk, jenis_kelamin, tempat_lahir,

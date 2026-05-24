@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool } from "pg"
+import { pool } from "@/lib/server/db"
 
 import { hashPassword } from "better-auth/crypto"
 
 import { writeActivityLog } from "@/lib/server/activity-log"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 export async function GET() {
   try {

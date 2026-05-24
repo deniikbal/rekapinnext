@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool } from "pg"
 
 import { sendWhatsAppMessage } from "@/lib/server/whatsapp"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 export async function POST(request: NextRequest) {
   try {

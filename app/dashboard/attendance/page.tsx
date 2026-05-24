@@ -12,6 +12,7 @@ import {
   MessageCircleIcon,
   MoreHorizontalIcon,
   RefreshCwIcon,
+  RotateCcwIcon,
   SearchIcon,
   SendIcon,
   SettingsIcon,
@@ -30,6 +31,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
@@ -67,7 +69,9 @@ import { Label } from "@/components/ui/label"
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
@@ -122,7 +126,7 @@ const statusOptions: AttendanceStatus[] = [
   "Alfa",
   "Belum Absen",
 ]
-const pageSize = 10
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
 function getTodayDateInJakarta() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -142,6 +146,8 @@ export default function AttendancePage() {
   )
   const [selectedRows, setSelectedRows] = useState<number[]>([])
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
@@ -212,10 +218,19 @@ export default function AttendancePage() {
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const safeCurrentPage = Math.min(currentPage, totalPages)
+  const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedRows = filteredRows.slice(
     (safeCurrentPage - 1) * pageSize,
     safeCurrentPage * pageSize
   )
+  const paginationFrom =
+    filteredRows.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
+  const paginationTo = Math.min(safeCurrentPage * pageSize, filteredRows.length)
+  const hasActiveFilter =
+    query.trim() !== "" ||
+    classroom !== "Semua Kelas" ||
+    status !== "Semua Status" ||
+    date !== getTodayDateInJakarta()
 
   const stats = useMemo(() => {
     const total = rows.length
@@ -238,6 +253,20 @@ export default function AttendancePage() {
     setStatus((current) =>
       current === nextStatus ? "Semua Status" : nextStatus
     )
+    setCurrentPage(1)
+  }
+
+  const handlePageSizeChange = (value: string | null) => {
+    if (!value) return
+    setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setCurrentPage(1)
+  }
+
+  const resetFilters = () => {
+    setQuery("")
+    setClassroom("Semua Kelas")
+    setStatus("Semua Status")
+    setDate(getTodayDateInJakarta())
     setCurrentPage(1)
   }
 
@@ -428,31 +457,48 @@ export default function AttendancePage() {
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-2">
-            <Badge variant="secondary" className="w-fit">
-              <CalendarCheckIcon className="size-3.5" />
-              Absensi Harian
-            </Badge>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Rekap Absensi
-              </h1>
-              <p className="text-muted-foreground">
-                Data diambil dari tabel students, classrooms, teachers,
-                attendance, dan user.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <BulkAttendanceDialog
-              currentDate={date}
-              rows={rows}
-              onSaved={() => loadAttendance(true)}
-            />
-            <ReportDialog />
-            <SettingsDialog />
-          </div>
+        <section className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            Rekap Absensi
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola input dan rekap absensi harian siswa pada tanggal {date}.
+          </p>
+        </section>
+
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total Siswa"
+            value={stats.total}
+            description="Siswa pada rekap tanggal ini"
+            icon={UsersIcon}
+            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
+            ringClass="ring-sky-500/20"
+          />
+          <StatCard
+            label="Hadir"
+            value={stats.present}
+            description={`${stats.percent}% dari total siswa`}
+            icon={CheckCircle2Icon}
+            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
+            ringClass="ring-blue-500/20"
+          />
+          <StatCard
+            label="Alfa"
+            value={stats.absent}
+            description="Siswa tanpa keterangan"
+            icon={TriangleAlertIcon}
+            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
+            ringClass="ring-pink-500/20"
+          />
+          <StatCard
+            label="Belum Absen"
+            value={stats.missing}
+            description="Perlu ditindaklanjuti"
+            icon={ClockIcon}
+            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
+            ringClass="ring-emerald-500/20"
+          />
         </section>
 
         <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr_0.8fr]">
@@ -637,16 +683,28 @@ export default function AttendancePage() {
         </section>
 
         <Card>
-          <CardHeader className="gap-4">
+          <CardHeader className="border-b">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-              <div>
-                <CardTitle>Daftar Absensi Siswa</CardTitle>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Daftar Absensi Siswa</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {filteredRows.length} hasil
+                  </Badge>
+                </div>
                 <CardDescription>
-                  Filter data berdasarkan nama, NIS, kelas, atau status
+                  Filter data berdasarkan nama, NIS, kelas, tanggal, atau status
                   kehadiran.
                 </CardDescription>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 md:shrink-0">
+                <BulkAttendanceDialog
+                  currentDate={date}
+                  rows={rows}
+                  onSaved={() => loadAttendance(true)}
+                />
+                <ReportDialog />
+                <SettingsDialog />
                 <Button variant="outline" disabled={selectedRows.length === 0}>
                   <DownloadIcon className="size-4" />
                   Export Terpilih
@@ -657,7 +715,7 @@ export default function AttendancePage() {
                 />
               </div>
             </div>
-            <div className="grid gap-3 md:grid-cols-[1fr_160px_160px_160px_auto_auto]">
+            <div className="mt-4 grid gap-3 md:grid-cols-[1fr_160px_160px_160px_auto_auto_auto]">
               <div className="relative">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -742,6 +800,16 @@ export default function AttendancePage() {
                   className={cn("size-4", syncing && "animate-spin")}
                 />
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                onClick={resetFilters}
+                disabled={!hasActiveFilter}
+              >
+                <RotateCcwIcon className="size-4" />
+                Reset
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -756,7 +824,7 @@ export default function AttendancePage() {
               ) : null}
               <Table className={cn(syncing && "opacity-50")}>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead className="w-10">
                       <Checkbox
                         checked={allVisibleSelected}
@@ -775,18 +843,42 @@ export default function AttendancePage() {
                 </TableHeader>
                 <TableBody>
                   {paginatedRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={6}
-                        className="h-32 text-center text-muted-foreground"
-                      >
-                        Tidak ada data absensi yang cocok dengan filter.
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="h-48 text-center">
+                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                          <div className="rounded-full bg-muted p-4">
+                            <CalendarCheckIcon className="size-7" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="font-medium text-foreground">
+                              {hasActiveFilter
+                                ? "Tidak ada hasil yang cocok"
+                                : "Belum ada data absensi"}
+                            </div>
+                            <p className="text-sm">
+                              {hasActiveFilter
+                                ? "Coba ubah kata kunci atau atur ulang filter."
+                                : "Data absensi akan tampil setelah dimuat."}
+                            </p>
+                          </div>
+                          {hasActiveFilter ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={resetFilters}
+                            >
+                              <RotateCcwIcon className="size-4" />
+                              Reset filter
+                            </Button>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : (
                     paginatedRows.map((row) => (
                       <TableRow
                         key={row.student_id}
+                        className="transition-colors hover:bg-muted/40"
                         data-state={
                           selectedRows.includes(row.student_id)
                             ? "selected"
@@ -838,45 +930,177 @@ export default function AttendancePage() {
               </Table>
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              Menampilkan {paginatedRows.length} dari {filteredRows.length}{" "}
-              siswa. {selectedRows.length} dipilih.
-            </p>
-            <Pagination className="mx-0 w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href="#"
-                    text="Sebelumnya"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setCurrentPage((page) => Math.max(1, page - 1))
-                    }}
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <Badge variant="outline">
-                    {safeCurrentPage}/{totalPages}
-                  </Badge>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    href="#"
-                    text="Berikutnya"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setCurrentPage((page) => Math.min(totalPages, page + 1))
-                    }}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+          <CardFooter className="flex flex-col items-center justify-between gap-3 md:flex-row">
+            <div className="flex flex-col items-center gap-3 sm:flex-row">
+              <p className="text-sm text-muted-foreground">
+                Menampilkan{" "}
+                <span className="font-medium text-foreground">
+                  {paginationFrom}
+                </span>
+                –
+                <span className="font-medium text-foreground">
+                  {paginationTo}
+                </span>{" "}
+                dari{" "}
+                <span className="font-medium text-foreground">
+                  {filteredRows.length}
+                </span>{" "}
+                entri. {selectedRows.length} dipilih.
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">
+                  Per halaman
+                </span>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={handlePageSizeChange}
+                >
+                  <SelectTrigger className="h-8 w-[80px]">
+                    <span>{pageSize}</span>
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {PAGE_SIZE_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={String(option)}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {totalPages > 1 ? (
+              <Pagination className="mx-0 w-auto">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      text="Sebelumnya"
+                      className={
+                        safeCurrentPage === 1
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrentPage((page) => Math.max(1, page - 1))
+                      }}
+                    />
+                  </PaginationItem>
+                  {pageRange.map((page, index) =>
+                    page === "..." ? (
+                      <PaginationItem key={`ellipsis-${index}`}>
+                        <PaginationEllipsis />
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={page}>
+                        <PaginationLink
+                          href="#"
+                          isActive={page === safeCurrentPage}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setCurrentPage(page)
+                          }}
+                        >
+                          {page}
+                        </PaginationLink>
+                      </PaginationItem>
+                    )
+                  )}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      text="Berikutnya"
+                      className={
+                        safeCurrentPage === totalPages
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrentPage((page) => Math.min(totalPages, page + 1))
+                      }}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            ) : null}
           </CardFooter>
         </Card>
       </main>
     </DashboardShell>
   )
+}
+
+function StatCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  accent,
+  ringClass,
+}: {
+  label: string
+  value: number
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+  accent: string
+  ringClass: string
+}) {
+  return (
+    <Card
+      className={cn(
+        "relative overflow-hidden transition-shadow hover:shadow-md",
+        ringClass
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
+          accent
+        )}
+      />
+      <CardHeader className="relative">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {label}
+            </p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+              {value.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div
+            className={cn(
+              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              accent
+                .split(" ")
+                .find((className) => className.startsWith("text-")) ?? ""
+            )}
+          >
+            <Icon className="size-4" />
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="relative">
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+
+  return range
 }
 
 function StatPill({
@@ -1496,6 +1720,9 @@ function BulkDeleteDialog({
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <Trash2Icon className="size-5" />
+          </AlertDialogMedia>
           <AlertDialogTitle>Hapus data absensi terpilih?</AlertDialogTitle>
           <AlertDialogDescription>
             {selectedCount} data akan dihapus dari rekap tanggal terpilih.
@@ -1504,7 +1731,12 @@ function BulkDeleteDialog({
         <Separator />
         <AlertDialogFooter>
           <AlertDialogCancel>Batal</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Hapus</AlertDialogAction>
+          <AlertDialogAction
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+            onClick={onConfirm}
+          >
+            Hapus
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

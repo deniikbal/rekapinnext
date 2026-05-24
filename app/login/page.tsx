@@ -68,7 +68,7 @@ export default function LoginPage() {
             <div className="flex items-center gap-3">
               <div className="relative size-12 overflow-hidden rounded-lg bg-background ring-1 ring-border">
                 <Image
-                  src="/logo.png"
+                  src="/logo.webp"
                   alt="Logo Rekapin"
                   fill
                   sizes="48px"
@@ -100,7 +100,7 @@ export default function LoginPage() {
               <div className="pointer-events-none absolute top-1/2 left-1/2 size-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
               <div className="pointer-events-none absolute inset-x-8 bottom-2 h-10 rounded-full bg-foreground/10 blur-2xl" />
               <Image
-                src="/img/login-guru.png"
+                src="/img/login-guru.webp"
                 alt="Ilustrasi dashboard Rekapin"
                 width={420}
                 height={500}

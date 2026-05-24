@@ -1,13 +1,9 @@
 import { betterAuth } from "better-auth"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { Pool } from "pg"
+import { pool } from "@/lib/server/db"
 
 import * as schema from "@/lib/auth-schema"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 const db = drizzle(pool, { schema })
 

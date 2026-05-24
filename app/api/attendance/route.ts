@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool, PoolClient } from "pg"
+import type { PoolClient } from "pg"
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
+import { pool } from "@/lib/server/db"
 
 type BulkAttendanceEntry = {
   student_id: number | string

@@ -1,4 +1,4 @@
-import ExcelJS from "exceljs"
+import type ExcelJS from "exceljs"
 import { eachDayOfInterval, format, parseISO } from "date-fns"
 import { saveAs } from "file-saver"
 
@@ -34,7 +34,8 @@ export const exportAttendanceToExcel = async (
   data: AttendanceRecord[],
   options: ExportOptions
 ) => {
-  const workbook = new ExcelJS.Workbook()
+  const { default: ExcelJSRuntime } = await import("exceljs")
+  const workbook = new ExcelJSRuntime.Workbook()
   workbook.creator = "SIGAP"
   workbook.lastModifiedBy = "SIGAP"
   workbook.created = new Date()

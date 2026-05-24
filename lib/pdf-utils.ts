@@ -7,6 +7,22 @@ type PDFOptions = {
   returnData?: boolean
 }
 
+type PDFPointEntry = {
+  name: string
+  points: number | string | null
+  date: string | Date
+}
+
+type ViolationPDFData = {
+  student: {
+    name: string
+    nis?: string | null
+    className?: string | null
+  }
+  violations?: PDFPointEntry[]
+  rewards?: PDFPointEntry[]
+}
+
 const PDF_CONSTANTS = {
   MARGINS: { LEFT: 20, RIGHT: 20, TOP: 20, BOTTOM: 20 },
   SIGNATURE: { X: 130 },
@@ -123,7 +139,7 @@ function renderTable(
 }
 
 export async function generateViolationPDF(
-  data: any,
+  data: ViolationPDFData,
   options: PDFOptions = { paperSize: "a4" }
 ) {
   const { default: JsPDF } = await import("jspdf")
@@ -195,10 +211,10 @@ export async function generateViolationPDF(
   if (violations.length > 0) {
     y = renderTable(doc, {
       columns: ["No.", "Jenis Pelanggaran", "Point", "Tanggal"],
-      rows: violations.map((violation: any, index: number) => [
+      rows: violations.map((violation, index) => [
         index + 1,
         violation.name,
-        violation.points,
+        Number(violation.points || 0),
         formatDate(violation.date),
       ]),
       startY: y,
@@ -218,10 +234,10 @@ export async function generateViolationPDF(
   if (rewards.length > 0) {
     y = renderTable(doc, {
       columns: ["No.", "Jenis Penghargaan", "Point", "Tanggal"],
-      rows: rewards.map((reward: any, index: number) => [
+      rows: rewards.map((reward, index) => [
         index + 1,
         reward.name,
-        reward.points,
+        Number(reward.points || 0),
         formatDate(reward.date),
       ]),
       startY: y,
@@ -245,11 +261,11 @@ export async function generateViolationPDF(
   }
 
   const violationTotal = violations.reduce(
-    (total: number, violation: any) => total + Number(violation.points || 0),
+    (total, violation) => total + Number(violation.points || 0),
     0
   )
   const rewardTotal = rewards.reduce(
-    (total: number, reward: any) => total + Number(reward.points || 0),
+    (total, reward) => total + Number(reward.points || 0),
     0
   )
   const total = Math.max(0, violationTotal - rewardTotal)

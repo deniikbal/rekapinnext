@@ -38,6 +38,34 @@ ON activity_logs (actor_id);
 
 CREATE INDEX IF NOT EXISTS idx_activity_logs_entity
 ON activity_logs (entity, entity_id);
+
+CREATE INDEX IF NOT EXISTS idx_students_nis_active
+ON students (nis)
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_students_classroom_active
+ON students (classroom_id)
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_attendance_student_jakarta_date_active
+ON attendance (student_id, ((date + interval '7 hours')::date), updated_at DESC, created_at DESC)
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_attendance_jakarta_date_active
+ON attendance (((date + interval '7 hours')::date), status)
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_violations_type_jakarta_date_active
+ON violations (violation_type_id, ((date + interval '7 hours')::date))
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_violations_student_jakarta_date_active
+ON violations (student_id, ((date + interval '7 hours')::date))
+WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_rewards_student_jakarta_date_active
+ON rewards (student_id, ((date + interval '7 hours')::date))
+WHERE deleted_at IS NULL;
 `
 
 try {

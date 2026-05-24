@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 import {
+  CalendarDaysIcon,
   EditIcon,
+  LayersIcon,
   Loader2Icon,
   PlusIcon,
+  RotateCcwIcon,
   SearchIcon,
   ShieldAlertIcon,
   Trash2Icon,
@@ -20,6 +23,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -47,7 +51,9 @@ import { Label } from "@/components/ui/label"
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
@@ -59,6 +65,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import {
   Table,
   TableBody,
@@ -70,7 +77,7 @@ import {
 
 const allClassrooms = "Semua Kelas"
 const allCategories = "Semua Kategori"
-const pageSize = 10
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
 function getTodayDateInJakarta() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -130,13 +137,15 @@ export default function ViolationsPage() {
   const [violationTypes, setViolationTypes] = useState<ViolationType[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [query, setQuery] = useState("")
-  const [date, setDate] = useState(getTodayDateInJakarta())
+  const [date, setDate] = useState("")
   const [classroom, setClassroom] = useState(allClassrooms)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [editing, setEditing] = useState<Violation | null>(null)
   const [deleting, setDeleting] = useState<Violation | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
 
   const loadData = async () => {
     setSyncing(true)
@@ -223,21 +232,51 @@ export default function ViolationsPage() {
     )
   }, [query, violations])
 
-  const totalPoints = useMemo(
-    () =>
-      violations.reduce((total, item) => total + Number(item.points || 0), 0),
-    [violations]
-  )
+  const stats = useMemo(() => {
+    const totalPoints = violations.reduce(
+      (total, item) => total + Number(item.points || 0),
+      0
+    )
+
+    return {
+      total: violations.length,
+      points: totalPoints,
+      students: new Set(violations.map((item) => item.student_id)).size,
+      types: violationTypes.length,
+    }
+  }, [violations, violationTypes.length])
 
   const totalPages = Math.max(
     1,
     Math.ceil(filteredViolations.length / pageSize)
   )
   const safeCurrentPage = Math.min(currentPage, totalPages)
+  const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedViolations = filteredViolations.slice(
     (safeCurrentPage - 1) * pageSize,
     safeCurrentPage * pageSize
   )
+  const paginationFrom =
+    filteredViolations.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
+  const paginationTo = Math.min(
+    safeCurrentPage * pageSize,
+    filteredViolations.length
+  )
+  const hasActiveFilter =
+    query.trim() !== "" || date !== "" || classroom !== allClassrooms
+
+  const handlePageSizeChange = (value: string | null) => {
+    if (!value) return
+    setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setCurrentPage(1)
+  }
+
+  const resetFilters = () => {
+    setQuery("")
+    setDate("")
+    setClassroom(allClassrooms)
+    setCurrentPage(1)
+  }
 
   if (loading) {
     return (
@@ -254,68 +293,82 @@ export default function ViolationsPage() {
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-2">
-            <Badge variant="secondary" className="w-fit">
-              <ShieldAlertIcon className="size-3.5" />
-              Data Kedisiplinan
-            </Badge>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Data Pelanggaran
-              </h1>
-              <p className="text-muted-foreground">
-                Kelola catatan pelanggaran siswa berdasarkan jenis pelanggaran,
-                kategori, kelas, dan tanggal kejadian.
-              </p>
-            </div>
-          </div>
-          <ViolationFormDialog
-            classrooms={classrooms}
-            classroomMap={classroomMap}
-            students={students}
-            violationTypes={violationTypes}
-            categories={categories}
-            onSaved={loadData}
-          />
+        <section className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            Data Pelanggaran
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola catatan pelanggaran siswa berdasarkan jenis, kategori, kelas,
+            dan tanggal kejadian.
+          </p>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-3">
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           <StatCard
-            title="Catatan Tanggal Ini"
-            value={violations.length}
-            description={`Data pelanggaran tanggal ${date}`}
+            label="Total Catatan"
+            value={stats.total}
+            description={date ? `Data tanggal ${date}` : "Semua tanggal"}
+            icon={ShieldAlertIcon}
+            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
+            ringClass="ring-sky-500/20"
           />
           <StatCard
-            title="Poin Tanggal Ini"
-            value={totalPoints}
-            description="Akumulasi poin sesuai tanggal terpilih"
+            label="Total Poin"
+            value={stats.points}
+            description="Akumulasi poin pelanggaran"
+            icon={ShieldAlertIcon}
+            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
+            ringClass="ring-blue-500/20"
           />
           <StatCard
-            title="Jenis Pelanggaran"
-            value={violationTypes.length}
-            description="Referensi aktif tersedia"
+            label="Siswa Tercatat"
+            value={stats.students}
+            description="Siswa dengan pelanggaran"
+            icon={CalendarDaysIcon}
+            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
+            ringClass="ring-pink-500/20"
+          />
+          <StatCard
+            label="Jenis Aktif"
+            value={stats.types}
+            description="Referensi pelanggaran"
+            icon={LayersIcon}
+            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
+            ringClass="ring-emerald-500/20"
           />
         </section>
 
         <Card>
-          <CardHeader className="gap-4">
-            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-              <div>
-                <CardTitle>Daftar Pelanggaran Siswa</CardTitle>
+          <CardHeader className="border-b">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Daftar Pelanggaran Siswa</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {filteredViolations.length} hasil
+                  </Badge>
+                  {syncing ? (
+                    <Badge variant="secondary" className="w-fit">
+                      <Loader2Icon className="size-3.5 animate-spin" />
+                      Memuat data
+                    </Badge>
+                  ) : null}
+                </div>
                 <CardDescription>
                   Gunakan filter untuk melihat catatan pada tanggal atau kelas
                   tertentu.
                 </CardDescription>
               </div>
-              {syncing ? (
-                <Badge variant="secondary" className="w-fit">
-                  <Loader2Icon className="size-3.5 animate-spin" />
-                  Memuat data
-                </Badge>
-              ) : null}
+              <ViolationFormDialog
+                classrooms={classrooms}
+                classroomMap={classroomMap}
+                students={students}
+                violationTypes={violationTypes}
+                categories={categories}
+                onSaved={loadData}
+              />
             </div>
-            <div className="grid gap-3 md:grid-cols-[1fr_180px_180px_auto]">
+            <div className="mt-4 grid gap-3 md:grid-cols-[1fr_180px_180px_auto_auto]">
               <div className="relative">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -365,13 +418,23 @@ export default function ViolationsPage() {
               >
                 Hari Ini
               </Button>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={resetFilters}
+                disabled={!hasActiveFilter}
+              >
+                <RotateCcwIcon className="size-4" />
+                Reset
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
             <div className="overflow-hidden rounded-lg border">
               <Table className="table-fixed">
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead className="w-[28%]">Siswa</TableHead>
                     <TableHead className="w-24">Kelas</TableHead>
                     <TableHead className="w-[32%]">Pelanggaran</TableHead>
@@ -381,17 +444,46 @@ export default function ViolationsPage() {
                 </TableHeader>
                 <TableBody>
                   {filteredViolations.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="h-32 text-center text-muted-foreground"
-                      >
-                        Tidak ada data pelanggaran.
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="h-48 text-center">
+                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                          <div className="rounded-full bg-muted p-4">
+                            <ShieldAlertIcon className="size-7" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="font-medium text-foreground">
+                              {hasActiveFilter
+                                ? "Tidak ada hasil yang cocok"
+                                : "Belum ada data pelanggaran"}
+                            </div>
+                            <p className="text-sm">
+                              {hasActiveFilter
+                                ? "Coba ubah kata kunci atau atur ulang filter."
+                                : "Catat pelanggaran untuk mulai."}
+                            </p>
+                          </div>
+                          {hasActiveFilter ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={resetFilters}
+                            >
+                              <RotateCcwIcon className="size-4" />
+                              Reset filter
+                            </Button>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : (
-                    paginatedViolations.map((item) => (
-                      <TableRow key={item.id}>
+                    paginatedViolations.map((item, index) => (
+                      <TableRow
+                        key={item.id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                          {(safeCurrentPage - 1) * pageSize + index + 1}
+                        </TableCell>
                         <TableCell>
                           <div className="font-medium">{item.student_name}</div>
                           <div className="text-sm text-muted-foreground">
@@ -436,40 +528,100 @@ export default function ViolationsPage() {
               </Table>
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              Menampilkan {paginatedViolations.length} dari{" "}
-              {filteredViolations.length} catatan pelanggaran.
-            </p>
-            <Pagination className="mx-0 w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href="#"
-                    text="Sebelumnya"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setCurrentPage((page) => Math.max(1, page - 1))
-                    }}
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <Badge variant="outline">
-                    {safeCurrentPage}/{totalPages}
-                  </Badge>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    href="#"
-                    text="Berikutnya"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setCurrentPage((page) => Math.min(totalPages, page + 1))
-                    }}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+          <CardFooter className="flex flex-col items-center justify-between gap-3 md:flex-row">
+            <div className="flex flex-col items-center gap-3 sm:flex-row">
+              <p className="text-sm text-muted-foreground">
+                Menampilkan{" "}
+                <span className="font-medium text-foreground">
+                  {paginationFrom}
+                </span>
+                –
+                <span className="font-medium text-foreground">
+                  {paginationTo}
+                </span>{" "}
+                dari{" "}
+                <span className="font-medium text-foreground">
+                  {filteredViolations.length}
+                </span>{" "}
+                entri
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">
+                  Per halaman
+                </span>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={handlePageSizeChange}
+                >
+                  <SelectTrigger className="h-8 w-[80px]">
+                    <span>{pageSize}</span>
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {PAGE_SIZE_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={String(option)}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {totalPages > 1 ? (
+              <Pagination className="mx-0 w-auto">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      text="Sebelumnya"
+                      className={
+                        safeCurrentPage === 1
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrentPage((page) => Math.max(1, page - 1))
+                      }}
+                    />
+                  </PaginationItem>
+                  {pageRange.map((page, index) =>
+                    page === "..." ? (
+                      <PaginationItem key={`ellipsis-${index}`}>
+                        <PaginationEllipsis />
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={page}>
+                        <PaginationLink
+                          href="#"
+                          isActive={page === safeCurrentPage}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setCurrentPage(page)
+                          }}
+                        >
+                          {page}
+                        </PaginationLink>
+                      </PaginationItem>
+                    )
+                  )}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      text="Berikutnya"
+                      className={
+                        safeCurrentPage === totalPages
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrentPage((page) => Math.min(totalPages, page + 1))
+                      }}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            ) : null}
           </CardFooter>
         </Card>
 
@@ -500,25 +652,75 @@ export default function ViolationsPage() {
 }
 
 function StatCard({
-  title,
+  label,
   value,
   description,
+  icon: Icon,
+  accent,
+  ringClass,
 }: {
-  title: string
+  label: string
   value: number
   description: string
+  icon: React.ComponentType<{ className?: string }>
+  accent: string
+  ringClass: string
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{title}</CardDescription>
-        <CardTitle className="text-3xl">{value}</CardTitle>
+    <Card
+      className={cn(
+        "relative overflow-hidden transition-shadow hover:shadow-md",
+        ringClass
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
+          accent
+        )}
+      />
+      <CardHeader className="relative">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {label}
+            </p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+              {value.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div
+            className={cn(
+              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              accent
+                .split(" ")
+                .find((className) => className.startsWith("text-")) ?? ""
+            )}
+          >
+            <Icon className="size-4" />
+          </div>
+        </div>
       </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">
-        {description}
+      <CardContent className="relative">
+        <p className="text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
   )
+}
+
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+
+  return range
 }
 
 function ViolationFormDialog({
@@ -1124,6 +1326,9 @@ function DeleteViolationDialog({
     <AlertDialog open={Boolean(violation)} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
+          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <Trash2Icon className="size-5" />
+          </AlertDialogMedia>
           <AlertDialogTitle>Hapus data pelanggaran?</AlertDialogTitle>
           <AlertDialogDescription>
             Catatan pelanggaran{" "}
@@ -1135,7 +1340,12 @@ function DeleteViolationDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Batal</AlertDialogCancel>
-          <AlertDialogAction onClick={deleteItem}>Hapus</AlertDialogAction>
+          <AlertDialogAction
+            className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+            onClick={deleteItem}
+          >
+            Hapus
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

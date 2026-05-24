@@ -495,7 +495,7 @@ function DashboardSidebar({
               <Link href="/dashboard">
                 <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-background ring-1 ring-border">
                   <Image
-                    src="/logo.png"
+                    src="/logo.webp"
                     alt="Logo sekolah"
                     width={32}
                     height={32}

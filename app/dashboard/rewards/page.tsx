@@ -3,10 +3,13 @@
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
   AwardIcon,
+  CalendarDaysIcon,
   EditIcon,
+  LayersIcon,
   Loader2Icon,
   MoreHorizontalIcon,
   PlusIcon,
+  RotateCcwIcon,
   SearchIcon,
   StarIcon,
   Trash2Icon,
@@ -22,6 +25,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -55,7 +59,9 @@ import { Label } from "@/components/ui/label"
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
+  PaginationLink,
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
@@ -67,6 +73,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import {
   Table,
   TableBody,
@@ -78,7 +85,7 @@ import {
 
 const allClassrooms = "Semua Kelas"
 const allCategories = "Semua Kategori"
-const pageSize = 10
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
 function getTodayDateInJakarta() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -151,6 +158,78 @@ const initialForm = {
   category_id: allCategories,
   reward_type_id: "",
   date: getTodayDateInJakarta(),
+}
+
+function StatCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  accent,
+  ringClass,
+}: {
+  label: string
+  value: number
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+  accent: string
+  ringClass: string
+}) {
+  return (
+    <Card
+      className={cn(
+        "relative overflow-hidden transition-shadow hover:shadow-md",
+        ringClass
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
+          accent
+        )}
+      />
+      <CardHeader className="relative">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {label}
+            </p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+              {value.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div
+            className={cn(
+              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              accent
+                .split(" ")
+                .find((className) => className.startsWith("text-")) ?? ""
+            )}
+          >
+            <Icon className="size-4" />
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="relative">
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+
+  return range
 }
 
 function RewardFormDialog({
@@ -472,6 +551,8 @@ export default function RewardsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
 
   const loadData = async () => {
     setSyncing(true)
@@ -573,12 +654,44 @@ export default function RewardsPage() {
     [form.category_id, rewardTypes]
   )
 
+  const stats = useMemo(
+    () => ({
+      total: rewards.length,
+      points: totalPoints,
+      students: new Set(rewards.map((item) => item.student_id)).size,
+      types: rewardTypes.length,
+    }),
+    [rewards, rewardTypes.length, totalPoints]
+  )
+
   const totalPages = Math.max(1, Math.ceil(filteredRewards.length / pageSize))
   const safeCurrentPage = Math.min(currentPage, totalPages)
+  const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedRewards = filteredRewards.slice(
     (safeCurrentPage - 1) * pageSize,
     safeCurrentPage * pageSize
   )
+  const paginationFrom =
+    filteredRewards.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
+  const paginationTo = Math.min(
+    safeCurrentPage * pageSize,
+    filteredRewards.length
+  )
+  const hasActiveFilter =
+    query.trim() !== "" || date !== "" || classroom !== allClassrooms
+
+  const handlePageSizeChange = (value: string | null) => {
+    if (!value) return
+    setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setCurrentPage(1)
+  }
+
+  const resetFilters = () => {
+    setQuery("")
+    setDate("")
+    setClassroom(allClassrooms)
+    setCurrentPage(1)
+  }
 
   const openEditForm = (reward: Reward) => {
     setEditing(reward)
@@ -679,205 +792,205 @@ export default function RewardsPage() {
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-2">
-            <Badge variant="secondary" className="w-fit">
-              <AwardIcon className="size-3.5" />
-              Data Prestasi
-            </Badge>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Data Penghargaan
-              </h1>
-              <p className="text-muted-foreground">
-                Kelola catatan penghargaan siswa berdasarkan jenis penghargaan,
-                kategori, kelas, dan tanggal perolehan.
-              </p>
-            </div>
-          </div>
-          <RewardFormDialog
-            classrooms={classrooms}
-            classroomMap={classroomMap}
-            students={students}
-            rewardTypes={rewardTypes}
-            categories={categories}
-            onSaved={loadData}
-          />
-          <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-            <DialogContent className="sm:max-w-2xl">
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <DialogHeader>
-                  <DialogTitle>Edit Penghargaan</DialogTitle>
-                  <DialogDescription>
-                    Perbarui siswa, jenis penghargaan, dan tanggal perolehan.
-                  </DialogDescription>
-                </DialogHeader>
-
-                {formError && (
-                  <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                    {formError}
-                  </div>
-                )}
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="student">Nama Siswa</Label>
-                    <Select
-                      value={form.student_id}
-                      onValueChange={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          student_id: value,
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="student" className="w-full">
-                        <SelectValue placeholder="Pilih siswa" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {students.map((student) => (
-                          <SelectItem
-                            key={student.id}
-                            value={String(student.id)}
-                          >
-                            {student.name}{" "}
-                            {student.nis ? `(${student.nis})` : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="category">Kategori</Label>
-                    <Select
-                      value={form.category_id}
-                      onValueChange={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          category_id: value,
-                          reward_type_id: "",
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="category" className="w-full">
-                        <SelectValue placeholder="Semua kategori" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={allCategories}>
-                          Semua Kategori
-                        </SelectItem>
-                        {categories.map((category) => (
-                          <SelectItem
-                            key={category.id}
-                            value={String(category.id)}
-                          >
-                            {category.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="reward-type">Jenis Penghargaan</Label>
-                    <Select
-                      value={form.reward_type_id}
-                      onValueChange={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          reward_type_id: value,
-                        }))
-                      }
-                    >
-                      <SelectTrigger id="reward-type" className="w-full">
-                        <SelectValue placeholder="Pilih penghargaan" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {filteredRewardTypes.map((type) => (
-                          <SelectItem key={type.id} value={String(type.id)}>
-                            {type.name} (+{type.points} poin)
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="date">Tanggal Perolehan</Label>
-                    <Input
-                      id="date"
-                      type="date"
-                      value={form.date}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          date: event.target.value,
-                        }))
-                      }
-                      required
-                    />
-                  </div>
-                </div>
-
-                <DialogFooter>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && <Loader2Icon className="animate-spin" />}
-                    Simpan Perubahan
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+        <section className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            Data Penghargaan
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola catatan penghargaan siswa berdasarkan jenis, kategori, kelas,
+            dan tanggal perolehan.
+          </p>
         </section>
 
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Total Catatan</CardDescription>
-              <CardTitle className="text-3xl">{rewards.length}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Catatan pada filter aktif.
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Total Poin</CardDescription>
-              <CardTitle className="text-3xl">+{totalPoints}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Akumulasi poin penghargaan.
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Jenis Penghargaan</CardDescription>
-              <CardTitle className="text-3xl">{rewardTypes.length}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Referensi reward aktif.
-            </CardContent>
-          </Card>
-        </div>
+        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+          <DialogContent className="sm:max-w-2xl">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <DialogHeader>
+                <DialogTitle>Edit Penghargaan</DialogTitle>
+                <DialogDescription>
+                  Perbarui siswa, jenis penghargaan, dan tanggal perolehan.
+                </DialogDescription>
+              </DialogHeader>
+
+              {formError && (
+                <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="student">Nama Siswa</Label>
+                  <Select
+                    value={form.student_id}
+                    onValueChange={(value) =>
+                      setForm((current) => ({
+                        ...current,
+                        student_id: value,
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="student" className="w-full">
+                      <SelectValue placeholder="Pilih siswa" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {students.map((student) => (
+                        <SelectItem key={student.id} value={String(student.id)}>
+                          {student.name} {student.nis ? `(${student.nis})` : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="category">Kategori</Label>
+                  <Select
+                    value={form.category_id}
+                    onValueChange={(value) =>
+                      setForm((current) => ({
+                        ...current,
+                        category_id: value,
+                        reward_type_id: "",
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="category" className="w-full">
+                      <SelectValue placeholder="Semua kategori" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={allCategories}>
+                        Semua Kategori
+                      </SelectItem>
+                      {categories.map((category) => (
+                        <SelectItem
+                          key={category.id}
+                          value={String(category.id)}
+                        >
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="reward-type">Jenis Penghargaan</Label>
+                  <Select
+                    value={form.reward_type_id}
+                    onValueChange={(value) =>
+                      setForm((current) => ({
+                        ...current,
+                        reward_type_id: value,
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="reward-type" className="w-full">
+                      <SelectValue placeholder="Pilih penghargaan" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {filteredRewardTypes.map((type) => (
+                        <SelectItem key={type.id} value={String(type.id)}>
+                          {type.name} (+{type.points} poin)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="date">Tanggal Perolehan</Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={form.date}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        date: event.target.value,
+                      }))
+                    }
+                    required
+                  />
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2Icon className="animate-spin" />}
+                  Simpan Perubahan
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total Catatan"
+            value={stats.total}
+            description="Catatan pada filter aktif"
+            icon={AwardIcon}
+            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
+            ringClass="ring-sky-500/20"
+          />
+          <StatCard
+            label="Total Poin"
+            value={stats.points}
+            description="Akumulasi poin penghargaan"
+            icon={StarIcon}
+            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
+            ringClass="ring-blue-500/20"
+          />
+          <StatCard
+            label="Siswa Tercatat"
+            value={stats.students}
+            description="Siswa mendapat reward"
+            icon={CalendarDaysIcon}
+            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
+            ringClass="ring-pink-500/20"
+          />
+          <StatCard
+            label="Jenis Aktif"
+            value={stats.types}
+            description="Referensi reward aktif"
+            icon={LayersIcon}
+            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
+            ringClass="ring-emerald-500/20"
+          />
+        </section>
 
         <Card>
-          <CardHeader className="gap-4">
-            <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-              <div>
-                <CardTitle>Daftar Penghargaan</CardTitle>
+          <CardHeader className="border-b">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Daftar Penghargaan</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {filteredRewards.length} hasil
+                  </Badge>
+                  {syncing && (
+                    <Badge variant="outline" className="w-fit">
+                      <Loader2Icon className="size-3.5 animate-spin" />
+                      Memuat ulang
+                    </Badge>
+                  )}
+                </div>
                 <CardDescription>
-                  Menampilkan {filteredRewards.length} data penghargaan.
+                  Cari dan filter data penghargaan berdasarkan tanggal atau
+                  kelas.
                 </CardDescription>
               </div>
-              {syncing && (
-                <Badge variant="outline" className="w-fit">
-                  <Loader2Icon className="size-3.5 animate-spin" />
-                  Memuat ulang
-                </Badge>
-              )}
+              <RewardFormDialog
+                classrooms={classrooms}
+                classroomMap={classroomMap}
+                students={students}
+                rewardTypes={rewardTypes}
+                categories={categories}
+                onSaved={loadData}
+              />
             </div>
-            <div className="grid gap-3 md:grid-cols-[1fr_180px_220px_auto]">
+            <div className="mt-4 grid gap-3 md:grid-cols-[1fr_180px_220px_auto_auto]">
               <div className="relative">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -908,8 +1021,23 @@ export default function RewardsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button variant="outline" onClick={() => setDate("")}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDate("")
+                  setCurrentPage(1)
+                }}
+              >
                 Semua Tanggal
+              </Button>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={resetFilters}
+                disabled={!hasActiveFilter}
+              >
+                <RotateCcwIcon className="size-4" />
+                Reset
               </Button>
             </div>
           </CardHeader>
@@ -917,7 +1045,8 @@ export default function RewardsPage() {
             <div className="overflow-hidden rounded-md border">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Siswa</TableHead>
                     <TableHead>Penghargaan</TableHead>
                     <TableHead>Kategori</TableHead>
@@ -928,8 +1057,14 @@ export default function RewardsPage() {
                 </TableHeader>
                 <TableBody>
                   {paginatedRewards.length ? (
-                    paginatedRewards.map((reward) => (
-                      <TableRow key={reward.id}>
+                    paginatedRewards.map((reward, index) => (
+                      <TableRow
+                        key={reward.id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                          {(safeCurrentPage - 1) * pageSize + index + 1}
+                        </TableCell>
                         <TableCell>
                           <div className="font-medium">
                             {reward.student_name}
@@ -982,12 +1117,35 @@ export default function RewardsPage() {
                       </TableRow>
                     ))
                   ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={6}
-                        className="h-32 text-center text-muted-foreground"
-                      >
-                        Belum ada data penghargaan untuk filter ini.
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={7} className="h-48 text-center">
+                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                          <div className="rounded-full bg-muted p-4">
+                            <AwardIcon className="size-7" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="font-medium text-foreground">
+                              {hasActiveFilter
+                                ? "Tidak ada hasil yang cocok"
+                                : "Belum ada data penghargaan"}
+                            </div>
+                            <p className="text-sm">
+                              {hasActiveFilter
+                                ? "Coba ubah kata kunci atau atur ulang filter."
+                                : "Catat penghargaan untuk mulai."}
+                            </p>
+                          </div>
+                          {hasActiveFilter ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={resetFilters}
+                            >
+                              <RotateCcwIcon className="size-4" />
+                              Reset filter
+                            </Button>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   )}
@@ -995,39 +1153,100 @@ export default function RewardsPage() {
               </Table>
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <p className="text-sm text-muted-foreground">
-              Halaman {safeCurrentPage} dari {totalPages}
-            </p>
-            <Pagination className="mx-0 w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href="#"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setCurrentPage((page) => Math.max(1, page - 1))
-                    }}
-                    aria-disabled={safeCurrentPage === 1}
-                  />
-                </PaginationItem>
-                <PaginationItem>
-                  <span className="px-3 text-sm font-medium">
-                    {safeCurrentPage}
-                  </span>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationNext
-                    href="#"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      setCurrentPage((page) => Math.min(totalPages, page + 1))
-                    }}
-                    aria-disabled={safeCurrentPage === totalPages}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+          <CardFooter className="flex flex-col items-center justify-between gap-3 md:flex-row">
+            <div className="flex flex-col items-center gap-3 sm:flex-row">
+              <p className="text-sm text-muted-foreground">
+                Menampilkan{" "}
+                <span className="font-medium text-foreground">
+                  {paginationFrom}
+                </span>
+                –
+                <span className="font-medium text-foreground">
+                  {paginationTo}
+                </span>{" "}
+                dari{" "}
+                <span className="font-medium text-foreground">
+                  {filteredRewards.length}
+                </span>{" "}
+                entri
+              </p>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">
+                  Per halaman
+                </span>
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={handlePageSizeChange}
+                >
+                  <SelectTrigger className="h-8 w-[80px]">
+                    <span>{pageSize}</span>
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {PAGE_SIZE_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={String(option)}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            {totalPages > 1 ? (
+              <Pagination className="mx-0 w-auto">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      text="Sebelumnya"
+                      className={
+                        safeCurrentPage === 1
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrentPage((page) => Math.max(1, page - 1))
+                      }}
+                    />
+                  </PaginationItem>
+                  {pageRange.map((page, index) =>
+                    page === "..." ? (
+                      <PaginationItem key={`ellipsis-${index}`}>
+                        <PaginationEllipsis />
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={page}>
+                        <PaginationLink
+                          href="#"
+                          isActive={page === safeCurrentPage}
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setCurrentPage(page)
+                          }}
+                        >
+                          {page}
+                        </PaginationLink>
+                      </PaginationItem>
+                    )
+                  )}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      text="Berikutnya"
+                      className={
+                        safeCurrentPage === totalPages
+                          ? "pointer-events-none opacity-50"
+                          : undefined
+                      }
+                      onClick={(event) => {
+                        event.preventDefault()
+                        setCurrentPage((page) => Math.min(totalPages, page + 1))
+                      }}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            ) : null}
           </CardFooter>
         </Card>
       </main>
@@ -1038,6 +1257,9 @@ export default function RewardsPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon className="size-5" />
+            </AlertDialogMedia>
             <AlertDialogTitle>Hapus data penghargaan?</AlertDialogTitle>
             <AlertDialogDescription>
               Data penghargaan untuk {deleting?.student_name} akan dihapus dari
@@ -1046,7 +1268,11 @@ export default function RewardsPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+            <AlertDialogAction
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
               {isDeleting && <Loader2Icon className="animate-spin" />}
               Hapus
             </AlertDialogAction>

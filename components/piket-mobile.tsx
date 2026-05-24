@@ -443,7 +443,7 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
 
           <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
             <Image
-              src="/logo.png"
+              src="/logo.webp"
               alt=""
               width={20}
               height={20}

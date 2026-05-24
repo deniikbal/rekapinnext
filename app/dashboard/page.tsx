@@ -391,10 +391,11 @@ export default function DashboardPage() {
       }
     }
 
-    void Promise.resolve().then(loadLateDailyData)
+    const timer = window.setTimeout(() => void loadLateDailyData(), 250)
 
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
   }, [lateMonth, lateYear])
 
@@ -416,10 +417,11 @@ export default function DashboardPage() {
       }
     }
 
-    void Promise.resolve().then(loadLateClassrooms)
+    const timer = window.setTimeout(() => void loadLateClassrooms(), 350)
 
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
   }, [lateMonth, lateYear])
 
@@ -439,10 +441,11 @@ export default function DashboardPage() {
       }
     }
 
-    void Promise.resolve().then(loadTopPoints)
+    const timer = window.setTimeout(() => void loadTopPoints(), 450)
 
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
   }, [pointsPage])
 

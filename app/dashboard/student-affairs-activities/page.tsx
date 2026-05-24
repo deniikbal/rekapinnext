@@ -2,14 +2,16 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
+  CalendarDaysIcon,
   ClipboardListIcon,
   FileSearchIcon,
   Loader2Icon,
-  MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
+  RotateCcwIcon,
   SearchIcon,
   Trash2Icon,
+  UserCheckIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -22,6 +24,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
@@ -36,16 +39,11 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -58,6 +56,12 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select"
+import {
   Table,
   TableBody,
   TableCell,
@@ -66,6 +70,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 
 interface StudentAffairsActivity {
   id: number
@@ -100,12 +105,16 @@ const initialForm: ActivityForm = {
   resultNote: "",
 }
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+
 export default function StudentAffairsActivitiesPage() {
   const [activities, setActivities] = useState<StudentAffairsActivity[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [search, setSearch] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [totalItems, setTotalItems] = useState(0)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingActivity, setEditingActivity] =
@@ -114,18 +123,21 @@ export default function StudentAffairsActivitiesPage() {
     useState<StudentAffairsActivity | null>(null)
   const [form, setForm] = useState<ActivityForm>(initialForm)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const pageSize = 10
 
-  async function loadActivities(page = currentPage) {
+  async function loadActivities(
+    page = currentPage,
+    nextPageSize = pageSize,
+    nextSearch = search
+  ) {
     setLoading(true)
     setError("")
 
     try {
       const params = new URLSearchParams({
-        limit: String(pageSize),
+        limit: String(nextPageSize),
         page: String(page),
       })
-      if (search.trim()) params.set("q", search.trim())
+      if (nextSearch.trim()) params.set("q", nextSearch.trim())
 
       const response = await fetch(
         `/api/student-affairs-activities?${params.toString()}`
@@ -153,23 +165,30 @@ export default function StudentAffairsActivitiesPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadActivities(1), 0)
-
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
   const safeCurrentPage = Math.min(currentPage, totalPages)
-  const visiblePages = getVisiblePages(safeCurrentPage, totalPages)
+  const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const startItem = totalItems === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
   const endItem = Math.min(safeCurrentPage * pageSize, totalItems)
+  const hasActiveFilter = search.trim() !== ""
 
   const summary = useMemo(
     () => ({
       total: totalItems,
       shown: activities.length,
+      today: activities.filter(
+        (activity) =>
+          toDateInputValue(activity.activity_date) === initialForm.activityDate
+      ).length,
+      creators: new Set(
+        activities.map((activity) => activity.created_by_email).filter(Boolean)
+      ).size,
     }),
-    [activities.length, totalItems]
+    [activities, totalItems]
   )
 
   function openCreate() {
@@ -185,6 +204,25 @@ export default function StudentAffairsActivitiesPage() {
       resultNote: activity.result_note,
     })
     setEditingActivity(activity)
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value)
+    setCurrentPage(1)
+  }
+
+  function handlePageSizeChange(value: string | null) {
+    if (!value) return
+    const nextSize = Number(value) as (typeof PAGE_SIZE_OPTIONS)[number]
+    setPageSize(nextSize)
+    setCurrentPage(1)
+    void loadActivities(1, nextSize)
+  }
+
+  function resetFilters() {
+    setSearch("")
+    setCurrentPage(1)
+    void loadActivities(1, pageSize, "")
   }
 
   async function handleCreate(event: FormEvent) {
@@ -274,228 +312,317 @@ export default function StudentAffairsActivitiesPage() {
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-2">
-            <Badge variant="secondary" className="w-fit">
-              <ClipboardListIcon className="size-3.5" />
-              Admin Only
-            </Badge>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Kegiatan Kesiswaan
-              </h1>
-              <p className="text-muted-foreground">
-                Catat aktivitas kegiatan staf kesiswaan beserta uraian dan hasil
-                kegiatannya.
-              </p>
-            </div>
-          </div>
-          <Button onClick={openCreate}>
-            <PlusIcon className="size-4" />
-            Tambah Kegiatan
-          </Button>
+        <section className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            Kegiatan Kesiswaan
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Catat aktivitas kegiatan staf kesiswaan beserta uraian dan hasil
+            kegiatannya.
+          </p>
         </section>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                Total Kegiatan
-              </p>
-              <p className="mt-1 text-2xl font-black tabular-nums">
-                {summary.total}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-muted-foreground">
-                Ditampilkan
-              </p>
-              <p className="mt-1 text-2xl font-black tabular-nums">
-                {summary.shown}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total Kegiatan"
+            value={summary.total}
+            description="Semua kegiatan tercatat"
+            icon={ClipboardListIcon}
+            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
+            ringClass="ring-sky-500/20"
+          />
+          <StatCard
+            label="Ditampilkan"
+            value={summary.shown}
+            description="Data pada halaman ini"
+            icon={FileSearchIcon}
+            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
+            ringClass="ring-blue-500/20"
+          />
+          <StatCard
+            label="Hari Ini"
+            value={summary.today}
+            description="Kegiatan tanggal hari ini"
+            icon={CalendarDaysIcon}
+            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
+            ringClass="ring-pink-500/20"
+          />
+          <StatCard
+            label="Pembuat"
+            value={summary.creators}
+            description="Admin pencatat aktif"
+            icon={UserCheckIcon}
+            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
+            ringClass="ring-emerald-500/20"
+          />
+        </section>
 
         <Card>
-          <CardHeader className="gap-4">
-            <div>
-              <CardTitle>Daftar kegiatan</CardTitle>
-              <CardDescription>
-                Data diurutkan berdasarkan tanggal kegiatan terbaru.
-              </CardDescription>
+          <CardHeader className="border-b">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Daftar Kegiatan</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {totalItems} hasil
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Data diurutkan berdasarkan tanggal kegiatan terbaru.
+                </CardDescription>
+              </div>
+              <Button className="gap-2" onClick={openCreate}>
+                <PlusIcon className="size-4" />
+                Tambah Kegiatan
+              </Button>
             </div>
-            <div className="grid gap-2 md:grid-cols-[1fr_auto]">
-              <div className="relative">
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="mt-4 grid gap-3 md:grid-cols-12">
+              <div className="relative md:col-span-8">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
-                  onChange={(event) => setSearch(event.target.value)}
+                  onChange={(event) => handleSearchChange(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") void loadActivities(1)
                   }}
                   placeholder="Cari kegiatan, uraian, hasil, atau pembuat..."
-                  className="pl-9"
+                  className="pl-8"
                 />
               </div>
-              <Button onClick={() => void loadActivities(1)}>Terapkan</Button>
+              <div className="md:col-span-2">
+                <Button
+                  className="w-full"
+                  onClick={() => void loadActivities(1)}
+                >
+                  Terapkan
+                </Button>
+              </div>
+              <div className="md:col-span-2">
+                <Button
+                  variant="outline"
+                  className="w-full gap-2"
+                  onClick={resetFilters}
+                  disabled={!hasActiveFilter}
+                >
+                  <RotateCcwIcon className="size-4" />
+                  Reset
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : error ? (
-              <div className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-6 text-center text-sm text-destructive">
-                {error}
-              </div>
-            ) : activities.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-16 text-center">
-                <FileSearchIcon className="size-10 text-muted-foreground" />
-                <p className="font-medium">Belum ada kegiatan kesiswaan.</p>
-                <p className="text-sm text-muted-foreground">
-                  Klik tombol tambah untuk mencatat kegiatan pertama.
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="overflow-hidden rounded-2xl border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-14">No</TableHead>
-                        <TableHead>Hari/Tanggal</TableHead>
-                        <TableHead>Nama Kegiatan</TableHead>
-                        <TableHead>Uraian Kegiatan</TableHead>
-                        <TableHead>Hasil/Keterangan</TableHead>
-                        <TableHead className="w-16 text-right">Aksi</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {activities.map((activity, index) => (
-                        <TableRow key={activity.id}>
-                          <TableCell className="text-muted-foreground">
-                            {(safeCurrentPage - 1) * pageSize + index + 1}
-                          </TableCell>
-                          <TableCell className="text-sm font-medium whitespace-nowrap">
-                            {formatDayDate(activity.activity_date)}
-                          </TableCell>
-                          <TableCell className="max-w-48 font-medium">
-                            {activity.name}
-                          </TableCell>
-                          <TableCell className="max-w-md text-sm text-muted-foreground">
-                            {activity.description}
-                          </TableCell>
-                          <TableCell className="max-w-md text-sm">
-                            {activity.result_note}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontalIcon className="size-4" />
-                                  <span className="sr-only">Aksi</span>
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onClick={() => openEdit(activity)}
-                                >
-                                  <PencilIcon className="size-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onClick={() => setDeletingActivity(activity)}
-                                >
-                                  <Trash2Icon className="size-4" />
-                                  Hapus
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-
-                <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                  <p className="text-sm text-muted-foreground">
-                    Menampilkan {startItem}-{endItem} dari {totalItems} kegiatan
-                  </p>
-                  <Pagination className="md:mx-0 md:w-auto">
-                    <PaginationContent>
-                      <PaginationItem>
-                        <PaginationPrevious
-                          href="#"
-                          text="Sebelumnya"
-                          aria-disabled={safeCurrentPage === 1}
-                          className={
-                            safeCurrentPage === 1
-                              ? "pointer-events-none opacity-50"
-                              : undefined
-                          }
-                          onClick={(event) => {
-                            event.preventDefault()
-                            const nextPage = Math.max(1, safeCurrentPage - 1)
-                            void loadActivities(nextPage)
-                          }}
-                        />
-                      </PaginationItem>
-                      {visiblePages.map((page, index) =>
-                        page === "ellipsis" ? (
-                          <PaginationItem key={`ellipsis-${index}`}>
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        ) : (
-                          <PaginationItem key={page}>
-                            <PaginationLink
-                              href="#"
-                              isActive={page === safeCurrentPage}
-                              onClick={(event) => {
-                                event.preventDefault()
-                                void loadActivities(page)
-                              }}
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="w-12 text-center">#</TableHead>
+                    <TableHead>Hari/Tanggal</TableHead>
+                    <TableHead>Nama Kegiatan</TableHead>
+                    <TableHead>Uraian Kegiatan</TableHead>
+                    <TableHead>Hasil/Keterangan</TableHead>
+                    <TableHead className="w-32 text-right">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={6} className="h-32 text-center">
+                        <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                          <Loader2Icon className="size-4 animate-spin" />
+                          Memuat data...
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : error ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell
+                        colSpan={6}
+                        className="h-32 text-center text-destructive"
+                      >
+                        {error}
+                      </TableCell>
+                    </TableRow>
+                  ) : activities.length === 0 ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="h-48 text-center">
+                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                          <div className="rounded-full bg-muted p-4">
+                            <FileSearchIcon className="size-7" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="font-medium text-foreground">
+                              {hasActiveFilter
+                                ? "Tidak ada hasil yang cocok"
+                                : "Belum ada kegiatan kesiswaan"}
+                            </div>
+                            <p className="text-sm">
+                              {hasActiveFilter
+                                ? "Coba ubah kata kunci atau atur ulang filter."
+                                : "Klik tombol tambah untuk mencatat kegiatan pertama."}
+                            </p>
+                          </div>
+                          {hasActiveFilter ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={resetFilters}
                             >
-                              {page}
-                            </PaginationLink>
-                          </PaginationItem>
-                        )
-                      )}
-                      <PaginationItem>
-                        <PaginationNext
-                          href="#"
-                          text="Berikutnya"
-                          aria-disabled={safeCurrentPage === totalPages}
-                          className={
-                            safeCurrentPage === totalPages
-                              ? "pointer-events-none opacity-50"
-                              : undefined
-                          }
-                          onClick={(event) => {
-                            event.preventDefault()
-                            const nextPage = Math.min(
-                              totalPages,
-                              safeCurrentPage + 1
-                            )
-                            void loadActivities(nextPage)
-                          }}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
+                              <RotateCcwIcon className="size-4" />
+                              Reset filter
+                            </Button>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    activities.map((activity, index) => (
+                      <TableRow
+                        key={activity.id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                          {(safeCurrentPage - 1) * pageSize + index + 1}
+                        </TableCell>
+                        <TableCell className="text-sm font-medium whitespace-nowrap">
+                          {formatDayDate(activity.activity_date)}
+                        </TableCell>
+                        <TableCell className="max-w-48 font-medium">
+                          {activity.name}
+                        </TableCell>
+                        <TableCell className="max-w-md text-sm text-muted-foreground">
+                          {activity.description}
+                        </TableCell>
+                        <TableCell className="max-w-md text-sm">
+                          {activity.result_note}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => openEdit(activity)}
+                            >
+                              <PencilIcon className="size-4" />
+                              <span className="sr-only">Edit</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setDeletingActivity(activity)}
+                            >
+                              <Trash2Icon className="size-4" />
+                              <span className="sr-only">Hapus</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row">
+              <div className="flex flex-col items-center gap-3 sm:flex-row">
+                <p className="text-sm text-muted-foreground">
+                  Menampilkan{" "}
+                  <span className="font-medium text-foreground">
+                    {startItem}
+                  </span>
+                  –
+                  <span className="font-medium text-foreground">{endItem}</span>{" "}
+                  dari{" "}
+                  <span className="font-medium text-foreground">
+                    {totalItems}
+                  </span>{" "}
+                  entri
+                </p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    Per halaman
+                  </span>
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={handlePageSizeChange}
+                  >
+                    <SelectTrigger className="h-8 w-[80px]">
+                      <span>{pageSize}</span>
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {PAGE_SIZE_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={String(option)}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </>
-            )}
+              </div>
+              {totalPages > 1 ? (
+                <Pagination className="mx-0 w-auto">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        href="#"
+                        text="Sebelumnya"
+                        className={
+                          safeCurrentPage === 1
+                            ? "pointer-events-none opacity-50"
+                            : undefined
+                        }
+                        onClick={(event) => {
+                          event.preventDefault()
+                          void loadActivities(Math.max(1, safeCurrentPage - 1))
+                        }}
+                      />
+                    </PaginationItem>
+                    {pageRange.map((page, index) =>
+                      page === "..." ? (
+                        <PaginationItem key={`ellipsis-${index}`}>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      ) : (
+                        <PaginationItem key={page}>
+                          <PaginationLink
+                            href="#"
+                            isActive={page === safeCurrentPage}
+                            onClick={(event) => {
+                              event.preventDefault()
+                              void loadActivities(page)
+                            }}
+                          >
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      )
+                    )}
+                    <PaginationItem>
+                      <PaginationNext
+                        href="#"
+                        text="Berikutnya"
+                        className={
+                          safeCurrentPage === totalPages
+                            ? "pointer-events-none opacity-50"
+                            : undefined
+                        }
+                        onClick={(event) => {
+                          event.preventDefault()
+                          void loadActivities(
+                            Math.min(totalPages, safeCurrentPage + 1)
+                          )
+                        }}
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              ) : null}
+            </div>
           </CardContent>
         </Card>
 
         <ActivityFormDialog
           title="Tambah Kegiatan Kesiswaan"
+          description="Isi tanggal, nama, uraian, dan hasil kegiatan kesiswaan."
           open={isCreateOpen}
           onOpenChange={setIsCreateOpen}
           form={form}
@@ -504,9 +631,9 @@ export default function StudentAffairsActivitiesPage() {
           isSubmitting={isSubmitting}
           submitLabel="Simpan"
         />
-
         <ActivityFormDialog
           title="Edit Kegiatan Kesiswaan"
+          description="Perbarui data kegiatan kesiswaan yang dipilih."
           open={!!editingActivity}
           onOpenChange={(open) => !open && setEditingActivity(null)}
           form={form}
@@ -522,6 +649,9 @@ export default function StudentAffairsActivitiesPage() {
         >
           <AlertDialogContent>
             <AlertDialogHeader>
+              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                <Trash2Icon className="size-5" />
+              </AlertDialogMedia>
               <AlertDialogTitle>Hapus kegiatan?</AlertDialogTitle>
               <AlertDialogDescription>
                 Kegiatan {deletingActivity?.name} akan dihapus dari daftar.
@@ -529,8 +659,17 @@ export default function StudentAffairsActivitiesPage() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Batal</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} disabled={isSubmitting}>
+              <AlertDialogCancel disabled={isSubmitting}>
+                Batal
+              </AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+                onClick={handleDelete}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : null}
                 {isSubmitting ? "Menghapus..." : "Hapus"}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -543,6 +682,7 @@ export default function StudentAffairsActivitiesPage() {
 
 function ActivityFormDialog({
   title,
+  description,
   open,
   onOpenChange,
   form,
@@ -552,6 +692,7 @@ function ActivityFormDialog({
   submitLabel,
 }: {
   title: string
+  description: string
   open: boolean
   onOpenChange: (open: boolean) => void
   form: ActivityForm
@@ -563,10 +704,11 @@ function ActivityFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor={`${title}-date`}>Hari/Tanggal</Label>
@@ -624,16 +766,77 @@ function ActivityFormDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
             >
               Batal
             </Button>
             <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
               {isSubmitting ? "Menyimpan..." : submitLabel}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+function StatCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  accent,
+  ringClass,
+}: {
+  label: string
+  value: number
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+  accent: string
+  ringClass: string
+}) {
+  return (
+    <Card
+      className={cn(
+        "relative overflow-hidden transition-shadow hover:shadow-md",
+        ringClass
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
+          accent
+        )}
+      />
+      <CardHeader className="relative">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {label}
+            </p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+              {value.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div
+            className={cn(
+              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              accent
+                .split(" ")
+                .find((className) => className.startsWith("text-")) ?? ""
+            )}
+          >
+            <Icon className="size-4" />
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="relative">
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -650,33 +853,14 @@ function formatDayDate(value: string) {
   }).format(new Date(value))
 }
 
-function getVisiblePages(currentPage: number, totalPages: number) {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1)
-  }
-
-  if (currentPage <= 3) {
-    return [1, 2, 3, 4, "ellipsis", totalPages] as const
-  }
-
-  if (currentPage >= totalPages - 2) {
-    return [
-      1,
-      "ellipsis",
-      totalPages - 3,
-      totalPages - 2,
-      totalPages - 1,
-      totalPages,
-    ] as const
-  }
-
-  return [
-    1,
-    "ellipsis",
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    "ellipsis",
-    totalPages,
-  ] as const
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+  return range
 }

@@ -1,12 +1,8 @@
 import { headers } from "next/headers"
 import { NextResponse } from "next/server"
-import { Pool } from "pg"
+import { pool } from "@/lib/server/db"
 
 import { auth } from "@/lib/auth"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
 
 export async function GET() {
   try {

@@ -2,17 +2,21 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
-  MoreHorizontalIcon,
+  FilterIcon,
+  Loader2Icon,
+  MessageCircleIcon,
   PencilIcon,
   PlusIcon,
+  RotateCcwIcon,
   SchoolIcon,
   SearchIcon,
   Trash2Icon,
+  UserCheckIcon,
+  UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
-import { MasterDataSkeleton } from "@/components/master-data-skeleton"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,8 +25,10 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -39,14 +45,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -74,6 +73,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
 
 interface Classroom {
   id: number
@@ -105,13 +105,19 @@ const initialForm = {
   wa_group_id: "",
 }
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+
 export default function DataKelasPage() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([])
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
+  const [teacherFilter, setTeacherFilter] = useState("ALL")
+  const [waFilter, setWaFilter] = useState("ALL")
   const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingClassroom, setEditingClassroom] = useState<Classroom | null>(
     null
@@ -125,7 +131,6 @@ export default function DataKelasPage() {
   const [formError, setFormError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const pageSize = 10
 
   useEffect(() => {
     const loadData = async () => {
@@ -137,22 +142,13 @@ export default function DataKelasPage() {
             fetch("/api/students"),
           ])
 
-        if (classroomsResponse.ok) {
-          const data = await classroomsResponse.json()
-          setClassrooms(data)
-        }
-
-        if (teachersResponse.ok) {
-          const data = await teachersResponse.json()
-          setTeachers(data)
-        }
-
-        if (studentsResponse.ok) {
-          const data = await studentsResponse.json()
-          setStudents(data)
-        }
+        if (classroomsResponse.ok)
+          setClassrooms(await classroomsResponse.json())
+        if (teachersResponse.ok) setTeachers(await teachersResponse.json())
+        if (studentsResponse.ok) setStudents(await studentsResponse.json())
       } catch (error) {
         console.error("Error fetching classroom page data:", error)
+        toast.error("Gagal memuat data kelas")
       } finally {
         setLoading(false)
       }
@@ -171,39 +167,93 @@ export default function DataKelasPage() {
     [sortedTeachers]
   )
 
-  const filteredClassrooms = useMemo(
-    () =>
-      [...classrooms]
-        .sort((a, b) =>
-          a.name.localeCompare(b.name, "id", {
-            numeric: true,
-            sensitivity: "base",
-          })
-        )
-        .filter(
-          (classroom) =>
-            classroom.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            classroom.wa_group_id
-              ?.toLowerCase()
-              .includes(searchTerm.toLowerCase()) ||
-            teacherMap
-              .get(classroom.teacher_id || "")
-              ?.toLowerCase()
-              .includes(searchTerm.toLowerCase())
-        ),
-    [classrooms, searchTerm, teacherMap]
+  const stats = useMemo(
+    () => ({
+      total: classrooms.length,
+      withTeacher: classrooms.filter((classroom) => classroom.teacher_id)
+        .length,
+      withWa: classrooms.filter((classroom) => classroom.wa_group_id).length,
+      students: students.length,
+    }),
+    [classrooms, students]
   )
+
+  const filteredClassrooms = useMemo(() => {
+    const keyword = searchTerm.toLowerCase().trim()
+
+    return [...classrooms]
+      .sort((a, b) =>
+        a.name.localeCompare(b.name, "id", {
+          numeric: true,
+          sensitivity: "base",
+        })
+      )
+      .filter((classroom) => {
+        if (teacherFilter === "assigned" && !classroom.teacher_id) return false
+        if (teacherFilter === "unassigned" && classroom.teacher_id) return false
+        if (waFilter === "configured" && !classroom.wa_group_id) return false
+        if (waFilter === "empty" && classroom.wa_group_id) return false
+
+        if (!keyword) return true
+
+        return [
+          classroom.name,
+          classroom.wa_group_id,
+          teacherMap.get(classroom.teacher_id || ""),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(keyword)
+      })
+  }, [classrooms, searchTerm, teacherFilter, waFilter, teacherMap])
 
   const totalPages = Math.max(
     1,
     Math.ceil(filteredClassrooms.length / pageSize)
   )
   const safeCurrentPage = Math.min(currentPage, totalPages)
-  const visiblePages = getVisiblePages(safeCurrentPage, totalPages)
+  const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedClassrooms = filteredClassrooms.slice(
     (safeCurrentPage - 1) * pageSize,
     safeCurrentPage * pageSize
   )
+  const paginationFrom =
+    filteredClassrooms.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
+  const paginationTo = Math.min(
+    safeCurrentPage * pageSize,
+    filteredClassrooms.length
+  )
+  const hasActiveFilter =
+    searchTerm.trim() !== "" || teacherFilter !== "ALL" || waFilter !== "ALL"
+
+  function handleSearchChange(value: string) {
+    setSearchTerm(value)
+    setCurrentPage(1)
+  }
+
+  function handleTeacherFilterChange(value: string | null) {
+    setTeacherFilter(value || "ALL")
+    setCurrentPage(1)
+  }
+
+  function handleWaFilterChange(value: string | null) {
+    setWaFilter(value || "ALL")
+    setCurrentPage(1)
+  }
+
+  function handlePageSizeChange(value: string | null) {
+    if (!value) return
+    setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setCurrentPage(1)
+  }
+
+  function resetFilters() {
+    setSearchTerm("")
+    setTeacherFilter("ALL")
+    setWaFilter("ALL")
+    setCurrentPage(1)
+  }
 
   const openCreateForm = () => {
     setEditingClassroom(null)
@@ -308,301 +358,386 @@ export default function DataKelasPage() {
     }
   }
 
-  if (loading) {
-    return <MasterDataSkeleton columns={5} />
-  }
-
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col gap-2">
-            <Badge variant="secondary" className="w-fit">
-              <SchoolIcon className="size-3.5" />
-              Data Master
-            </Badge>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-                Data Kelas
-              </h1>
-              <p className="text-muted-foreground">
-                Kelola data kelas, wali kelas, dan grup WhatsApp kelas.
-              </p>
-            </div>
-          </div>
-          <Dialog
-            open={isFormOpen}
-            onOpenChange={(open) => {
-              setIsFormOpen(open)
-              if (!open) setEditingClassroom(null)
-            }}
-          >
-            <DialogTrigger asChild>
-              <Button onClick={openCreateForm}>
-                <PlusIcon className="size-4" />
-                Tambah Kelas
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-xl">
-              <form onSubmit={handleSubmitClassroom}>
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingClassroom ? "Edit Kelas" : "Tambah Kelas"}
-                  </DialogTitle>
-                  <DialogDescription>
-                    Isi data kelas, wali kelas, dan ID grup WhatsApp.
-                  </DialogDescription>
-                </DialogHeader>
+        <section className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+            Data Kelas
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola data kelas, wali kelas, dan grup WhatsApp kelas.
+          </p>
+        </section>
 
-                <div className="grid gap-4 py-4">
-                  {formError ? (
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                      {formError}
-                    </div>
-                  ) : null}
-
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nama Kelas</Label>
-                    <Input
-                      id="name"
-                      value={form.name}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          name: event.target.value,
-                        }))
-                      }
-                      placeholder="Contoh: X 1"
-                      required
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Wali Kelas</Label>
-                    <Select
-                      value={form.teacher_id || "none"}
-                      onValueChange={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          teacher_id: value === "none" ? "" : value,
-                        }))
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Pilih wali kelas" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">
-                          Belum ada wali kelas
-                        </SelectItem>
-                        {sortedTeachers.map((teacher) => (
-                          <SelectItem key={teacher.id} value={teacher.id}>
-                            {teacher.nama}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="wa_group_id">WhatsApp Group ID</Label>
-                    <Input
-                      id="wa_group_id"
-                      value={form.wa_group_id}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          wa_group_id: event.target.value,
-                        }))
-                      }
-                      placeholder="ID grup WhatsApp"
-                    />
-                  </div>
-                </div>
-
-                <DialogFooter>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsFormOpen(false)}
-                    disabled={isSubmitting}
-                  >
-                    Batal
-                  </Button>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Menyimpan..." : "Simpan Kelas"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Total Kelas"
+            value={stats.total}
+            description="Kelas aktif terdaftar"
+            icon={SchoolIcon}
+            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
+            ringClass="ring-sky-500/20"
+          />
+          <StatCard
+            label="Ada Wali"
+            value={stats.withTeacher}
+            description="Kelas dengan wali"
+            icon={UserCheckIcon}
+            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
+            ringClass="ring-blue-500/20"
+          />
+          <StatCard
+            label="Grup WA"
+            value={stats.withWa}
+            description="Target WhatsApp terisi"
+            icon={MessageCircleIcon}
+            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
+            ringClass="ring-pink-500/20"
+          />
+          <StatCard
+            label="Total Siswa"
+            value={stats.students}
+            description="Siswa dalam kelas"
+            icon={UsersIcon}
+            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
+            ringClass="ring-emerald-500/20"
+          />
         </section>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-4">
-            <div>
-              <CardTitle>Daftar Kelas</CardTitle>
-              <CardDescription>
-                Daftar kelas aktif yang terdaftar di sekolah.
-              </CardDescription>
+          <CardHeader className="border-b">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Daftar Kelas</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {filteredClassrooms.length} hasil
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Cari dan filter kelas berdasarkan wali kelas atau konfigurasi
+                  WhatsApp.
+                </CardDescription>
+              </div>
+              <Button className="gap-2" onClick={openCreateForm}>
+                <PlusIcon className="size-4" />
+                Tambah Kelas
+              </Button>
+            </div>
+
+            <div className="mt-4 grid gap-3 md:grid-cols-12">
+              <div className="relative md:col-span-5">
+                <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Cari kelas, wali, atau grup WA..."
+                  value={searchTerm}
+                  onChange={(event) => handleSearchChange(event.target.value)}
+                  className="pl-8"
+                />
+              </div>
+              <div className="md:col-span-3">
+                <Select
+                  value={teacherFilter}
+                  onValueChange={handleTeacherFilterChange}
+                >
+                  <SelectTrigger className="w-full">
+                    <div className="flex items-center gap-2 truncate">
+                      <FilterIcon className="size-4 text-muted-foreground" />
+                      <SelectValue placeholder="Wali Kelas" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectItem value="ALL">Semua Wali</SelectItem>
+                    <SelectItem value="assigned">Sudah ada wali</SelectItem>
+                    <SelectItem value="unassigned">Belum ada wali</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="md:col-span-2">
+                <Select value={waFilter} onValueChange={handleWaFilterChange}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="WhatsApp" />
+                  </SelectTrigger>
+                  <SelectContent align="start">
+                    <SelectItem value="ALL">Semua WA</SelectItem>
+                    <SelectItem value="configured">WA terisi</SelectItem>
+                    <SelectItem value="empty">WA kosong</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="md:col-span-2">
+                <Button
+                  variant="outline"
+                  className="w-full gap-2"
+                  onClick={resetFilters}
+                  disabled={!hasActiveFilter}
+                >
+                  <RotateCcwIcon className="size-4" />
+                  Reset
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 flex items-center gap-4">
-              <div className="relative max-w-sm flex-1">
-                <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Cari kelas..."
-                  value={searchTerm}
-                  onChange={(event) => {
-                    setSearchTerm(event.target.value)
-                    setCurrentPage(1)
-                  }}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama Kelas</TableHead>
-                  <TableHead>Wali Kelas</TableHead>
-                  <TableHead>Grup WhatsApp</TableHead>
-                  <TableHead>Jumlah Siswa</TableHead>
-                  <TableHead>Diperbarui</TableHead>
-                  <TableHead className="w-12">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredClassrooms.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      Tidak ada data kelas.
-                    </TableCell>
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="w-12 text-center">#</TableHead>
+                    <TableHead>Nama Kelas</TableHead>
+                    <TableHead>Wali Kelas</TableHead>
+                    <TableHead>Grup WhatsApp</TableHead>
+                    <TableHead>Jumlah Siswa</TableHead>
+                    <TableHead>Diperbarui</TableHead>
+                    <TableHead className="w-32 text-right">Aksi</TableHead>
                   </TableRow>
-                ) : (
-                  paginatedClassrooms.map((classroom) => (
-                    <TableRow key={classroom.id}>
-                      <TableCell className="font-medium">
-                        {classroom.name}
-                      </TableCell>
-                      <TableCell>
-                        {classroom.teacher_id
-                          ? teacherMap.get(classroom.teacher_id) ||
-                            classroom.teacher_id
-                          : "-"}
-                      </TableCell>
-                      <TableCell>{classroom.wa_group_id || "-"}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="link"
-                          className="h-auto p-0 text-foreground underline-offset-4"
-                          onClick={() => setStudentListClassroom(classroom)}
-                        >
-                          {classroom.student_count || 0} siswa
-                        </Button>
-                      </TableCell>
-                      <TableCell>{formatDate(classroom.updated_at)}</TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm">
-                              <MoreHorizontalIcon />
-                              <span className="sr-only">Buka menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-40">
-                            <DropdownMenuItem
-                              onClick={() => openEditForm(classroom)}
-                            >
-                              <PencilIcon />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => setDeletingClassroom(classroom)}
-                            >
-                              <Trash2Icon />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                </TableHeader>
+                <TableBody>
+                  {loading ? (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-32 text-center">
+                        <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                          <Loader2Icon className="size-4 animate-spin" />
+                          Memuat data...
+                        </div>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-
-            <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <p className="text-sm text-muted-foreground">
-                Menampilkan {paginatedClassrooms.length} dari{" "}
-                {filteredClassrooms.length} kelas
-              </p>
-              <Pagination className="md:mx-0 md:w-auto">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      text="Sebelumnya"
-                      aria-disabled={safeCurrentPage === 1}
-                      className={
-                        safeCurrentPage === 1
-                          ? "pointer-events-none opacity-50"
-                          : undefined
-                      }
-                      onClick={(event) => {
-                        event.preventDefault()
-                        setCurrentPage((page) => Math.max(1, page - 1))
-                      }}
-                    />
-                  </PaginationItem>
-                  {visiblePages.map((page, index) =>
-                    page === "ellipsis" ? (
-                      <PaginationItem key={`ellipsis-${index}`}>
-                        <PaginationEllipsis />
-                      </PaginationItem>
-                    ) : (
-                      <PaginationItem key={page}>
-                        <PaginationLink
-                          href="#"
-                          isActive={page === safeCurrentPage}
-                          onClick={(event) => {
-                            event.preventDefault()
-                            setCurrentPage(page)
-                          }}
-                        >
-                          {page}
-                        </PaginationLink>
-                      </PaginationItem>
-                    )
+                  ) : filteredClassrooms.length === 0 ? (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={7} className="h-48 text-center">
+                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                          <div className="rounded-full bg-muted p-4">
+                            <SchoolIcon className="size-7" />
+                          </div>
+                          <div className="space-y-1">
+                            <div className="font-medium text-foreground">
+                              {hasActiveFilter
+                                ? "Tidak ada hasil yang cocok"
+                                : "Belum ada data kelas"}
+                            </div>
+                            <p className="text-sm">
+                              {hasActiveFilter
+                                ? "Coba ubah kata kunci atau atur ulang filter."
+                                : "Tambahkan data kelas untuk mulai."}
+                            </p>
+                          </div>
+                          {hasActiveFilter ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={resetFilters}
+                            >
+                              <RotateCcwIcon className="size-4" />
+                              Reset filter
+                            </Button>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    paginatedClassrooms.map((classroom, index) => (
+                      <TableRow
+                        key={classroom.id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                          {(safeCurrentPage - 1) * pageSize + index + 1}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Avatar size="sm">
+                              <AvatarFallback className="bg-sky-500/15 text-xs font-medium text-sky-700 dark:text-sky-300">
+                                {getInitials(classroom.name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <p className="truncate font-medium">
+                                {classroom.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                ID {classroom.id}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {classroom.teacher_id ? (
+                            <Badge variant="outline" className="font-normal">
+                              {teacherMap.get(classroom.teacher_id) ||
+                                classroom.teacher_id}
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant="secondary"
+                              className="bg-amber-500/10 font-normal text-amber-700 dark:text-amber-300"
+                            >
+                              Belum ada wali
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {classroom.wa_group_id ? (
+                            <span className="font-mono text-xs break-all text-muted-foreground">
+                              {classroom.wa_group_id}
+                            </span>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">
+                              -
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="link"
+                            className="h-auto p-0 text-foreground underline-offset-4"
+                            onClick={() => setStudentListClassroom(classroom)}
+                          >
+                            {classroom.student_count || 0} siswa
+                          </Button>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {formatDate(classroom.updated_at)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => openEditForm(classroom)}
+                            >
+                              <PencilIcon className="size-4" />
+                              <span className="sr-only">Edit</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => setDeletingClassroom(classroom)}
+                            >
+                              <Trash2Icon className="size-4" />
+                              <span className="sr-only">Hapus</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
                   )}
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      text="Berikutnya"
-                      aria-disabled={safeCurrentPage === totalPages}
-                      className={
-                        safeCurrentPage === totalPages
-                          ? "pointer-events-none opacity-50"
-                          : undefined
-                      }
-                      onClick={(event) => {
-                        event.preventDefault()
-                        setCurrentPage((page) => Math.min(totalPages, page + 1))
-                      }}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
+                </TableBody>
+              </Table>
             </div>
+
+            <PaginationFooter
+              from={paginationFrom}
+              to={paginationTo}
+              total={filteredClassrooms.length}
+              pageSize={pageSize}
+              totalPages={totalPages}
+              currentPage={safeCurrentPage}
+              pageRange={pageRange}
+              onPageSizeChange={handlePageSizeChange}
+              onPageChange={setCurrentPage}
+            />
           </CardContent>
         </Card>
       </main>
+
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          setIsFormOpen(open)
+          if (!open) setEditingClassroom(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-xl">
+          <form onSubmit={handleSubmitClassroom} className="space-y-4">
+            <DialogHeader>
+              <DialogTitle>
+                {editingClassroom ? "Edit Kelas" : "Tambah Kelas"}
+              </DialogTitle>
+              <DialogDescription>
+                Isi data kelas, wali kelas, dan ID grup WhatsApp.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4">
+              {formError ? (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                  {formError}
+                </div>
+              ) : null}
+              <div className="space-y-2">
+                <Label htmlFor="name">Nama Kelas</Label>
+                <Input
+                  id="name"
+                  value={form.name}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      name: event.target.value,
+                    }))
+                  }
+                  placeholder="Contoh: X 1"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Wali Kelas</Label>
+                <Select
+                  value={form.teacher_id || "none"}
+                  onValueChange={(value) =>
+                    setForm((current) => ({
+                      ...current,
+                      teacher_id: value === "none" ? "" : value || "",
+                    }))
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pilih wali kelas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Belum ada wali kelas</SelectItem>
+                    {sortedTeachers.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.nama}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="wa_group_id">WhatsApp Group ID</Label>
+                <Input
+                  id="wa_group_id"
+                  value={form.wa_group_id}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      wa_group_id: event.target.value,
+                    }))
+                  }
+                  placeholder="1203630xxxx@g.us"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsFormOpen(false)}
+                disabled={isSubmitting}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : null}
+                {isSubmitting ? "Menyimpan..." : "Simpan Kelas"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={Boolean(studentListClassroom)}
@@ -622,7 +757,7 @@ export default function DataKelasPage() {
           <ScrollArea className="max-h-[55svh] rounded-lg border">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-popover">
-                <TableRow>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead>Nama</TableHead>
                   <TableHead>NIS</TableHead>
                   <TableHead>Jenis Kelamin</TableHead>
@@ -646,8 +781,12 @@ export default function DataKelasPage() {
                         <TableCell className="font-medium">
                           {student.name}
                         </TableCell>
-                        <TableCell>{student.nis || "-"}</TableCell>
-                        <TableCell>{getGenderLabel(student.gender)}</TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {student.nis || "-"}
+                        </TableCell>
+                        <TableCell>
+                          <GenderBadge gender={student.gender} />
+                        </TableCell>
                       </TableRow>
                     )
                   )
@@ -666,6 +805,9 @@ export default function DataKelasPage() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon className="size-5" />
+            </AlertDialogMedia>
             <AlertDialogTitle>Hapus kelas?</AlertDialogTitle>
             <AlertDialogDescription>
               Data kelas{" "}
@@ -675,14 +817,15 @@ export default function DataKelasPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
-            <AlertDialogAction asChild>
-              <Button
-                variant="destructive"
-                onClick={handleDeleteClassroom}
-                disabled={isDeleting}
-              >
-                {isDeleting ? "Menghapus..." : "Hapus"}
-              </Button>
+            <AlertDialogAction
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+              disabled={isDeleting}
+              onClick={handleDeleteClassroom}
+            >
+              {isDeleting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
+              {isDeleting ? "Menghapus..." : "Hapus"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -691,22 +834,196 @@ export default function DataKelasPage() {
   )
 }
 
+function GenderBadge({ gender }: { gender: string | null }) {
+  if (!gender) return <span className="text-sm text-muted-foreground">-</span>
+  const isMale = gender === "L"
+  return (
+    <Badge
+      variant="secondary"
+      className={cn(
+        "font-normal",
+        isMale
+          ? "bg-blue-500/10 text-blue-700 dark:text-blue-300"
+          : "bg-pink-500/10 text-pink-700 dark:text-pink-300"
+      )}
+    >
+      {isMale ? "Laki-laki" : "Perempuan"}
+    </Badge>
+  )
+}
+
+function PaginationFooter({
+  from,
+  to,
+  total,
+  pageSize,
+  totalPages,
+  currentPage,
+  pageRange,
+  onPageSizeChange,
+  onPageChange,
+}: {
+  from: number
+  to: number
+  total: number
+  pageSize: number
+  totalPages: number
+  currentPage: number
+  pageRange: (number | "...")[]
+  onPageSizeChange: (value: string | null) => void
+  onPageChange: React.Dispatch<React.SetStateAction<number>>
+}) {
+  return (
+    <div className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row">
+      <div className="flex flex-col items-center gap-3 sm:flex-row">
+        <p className="text-sm text-muted-foreground">
+          Menampilkan{" "}
+          <span className="font-medium text-foreground">{from}</span>–
+          <span className="font-medium text-foreground">{to}</span> dari{" "}
+          <span className="font-medium text-foreground">{total}</span> entri
+        </p>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Per halaman</span>
+          <Select value={String(pageSize)} onValueChange={onPageSizeChange}>
+            <SelectTrigger className="h-8 w-[80px]">
+              <span>{pageSize}</span>
+            </SelectTrigger>
+            <SelectContent align="end">
+              {PAGE_SIZE_OPTIONS.map((option) => (
+                <SelectItem key={option} value={String(option)}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      {totalPages > 1 ? (
+        <Pagination className="mx-0 w-auto">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                href="#"
+                text="Sebelumnya"
+                className={
+                  currentPage === 1
+                    ? "pointer-events-none opacity-50"
+                    : undefined
+                }
+                onClick={(event) => {
+                  event.preventDefault()
+                  onPageChange((page) => Math.max(1, page - 1))
+                }}
+              />
+            </PaginationItem>
+            {pageRange.map((page, index) =>
+              page === "..." ? (
+                <PaginationItem key={`ellipsis-${index}`}>
+                  <PaginationEllipsis />
+                </PaginationItem>
+              ) : (
+                <PaginationItem key={page}>
+                  <PaginationLink
+                    href="#"
+                    isActive={page === currentPage}
+                    onClick={(event) => {
+                      event.preventDefault()
+                      onPageChange(page)
+                    }}
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              )
+            )}
+            <PaginationItem>
+              <PaginationNext
+                href="#"
+                text="Berikutnya"
+                className={
+                  currentPage === totalPages
+                    ? "pointer-events-none opacity-50"
+                    : undefined
+                }
+                onClick={(event) => {
+                  event.preventDefault()
+                  onPageChange((page) => Math.min(totalPages, page + 1))
+                }}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      ) : null}
+    </div>
+  )
+}
+
+function StatCard({
+  label,
+  value,
+  description,
+  icon: Icon,
+  accent,
+  ringClass,
+}: {
+  label: string
+  value: number
+  description: string
+  icon: React.ComponentType<{ className?: string }>
+  accent: string
+  ringClass: string
+}) {
+  return (
+    <Card
+      className={cn(
+        "relative overflow-hidden transition-shadow hover:shadow-md",
+        ringClass
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
+          accent
+        )}
+      />
+      <CardHeader className="relative">
+        <div className="flex items-start justify-between gap-2">
+          <div className="space-y-1">
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {label}
+            </p>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+              {value.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div
+            className={cn(
+              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              accent
+                .split(" ")
+                .find((className) => className.startsWith("text-")) ?? ""
+            )}
+          >
+            <Icon className="size-4" />
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="relative">
+        <p className="text-xs text-muted-foreground">{description}</p>
+      </CardContent>
+    </Card>
+  )
+}
+
 function getClassroomStudents(students: Student[], classroomId?: number) {
   if (!classroomId) return []
-
   return students
     .filter((student) => student.classroom_id === classroomId)
     .sort((a, b) => a.name.localeCompare(b.name, "id"))
 }
 
-function getGenderLabel(gender: string | null) {
-  if (!gender) return "-"
-  return gender === "L" ? "Laki-laki" : "Perempuan"
-}
-
 function formatDate(dateString: string | null) {
   if (!dateString) return "-"
-
   return new Date(dateString).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",
@@ -714,33 +1031,24 @@ function formatDate(dateString: string | null) {
   })
 }
 
-function getVisiblePages(currentPage: number, totalPages: number) {
-  if (totalPages <= 5) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1)
-  }
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase()
+}
 
-  if (currentPage <= 3) {
-    return [1, 2, 3, 4, "ellipsis", totalPages] as const
-  }
-
-  if (currentPage >= totalPages - 2) {
-    return [
-      1,
-      "ellipsis",
-      totalPages - 3,
-      totalPages - 2,
-      totalPages - 1,
-      totalPages,
-    ] as const
-  }
-
-  return [
-    1,
-    "ellipsis",
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-    "ellipsis",
-    totalPages,
-  ] as const
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+  return range
 }

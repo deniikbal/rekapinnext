@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { Pool } from "pg"
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-})
+import { pool } from "@/lib/server/db"
 
 const lateViolationTypeId = 1
 const dayLabels = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]

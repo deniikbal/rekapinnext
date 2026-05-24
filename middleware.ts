@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
+import { getSessionCookie } from "better-auth/cookies"
 
 export default async function middleware(request: NextRequest) {
-  const session = await auth.api.getSession({
-    headers: request.headers,
-  })
+  const sessionCookie = getSessionCookie(request)
 
-  if (!session) {
+  if (!sessionCookie) {
     return NextResponse.redirect(new URL("/login", request.url))
   }
 }
 
 export const config = {
-  matcher: ["/((?!login|api/auth|_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!login|api/auth|api/mobile|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|webp|svg)$).*)",
+  ],
 }

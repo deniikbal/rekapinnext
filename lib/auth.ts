@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { pool } from "@/lib/server/db"
+import { bearer } from "better-auth/plugins"
 
 import * as schema from "@/lib/auth-schema"
 
@@ -38,6 +39,7 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
   },
   trustedOrigins,
+  plugins: [bearer()],
 })
 
 export type Session = typeof auth.$Infer.Session.session

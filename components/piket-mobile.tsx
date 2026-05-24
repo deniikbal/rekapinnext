@@ -318,9 +318,13 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
           continue
         }
         const message =
-          `*REKAP SISWA TERLAMBAT*\n_${dateStr}_\n*Kelas: ${cls}*\n\n` +
-          data.students.map((name, i) => `${i + 1}. ${name}`).join("\n") +
-          `\n\n_Dicatat via Piket OSIS Digital_`
+          `🚨 LAPORAN SISWA TERLAMBAT\n` +
+          `🏫 Kelas: ${cls}\n` +
+          `📅 Tanggal: ${dateStr}\n\n` +
+          `Berikut adalah daftar siswa yang terlambat hari ini:\n\n` +
+          data.students.map((name, i) => `${i + 1}. ${name.toUpperCase()}`).join("\n") +
+          `\n\nMohon Bapak/Ibu Guru Walikelas untuk menjemputnya di gerbang sekolah. Haturnuhun\n\n` +
+          `Pesan otomatis PIKET OSIS`
 
         try {
           const res = await fetch("/api/piket-wa", {

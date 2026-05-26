@@ -8,6 +8,7 @@ import {
   DatabaseIcon,
   BellIcon,
   CalendarCheckIcon,
+  CalendarDaysIcon,
   ClipboardListIcon,
   ChevronDownIcon,
   FileSearchIcon,
@@ -105,6 +106,12 @@ const masterNavigation = [
     title: "Pengaturan Absen",
     href: "/dashboard/attendance-settings",
     icon: SlidersHorizontalIcon,
+    adminOnly: true,
+  },
+  {
+    title: "Hari Libur",
+    href: "/dashboard/national-holidays",
+    icon: CalendarDaysIcon,
     adminOnly: true,
   },
 ]

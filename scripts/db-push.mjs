@@ -39,6 +39,20 @@ ON activity_logs (actor_id);
 CREATE INDEX IF NOT EXISTS idx_activity_logs_entity
 ON activity_logs (entity, entity_id);
 
+CREATE TABLE IF NOT EXISTS cbt_configs (
+  id BIGSERIAL PRIMARY KEY,
+  code VARCHAR(6) NOT NULL UNIQUE,
+  url TEXT NOT NULL,
+  exit_password TEXT NOT NULL,
+  description TEXT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT cbt_configs_code_format CHECK (code ~ '^[A-Z0-9]{1,6}$')
+);
+
+CREATE INDEX IF NOT EXISTS idx_cbt_configs_code
+ON cbt_configs (code);
+
 CREATE INDEX IF NOT EXISTS idx_students_nis_active
 ON students (nis)
 WHERE deleted_at IS NULL;

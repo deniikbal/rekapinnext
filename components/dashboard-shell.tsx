@@ -18,6 +18,7 @@ import {
   TriangleAlertIcon,
   GraduationCapIcon,
   UserXIcon,
+  KeyRoundIcon,
   LayoutDashboardIcon,
   Loader2Icon,
   LogOutIcon,
@@ -130,6 +131,11 @@ const adminNavigation = [
 ]
 
 const settingNavigation = [
+  {
+    title: "Kode Ujian CBT",
+    href: "/dashboard/cbt-config",
+    icon: KeyRoundIcon,
+  },
   {
     title: "WhatsApp",
     href: "/dashboard/whatsapp-settings",

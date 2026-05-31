@@ -1,7 +1,8 @@
 import { config } from "dotenv"
 import pg from "pg"
 
-config({ path: ".env.local" })
+config({ path: ".env" })
+config({ path: ".env.local", override: true })
 
 const { Pool } = pg
 
@@ -12,6 +13,43 @@ if (!process.env.DATABASE_URL) {
 const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 
 const sql = `
+CREATE TABLE IF NOT EXISTS academic_years (
+  id BIGSERIAL PRIMARY KEY,
+  name VARCHAR(20) NOT NULL UNIQUE,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  deleted_at TIMESTAMPTZ NULL,
+  CONSTRAINT academic_years_date_order CHECK (start_date <= end_date)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_academic_years_one_active
+ON academic_years (is_active)
+WHERE is_active = true AND deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS student_classroom_history (
+  id BIGSERIAL PRIMARY KEY,
+  student_id BIGINT NOT NULL REFERENCES students(id),
+  classroom_id BIGINT NULL REFERENCES classrooms(id),
+  academic_year_id BIGINT NOT NULL REFERENCES academic_years(id),
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
+  started_at DATE NOT NULL,
+  ended_at DATE NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT student_classroom_history_status_check CHECK (status IN ('active', 'promoted', 'graduated', 'moved')),
+  CONSTRAINT student_classroom_history_date_order CHECK (ended_at IS NULL OR started_at <= ended_at),
+  CONSTRAINT student_classroom_history_unique_year UNIQUE (student_id, academic_year_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_classroom_history_year
+ON student_classroom_history (academic_year_id, classroom_id);
+
+CREATE INDEX IF NOT EXISTS idx_student_classroom_history_student
+ON student_classroom_history (student_id, academic_year_id);
+
 CREATE TABLE IF NOT EXISTS activity_logs (
   id BIGSERIAL PRIMARY KEY,
   actor_id TEXT NULL,
@@ -84,7 +122,9 @@ WHERE deleted_at IS NULL;
 
 try {
   await pool.query(sql)
-  console.log("Database push complete: activity_logs table is ready.")
+  console.log(
+    "Database push complete: academic years, classroom history, and activity logs are ready."
+  )
 } finally {
   await pool.end()
 }

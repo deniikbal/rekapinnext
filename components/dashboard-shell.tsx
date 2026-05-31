@@ -10,6 +10,7 @@ import {
   CalendarCheckIcon,
   CalendarDaysIcon,
   ClipboardListIcon,
+  ArrowUpRightIcon,
   ChevronDownIcon,
   FileSearchIcon,
   FileTextIcon,
@@ -86,6 +87,11 @@ const otherNavigation = [
     href: "/dashboard/rewards",
     icon: TrophyIcon,
   },
+  {
+    title: "Kenaikan Kelas",
+    href: "/dashboard/kenaikan-kelas",
+    icon: ArrowUpRightIcon,
+  },
   { title: "Alumni", href: "/dashboard/alumni", icon: GraduationCapIcon },
   { title: "Mutasi/Keluar", href: "/dashboard/mutations", icon: UserXIcon },
   { title: "Laporan", href: "/dashboard/reports", icon: FileTextIcon },
@@ -95,6 +101,12 @@ const masterNavigation = [
   { title: "Siswa", href: "/dashboard/data-master/siswa", icon: UsersIcon },
   { title: "Guru", href: "/dashboard/data-master/guru", icon: UserCheckIcon },
   { title: "Kelas", href: "/dashboard/data-master/kelas", icon: SchoolIcon },
+  {
+    title: "Tahun Ajaran",
+    href: "/dashboard/data-master/tahun-ajaran",
+    icon: CalendarDaysIcon,
+    adminOnly: true,
+  },
   { title: "Users", href: "/dashboard/users", icon: UserCogIcon },
   { title: "Kategori", href: "/dashboard/categories", icon: TagsIcon },
   {

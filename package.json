@@ -11,7 +11,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "db:auth": "node scripts/create-auth-tables.mjs",
-    "db:push": "node scripts/db-push.mjs"
+    "db:push": "node scripts/db-push.mjs",
+    "db:seed-classroom-history": "node scripts/seed-classroom-history.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

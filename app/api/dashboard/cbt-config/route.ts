@@ -9,6 +9,7 @@ const cbtConfigSelect = `
   code,
   url,
   exit_password,
+  user_agent,
   description,
   created_at,
   updated_at
@@ -53,11 +54,17 @@ export async function POST(request: NextRequest) {
 
     const result = await pool.query(
       `
-        INSERT INTO cbt_configs (code, url, exit_password, description)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO cbt_configs (code, url, exit_password, user_agent, description)
+        VALUES ($1, $2, $3, $4, $5)
         RETURNING ${cbtConfigSelect}
       `,
-      [payload.code, payload.url, payload.exitPassword, payload.description]
+      [
+        payload.code,
+        payload.url,
+        payload.exitPassword,
+        payload.userAgent,
+        payload.description,
+      ]
     )
 
     return NextResponse.json(result.rows[0], { status: 201 })
@@ -97,12 +104,20 @@ export async function PUT(request: NextRequest) {
         SET code = $1,
             url = $2,
             exit_password = $3,
-            description = $4,
+            user_agent = $4,
+            description = $5,
             updated_at = now()
-        WHERE id = $5
+        WHERE id = $6
         RETURNING ${cbtConfigSelect}
       `,
-      [payload.code, payload.url, payload.exitPassword, payload.description, id]
+      [
+        payload.code,
+        payload.url,
+        payload.exitPassword,
+        payload.userAgent,
+        payload.description,
+        id,
+      ]
     )
 
     if (!result.rowCount) {
@@ -180,6 +195,7 @@ function normalizePayload(body: Record<string, unknown>) {
       .toUpperCase(),
     url: String(body.url || "").trim(),
     exitPassword: String(body.exitPassword || body.exit_password || "").trim(),
+    userAgent: String(body.userAgent || body.user_agent || "").trim(),
     description: String(body.description || "").trim() || null,
   }
 }
@@ -202,6 +218,10 @@ function validatePayload(payload: ReturnType<typeof normalizePayload>) {
     return "Password keluar wajib diisi"
   }
 
+  if (!payload.userAgent) {
+    return "User-Agent APK wajib diisi"
+  }
+
   return ""
 }
 
@@ -218,16 +238,27 @@ async function ensureCbtConfigTable() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS cbt_configs (
       id BIGSERIAL PRIMARY KEY,
+      teacher_id UUID NULL REFERENCES teachers(id) ON DELETE SET NULL,
       code VARCHAR(6) NOT NULL UNIQUE,
       url TEXT NOT NULL,
       exit_password TEXT NOT NULL,
+      user_agent TEXT NOT NULL DEFAULT 'RekapinCBT/1.0',
       description TEXT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       CONSTRAINT cbt_configs_code_format CHECK (code ~ '^[A-Z0-9]{1,6}$')
     );
 
+    ALTER TABLE cbt_configs
+      ADD COLUMN IF NOT EXISTS teacher_id UUID NULL REFERENCES teachers(id) ON DELETE SET NULL;
+
+    ALTER TABLE cbt_configs
+      ADD COLUMN IF NOT EXISTS user_agent TEXT NOT NULL DEFAULT 'RekapinCBT/1.0';
+
     CREATE INDEX IF NOT EXISTS idx_cbt_configs_code
     ON cbt_configs (code);
+
+    CREATE INDEX IF NOT EXISTS idx_cbt_configs_teacher_id
+    ON cbt_configs (teacher_id);
   `)
 }

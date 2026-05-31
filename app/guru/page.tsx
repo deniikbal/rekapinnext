@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { FormEvent, useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -11,11 +11,18 @@ import {
   ChevronRightIcon,
   ClipboardCheckIcon,
   ClockIcon,
+  EditIcon,
+  EyeIcon,
+  EyeOffIcon,
   HistoryIcon,
   HomeIcon,
+  KeyRoundIcon,
   Loader2Icon,
   LogOutIcon,
+  PlusIcon,
+  RefreshCwIcon,
   SparklesIcon,
+  Trash2Icon,
   TrophyIcon,
   UserIcon,
   UsersIcon,
@@ -23,8 +30,26 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Drawer,
   DrawerContent,
@@ -32,6 +57,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 
 const storageKey = "rekapin-teacher-session"
@@ -41,7 +67,7 @@ const SCHOOL_INFO = {
 }
 
 type TeacherSession = {
-  id: number
+  id: string
   name: string
   nip: string
   classroom_id: number | null
@@ -56,7 +82,7 @@ type StudentStatus = {
   attendance_time: string | null
 }
 
-type TeacherTab = "home" | "rekap" | "poin" | "profile"
+type TeacherTab = "home" | "rekap" | "poin" | "cbt" | "profile"
 
 type Status = "hadir" | "sakit" | "izin" | "alfa"
 
@@ -126,7 +152,7 @@ export default function GuruPage() {
     }
   }, [])
 
-  async function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: FormEvent) {
     e.preventDefault()
     if (!nip.trim()) return
     setIsLoggingIn(true)
@@ -168,11 +194,16 @@ export default function GuruPage() {
     return (
       <main className="min-h-svh bg-muted/40 font-sans text-foreground">
         <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:border sm:shadow-2xl sm:shadow-foreground/10">
-
           {/* Header: logo + jam */}
           <div className="flex items-center justify-between px-5 pt-4 pb-3">
             <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
-              <Image src="/logo.webp" alt="" width={24} height={24} className="size-6" />
+              <Image
+                src="/logo.webp"
+                alt=""
+                width={24}
+                height={24}
+                className="size-6"
+              />
               {SCHOOL_INFO.name}
             </span>
             <LoginClock />
@@ -194,11 +225,15 @@ export default function GuruPage() {
           <div className="px-6 pt-1 pb-2">
             <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1">
               <CalendarCheckIcon className="size-3.5 text-primary-foreground dark:text-primary" />
-              <span className="text-[11px] font-black text-primary-foreground dark:text-primary">Portal Wali Kelas</span>
+              <span className="text-[11px] font-black text-primary-foreground dark:text-primary">
+                Portal Wali Kelas
+              </span>
             </div>
-            <h1 className="text-2xl font-black leading-tight tracking-tight">
+            <h1 className="text-2xl leading-tight font-black tracking-tight">
               Selamat Datang
-              <span className="block text-primary-foreground dark:text-primary">Kembali 👋</span>
+              <span className="block text-primary-foreground dark:text-primary">
+                Kembali 👋
+              </span>
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Masuk dengan NIP untuk mengelola absensi siswa kelas Anda.
@@ -206,7 +241,10 @@ export default function GuruPage() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleLogin} className="flex flex-1 flex-col gap-4 px-6 pt-2 pb-6">
+          <form
+            onSubmit={handleLogin}
+            className="flex flex-1 flex-col gap-4 px-6 pt-2 pb-6"
+          >
             <div className="space-y-2">
               <label
                 htmlFor="nip-input"
@@ -225,7 +263,7 @@ export default function GuruPage() {
                   inputMode="numeric"
                   autoComplete="username"
                   placeholder="Masukkan NIP Anda"
-                  className="h-12 rounded-2xl border-border bg-card pl-11 pr-4 text-base font-bold tracking-wide shadow-sm placeholder:text-muted-foreground/60 focus-visible:ring-primary/30"
+                  className="h-12 rounded-2xl border-border bg-card pr-4 pl-11 text-base font-bold tracking-wide shadow-sm placeholder:text-muted-foreground/60 focus-visible:ring-primary/30"
                   required
                 />
               </div>
@@ -278,7 +316,12 @@ export default function GuruPage() {
                 <CheckCircle2Icon className="size-3.5 text-attendance-present" />
                 Data absensi tersinkron otomatis
               </div>
-              <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs font-bold text-muted-foreground" asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 rounded-full text-xs font-bold text-muted-foreground"
+                asChild
+              >
                 <Link href="/">
                   <ChevronLeftIcon className="size-3.5" />
                   Kembali ke Portal Siswa
@@ -286,7 +329,6 @@ export default function GuruPage() {
               </Button>
             </div>
           </form>
-
         </div>
       </main>
     )
@@ -318,7 +360,7 @@ function useClockTime() {
 function LoginClock() {
   const time = useClockTime()
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black tabular-nums text-foreground shadow-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[10px] font-black text-foreground tabular-nums shadow-sm">
       <ClockIcon className="size-3" />
       {time}
     </span>
@@ -326,7 +368,6 @@ function LoginClock() {
 }
 
 /** Versi overlay panel kiri — dark glassmorphism pill */
-
 
 function SchoolHeroInfo() {
   return (
@@ -358,6 +399,7 @@ function TeacherPortal({
         {activeTab === "home" && <TeacherHomeTab session={session} />}
         {activeTab === "rekap" && <TeacherRekapTab session={session} />}
         {activeTab === "poin" && <TeacherPoinTab session={session} />}
+        {activeTab === "cbt" && <TeacherCbtTab session={session} />}
         {activeTab === "profile" && (
           <TeacherProfileTab session={session} onLogout={onLogout} />
         )}
@@ -369,6 +411,7 @@ function TeacherPortal({
                 { key: "home", label: "Beranda", icon: HomeIcon },
                 { key: "rekap", label: "Rekap", icon: HistoryIcon },
                 { key: "poin", label: "Poin", icon: SparklesIcon },
+                { key: "cbt", label: "CBT", icon: KeyRoundIcon },
                 { key: "profile", label: "Profil", icon: UserIcon },
               ] as const
             ).map((tab) => {
@@ -1219,6 +1262,429 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
       </Drawer>
     </div>
   )
+}
+
+const cbtInitialForm = {
+  code: "",
+  url: "",
+  exitPassword: "",
+  userAgent: "RekapinCBT/1.0",
+  description: "",
+}
+
+const cbtAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+type CbtConfig = {
+  id: number
+  teacher_id: string | null
+  code: string
+  url: string
+  exit_password: string
+  user_agent: string
+  description: string | null
+  created_at: string
+  updated_at: string
+}
+
+function TeacherCbtTab({ session }: { session: TeacherSession }) {
+  const [configs, setConfigs] = useState<CbtConfig[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingConfig, setEditingConfig] = useState<CbtConfig | null>(null)
+  const [deletingConfig, setDeletingConfig] = useState<CbtConfig | null>(null)
+  const [visibleSecrets, setVisibleSecrets] = useState<Record<number, boolean>>(
+    {}
+  )
+  const [form, setForm] = useState(cbtInitialForm)
+  const [formError, setFormError] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadConfigs() {
+      setIsLoading(true)
+      try {
+        const res = await fetch(`/api/guru/cbt-config?teacher_id=${session.id}`)
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error || "Gagal memuat kode CBT")
+        if (!cancelled) setConfigs(data)
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Gagal memuat kode CBT"
+        )
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    void loadConfigs()
+
+    return () => {
+      cancelled = true
+    }
+  }, [session.id])
+
+  function openCreateForm() {
+    setEditingConfig(null)
+    setForm({ ...cbtInitialForm, code: generateCbtCode() })
+    setFormError("")
+    setIsFormOpen(true)
+  }
+
+  function openEditForm(config: CbtConfig) {
+    setEditingConfig(config)
+    setForm({
+      code: config.code,
+      url: config.url,
+      exitPassword: config.exit_password,
+      userAgent: config.user_agent,
+      description: config.description || "",
+    })
+    setFormError("")
+    setIsFormOpen(true)
+  }
+
+  function updateForm(field: keyof typeof form, value: string) {
+    setForm((current) => ({
+      ...current,
+      [field]: field === "code" ? value.toUpperCase().slice(0, 6) : value,
+    }))
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError("")
+    setIsSubmitting(true)
+
+    try {
+      const res = await fetch("/api/guru/cbt-config", {
+        method: editingConfig ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingConfig?.id,
+          teacher_id: session.id,
+          ...form,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal menyimpan data")
+
+      setConfigs((current) =>
+        editingConfig
+          ? current.map((config) =>
+              config.id === editingConfig.id ? data : config
+            )
+          : [data, ...current]
+      )
+      setIsFormOpen(false)
+      toast.success(
+        editingConfig ? "Kode CBT diperbarui" : "Kode CBT berhasil dibuat"
+      )
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Gagal menyimpan kode CBT"
+      setFormError(message)
+      toast.error(message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!deletingConfig) return
+    setIsDeleting(true)
+
+    try {
+      const res = await fetch("/api/guru/cbt-config", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: deletingConfig.id, teacher_id: session.id }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal menghapus data")
+
+      setConfigs((current) =>
+        current.filter((config) => config.id !== deletingConfig.id)
+      )
+      setDeletingConfig(null)
+      toast.success("Kode CBT berhasil dihapus")
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal menghapus kode CBT"
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4 pb-6">
+      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
+        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
+        <div className="relative">
+          <SchoolHeroInfo />
+          <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
+            Kode Ujian CBT
+          </p>
+          <h1 className="mt-1 text-lg font-black tracking-tight">
+            Siapkan akses ujian
+          </h1>
+          <p className="mt-0.5 text-[11px] font-semibold opacity-90">
+            Buat kode, URL ujian, password keluar, dan User-Agent APK.
+          </p>
+          <Button
+            type="button"
+            onClick={openCreateForm}
+            className="mt-4 h-10 w-full rounded-2xl bg-background text-primary hover:bg-background/90"
+          >
+            <PlusIcon className="size-4" />
+            Tambah Kode CBT
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 px-5">
+        {isLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : configs.length === 0 ? (
+          <div className="rounded-2xl border border-dashed bg-card p-6 text-center shadow-sm">
+            <KeyRoundIcon className="mx-auto size-8 text-muted-foreground" />
+            <p className="mt-2 text-sm font-black">Belum ada kode CBT</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Tambahkan kode untuk diberikan ke siswa.
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {configs.map((config) => {
+              const visible = Boolean(visibleSecrets[config.id])
+              return (
+                <li
+                  key={config.id}
+                  className="rounded-2xl border bg-card p-3 shadow-sm"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary-foreground dark:text-primary">
+                      <KeyRoundIcon className="size-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="font-mono">
+                          {config.code}
+                        </Badge>
+                        <span className="truncate text-xs font-bold text-muted-foreground">
+                          {config.description || "Tanpa deskripsi"}
+                        </span>
+                      </div>
+                      <p className="mt-2 truncate font-mono text-xs">
+                        {visible ? config.url : "••••••••••••"}
+                      </p>
+                      <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                        Password: {visible ? config.exit_password : "••••••"}
+                      </p>
+                      <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                        UA: {visible ? config.user_agent : "••••••"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid grid-cols-4 gap-1.5">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-9 rounded-xl text-[11px] font-black"
+                      onClick={() =>
+                        setVisibleSecrets((current) => ({
+                          ...current,
+                          [config.id]: !current[config.id],
+                        }))
+                      }
+                    >
+                      {visible ? (
+                        <EyeOffIcon className="size-3.5" />
+                      ) : (
+                        <EyeIcon className="size-3.5" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-9 rounded-xl text-[11px] font-black"
+                      onClick={() => navigator.clipboard.writeText(config.code)}
+                    >
+                      Salin
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-9 rounded-xl text-[11px] font-black"
+                      onClick={() => openEditForm(config)}
+                    >
+                      <EditIcon className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-9 rounded-xl text-[11px] font-black text-destructive"
+                      onClick={() => setDeletingConfig(config)}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                    </Button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+        <DialogContent className="max-w-[380px] rounded-3xl">
+          <DialogHeader>
+            <DialogTitle>
+              {editingConfig ? "Ubah Kode CBT" : "Tambah Kode CBT"}
+            </DialogTitle>
+            <DialogDescription>
+              Kode diberikan ke siswa, sedangkan URL dan User-Agent dipakai APK.
+            </DialogDescription>
+          </DialogHeader>
+          <form className="space-y-3" onSubmit={handleSubmit}>
+            <div className="space-y-1.5">
+              <Label htmlFor="cbt-code">Kode Akses</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="cbt-code"
+                  value={form.code}
+                  onChange={(event) => updateForm("code", event.target.value)}
+                  placeholder="MATH26"
+                  required
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => updateForm("code", generateCbtCode())}
+                >
+                  <RefreshCwIcon className="size-4" />
+                </Button>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cbt-url">URL Ujian</Label>
+              <Input
+                id="cbt-url"
+                type="url"
+                value={form.url}
+                onChange={(event) => updateForm("url", event.target.value)}
+                placeholder="https://cbt.sekolah.sch.id"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cbt-exit-password">Password Keluar</Label>
+              <Input
+                id="cbt-exit-password"
+                value={form.exitPassword}
+                onChange={(event) =>
+                  updateForm("exitPassword", event.target.value)
+                }
+                placeholder="rekapin"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cbt-user-agent">User-Agent APK</Label>
+              <Input
+                id="cbt-user-agent"
+                value={form.userAgent}
+                onChange={(event) =>
+                  updateForm("userAgent", event.target.value)
+                }
+                placeholder="RekapinCBT/1.0"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cbt-description">Deskripsi</Label>
+              <Input
+                id="cbt-description"
+                value={form.description}
+                onChange={(event) =>
+                  updateForm("description", event.target.value)
+                }
+                placeholder="Matematika kelas XII"
+              />
+            </div>
+            {formError ? (
+              <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-bold text-destructive">
+                {formError}
+              </p>
+            ) : null}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsFormOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : null}
+                Simpan
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={!!deletingConfig}
+        onOpenChange={(open) => !open && setDeletingConfig(null)}
+      >
+        <AlertDialogContent className="max-w-[380px] rounded-3xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus kode CBT?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Kode {deletingConfig?.code} akan dihapus dan tidak bisa digunakan
+              lagi oleh APK siswa.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+              {isDeleting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
+              Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+function generateCbtCode() {
+  if (typeof crypto !== "undefined" && "getRandomValues" in crypto) {
+    const values = crypto.getRandomValues(new Uint32Array(6))
+    return Array.from(
+      values,
+      (value) => cbtAlphabet[value % cbtAlphabet.length]
+    ).join("")
+  }
+
+  return Array.from(
+    { length: 6 },
+    () => cbtAlphabet[Math.floor(Math.random() * cbtAlphabet.length)]
+  ).join("")
 }
 
 // ─── PROFILE TAB ─────────────────────────────────────────

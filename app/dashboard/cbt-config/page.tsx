@@ -57,6 +57,7 @@ const initialForm = {
   code: "",
   url: "",
   exitPassword: "",
+  userAgent: "RekapinCBT/1.0",
   description: "",
 }
 
@@ -67,6 +68,7 @@ type CbtConfig = {
   code: string
   url: string
   exit_password: string
+  user_agent: string
   description: string | null
   created_at: string
   updated_at: string
@@ -138,6 +140,7 @@ export default function CbtConfigPage() {
       code: config.code,
       url: config.url,
       exitPassword: config.exit_password,
+      userAgent: config.user_agent,
       description: config.description || "",
     })
     setFormError("")
@@ -447,6 +450,18 @@ export default function CbtConfigPage() {
                   updateForm("exitPassword", event.target.value)
                 }
                 placeholder="rekapin"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="userAgent">User-Agent APK</Label>
+              <Input
+                id="userAgent"
+                value={form.userAgent}
+                onChange={(event) =>
+                  updateForm("userAgent", event.target.value)
+                }
+                placeholder="RekapinCBT/1.0"
                 required
               />
             </div>

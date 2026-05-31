@@ -4,17 +4,6 @@ import { pool } from "@/lib/server/db"
 
 import { auth } from "@/lib/auth"
 
-const cbtConfigSelect = `
-  id,
-  code,
-  url,
-  exit_password,
-  user_agent,
-  description,
-  created_at,
-  updated_at
-`
-
 export async function GET() {
   const unauthorized = await requireSession()
   if (unauthorized) return unauthorized
@@ -23,9 +12,20 @@ export async function GET() {
     await ensureCbtConfigTable()
 
     const result = await pool.query(`
-      SELECT ${cbtConfigSelect}
-      FROM cbt_configs
-      ORDER BY updated_at DESC, created_at DESC
+      SELECT
+        c.id,
+        c.teacher_id,
+        t.nama AS teacher_name,
+        c.code,
+        c.url,
+        c.exit_password,
+        c.user_agent,
+        c.description,
+        c.created_at,
+        c.updated_at
+      FROM cbt_configs c
+      LEFT JOIN teachers t ON t.id = c.teacher_id AND t.deleted_at IS NULL
+      ORDER BY c.updated_at DESC, c.created_at DESC
     `)
 
     return NextResponse.json(result.rows)
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       `
         INSERT INTO cbt_configs (code, url, exit_password, user_agent, description)
         VALUES ($1, $2, $3, $4, $5)
-        RETURNING ${cbtConfigSelect}
+        RETURNING id
       `,
       [
         payload.code,
@@ -67,7 +67,9 @@ export async function POST(request: NextRequest) {
       ]
     )
 
-    return NextResponse.json(result.rows[0], { status: 201 })
+    const config = await getDashboardCbtConfig(result.rows[0].id)
+
+    return NextResponse.json(config, { status: 201 })
   } catch (error) {
     console.error("Error creating CBT config:", error)
     const message = isUniqueConstraintError(error)
@@ -108,7 +110,7 @@ export async function PUT(request: NextRequest) {
             description = $5,
             updated_at = now()
         WHERE id = $6
-        RETURNING ${cbtConfigSelect}
+        RETURNING id
       `,
       [
         payload.code,
@@ -127,7 +129,9 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    return NextResponse.json(result.rows[0])
+    const config = await getDashboardCbtConfig(result.rows[0].id)
+
+    return NextResponse.json(config)
   } catch (error) {
     console.error("Error updating CBT config:", error)
     const message = isUniqueConstraintError(error)
@@ -176,6 +180,31 @@ export async function DELETE(request: NextRequest) {
       { status: 500 }
     )
   }
+}
+
+async function getDashboardCbtConfig(id: number | string) {
+  const result = await pool.query(
+    `
+      SELECT
+        c.id,
+        c.teacher_id,
+        t.nama AS teacher_name,
+        c.code,
+        c.url,
+        c.exit_password,
+        c.user_agent,
+        c.description,
+        c.created_at,
+        c.updated_at
+      FROM cbt_configs c
+      LEFT JOIN teachers t ON t.id = c.teacher_id AND t.deleted_at IS NULL
+      WHERE c.id = $1
+      LIMIT 1
+    `,
+    [id]
+  )
+
+  return result.rows[0]
 }
 
 async function requireSession() {

@@ -65,6 +65,8 @@ const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 type CbtConfig = {
   id: number
+  teacher_id: string | null
+  teacher_name: string | null
   code: string
   url: string
   exit_password: string
@@ -94,7 +96,13 @@ export default function CbtConfigPage() {
     if (!keyword) return configs
 
     return configs.filter((config) =>
-      [config.code, config.url, config.description || ""]
+      [
+        config.code,
+        config.url,
+        config.user_agent,
+        config.teacher_name || "",
+        config.description || "",
+      ]
         .join(" ")
         .toLowerCase()
         .includes(keyword)
@@ -279,8 +287,8 @@ export default function CbtConfigPage() {
             <div>
               <CardTitle>Daftar Kode Akses</CardTitle>
               <CardDescription>
-                URL ujian dan password keluar disensor sampai tombol mata
-                dibuka.
+                URL ujian, password keluar, dan User-Agent APK disensor sampai
+                tombol mata dibuka.
               </CardDescription>
             </div>
             <div className="relative w-full sm:max-w-xs">
@@ -288,7 +296,7 @@ export default function CbtConfigPage() {
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari kode, URL, deskripsi..."
+                placeholder="Cari kode, URL, User-Agent, deskripsi..."
                 className="pl-9"
               />
             </div>
@@ -299,16 +307,18 @@ export default function CbtConfigPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Kode</TableHead>
+                    <TableHead>Guru</TableHead>
                     <TableHead>Deskripsi</TableHead>
                     <TableHead>URL Ujian</TableHead>
                     <TableHead>Password Keluar</TableHead>
+                    <TableHead>User-Agent APK</TableHead>
                     <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="h-28 text-center">
+                      <TableCell colSpan={7} className="h-28 text-center">
                         <Loader2Icon className="mx-auto size-5 animate-spin text-muted-foreground" />
                       </TableCell>
                     </TableRow>
@@ -319,9 +329,22 @@ export default function CbtConfigPage() {
                       return (
                         <TableRow key={config.id}>
                           <TableCell>
-                            <Badge variant="outline" className="font-mono">
-                              {config.code}
-                            </Badge>
+                            <button
+                              type="button"
+                              onClick={() => copyCode(config.code)}
+                              className="inline-flex"
+                              title="Klik untuk salin kode"
+                            >
+                              <Badge
+                                variant="secondary"
+                                className="cursor-pointer font-mono transition hover:bg-accent hover:text-accent-foreground"
+                              >
+                                {config.code}
+                              </Badge>
+                            </button>
+                          </TableCell>
+                          <TableCell className="min-w-40">
+                            {config.teacher_name || "Admin / belum terkait"}
                           </TableCell>
                           <TableCell className="min-w-40">
                             {config.description || "-"}
@@ -338,6 +361,13 @@ export default function CbtConfigPage() {
                               value={config.exit_password}
                               visible={isVisible}
                               label="password keluar"
+                            />
+                          </TableCell>
+                          <TableCell className="max-w-56">
+                            <MaskedValue
+                              value={config.user_agent}
+                              visible={isVisible}
+                              label="User-Agent APK"
                             />
                           </TableCell>
                           <TableCell>
@@ -385,7 +415,7 @@ export default function CbtConfigPage() {
                   ) : (
                     <TableRow>
                       <TableCell
-                        colSpan={5}
+                        colSpan={7}
                         className="h-28 text-center text-muted-foreground"
                       >
                         Belum ada kode CBT yang cocok.
@@ -525,6 +555,15 @@ export default function CbtConfigPage() {
       </AlertDialog>
     </DashboardShell>
   )
+}
+
+async function copyCode(code: string) {
+  try {
+    await navigator.clipboard.writeText(code)
+    toast.success(`Kode ${code} disalin`)
+  } catch {
+    toast.error("Gagal menyalin kode")
+  }
 }
 
 function MaskedValue({

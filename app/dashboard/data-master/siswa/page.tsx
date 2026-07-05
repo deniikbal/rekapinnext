@@ -76,7 +76,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
-type StudentOrganizationRole = "none" | "class_captain" | "osis"
+type StudentOrganizationRole = "none" | "sekretaris" | "osis" | "class_captain"
 
 interface Student {
   id: number
@@ -336,7 +336,7 @@ export default function DataSiswaPage() {
           pob: form.pob,
           dob: form.dob,
           classroom_id: form.classroom_id,
-          is_chief: form.organization_role === "class_captain",
+          is_chief: form.organization_role === "sekretaris",
           organization_role: form.organization_role,
         }),
       })
@@ -488,32 +488,32 @@ export default function DataSiswaPage() {
             value={stats.total}
             description="Siswa aktif terdaftar"
             icon={UsersIcon}
-            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
-            ringClass="ring-sky-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Laki-laki"
             value={stats.male}
             description="Total siswa laki-laki"
             icon={UserRoundIcon}
-            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
-            ringClass="ring-blue-500/20"
+            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
+            ringClass="ring-indigo-500/20"
           />
           <StatCard
             label="Perempuan"
             value={stats.female}
             description="Total siswa perempuan"
             icon={UserRoundIcon}
-            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
-            ringClass="ring-pink-500/20"
+            accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
+            ringClass="ring-amber-500/20"
           />
           <StatCard
             label="Kelas Terisi"
             value={stats.classes}
             description="Kelas dengan siswa aktif"
             icon={SchoolIcon}
-            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
-            ringClass="ring-emerald-500/20"
+            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
+            ringClass="ring-teal-500/20"
           />
         </section>
 
@@ -602,7 +602,7 @@ export default function DataSiswaPage() {
                   </SelectTrigger>
                   <SelectContent align="start">
                     <SelectItem value="ALL">Semua Peran</SelectItem>
-                    <SelectItem value="class_captain">Ketua Kelas</SelectItem>
+                    <SelectItem value="sekretaris">Sekretaris</SelectItem>
                     <SelectItem value="osis">OSIS</SelectItem>
                     <SelectItem value="none">Tidak ada</SelectItem>
                   </SelectContent>
@@ -1029,12 +1029,12 @@ export default function DataSiswaPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Tidak ada</SelectItem>
-                    <SelectItem value="class_captain">Ketua Kelas</SelectItem>
+                    <SelectItem value="sekretaris">Sekretaris</SelectItem>
                     <SelectItem value="osis">OSIS</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-sm text-muted-foreground">
-                  Pilih jika siswa menjabat sebagai ketua kelas atau OSIS.
+                  Pilih jika siswa menjabat sebagai sekretaris atau OSIS.
                 </p>
               </div>
             </div>
@@ -1273,15 +1273,19 @@ function getGenderLabel(gender: string | null) {
 }
 
 function getOrganizationRoleLabel(role: StudentOrganizationRole) {
-  if (role === "class_captain") return "Ketua Kelas"
+  if (role === "sekretaris") return "Sekretaris"
   if (role === "osis") return "OSIS"
   return "Tidak ada"
 }
 
 function getStudentOrganizationRole(student: Student): StudentOrganizationRole {
-  if (student.organization_role === "class_captain") return "class_captain"
+  if (
+    student.organization_role === "sekretaris" ||
+    student.organization_role === "class_captain"
+  )
+    return "sekretaris"
   if (student.organization_role === "osis") return "osis"
-  return student.is_chief ? "class_captain" : "none"
+  return student.is_chief ? "sekretaris" : "none"
 }
 
 function getInitials(name: string) {

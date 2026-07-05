@@ -230,32 +230,32 @@ export default function ActivityLogsPage() {
             value={totalItems || summary.total}
             description="Semua aktivitas tercatat"
             icon={ShieldCheckIcon}
-            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
-            ringClass="ring-sky-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Tambah"
             value={summary.create}
             description="Aktivitas create"
             icon={DatabaseIcon}
-            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
-            ringClass="ring-blue-500/20"
+            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
+            ringClass="ring-indigo-500/20"
           />
           <StatCard
             label="Ubah"
             value={summary.update}
             description="Aktivitas update"
             icon={ClockIcon}
-            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
-            ringClass="ring-pink-500/20"
+            accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
+            ringClass="ring-amber-500/20"
           />
           <StatCard
             label="Hapus"
             value={summary.delete}
             description="Aktivitas delete"
             icon={Trash2Icon}
-            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
-            ringClass="ring-emerald-500/20"
+            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
+            ringClass="ring-teal-500/20"
           />
         </section>
 

@@ -11,8 +11,8 @@ import {
   PlusIcon,
   RotateCcwIcon,
   SearchIcon,
-  Trash2Icon,
   UserCheckIcon,
+  UserXIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -72,6 +72,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
@@ -109,18 +110,20 @@ export default function DataGuruPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  const [statusTab, setStatusTab] = useState<"active" | "inactive">("active")
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null)
-  const [deletingTeacher, setDeletingTeacher] = useState<Teacher | null>(null)
+  const [targetTeacher, setTargetTeacher] = useState<Teacher | null>(null)
   const [form, setForm] = useState(initialForm)
   const [formError, setFormError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
+  const [isToggling, setIsToggling] = useState(false)
 
   useEffect(() => {
     const loadTeachers = async () => {
+      setLoading(true)
       try {
-        const response = await fetch("/api/teachers")
+        const response = await fetch(`/api/teachers?status=${statusTab}`)
         if (response.ok) {
           const data = await response.json()
           setTeachers(data)
@@ -134,7 +137,7 @@ export default function DataGuruPage() {
     }
 
     loadTeachers()
-  }, [])
+  }, [statusTab])
 
   const stats = useMemo(
     () => ({
@@ -304,32 +307,41 @@ export default function DataGuruPage() {
     }
   }
 
-  const handleDeleteTeacher = async () => {
-    if (!deletingTeacher) return
+  const handleToggleStatus = async () => {
+    if (!targetTeacher) return
 
-    setIsDeleting(true)
+    const isActive = statusTab === "active"
+    setIsToggling(true)
     try {
       const response = await fetch("/api/teachers", {
-        method: "DELETE",
+        method: isActive ? "DELETE" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: deletingTeacher.id }),
+        body: JSON.stringify({ id: targetTeacher.id }),
       })
 
       if (!response.ok) {
-        toast.error("Gagal menghapus guru")
+        toast.error(
+          isActive
+            ? "Gagal menonaktifkan guru"
+            : "Gagal mengaktifkan guru"
+        )
         return
       }
 
-      setTeachers((currentTeachers) =>
-        currentTeachers.filter((teacher) => teacher.id !== deletingTeacher.id)
+      setTeachers((current) =>
+        current.filter((t) => t.id !== targetTeacher.id)
       )
-      toast.success("Guru berhasil dihapus")
-      setDeletingTeacher(null)
+      toast.success(
+        isActive
+          ? "Guru berhasil dinonaktifkan"
+          : "Guru berhasil diaktifkan kembali"
+      )
+      setTargetTeacher(null)
     } catch (error) {
-      console.error("Error deleting teacher:", error)
-      toast.error("Terjadi kesalahan saat menghapus guru")
+      console.error("Error toggling teacher status:", error)
+      toast.error("Terjadi kesalahan")
     } finally {
-      setIsDeleting(false)
+      setIsToggling(false)
     }
   }
 
@@ -351,256 +363,182 @@ export default function DataGuruPage() {
             value={stats.total}
             description="Guru aktif terdaftar"
             icon={UserCheckIcon}
-            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
-            ringClass="ring-sky-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Dengan NIP"
             value={stats.withNip}
             description="Identitas NIP tersedia"
             icon={IdCardIcon}
-            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
-            ringClass="ring-blue-500/20"
+            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
+            ringClass="ring-indigo-500/20"
           />
           <StatCard
             label="Dengan NUPTK"
             value={stats.withNuptk}
             description="NUPTK sudah tercatat"
             icon={BadgeCheckIcon}
-            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
-            ringClass="ring-pink-500/20"
+            accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
+            ringClass="ring-amber-500/20"
           />
           <StatCard
             label="Biodata Lengkap"
             value={stats.completeBirth}
             description="Tempat & tanggal lahir"
             icon={GraduationCapIcon}
-            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
-            ringClass="ring-emerald-500/20"
+            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
+            ringClass="ring-teal-500/20"
           />
         </section>
 
-        <Card>
-          <CardHeader className="border-b">
-            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <CardTitle>Daftar Guru</CardTitle>
-                  <Badge variant="secondary" className="font-normal">
-                    {filteredTeachers.length} hasil
-                  </Badge>
+        <Tabs
+          value={statusTab}
+          onValueChange={(v) => {
+            setStatusTab(v as "active" | "inactive")
+            setCurrentPage(1)
+          }}
+        >
+          <Card>
+            <CardHeader className="border-b">
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <CardTitle>Daftar Guru</CardTitle>
+                    <Badge variant="secondary" className="font-normal">
+                      {filteredTeachers.length} hasil
+                    </Badge>
+                  </div>
+                  <CardDescription>
+                    Cari dan filter guru berdasarkan identitas atau kelengkapan
+                    data.
+                  </CardDescription>
                 </div>
-                <CardDescription>
-                  Cari dan filter guru berdasarkan identitas atau kelengkapan
-                  data.
-                </CardDescription>
+                <div className="flex items-center gap-2">
+                  <TabsList>
+                    <TabsTrigger value="active">Aktif</TabsTrigger>
+                    <TabsTrigger value="inactive">Nonaktif</TabsTrigger>
+                  </TabsList>
+                  <Button className="gap-2" onClick={openCreateForm}>
+                    <PlusIcon className="size-4" />
+                    Tambah Guru
+                  </Button>
+                </div>
               </div>
-              <Button className="gap-2" onClick={openCreateForm}>
-                <PlusIcon className="size-4" />
-                Tambah Guru
-              </Button>
-            </div>
 
-            <div className="mt-4 grid gap-3 md:grid-cols-12">
-              <div className="relative md:col-span-5">
-                <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Cari guru, NIP, NUPTK..."
-                  value={searchTerm}
-                  onChange={(event) => handleSearchChange(event.target.value)}
-                  className="pl-8"
+              <div className="mt-4 grid gap-3 md:grid-cols-12">
+                <div className="relative md:col-span-5">
+                  <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Cari guru, NIP, NUPTK..."
+                    value={searchTerm}
+                    onChange={(event) => handleSearchChange(event.target.value)}
+                    className="pl-8"
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <Select
+                    value={genderFilter}
+                    onValueChange={handleGenderFilterChange}
+                  >
+                    <SelectTrigger className="w-full">
+                      <div className="flex items-center gap-2 truncate">
+                        <FilterIcon className="size-4 text-muted-foreground" />
+                        <SelectValue placeholder="Jenis Kelamin" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent align="start">
+                      <SelectItem value="ALL">Semua Gender</SelectItem>
+                      <SelectItem value="L">Laki-laki</SelectItem>
+                      <SelectItem value="P">Perempuan</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="md:col-span-2">
+                  <Select
+                    value={identityFilter}
+                    onValueChange={handleIdentityFilterChange}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Identitas" />
+                    </SelectTrigger>
+                    <SelectContent align="start">
+                      <SelectItem value="ALL">Semua Data</SelectItem>
+                      <SelectItem value="with_nip">Ada NIP</SelectItem>
+                      <SelectItem value="with_nuptk">Ada NUPTK</SelectItem>
+                      <SelectItem value="incomplete_birth">
+                        Biodata belum lengkap
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="md:col-span-2">
+                  <Button
+                    variant="outline"
+                    className="w-full gap-2"
+                    onClick={resetFilters}
+                    disabled={!hasActiveFilter}
+                  >
+                    <RotateCcwIcon className="size-4" />
+                    Reset
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TabsContent value="active">
+                <GuruTableContent
+                  loading={loading}
+                  filteredTeachers={filteredTeachers}
+                  hasActiveFilter={hasActiveFilter}
+                  paginatedTeachers={paginatedTeachers}
+                  safeCurrentPage={safeCurrentPage}
+                  pageSize={pageSize}
+                  statusTab={statusTab}
+                  resetFilters={resetFilters}
+                  openEditForm={openEditForm}
+                  setTargetTeacher={setTargetTeacher}
                 />
-              </div>
-              <div className="md:col-span-3">
-                <Select
-                  value={genderFilter}
-                  onValueChange={handleGenderFilterChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <div className="flex items-center gap-2 truncate">
-                      <FilterIcon className="size-4 text-muted-foreground" />
-                      <SelectValue placeholder="Jenis Kelamin" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    <SelectItem value="ALL">Semua Gender</SelectItem>
-                    <SelectItem value="L">Laki-laki</SelectItem>
-                    <SelectItem value="P">Perempuan</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="md:col-span-2">
-                <Select
-                  value={identityFilter}
-                  onValueChange={handleIdentityFilterChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Identitas" />
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    <SelectItem value="ALL">Semua Data</SelectItem>
-                    <SelectItem value="with_nip">Ada NIP</SelectItem>
-                    <SelectItem value="with_nuptk">Ada NUPTK</SelectItem>
-                    <SelectItem value="incomplete_birth">
-                      Biodata belum lengkap
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="md:col-span-2">
-                <Button
-                  variant="outline"
-                  className="w-full gap-2"
-                  onClick={resetFilters}
-                  disabled={!hasActiveFilter}
-                >
-                  <RotateCcwIcon className="size-4" />
-                  Reset
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-hidden rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="w-12 text-center">#</TableHead>
-                    <TableHead>Nama</TableHead>
-                    <TableHead>NIP</TableHead>
-                    <TableHead>NUPTK</TableHead>
-                    <TableHead>Tempat/Tanggal Lahir</TableHead>
-                    <TableHead className="w-32 text-right">Aksi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center">
-                        <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                          <Loader2Icon className="size-4 animate-spin" />
-                          Memuat data...
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : filteredTeachers.length === 0 ? (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={6} className="h-48 text-center">
-                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
-                          <div className="rounded-full bg-muted p-4">
-                            <UserCheckIcon className="size-7" />
-                          </div>
-                          <div className="space-y-1">
-                            <div className="font-medium text-foreground">
-                              {hasActiveFilter
-                                ? "Tidak ada hasil yang cocok"
-                                : "Belum ada data guru"}
-                            </div>
-                            <p className="text-sm">
-                              {hasActiveFilter
-                                ? "Coba ubah kata kunci atau atur ulang filter."
-                                : "Tambahkan data guru untuk mulai."}
-                            </p>
-                          </div>
-                          {hasActiveFilter ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={resetFilters}
-                            >
-                              <RotateCcwIcon className="size-4" />
-                              Reset filter
-                            </Button>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    paginatedTeachers.map((teacher, index) => (
-                      <TableRow
-                        key={teacher.id}
-                        className="transition-colors hover:bg-muted/40"
-                      >
-                        <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-                          {(safeCurrentPage - 1) * pageSize + index + 1}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar size="sm">
-                              <AvatarFallback
-                                className={cn(
-                                  "text-xs font-medium",
-                                  teacher.jenis_kelamin === "P"
-                                    ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
-                                    : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
-                                )}
-                              >
-                                {getInitials(teacher.nama)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">
-                                {teacher.nama}
-                              </p>
-                              <p className="truncate text-xs text-muted-foreground">
-                                {teacher.alamat_jalan || "Alamat belum diisi"}
-                              </p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {teacher.nip || "-"}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {teacher.nuptk || "-"}
-                        </TableCell>
-                        <TableCell>
-                          {formatBirth(
-                            teacher.tempat_lahir,
-                            teacher.tanggal_lahir
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-1.5">
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              onClick={() => openEditForm(teacher)}
-                            >
-                              <PencilIcon className="size-4" />
-                              <span className="sr-only">Edit</span>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              onClick={() => setDeletingTeacher(teacher)}
-                            >
-                              <Trash2Icon className="size-4" />
-                              <span className="sr-only">Hapus</span>
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            <PaginationFooter
-              from={paginationFrom}
-              to={paginationTo}
-              total={filteredTeachers.length}
-              pageSize={pageSize}
-              totalPages={totalPages}
-              currentPage={safeCurrentPage}
-              pageRange={pageRange}
-              onPageSizeChange={handlePageSizeChange}
-              onPageChange={setCurrentPage}
-            />
-          </CardContent>
-        </Card>
+                <PaginationFooter
+                  from={paginationFrom}
+                  to={paginationTo}
+                  total={filteredTeachers.length}
+                  pageSize={pageSize}
+                  totalPages={totalPages}
+                  currentPage={safeCurrentPage}
+                  pageRange={pageRange}
+                  onPageSizeChange={handlePageSizeChange}
+                  onPageChange={setCurrentPage}
+                />
+              </TabsContent>
+              <TabsContent value="inactive">
+                <GuruTableContent
+                  loading={loading}
+                  filteredTeachers={filteredTeachers}
+                  hasActiveFilter={hasActiveFilter}
+                  paginatedTeachers={paginatedTeachers}
+                  safeCurrentPage={safeCurrentPage}
+                  pageSize={pageSize}
+                  statusTab={statusTab}
+                  resetFilters={resetFilters}
+                  openEditForm={openEditForm}
+                  setTargetTeacher={setTargetTeacher}
+                />
+                <PaginationFooter
+                  from={paginationFrom}
+                  to={paginationTo}
+                  total={filteredTeachers.length}
+                  pageSize={pageSize}
+                  totalPages={totalPages}
+                  currentPage={safeCurrentPage}
+                  pageRange={pageRange}
+                  onPageSizeChange={handlePageSizeChange}
+                  onPageChange={setCurrentPage}
+                />
+              </TabsContent>
+            </CardContent>
+          </Card>
+        </Tabs>
       </main>
 
       <Dialog
@@ -733,39 +671,226 @@ export default function DataGuruPage() {
       </Dialog>
 
       <AlertDialog
-        open={Boolean(deletingTeacher)}
+        open={Boolean(targetTeacher)}
         onOpenChange={(open) => {
-          if (!open) setDeletingTeacher(null)
+          if (!open) setTargetTeacher(null)
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive">
-              <Trash2Icon className="size-5" />
+            <AlertDialogMedia
+              className={
+                statusTab === "active"
+                  ? "bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+              }
+            >
+              {statusTab === "active" ? (
+                <UserXIcon className="size-5" />
+              ) : (
+                <UserCheckIcon className="size-5" />
+              )}
             </AlertDialogMedia>
-            <AlertDialogTitle>Hapus guru?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {statusTab === "active"
+                ? "Nonaktifkan guru?"
+                : "Aktifkan kembali guru?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Data guru{" "}
-              {deletingTeacher?.nama ? `"${deletingTeacher.nama}"` : "ini"} akan
-              dihapus dari daftar aktif. Aksi ini perlu dikonfirmasi.
+              {statusTab === "active"
+                ? `Guru ${targetTeacher?.nama ? `"${targetTeacher.nama}"` : "ini"} akan dinonaktifkan dan disembunyikan dari daftar. Data tetap tersimpan dan bisa diaktifkan kembali.`
+                : `Guru ${targetTeacher?.nama ? `"${targetTeacher.nama}"` : "ini"} akan diaktifkan kembali dan muncul di daftar aktif.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+            <AlertDialogCancel disabled={isToggling}>Batal</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive/10 text-destructive hover:bg-destructive/20"
-              disabled={isDeleting}
-              onClick={handleDeleteTeacher}
+              className={
+                statusTab === "active"
+                  ? "bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400"
+                  : "bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-400"
+              }
+              disabled={isToggling}
+              onClick={handleToggleStatus}
             >
-              {isDeleting ? (
+              {isToggling ? (
                 <Loader2Icon className="size-4 animate-spin" />
               ) : null}
-              {isDeleting ? "Menghapus..." : "Hapus"}
+              {isToggling
+                ? statusTab === "active"
+                  ? "Menonaktifkan..."
+                  : "Mengaktifkan..."
+                : statusTab === "active"
+                  ? "Nonaktifkan"
+                  : "Aktifkan"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </DashboardShell>
+  )
+}
+
+function GuruTableContent({
+  loading,
+  filteredTeachers,
+  hasActiveFilter,
+  paginatedTeachers,
+  safeCurrentPage,
+  pageSize,
+  statusTab,
+  resetFilters,
+  openEditForm,
+  setTargetTeacher,
+}: {
+  loading: boolean
+  filteredTeachers: Teacher[]
+  hasActiveFilter: boolean
+  paginatedTeachers: Teacher[]
+  safeCurrentPage: number
+  pageSize: number
+  statusTab: "active" | "inactive"
+  resetFilters: () => void
+  openEditForm: (teacher: Teacher) => void
+  setTargetTeacher: (teacher: Teacher) => void
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
+            <TableHead className="w-12 text-center">#</TableHead>
+            <TableHead>Nama</TableHead>
+            <TableHead>NIP</TableHead>
+            <TableHead>NUPTK</TableHead>
+            <TableHead>Tempat/Tanggal Lahir</TableHead>
+            <TableHead className="w-32 text-right">Aksi</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading ? (
+            <TableRow>
+              <TableCell colSpan={6} className="h-32 text-center">
+                <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Memuat data...
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : filteredTeachers.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell colSpan={6} className="h-48 text-center">
+                <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                  <div className="rounded-full bg-muted p-4">
+                    <UserCheckIcon className="size-7" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-medium text-foreground">
+                      {hasActiveFilter
+                        ? "Tidak ada hasil yang cocok"
+                        : "Belum ada data guru"}
+                    </div>
+                    <p className="text-sm">
+                      {hasActiveFilter
+                        ? "Coba ubah kata kunci atau atur ulang filter."
+                        : "Tambahkan data guru untuk mulai."}
+                    </p>
+                  </div>
+                  {hasActiveFilter ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={resetFilters}
+                    >
+                      <RotateCcwIcon className="size-4" />
+                      Reset filter
+                    </Button>
+                  ) : null}
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : (
+            paginatedTeachers.map((teacher, index) => (
+              <TableRow
+                key={teacher.id}
+                className="transition-colors hover:bg-muted/40"
+              >
+                <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                  {(safeCurrentPage - 1) * pageSize + index + 1}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Avatar size="sm">
+                      <AvatarFallback
+                        className={cn(
+                          "text-xs font-medium",
+                          teacher.jenis_kelamin === "P"
+                            ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                            : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                        )}
+                      >
+                        {getInitials(teacher.nama)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{teacher.nama}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {teacher.alamat_jalan || "Alamat belum diisi"}
+                      </p>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {teacher.nip || "-"}
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {teacher.nuptk || "-"}
+                </TableCell>
+                <TableCell>
+                  {formatBirth(
+                    teacher.tempat_lahir,
+                    teacher.tanggal_lahir
+                  )}
+                </TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => openEditForm(teacher)}
+                    >
+                      <PencilIcon className="size-4" />
+                      <span className="sr-only">Edit</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className={
+                        statusTab === "active"
+                          ? "text-amber-700 hover:bg-amber-500/10 hover:text-amber-700 dark:text-amber-400"
+                          : "text-emerald-700 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400"
+                      }
+                      onClick={() => setTargetTeacher(teacher)}
+                    >
+                      {statusTab === "active" ? (
+                        <UserXIcon className="size-4" />
+                      ) : (
+                        <UserCheckIcon className="size-4" />
+                      )}
+                      <span className="sr-only">
+                        {statusTab === "active"
+                          ? "Nonaktifkan"
+                          : "Aktifkan"}
+                      </span>
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </div>
   )
 }
 

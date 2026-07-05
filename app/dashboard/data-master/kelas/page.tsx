@@ -376,32 +376,32 @@ export default function DataKelasPage() {
             value={stats.total}
             description="Kelas aktif terdaftar"
             icon={SchoolIcon}
-            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
-            ringClass="ring-sky-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Ada Wali"
             value={stats.withTeacher}
             description="Kelas dengan wali"
             icon={UserCheckIcon}
-            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
-            ringClass="ring-blue-500/20"
+            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
+            ringClass="ring-indigo-500/20"
           />
           <StatCard
             label="WA Wali Kelas"
             value={stats.withWa}
             description="WhatsApp Wali Kelas terisi"
             icon={MessageCircleIcon}
-            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
-            ringClass="ring-pink-500/20"
+            accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
+            ringClass="ring-amber-500/20"
           />
           <StatCard
             label="Total Siswa"
             value={stats.students}
             description="Siswa dalam kelas"
             icon={UsersIcon}
-            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
-            ringClass="ring-emerald-500/20"
+            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
+            ringClass="ring-teal-500/20"
           />
         </section>
 
@@ -555,15 +555,12 @@ export default function DataKelasPage() {
                               <p className="truncate font-medium">
                                 {classroom.name}
                               </p>
-                              <p className="text-xs text-muted-foreground">
-                                ID {classroom.id}
-                              </p>
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>
                           {classroom.teacher_id ? (
-                            <Badge variant="outline" className="font-normal">
+                            <Badge className="bg-blue-500/10 font-normal text-blue-700 dark:text-blue-300">
                               {teacherMap.get(classroom.teacher_id) ||
                                 classroom.teacher_id}
                             </Badge>

@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
           s.is_chief,
           COALESCE(
             s.organization_role,
-            CASE WHEN s.is_chief THEN 'class_captain' ELSE 'none' END
+            CASE WHEN s.is_chief THEN 'sekretaris' ELSE 'none' END
           ) AS organization_role,
           COALESCE(c.name, '-') AS classroom,
           COALESCE(t.nama, '-') AS homeroom

@@ -9,7 +9,12 @@ const studentSelect = `
   status, photo, mutation_reason, mutation_date, pob, dob
 `
 
-const validOrganizationRoles = new Set(["none", "class_captain", "osis"])
+const validOrganizationRoles = new Set([
+  "none",
+  "class_captain",
+  "sekretaris",
+  "osis",
+])
 
 let ensureOrganizationRoleColumnPromise: Promise<void> | null = null
 
@@ -20,9 +25,13 @@ function ensureOrganizationRoleColumn() {
        ADD COLUMN IF NOT EXISTS organization_role text DEFAULT 'none';
 
        UPDATE students
-       SET organization_role = 'class_captain'
+       SET organization_role = 'sekretaris'
        WHERE is_chief = true
-         AND (organization_role IS NULL OR organization_role = 'none')`
+         AND (organization_role IS NULL OR organization_role = 'none');
+
+       UPDATE students
+       SET organization_role = 'sekretaris'
+       WHERE organization_role = 'class_captain'`
     )
     .then(() => undefined)
 
@@ -31,7 +40,7 @@ function ensureOrganizationRoleColumn() {
 
 function normalizeOrganizationRole(value: unknown, isChief: boolean) {
   const role =
-    typeof value === "string" ? value : isChief ? "class_captain" : "none"
+    typeof value === "string" ? value : isChief ? "sekretaris" : "none"
 
   return validOrganizationRoles.has(role) ? role : "none"
 }
@@ -91,7 +100,7 @@ export async function POST(request: NextRequest) {
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
         body.classroom_id ? Number(body.classroom_id) : null,
-        organizationRole === "class_captain",
+        organizationRole === "sekretaris",
         organizationRole,
       ]
     )
@@ -174,7 +183,7 @@ export async function PUT(request: NextRequest) {
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
         body.classroom_id ? Number(body.classroom_id) : null,
-        organizationRole === "class_captain",
+        organizationRole === "sekretaris",
         organizationRole,
         body.status || null,
         body.mutation_reason ? String(body.mutation_reason).trim() : null,

@@ -126,7 +126,7 @@ const statusOptions: AttendanceStatus[] = [
   "Alfa",
   "Belum Absen",
 ]
-const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, "all"] as const
 
 function getTodayDateInJakarta() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -216,16 +216,23 @@ export default function AttendancePage() {
     })
   }, [classroom, query, rows, status])
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize))
-  const safeCurrentPage = Math.min(currentPage, totalPages)
+  const effectivePageSize = pageSize === "all" ? filteredRows.length || 1 : pageSize
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredRows.length / effectivePageSize)
+  )
+  const safeCurrentPage = pageSize === "all" ? 1 : Math.min(currentPage, totalPages)
   const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedRows = filteredRows.slice(
-    (safeCurrentPage - 1) * pageSize,
-    safeCurrentPage * pageSize
+    (safeCurrentPage - 1) * effectivePageSize,
+    safeCurrentPage * effectivePageSize
   )
   const paginationFrom =
-    filteredRows.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
-  const paginationTo = Math.min(safeCurrentPage * pageSize, filteredRows.length)
+    filteredRows.length === 0 ? 0 : (safeCurrentPage - 1) * effectivePageSize + 1
+  const paginationTo = Math.min(
+    safeCurrentPage * effectivePageSize,
+    filteredRows.length
+  )
   const hasActiveFilter =
     query.trim() !== "" ||
     classroom !== "Semua Kelas" ||
@@ -258,7 +265,11 @@ export default function AttendancePage() {
 
   const handlePageSizeChange = (value: string | null) => {
     if (!value) return
-    setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setPageSize(
+      value === "all"
+        ? "all"
+        : (Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    )
     setCurrentPage(1)
   }
 
@@ -472,32 +483,32 @@ export default function AttendancePage() {
             value={stats.total}
             description="Siswa pada rekap tanggal ini"
             icon={UsersIcon}
-            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
-            ringClass="ring-sky-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Hadir"
             value={stats.present}
             description={`${stats.percent}% dari total siswa`}
             icon={CheckCircle2Icon}
-            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
-            ringClass="ring-blue-500/20"
+            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
+            ringClass="ring-indigo-500/20"
           />
           <StatCard
             label="Alfa"
             value={stats.absent}
             description="Siswa tanpa keterangan"
             icon={TriangleAlertIcon}
-            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
-            ringClass="ring-pink-500/20"
+            accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
+            ringClass="ring-amber-500/20"
           />
           <StatCard
             label="Belum Absen"
             value={stats.missing}
             description="Perlu ditindaklanjuti"
             icon={ClockIcon}
-            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
-            ringClass="ring-emerald-500/20"
+            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
+            ringClass="ring-teal-500/20"
           />
         </section>
 
@@ -955,13 +966,16 @@ export default function AttendancePage() {
                   value={String(pageSize)}
                   onValueChange={handlePageSizeChange}
                 >
-                  <SelectTrigger className="h-8 w-[80px]">
-                    <span>{pageSize}</span>
+                  <SelectTrigger
+                    className="h-8 w-[90px]"
+                    aria-label="Jumlah data per halaman"
+                  >
+                    <SelectValue placeholder={pageSize === "all" ? "All" : String(pageSize)} />
                   </SelectTrigger>
-                  <SelectContent align="end">
+                  <SelectContent align="end" position="popper">
                     {PAGE_SIZE_OPTIONS.map((option) => (
                       <SelectItem key={option} value={String(option)}>
-                        {option}
+                        {option === "all" ? "All" : option}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -1122,7 +1136,7 @@ function StatPill({
     tone === "present"
       ? "var(--attendance-present)"
       : tone === "sick"
-        ? "var(--primary)"
+        ? "var(--attendance-sick)"
         : tone === "permission"
           ? "var(--attendance-permission)"
           : tone === "alpha"
@@ -1217,15 +1231,15 @@ function getAttendanceButtonStyle(
 
 function getAttendanceColorToken(status: AttendanceStatus) {
   if (status === "Hadir") return "--attendance-present"
+  if (status === "Sakit") return "--attendance-sick"
   if (status === "Izin") return "--attendance-permission"
-  if (status === "Sakit") return "--primary"
   return "--destructive"
 }
 
 function getAttendanceForegroundToken(status: AttendanceStatus) {
   if (status === "Hadir") return "--attendance-present-foreground"
+  if (status === "Sakit") return "--attendance-sick-foreground"
   if (status === "Izin") return "--attendance-permission-foreground"
-  if (status === "Sakit") return "--primary-foreground"
   return "--background"
 }
 

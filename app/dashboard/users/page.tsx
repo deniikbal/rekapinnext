@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
   CheckCircle2Icon,
+  ClipboardListIcon,
   EyeIcon,
   EyeOffIcon,
   FilterIcon,
@@ -143,7 +144,9 @@ export default function UsersPage() {
     () => ({
       total: users.length,
       admin: users.filter((user) => user.role === "admin").length,
-      guru: users.filter((user) => user.role !== "admin").length,
+      guru: users.filter((user) => user.role === "guru").length,
+      guru_bk: users.filter((user) => user.role === "guru_bk").length,
+      kesiswaan: users.filter((user) => user.role === "kesiswaan").length,
       verified: users.filter((user) => user.email_verified).length,
     }),
     [users]
@@ -317,38 +320,54 @@ export default function UsersPage() {
           </p>
         </section>
 
-        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-6">
           <StatCard
             label="Total User"
             value={stats.total}
             description="Akun terdaftar"
             icon={UsersIcon}
-            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
-            ringClass="ring-sky-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Admin"
             value={stats.admin}
             description="Akses administrator"
             icon={ShieldCheckIcon}
-            accent="from-blue-500/10 to-blue-500/0 text-blue-600 dark:text-blue-400"
-            ringClass="ring-blue-500/20"
+            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
+            ringClass="ring-indigo-500/20"
           />
           <StatCard
             label="Guru"
             value={stats.guru}
             description="Akun role guru"
             icon={UserCheckIcon}
-            accent="from-pink-500/10 to-pink-500/0 text-pink-600 dark:text-pink-400"
-            ringClass="ring-pink-500/20"
+            accent="from-violet-500/10 to-violet-500/0 text-violet-600 dark:text-violet-400"
+            ringClass="ring-violet-500/20"
+          />
+          <StatCard
+            label="Guru BK"
+            value={stats.guru_bk}
+            description="Akun role guru BK"
+            icon={UserCogIcon}
+            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
+            ringClass="ring-teal-500/20"
+          />
+          <StatCard
+            label="Kesiswaan"
+            value={stats.kesiswaan}
+            description="Akun role kesiswaan"
+            icon={ClipboardListIcon}
+            accent="from-violet-500/10 to-violet-500/0 text-violet-600 dark:text-violet-400"
+            ringClass="ring-violet-500/20"
           />
           <StatCard
             label="Terverifikasi"
             value={stats.verified}
             description="Email sudah valid"
             icon={CheckCircle2Icon}
-            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
-            ringClass="ring-emerald-500/20"
+            accent="from-cyan-500/10 to-cyan-500/0 text-cyan-600 dark:text-cyan-400"
+            ringClass="ring-cyan-500/20"
           />
         </section>
 
@@ -398,6 +417,8 @@ export default function UsersPage() {
                     <SelectItem value="ALL">Semua Role</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
                     <SelectItem value="guru">Guru</SelectItem>
+                    <SelectItem value="guru_bk">Guru BK</SelectItem>
+                    <SelectItem value="kesiswaan">Kesiswaan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -438,7 +459,6 @@ export default function UsersPage() {
                     <TableHead>Nama</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Role</TableHead>
-                    <TableHead>Verifikasi</TableHead>
                     <TableHead>Dibuat</TableHead>
                     <TableHead className="w-32 text-right">Aksi</TableHead>
                   </TableRow>
@@ -446,7 +466,7 @@ export default function UsersPage() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-32 text-center">
+                      <TableCell colSpan={6} className="h-32 text-center">
                         <div className="flex items-center justify-center gap-2 text-muted-foreground">
                           <Loader2Icon className="size-4 animate-spin" />
                           Memuat data...
@@ -455,7 +475,7 @@ export default function UsersPage() {
                     </TableRow>
                   ) : filteredUsers.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={7} className="h-48 text-center">
+                      <TableCell colSpan={6} className="h-48 text-center">
                         <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                           <div className="rounded-full bg-muted p-4">
                             <UserCogIcon className="size-7" />
@@ -519,9 +539,6 @@ export default function UsersPage() {
                           {user.email}
                         </TableCell>
                         <TableCell>{getRoleBadge(user.role)}</TableCell>
-                        <TableCell>
-                          {getVerifiedBadge(user.email_verified)}
-                        </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {formatDate(user.created_at)}
                         </TableCell>
@@ -745,6 +762,8 @@ function UserFormFields({
           <SelectContent>
             <SelectItem value="admin">Admin</SelectItem>
             <SelectItem value="guru">Guru</SelectItem>
+            <SelectItem value="guru_bk">Guru BK</SelectItem>
+            <SelectItem value="kesiswaan">Kesiswaan</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -958,6 +977,30 @@ function getRoleBadge(role: string | null) {
       >
         <ShieldCheckIcon className="size-3.5" />
         Admin
+      </Badge>
+    )
+  }
+
+  if (role === "guru_bk") {
+    return (
+      <Badge
+        variant="secondary"
+        className="bg-purple-500/10 font-normal text-purple-700 dark:text-purple-300"
+      >
+        <UserCogIcon className="size-3.5" />
+        Guru BK
+      </Badge>
+    )
+  }
+
+  if (role === "kesiswaan") {
+    return (
+      <Badge
+        variant="secondary"
+        className="bg-amber-500/10 font-normal text-amber-700 dark:text-amber-300"
+      >
+        <ClipboardListIcon className="size-3.5" />
+        Kesiswaan
       </Badge>
     )
   }

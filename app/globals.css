@@ -39,6 +39,8 @@
     --color-foreground: var(--foreground);
     --color-attendance-permission-foreground: var(--attendance-permission-foreground);
     --color-attendance-permission: var(--attendance-permission);
+    --color-attendance-sick-foreground: var(--attendance-sick-foreground);
+    --color-attendance-sick: var(--attendance-sick);
     --color-attendance-present-foreground: var(--attendance-present-foreground);
     --color-attendance-present: var(--attendance-present);
     --color-background: var(--background);
@@ -54,24 +56,24 @@
 :root {
     --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
     --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: #e11d48;
+    --background: #EFF6FF;
+    --foreground: #1E3A8A;
+    --card: #ffffff;
+    --card-foreground: #1E3A8A;
+    --popover: #ffffff;
+    --popover-foreground: #1E3A8A;
+    --primary: #1E40AF;
     --primary-foreground: #ffffff;
-    --secondary: #fb7185;
-    --secondary-foreground: #4c0519;
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: #fb7185;
-    --accent-foreground: #4c0519;
+    --secondary: #DBEAFE;
+    --secondary-foreground: #1E3A8A;
+    --muted: #EFF6FF;
+    --muted-foreground: #475569;
+    --accent: #DBEAFE;
+    --accent-foreground: #1E40AF;
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: #e11d48;
+    --border: #DBEAFE;
+    --input: #DBEAFE;
+    --ring: #1E40AF;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -79,38 +81,40 @@
     --chart-5: oklch(0.269 0 0);
     --attendance-present: oklch(0.627 0.194 149.214);
     --attendance-present-foreground: oklch(0.985 0 0);
+    --attendance-sick: oklch(0.646 0.222 41.116);
+    --attendance-sick-foreground: oklch(0.985 0 0);
     --attendance-permission: oklch(0.623 0.214 259.815);
     --attendance-permission-foreground: oklch(0.985 0 0);
     --radius: 0.45rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: #e11d48;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #1E3A8A;
+    --sidebar-primary: #1E40AF;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: #e11d48;
+    --sidebar-accent: #EFF6FF;
+    --sidebar-accent-foreground: #1E40AF;
+    --sidebar-border: #DBEAFE;
+    --sidebar-ring: #1E40AF;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: #e11d48;
+    --background: #0B1329;
+    --foreground: #EFF6FF;
+    --card: #111B35;
+    --card-foreground: #EFF6FF;
+    --popover: #111B35;
+    --popover-foreground: #EFF6FF;
+    --primary: #1E40AF;
     --primary-foreground: #ffffff;
-    --secondary: #fb7185;
-    --secondary-foreground: #4c0519;
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: #fb7185;
-    --accent-foreground: #4c0519;
+    --secondary: #1E3A8A;
+    --secondary-foreground: #ffffff;
+    --muted: #1A243D;
+    --muted-foreground: #94A3B8;
+    --accent: #1E40AF;
+    --accent-foreground: #ffffff;
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: #fb7185;
+    --border: #1E3A8A;
+    --input: #1E3A8A;
+    --ring: #1E40AF;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -118,16 +122,18 @@
     --chart-5: oklch(0.269 0 0);
     --attendance-present: oklch(0.696 0.17 162.48);
     --attendance-present-foreground: oklch(0.145 0 0);
+    --attendance-sick: oklch(0.795 0.184 86.047);
+    --attendance-sick-foreground: oklch(0.145 0 0);
     --attendance-permission: oklch(0.707 0.165 254.624);
     --attendance-permission-foreground: oklch(0.145 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: #e11d48;
+    --sidebar: #0B1329;
+    --sidebar-foreground: #EFF6FF;
+    --sidebar-primary: #1E40AF;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: #fb7185;
+    --sidebar-accent: #1E3A8A;
+    --sidebar-accent-foreground: #EFF6FF;
+    --sidebar-border: #1E3A8A;
+    --sidebar-ring: #1E40AF;
 }
 
 @layer base {
@@ -164,27 +170,23 @@
   }
 
   .attendance-button-sick {
-    border-color: color-mix(in oklch, var(--primary) 40%, transparent);
-    background-color: color-mix(in oklch, var(--primary) 10%, transparent);
-    color: var(--primary-foreground);
-  }
-
-  .dark .attendance-button-sick {
-    color: var(--primary);
+    border-color: color-mix(in oklch, var(--attendance-sick) 40%, transparent);
+    background-color: color-mix(in oklch, var(--attendance-sick) 10%, transparent);
+    color: var(--attendance-sick);
   }
 
   .attendance-button-sick:hover {
-    background-color: color-mix(in oklch, var(--primary) 20%, transparent);
+    background-color: color-mix(in oklch, var(--attendance-sick) 20%, transparent);
   }
 
   .attendance-button-sick[data-active="true"] {
-    border-color: var(--primary);
-    background-color: var(--primary);
-    color: var(--primary-foreground);
+    border-color: var(--attendance-sick);
+    background-color: var(--attendance-sick);
+    color: var(--attendance-sick-foreground);
   }
 
   .attendance-button-sick[data-active="true"]:hover {
-    background-color: color-mix(in oklch, var(--primary) 90%, var(--background));
+    background-color: color-mix(in oklch, var(--attendance-sick) 90%, var(--background));
   }
 
   .attendance-button-permission {

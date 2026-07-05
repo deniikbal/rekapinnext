@@ -87,7 +87,7 @@ type StudentPortal = {
     classroom: string
     homeroom: string
     is_chief: boolean
-    organization_role: "none" | "class_captain" | "osis" | null
+    organization_role: "none" | "sekretaris" | "osis" | null
   }
   today: string
   attendance: Attendance | null

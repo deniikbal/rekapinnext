@@ -8,6 +8,7 @@ export type ActivityAction =
   | "delete"
   | "export"
   | "login"
+  | "reactivate"
   | "other"
 
 type Actor = {

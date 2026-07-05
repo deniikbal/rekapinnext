@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import {
+  BookOpenIcon,
   DatabaseIcon,
   BellIcon,
   CalendarCheckIcon,
@@ -87,12 +88,6 @@ const otherNavigation = [
     href: "/dashboard/rewards",
     icon: TrophyIcon,
   },
-  {
-    title: "Kenaikan Kelas",
-    href: "/dashboard/kenaikan-kelas",
-    icon: ArrowUpRightIcon,
-  },
-  { title: "Alumni", href: "/dashboard/alumni", icon: GraduationCapIcon },
   { title: "Mutasi/Keluar", href: "/dashboard/mutations", icon: UserXIcon },
   { title: "Laporan", href: "/dashboard/reports", icon: FileTextIcon },
 ]
@@ -100,7 +95,13 @@ const otherNavigation = [
 const masterNavigation = [
   { title: "Siswa", href: "/dashboard/data-master/siswa", icon: UsersIcon },
   { title: "Guru", href: "/dashboard/data-master/guru", icon: UserCheckIcon },
+  { title: "Alumni", href: "/dashboard/alumni", icon: GraduationCapIcon },
   { title: "Kelas", href: "/dashboard/data-master/kelas", icon: SchoolIcon },
+  {
+    title: "Kenaikan Kelas",
+    href: "/dashboard/kenaikan-kelas",
+    icon: ArrowUpRightIcon,
+  },
   {
     title: "Tahun Ajaran",
     href: "/dashboard/data-master/tahun-ajaran",
@@ -126,6 +127,14 @@ const masterNavigation = [
     href: "/dashboard/national-holidays",
     icon: CalendarDaysIcon,
     adminOnly: true,
+  },
+]
+
+const bkNavigation = [
+  {
+    title: "Laporan BK",
+    href: "/dashboard/bk-reports",
+    icon: FileTextIcon,
   },
 ]
 
@@ -478,11 +487,16 @@ function DashboardSidebar({
   const [openMenus, setOpenMenus] = useState({
     master: false,
     setting: false,
+    bk: false,
   })
 
   const isAdmin = role?.toLowerCase() === "admin"
   const isGuru = role?.toLowerCase() === "guru"
-  const canShowMaster = role !== null && !isGuru
+  const isBk = role?.toLowerCase() === "guru_bk"
+  const isKesiswaan = role?.toLowerCase() === "kesiswaan"
+  const canShowMaster = role !== null && !isGuru && !isBk
+  const canShowBk = isAdmin || isBk || isKesiswaan
+  const canShowAdmin = isAdmin || isKesiswaan
   const visibleMasterNavigation = masterNavigation.filter(
     (item) => !item.adminOnly || isAdmin
   )
@@ -492,9 +506,13 @@ function DashboardSidebar({
   const isSettingActive = settingNavigation.some((item) =>
     pathname.startsWith(item.href)
   )
+  const isBkActive = bkNavigation.some((item) =>
+    pathname.startsWith(item.href)
+  )
   const visibleMenus = {
     master: openMenus.master || isMasterActive,
     setting: openMenus.setting || isSettingActive,
+    bk: openMenus.bk || isBkActive,
   }
 
   useEffect(() => {
@@ -503,13 +521,21 @@ function DashboardSidebar({
     }
 
     if (
+      (isGuru || isBk) &&
+      pathname.startsWith("/dashboard/kenaikan-kelas")
+    ) {
+      router.replace("/dashboard")
+    }
+
+    if (
       role !== null &&
       !isAdmin &&
+      !isKesiswaan &&
       (isSettingActive || pathname.startsWith("/dashboard/attendance-settings"))
     ) {
       router.replace("/dashboard")
     }
-  }, [isAdmin, isGuru, isSettingActive, pathname, role, router])
+  }, [isAdmin, isBk, isGuru, isKesiswaan, isSettingActive, pathname, role, router])
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -639,7 +665,54 @@ function DashboardSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {isAdmin ? (
+        {canShowBk ? (
+          <SidebarGroup>
+            <SidebarGroupLabel>BK</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={isBkActive}
+                    tooltip="BK"
+                    onClick={() =>
+                      setOpenMenus((current) => ({
+                        ...current,
+                        bk: visibleMenus.bk ? false : true,
+                      }))
+                    }
+                  >
+                    <BookOpenIcon />
+                    <span>BK</span>
+                    <ChevronDownIcon
+                      className={`ml-auto size-4 transition-transform ${
+                        visibleMenus.bk ? "rotate-180" : ""
+                      }`}
+                    />
+                  </SidebarMenuButton>
+                  {visibleMenus.bk ? (
+                    <SidebarMenuSub>
+                      {bkNavigation.map((item) => (
+                        <SidebarMenuSubItem key={item.title}>
+                          <SidebarMenuSubButton
+                            asChild
+                            isActive={pathname.startsWith(item.href)}
+                          >
+                            <Link href={item.href}>
+                              <item.icon />
+                              <span>{item.title}</span>
+                            </Link>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
+                    </SidebarMenuSub>
+                  ) : null}
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
+
+        {canShowAdmin ? (
           <SidebarGroup>
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>

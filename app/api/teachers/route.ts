@@ -8,12 +8,26 @@ const teacherSelect = `
   tanggal_lahir, alamat_jalan, created_at, updated_at, deleted_at
 `
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const status = request.nextUrl.searchParams.get("status") || "active"
+
+    const filters: string[] = []
+    const params: (string | null)[] = []
+
+    if (status === "active") {
+      filters.push("deleted_at IS NULL")
+    } else if (status === "inactive") {
+      filters.push("deleted_at IS NOT NULL")
+    }
+    // "all" = no filter
+
+    const where = filters.length ? `WHERE ${filters.join(" AND ")}` : ""
+
     const result = await pool.query(`
       SELECT ${teacherSelect}
       FROM teachers
-      WHERE deleted_at IS NULL
+      ${where}
       ORDER BY nama ASC
     `)
 
@@ -150,6 +164,55 @@ export async function PUT(request: NextRequest) {
     console.error("Error updating teacher:", error)
     return NextResponse.json(
       { error: "Failed to update teacher" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = String(body.id || "").trim()
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "ID guru tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const result = await pool.query(
+      `
+        UPDATE teachers
+        SET deleted_at = NULL, updated_at = now()
+        WHERE id = $1 AND deleted_at IS NOT NULL
+        RETURNING ${teacherSelect}
+      `,
+      [id]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json(
+        { error: "Guru tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "reactivate",
+      entity: "teachers",
+      entityId: id,
+      description: `Mengaktifkan kembali guru ${result.rows[0].nama}`,
+      after: result.rows[0],
+    })
+
+    return NextResponse.json(result.rows[0])
+  } catch (error) {
+    console.error("Error reactivating teacher:", error)
+    return NextResponse.json(
+      { error: "Failed to reactivate teacher" },
       { status: 500 }
     )
   }

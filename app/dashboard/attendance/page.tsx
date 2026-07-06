@@ -1258,43 +1258,68 @@ function RowActions({
   onSave: (row: AttendanceRow, status: AttendanceStatus) => void
   onDelete: (row: AttendanceRow) => void
 }) {
+  const [mapOpen, setMapOpen] = useState(false)
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm">
-          <MoreHorizontalIcon className="size-4" />
-          <span className="sr-only">Buka aksi</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>Aksi Absensi</DropdownMenuLabel>
-        <DropdownMenuItem
-          onClick={() =>
-            toast.info(
-              row.latitude && row.longitude
-                ? `Lokasi: ${row.latitude}, ${row.longitude}`
-                : "Koordinat belum tersedia"
-            )
-          }
-        >
-          <MapPinIcon className="size-4" />
-          Detail koordinat
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onSave(row, "Hadir")}>
-          <CheckCircle2Icon className="size-4" />
-          Tandai hadir
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="text-destructive"
-          onClick={() => onDelete(row)}
-          disabled={!row.id}
-        >
-          <Trash2Icon className="size-4" />
-          Hapus absensi
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm">
+            <MoreHorizontalIcon className="size-4" />
+            <span className="sr-only">Buka aksi</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel>Aksi Absensi</DropdownMenuLabel>
+          <DropdownMenuItem
+            onClick={() => {
+              if (row.latitude && row.longitude) {
+                setMapOpen(true)
+              } else {
+                toast.info("Koordinat belum tersedia")
+              }
+            }}
+          >
+            <MapPinIcon className="size-4" />
+            Detail koordinat
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onSave(row, "Hadir")}>
+            <CheckCircle2Icon className="size-4" />
+            Tandai hadir
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="text-destructive"
+            onClick={() => onDelete(row)}
+            disabled={!row.id}
+          >
+            <Trash2Icon className="size-4" />
+            Hapus absensi
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={mapOpen} onOpenChange={setMapOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Lokasi Absensi</DialogTitle>
+            <DialogDescription>
+              {row.name}, {row.classroom} — {row.latitude}, {row.longitude}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="overflow-hidden rounded-lg border">
+            <iframe
+              src={'https://www.google.com/maps?q=' + row.latitude + ',' + row.longitude + '&t=k&z=18&output=embed'}
+              width="100%"
+              height="400"
+              allowFullScreen
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="block"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

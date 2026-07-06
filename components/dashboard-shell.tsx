@@ -361,7 +361,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <DashboardSidebar currentUser={currentUser} />
       <SidebarInset>
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur md:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-sidebar px-4 backdrop-blur md:px-6">
           <SidebarTrigger />
           <Separator orientation="vertical" className="h-6" />
           <div className="relative hidden flex-1 md:block">

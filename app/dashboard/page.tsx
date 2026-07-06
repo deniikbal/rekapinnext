@@ -491,10 +491,6 @@ export default function DashboardPage() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline">Unduh Laporan</Button>
-            <Button>Tambah Data</Button>
-          </div>
         </section>
 
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

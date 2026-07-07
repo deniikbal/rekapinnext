@@ -151,6 +151,7 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
+  const [sendingDailyReport, setSendingDailyReport] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
 
@@ -408,6 +409,44 @@ export default function AttendancePage() {
     )
     await Promise.all(selected.map((row) => deleteAttendance(row)))
     setSelectedRows([])
+  }
+
+  const sendDailyReport = async () => {
+    setSendingDailyReport(true)
+
+    try {
+      const response = await fetch("/api/attendance/daily-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, classroom_id: 5 }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengirim laporan harian")
+        if (data.skipped?.length) {
+          data.skipped.forEach(
+            (item: { classroom: string; reason: string }) => {
+              toast.error(`${item.classroom}: ${item.reason}`)
+            }
+          )
+        }
+        return
+      }
+
+      const totalSent = data.sent?.length || 0
+      const totalSkipped = data.skipped?.length || 0
+      toast.success(
+        `Laporan harian terkirim ke ${totalSent} kelas${
+          totalSkipped ? `, ${totalSkipped} kelas dilewati` : ""
+        }`
+      )
+    } catch (error) {
+      console.error("Error sending daily report:", error)
+      toast.error("Terjadi kesalahan saat mengirim laporan harian")
+    } finally {
+      setSendingDailyReport(false)
+    }
   }
 
   const sendGlobalAlfaNotification = async () => {
@@ -668,14 +707,17 @@ export default function AttendancePage() {
               <Button
                 variant="outline"
                 className="w-full justify-start"
-                onClick={() =>
-                  toast.info(
-                    "Integrasi WA endpoint belum disambungkan di halaman ini"
-                  )
-                }
+                disabled={sendingDailyReport}
+                onClick={sendDailyReport}
               >
-                <SendIcon className="size-4" />
-                Kirim Laporan Harian
+                {sendingDailyReport ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : (
+                  <SendIcon className="size-4" />
+                )}
+                {sendingDailyReport
+                  ? "Mengirim laporan..."
+                  : "Kirim Laporan Harian"}
               </Button>
               <Button
                 variant="outline"

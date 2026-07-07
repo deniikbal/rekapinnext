@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
+  DownloadIcon,
+  FileSpreadsheetIcon,
   FilterIcon,
   GraduationCapIcon,
   Loader2Icon,
@@ -11,6 +13,7 @@ import {
   SchoolIcon,
   SearchIcon,
   Trash2Icon,
+  UploadIcon,
   UserRoundIcon,
   UserXIcon,
   UsersIcon,
@@ -29,6 +32,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -100,6 +104,19 @@ interface Classroom {
   name: string
 }
 
+type ImportRow = {
+  name: string
+  nis: string
+  gender: string
+  pob: string
+  dob: string
+  className: string
+  classroomName: string
+  classroomId: number | null
+  valid: boolean
+  error: string
+}
+
 const initialForm = {
   name: "",
   nis: "",
@@ -136,6 +153,10 @@ export default function DataSiswaPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isMutating, setIsMutating] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isImportOpen, setIsImportOpen] = useState(false)
+  const [importRows, setImportRows] = useState<ImportRow[]>([])
+  const [importFileName, setImportFileName] = useState("")
+  const [isImporting, setIsImporting] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
@@ -470,6 +491,108 @@ export default function DataSiswaPage() {
     }
   }
 
+  const validImportRows = useMemo(
+    () => importRows.filter((row) => row.valid),
+    [importRows]
+  )
+
+  async function handleImportFile(file: File | null) {
+    if (!file) return
+
+    setImportFileName(file.name)
+    try {
+      const rows = await readStudentExcel(file, sortedClassrooms)
+      setImportRows(rows)
+      if (rows.length > 0) {
+        toast.success(
+          `Berhasil membaca ${rows.length.toLocaleString("id-ID")} baris dari Excel`
+        )
+      }
+    } catch (error) {
+      console.error(error)
+      setImportRows([])
+      toast.error("Gagal membaca file Excel")
+    }
+  }
+
+  async function downloadImportTemplate() {
+    const { default: ExcelJS } = await import("exceljs")
+    const { saveAs } = await import("file-saver")
+    const workbook = new ExcelJS.Workbook()
+    const worksheet = workbook.addWorksheet("Template Import Siswa")
+
+    worksheet.columns = [
+      { header: "nama", key: "nama", width: 32 },
+      { header: "nis", key: "nis", width: 18 },
+      { header: "jenis_kelamin", key: "jenis_kelamin", width: 16 },
+      { header: "tempat_lahir", key: "tempat_lahir", width: 20 },
+      { header: "tanggal_lahir", key: "tanggal_lahir", width: 16 },
+      { header: "kelas", key: "kelas", width: 24 },
+    ]
+    worksheet.addRow({
+      nama: "Contoh Nama Siswa",
+      nis: "1234567890",
+      jenis_kelamin: "L",
+      tempat_lahir: "Jakarta",
+      tanggal_lahir: "2008-01-15",
+      kelas: sortedClassrooms[0]?.name || "X MIPA 1",
+    })
+    worksheet.getRow(1).font = { bold: true }
+
+    const buffer = await workbook.xlsx.writeBuffer()
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "template-import-siswa.xlsx"
+    )
+  }
+
+  async function handleImportSubmit() {
+    setIsImporting(true)
+    try {
+      const students = validImportRows.map((row) => ({
+        name: row.name,
+        nis: row.nis || undefined,
+        gender: row.gender || undefined,
+        pob: row.pob || undefined,
+        dob: row.dob || undefined,
+        classroom_id: row.classroomId || undefined,
+      }))
+
+      const response = await fetch("/api/students/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ students }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengimport data siswa")
+        return
+      }
+
+      toast.success(
+        `Berhasil mengimport ${Number(data.imported).toLocaleString("id-ID")} siswa`
+      )
+
+      const studentsResponse = await fetch("/api/students")
+      if (studentsResponse.ok) {
+        setStudents(await studentsResponse.json())
+      }
+
+      setImportRows([])
+      setImportFileName("")
+      setIsImportOpen(false)
+    } catch (error) {
+      console.error("Error importing students:", error)
+      toast.error("Terjadi kesalahan saat mengimport data siswa")
+    } finally {
+      setIsImporting(false)
+    }
+  }
+
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
@@ -533,6 +656,14 @@ export default function DataSiswaPage() {
                 </CardDescription>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={() => setIsImportOpen(true)}
+                >
+                  <UploadIcon className="size-4" />
+                  Import Excel
+                </Button>
                 <Button className="gap-2" onClick={openCreateForm}>
                   <PlusIcon className="size-4" />
                   Tambah Siswa
@@ -1168,8 +1299,247 @@ export default function DataSiswaPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Dialog
+        open={isImportOpen}
+        onOpenChange={(open) => {
+          setIsImportOpen(open)
+          if (!open) {
+            setImportRows([])
+            setImportFileName("")
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-3xl max-h-[85dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Import Data Siswa</DialogTitle>
+            <DialogDescription>
+              Upload file Excel untuk mengimport data siswa secara massal.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto] md:items-end">
+              <div className="space-y-2">
+                <Label htmlFor="import-file">File Excel</Label>
+                <Input
+                  id="import-file"
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={(event) =>
+                    handleImportFile(event.target.files?.[0] ?? null)
+                  }
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                onClick={downloadImportTemplate}
+              >
+                <DownloadIcon className="size-4" />
+                Unduh Template
+              </Button>
+            </div>
+
+            {importFileName ? (
+              <Badge variant="secondary" className="w-fit font-normal">
+                {importFileName}
+              </Badge>
+            ) : null}
+
+            <p className="text-xs text-muted-foreground">
+              Format kolom: nama, nis, jenis_kelamin (L/P), tempat_lahir,
+              tanggal_lahir (YYYY-MM-DD), kelas. Nama kelas harus sesuai dengan
+              data kelas yang sudah ada. Baris pertama (header) akan dilewati.
+            </p>
+
+            <ImportPreview rows={importRows} totalRows={importRows.length} />
+
+            {importRows.some((row) => !row.valid) ? (
+              <Alert>
+                <AlertDescription>
+                  Beberapa baris tidak valid dan tidak akan diimport. Perbaiki
+                  data dan upload ulang.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setImportRows([])
+                setImportFileName("")
+                setIsImportOpen(false)
+              }}
+              disabled={isImporting}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              className="gap-2"
+              disabled={validImportRows.length === 0 || isImporting}
+              onClick={handleImportSubmit}
+            >
+              {isImporting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <FileSpreadsheetIcon className="size-4" />
+              )}
+              {isImporting
+                ? "Mengimport..."
+                : `Import ${validImportRows.length.toLocaleString("id-ID")} Siswa`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   )
+}
+
+function ImportPreview({
+  rows,
+  totalRows,
+}: {
+  rows: ImportRow[]
+  totalRows: number
+}) {
+  return (
+    <div className="overflow-hidden rounded-lg border">
+      <Table>
+        <TableHeader>
+          <TableRow className="bg-muted/40 hover:bg-muted/40">
+            <TableHead>Nama</TableHead>
+            <TableHead>NIS</TableHead>
+            <TableHead>Gender</TableHead>
+            <TableHead>Kelas</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={5}
+                className="h-24 text-center text-muted-foreground"
+              >
+                Upload file Excel untuk melihat preview.
+              </TableCell>
+            </TableRow>
+          ) : (
+            rows.slice(0, 50).map((row, index) => (
+              <TableRow
+                key={`${row.nis}-${index}`}
+                className="transition-colors hover:bg-muted/40"
+              >
+                <TableCell className="font-medium">{row.name}</TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {row.nis || "-"}
+                </TableCell>
+                <TableCell>
+                  {row.gender === "L"
+                    ? "Laki-laki"
+                    : row.gender === "P"
+                      ? "Perempuan"
+                      : "-"}
+                </TableCell>
+                <TableCell>{row.classroomName || "-"}</TableCell>
+                <TableCell>
+                  <Badge
+                    variant={row.valid ? "secondary" : "destructive"}
+                    className="font-normal"
+                  >
+                    {row.valid ? "Valid" : row.error}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+      {totalRows > 50 ? (
+        <p className="border-t p-2 text-center text-xs text-muted-foreground">
+          Menampilkan 50 dari {totalRows.toLocaleString("id-ID")} baris
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+async function readStudentExcel(
+  file: File,
+  classrooms: Classroom[]
+): Promise<ImportRow[]> {
+  const { default: ExcelJS } = await import("exceljs")
+  const workbook = new ExcelJS.Workbook()
+  const buffer = await file.arrayBuffer()
+  await workbook.xlsx.load(buffer)
+
+  const worksheet = workbook.worksheets[0]
+  if (!worksheet) return []
+
+  const classroomMap = new Map(
+    classrooms.map((item) => [normalize(item.name), item])
+  )
+
+  const rows: ImportRow[] = []
+  worksheet.eachRow((row, rowNumber) => {
+    const values = row.values as Array<unknown>
+    const name = getCellText(values[1])
+    const nis = getCellText(values[2])
+    const gender = getCellText(values[3])
+    const pob = getCellText(values[4])
+    const dob = getCellText(values[5])
+    const className = getCellText(values[6])
+
+    if (rowNumber === 1 && normalize(name) === "nama") return
+    if (!name && !nis && !className) return
+
+    const classroom = className
+      ? classroomMap.get(normalize(className))
+      : undefined
+
+    const errors: string[] = []
+    if (!name) errors.push("Nama kosong")
+    if (gender && gender !== "L" && gender !== "P")
+      errors.push("Gender harus L/P")
+    if (className && !classroom) errors.push("Kelas tidak ditemukan")
+
+    const error = errors.join(", ")
+
+    rows.push({
+      name,
+      nis,
+      gender,
+      pob,
+      dob,
+      className,
+      classroomId: classroom?.id ?? null,
+      classroomName: classroom?.name ?? (className || ""),
+      valid: !error,
+      error,
+    })
+  })
+
+  return rows
+}
+
+function getCellText(value: unknown) {
+  if (value == null) return ""
+  if (typeof value === "object" && "text" in value) {
+    return String((value as { text?: unknown }).text || "").trim()
+  }
+  if (typeof value === "object" && "result" in value) {
+    return String((value as { result?: unknown }).result || "").trim()
+  }
+  return String(value).trim()
+}
+
+function normalize(value: string) {
+  return value.toLowerCase().replace(/\s+/g, " ").trim()
 }
 
 function GenderBadge({ gender }: { gender: string | null }) {

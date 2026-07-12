@@ -43,6 +43,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -77,6 +78,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 
@@ -97,6 +99,7 @@ interface Student {
   photo: string | null
   pob: string | null
   dob: string | null
+  deleted_at: string | null
 }
 
 interface Classroom {
@@ -131,14 +134,22 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
 export default function DataSiswaPage() {
   const [students, setStudents] = useState<Student[]>([])
+  const [deletedStudents, setDeletedStudents] = useState<Student[]>([])
   const [classrooms, setClassrooms] = useState<Classroom[]>([])
   const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState<"active" | "deleted">("active")
   const [searchTerm, setSearchTerm] = useState("")
+  const [deletedSearchTerm, setDeletedSearchTerm] = useState("")
   const [classroomFilter, setClassroomFilter] = useState("ALL")
+  const [deletedClassroomFilter, setDeletedClassroomFilter] =
+    useState("ALL")
   const [genderFilter, setGenderFilter] = useState("ALL")
   const [roleFilter, setRoleFilter] = useState("ALL")
   const [currentPage, setCurrentPage] = useState(1)
+  const [deletedCurrentPage, setDeletedCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  const [deletedPageSize, setDeletedPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
@@ -157,18 +168,32 @@ export default function DataSiswaPage() {
   const [importRows, setImportRows] = useState<ImportRow[]>([])
   const [importFileName, setImportFileName] = useState("")
   const [isImporting, setIsImporting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
+  const [activeSelectedIds, setActiveSelectedIds] = useState<Set<number>>(
+    new Set()
+  )
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [activeBulkDeleteOpen, setActiveBulkDeleteOpen] = useState(false)
+  const [isRestoring, setIsRestoring] = useState(false)
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [studentsResponse, classroomsResponse] = await Promise.all([
-          fetch("/api/students"),
-          fetch("/api/classrooms"),
-        ])
+        const [studentsResponse, deletedResponse, classroomsResponse] =
+          await Promise.all([
+            fetch("/api/students"),
+            fetch("/api/students?deleted=true"),
+            fetch("/api/classrooms"),
+          ])
 
         if (studentsResponse.ok) {
           const data = await studentsResponse.json()
           setStudents(data)
+        }
+
+        if (deletedResponse.ok) {
+          const data = await deletedResponse.json()
+          setDeletedStudents(data)
         }
 
         if (classroomsResponse.ok) {
@@ -202,20 +227,6 @@ export default function DataSiswaPage() {
         sortedClassrooms.map((classroom) => [classroom.id, classroom.name])
       ),
     [sortedClassrooms]
-  )
-
-  const stats = useMemo(
-    () => ({
-      total: students.length,
-      male: students.filter((student) => student.gender === "L").length,
-      female: students.filter((student) => student.gender === "P").length,
-      classes: new Set(
-        students
-          .map((student) => student.classroom_id)
-          .filter((classroomId): classroomId is number => Boolean(classroomId))
-      ).size,
-    }),
-    [students]
   )
 
   const filteredStudents = useMemo(() => {
@@ -278,6 +289,68 @@ export default function DataSiswaPage() {
     safeCurrentPage * pageSize,
     filteredStudents.length
   )
+
+  const deletedFilteredStudents = useMemo(() => {
+    const keyword = deletedSearchTerm.toLowerCase().trim()
+    return [...deletedStudents]
+      .sort(
+        (a, b) =>
+          new Date(b.deleted_at || 0).getTime() -
+          new Date(a.deleted_at || 0).getTime()
+      )
+      .filter((student) => {
+        if (
+          deletedClassroomFilter !== "ALL" &&
+          String(student.classroom_id) !== deletedClassroomFilter
+        )
+          return false
+        if (!keyword) return true
+        return [
+          student.name,
+          student.nis,
+          classroomMap.get(student.classroom_id || 0),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(keyword)
+      })
+  }, [deletedStudents, deletedSearchTerm, deletedClassroomFilter, classroomMap])
+
+  const statsSource = tab === "active" ? filteredStudents : deletedFilteredStudents
+
+  const stats = useMemo(
+    () => ({
+      total: statsSource.length,
+      male: statsSource.filter((student) => student.gender === "L").length,
+      female: statsSource.filter((student) => student.gender === "P").length,
+      classes: new Set(
+        statsSource
+          .map((student) => student.classroom_id)
+          .filter((classroomId): classroomId is number => Boolean(classroomId))
+      ).size,
+    }),
+    [statsSource]
+  )
+
+  const deletedTotalPages = Math.max(
+    1,
+    Math.ceil(deletedFilteredStudents.length / deletedPageSize)
+  )
+  const deletedSafePage = Math.min(deletedCurrentPage, deletedTotalPages)
+  const deletedPageRange = buildPageRange(deletedSafePage, deletedTotalPages)
+  const deletedPaginatedStudents = deletedFilteredStudents.slice(
+    (deletedSafePage - 1) * deletedPageSize,
+    deletedSafePage * deletedPageSize
+  )
+  const deletedPaginationFrom =
+    deletedFilteredStudents.length === 0
+      ? 0
+      : (deletedSafePage - 1) * deletedPageSize + 1
+  const deletedPaginationTo = Math.min(
+    deletedSafePage * deletedPageSize,
+    deletedFilteredStudents.length
+  )
   const hasActiveFilter =
     searchTerm.trim() !== "" ||
     classroomFilter !== "ALL" ||
@@ -316,6 +389,79 @@ export default function DataSiswaPage() {
     setGenderFilter("ALL")
     setRoleFilter("ALL")
     setCurrentPage(1)
+    setActiveSelectedIds(new Set())
+  }
+
+  const handleRestore = async (ids: number[]) => {
+    setIsRestoring(true)
+    try {
+      const res = await fetch("/api/students", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      })
+      if (!res.ok) throw new Error("Gagal mengembalikan data")
+      setDeletedStudents((prev) => prev.filter((s) => !ids.includes(s.id)))
+      setStudents((prev) => [
+        ...prev,
+        ...deletedStudents.filter((s) => ids.includes(s.id)),
+      ])
+      setSelectedIds(new Set())
+      toast.success(`${ids.length} siswa berhasil dikembalikan`)
+    } catch {
+      toast.error("Gagal mengembalikan data siswa")
+    } finally {
+      setIsRestoring(false)
+    }
+  }
+
+  const handlePermanentDelete = async () => {
+    if (!bulkDeleteOpen) return
+    setIsDeleting(true)
+    try {
+      const res = await fetch(
+        "/api/students?permanent=true",
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: [...selectedIds] }),
+        }
+      )
+      if (!res.ok) throw new Error("Gagal menghapus permanen")
+      setDeletedStudents((prev) =>
+        prev.filter((s) => !selectedIds.has(s.id))
+      )
+      toast.success(`${selectedIds.size} siswa dihapus permanen`)
+      setSelectedIds(new Set())
+      setBulkDeleteOpen(false)
+    } catch {
+      toast.error("Gagal menghapus data siswa")
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  const handleBulkSoftDelete = async () => {
+    if (!activeBulkDeleteOpen) return
+    setIsDeleting(true)
+    try {
+      const res = await fetch("/api/students", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...activeSelectedIds] }),
+      })
+      if (!res.ok) throw new Error("Gagal menghapus data")
+      setStudents((prev) =>
+        prev.filter((s) => !activeSelectedIds.has(s.id))
+      )
+      toast.success(`${activeSelectedIds.size} siswa berhasil dihapus`)
+      setActiveSelectedIds(new Set())
+      setActiveBulkDeleteOpen(false)
+    } catch {
+      toast.error("Gagal menghapus data siswa")
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   const openCreateForm = () => {
@@ -601,7 +747,7 @@ export default function DataSiswaPage() {
             Data Siswa
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola data identitas, kelas, status, dan peran siswa aktif.
+            Kelola data identitas, kelas, status, dan peran siswa aktif &amp; non-aktif.
           </p>
         </section>
 
@@ -609,7 +755,7 @@ export default function DataSiswaPage() {
           <StatCard
             label="Total Siswa"
             value={stats.total}
-            description="Siswa aktif terdaftar"
+            description="Total siswa terdaftar (aktif & non-aktif)"
             icon={UsersIcon}
             accent="from-primary/10 to-primary/0 text-primary"
             ringClass="ring-primary/20"
@@ -640,7 +786,21 @@ export default function DataSiswaPage() {
           />
         </section>
 
-        <Card>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => {
+            setTab(v as "active" | "deleted")
+            setSelectedIds(new Set())
+            setActiveSelectedIds(new Set())
+          }}
+        >
+          <TabsList variant="line">
+            <TabsTrigger value="active">Aktif</TabsTrigger>
+            <TabsTrigger value="deleted">Non Aktif</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="active">
+            <Card>
           <CardHeader className="border-b">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div className="flex flex-col gap-1.5">
@@ -656,6 +816,16 @@ export default function DataSiswaPage() {
                 </CardDescription>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+                {activeSelectedIds.size > 0 ? (
+                  <Button
+                    variant="destructive"
+                    className="gap-2"
+                    onClick={() => setActiveBulkDeleteOpen(true)}
+                  >
+                    <Trash2Icon className="size-4" />
+                    Hapus ({activeSelectedIds.size})
+                  </Button>
+                ) : null}
                 <Button
                   variant="outline"
                   className="gap-2"
@@ -754,10 +924,29 @@ export default function DataSiswaPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-lg border">
+                <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={
+                          paginatedStudents.length > 0 &&
+                          activeSelectedIds.size ===
+                            paginatedStudents.length
+                        }
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setActiveSelectedIds(
+                              new Set(paginatedStudents.map((s) => s.id))
+                            )
+                          } else {
+                            setActiveSelectedIds(new Set())
+                          }
+                        }}
+                        aria-label="Pilih semua"
+                      />
+                    </TableHead>
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Nama</TableHead>
                     <TableHead>NIS</TableHead>
@@ -770,7 +959,7 @@ export default function DataSiswaPage() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-32 text-center">
+                      <TableCell colSpan={8} className="h-32 text-center">
                         <div className="flex items-center justify-center gap-2 text-muted-foreground">
                           <Loader2Icon className="size-4 animate-spin" />
                           Memuat data...
@@ -779,7 +968,7 @@ export default function DataSiswaPage() {
                     </TableRow>
                   ) : filteredStudents.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={7} className="h-48 text-center">
+                      <TableCell colSpan={8} className="h-48 text-center">
                         <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                           <div className="rounded-full bg-muted p-4">
                             <GraduationCapIcon className="size-7" />
@@ -814,13 +1003,27 @@ export default function DataSiswaPage() {
                       const role = getStudentOrganizationRole(student)
 
                       return (
-                        <TableRow
-                          key={student.id}
-                          className="transition-colors hover:bg-muted/40"
-                        >
-                          <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-                            {(safeCurrentPage - 1) * pageSize + index + 1}
-                          </TableCell>
+                          <TableRow
+                            key={student.id}
+                            className="transition-colors hover:bg-muted/40"
+                          >
+                            <TableCell>
+                              <Checkbox
+                                checked={activeSelectedIds.has(student.id)}
+                                onCheckedChange={(checked) => {
+                                  setActiveSelectedIds((prev) => {
+                                    const next = new Set(prev)
+                                    if (checked) next.add(student.id)
+                                    else next.delete(student.id)
+                                    return next
+                                  })
+                                }}
+                                aria-label={`Pilih ${student.name}`}
+                              />
+                            </TableCell>
+                            <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                              {(safeCurrentPage - 1) * pageSize + index + 1}
+                            </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-3">
                               <Avatar size="sm">
@@ -935,7 +1138,7 @@ export default function DataSiswaPage() {
                     onValueChange={handlePageSizeChange}
                   >
                     <SelectTrigger className="h-8 w-[80px]">
-                      <span>{pageSize}</span>
+                      <SelectValue placeholder={String(pageSize)} />
                     </SelectTrigger>
                     <SelectContent align="end">
                       {PAGE_SIZE_OPTIONS.map((option) => (
@@ -1009,6 +1212,387 @@ export default function DataSiswaPage() {
             </div>
           </CardContent>
         </Card>
+          </TabsContent>
+
+          <TabsContent value="deleted">
+            <Card>
+              <CardHeader className="border-b">
+                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2">
+                      <CardTitle>Data Non Aktif</CardTitle>
+                      <Badge variant="secondary" className="font-normal">
+                        {deletedFilteredStudents.length} data
+                      </Badge>
+                    </div>
+                    <CardDescription>
+                      Data siswa yang sudah dihapus (soft delete).
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+                    {selectedIds.size > 0 ? (
+                      <Button
+                        variant="default"
+                        className="gap-2"
+                        onClick={() => handleRestore([...selectedIds])}
+                        disabled={isRestoring}
+                      >
+                        {isRestoring ? (
+                          <Loader2Icon className="size-4 animate-spin" />
+                        ) : (
+                          <RotateCcwIcon className="size-4" />
+                        )}
+                        Kembalikan ({selectedIds.size})
+                      </Button>
+                    ) : null}
+                    {selectedIds.size > 0 ? (
+                      <Button
+                        variant="destructive"
+                        className="gap-2"
+                        onClick={() => setBulkDeleteOpen(true)}
+                      >
+                        <Trash2Icon className="size-4" />
+                        Hapus Permanen ({selectedIds.size})
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="mt-4 grid gap-3 md:grid-cols-12">
+                  <div className="relative md:col-span-5">
+                    <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Cari nama, NIS..."
+                      value={deletedSearchTerm}
+                      onChange={(e) => {
+                        setDeletedSearchTerm(e.target.value)
+                        setDeletedCurrentPage(1)
+                      }}
+                      className="pl-8"
+                    />
+                  </div>
+                  <div className="md:col-span-4">
+                    <Select
+                      value={deletedClassroomFilter}
+                      onValueChange={(v) => {
+                        setDeletedClassroomFilter(v || "ALL")
+                        setDeletedCurrentPage(1)
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <div className="flex items-center gap-2 truncate">
+                          <FilterIcon className="size-4 shrink-0 text-muted-foreground" />
+                          <SelectValue placeholder="Semua Kelas" />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        <SelectItem value="ALL">Semua Kelas</SelectItem>
+                        {sortedClassrooms.map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="md:col-span-3">
+                    <Button
+                      variant="outline"
+                      className="w-full gap-2"
+                      onClick={() => {
+                        setDeletedSearchTerm("")
+                        setDeletedClassroomFilter("ALL")
+                        setDeletedCurrentPage(1)
+                      }}
+                      disabled={
+                        deletedSearchTerm.trim() === "" &&
+                        deletedClassroomFilter === "ALL"
+                      }
+                    >
+                      <RotateCcwIcon className="size-4" />
+                      Reset
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-hidden rounded-lg border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="w-10">
+                          <Checkbox
+                            checked={
+                              deletedPaginatedStudents.length > 0 &&
+                              selectedIds.size ===
+                                deletedPaginatedStudents.length
+                            }
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedIds(
+                                  new Set(
+                                    deletedPaginatedStudents.map((s) => s.id)
+                                  )
+                                )
+                              } else {
+                                setSelectedIds(new Set())
+                              }
+                            }}
+                            aria-label="Pilih semua"
+                          />
+                        </TableHead>
+                        <TableHead className="w-12 text-center">#</TableHead>
+                        <TableHead>Nama</TableHead>
+                        <TableHead>NIS</TableHead>
+                        <TableHead>Gender</TableHead>
+                        <TableHead>Kelas</TableHead>
+                        <TableHead>Dihapus Pada</TableHead>
+                        <TableHead className="w-40 text-right">
+                          Aksi
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loading ? (
+                        <TableRow>
+                          <TableCell
+                            colSpan={8}
+                            className="h-32 text-center"
+                          >
+                            <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                              <Loader2Icon className="size-4 animate-spin" />
+                              Memuat data...
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : deletedFilteredStudents.length === 0 ? (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell
+                            colSpan={8}
+                            className="h-48 text-center"
+                          >
+                            <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                              <div className="rounded-full bg-muted p-4">
+                                <GraduationCapIcon className="size-7" />
+                              </div>
+                              <div className="space-y-1">
+                                <div className="font-medium text-foreground">
+                                  {deletedSearchTerm.trim()
+                                    ? "Tidak ada hasil yang cocok"
+                                    : "Tidak ada data non aktif"}
+                                </div>
+                                <p className="text-sm">
+                                  {deletedSearchTerm.trim()
+                                    ? "Coba ubah kata kunci."
+                                    : "Data yang dihapus akan muncul di sini."}
+                                </p>
+                              </div>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        deletedPaginatedStudents.map((student, index) => (
+                          <TableRow
+                            key={student.id}
+                            className="transition-colors hover:bg-muted/40"
+                          >
+                            <TableCell>
+                              <Checkbox
+                                checked={selectedIds.has(student.id)}
+                                onCheckedChange={(checked) => {
+                                  setSelectedIds((prev) => {
+                                    const next = new Set(prev)
+                                    if (checked) next.add(student.id)
+                                    else next.delete(student.id)
+                                    return next
+                                  })
+                                }}
+                                aria-label={`Pilih ${student.name}`}
+                              />
+                            </TableCell>
+                            <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                              {(deletedSafePage - 1) * deletedPageSize +
+                                index +
+                                1}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {student.name}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {student.nis || "-"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant="secondary"
+                                className={cn(
+                                  "font-normal",
+                                  student.gender === "L"
+                                    ? "bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                                    : "bg-pink-500/10 text-pink-700 dark:text-pink-300"
+                                )}
+                              >
+                                {student.gender === "L"
+                                  ? "Laki-laki"
+                                  : "Perempuan"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {classroomMap.get(student.classroom_id || 0) ||
+                                "-"}
+                            </TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {student.deleted_at
+                                ? new Date(
+                                    student.deleted_at
+                                  ).toLocaleDateString("id-ID", {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  })
+                                : "-"}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex justify-end gap-1.5">
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  title="Kembalikan"
+                                  onClick={() => handleRestore([student.id])}
+                                  disabled={isRestoring}
+                                >
+                                  <RotateCcwIcon className="size-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                  title="Hapus permanen"
+                                  onClick={() => {
+                                    setSelectedIds(new Set([student.id]))
+                                    setBulkDeleteOpen(true)
+                                  }}
+                                  disabled={isDeleting}
+                                >
+                                  <Trash2Icon className="size-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row">
+                  <div className="flex flex-col items-center gap-3 sm:flex-row">
+                    <p className="text-sm text-muted-foreground">
+                      Menampilkan{" "}
+                      <span className="font-medium text-foreground">
+                        {deletedPaginationFrom}
+                      </span>
+                      –
+                      <span className="font-medium text-foreground">
+                        {deletedPaginationTo}
+                      </span>{" "}
+                      dari{" "}
+                      <span className="font-medium text-foreground">
+                        {deletedFilteredStudents.length}
+                      </span>{" "}
+                      entri
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">
+                        Per halaman
+                      </span>
+                      <Select
+                        value={String(deletedPageSize)}
+                        onValueChange={(v) => {
+                          if (!v) return
+                          setDeletedPageSize(
+                            Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]
+                          )
+                          setDeletedCurrentPage(1)
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-[80px]">
+                          <SelectValue placeholder={String(deletedPageSize)} />
+                        </SelectTrigger>
+                        <SelectContent align="end">
+                          {PAGE_SIZE_OPTIONS.map((option) => (
+                            <SelectItem key={option} value={String(option)}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {deletedTotalPages > 1 ? (
+                    <Pagination className="mx-0 w-auto">
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious
+                            href="#"
+                            text="Sebelumnya"
+                            className={
+                              deletedSafePage === 1
+                                ? "pointer-events-none opacity-50"
+                                : undefined
+                            }
+                            onClick={(event) => {
+                              event.preventDefault()
+                              setDeletedCurrentPage((page) =>
+                                Math.max(1, page - 1)
+                              )
+                            }}
+                          />
+                        </PaginationItem>
+                        {deletedPageRange.map((page, index) =>
+                          page === "..." ? (
+                            <PaginationItem key={`deleted-ellipsis-${index}`}>
+                              <PaginationEllipsis />
+                            </PaginationItem>
+                          ) : (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
+                                isActive={page === deletedSafePage}
+                                onClick={(event) => {
+                                  event.preventDefault()
+                                  setDeletedCurrentPage(page)
+                                }}
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          )
+                        )}
+                        <PaginationItem>
+                          <PaginationNext
+                            href="#"
+                            text="Berikutnya"
+                            className={
+                              deletedSafePage === deletedTotalPages
+                                ? "pointer-events-none opacity-50"
+                                : undefined
+                            }
+                            onClick={(event) => {
+                              event.preventDefault()
+                              setDeletedCurrentPage((page) =>
+                                Math.min(deletedTotalPages, page + 1)
+                              )
+                            }}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Dialog
@@ -1299,6 +1883,73 @@ export default function DataSiswaPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open) setBulkDeleteOpen(false)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Hapus permanen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedIds.size} siswa akan dihapus permanen. Data yang sudah
+              dihapus permanen tidak dapat dikembalikan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+              disabled={isDeleting}
+              onClick={handlePermanentDelete}
+            >
+              {isDeleting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
+              {isDeleting ? "Menghapus..." : "Hapus Permanen"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={activeBulkDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open) setActiveBulkDeleteOpen(false)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Hapus siswa?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {activeSelectedIds.size} siswa akan dihapus dari daftar aktif.
+              Data dapat dikembalikan dari tab Non Aktif.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+              disabled={isDeleting}
+              onClick={handleBulkSoftDelete}
+            >
+              {isDeleting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
+              {isDeleting ? "Menghapus..." : "Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <Dialog
         open={isImportOpen}
         onOpenChange={(open) => {
@@ -1490,7 +2141,10 @@ async function readStudentExcel(
     const values = row.values as Array<unknown>
     const name = getCellText(values[1])
     const nis = getCellText(values[2])
-    const gender = getCellText(values[3])
+    let gender = getCellText(values[3])
+    const normalizedGender = normalize(gender)
+    if (normalizedGender === "laki-laki") gender = "L"
+    else if (normalizedGender === "perempuan") gender = "P"
     const pob = getCellText(values[4])
     const dob = getCellText(values[5])
     const className = getCellText(values[6])

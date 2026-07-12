@@ -45,16 +45,17 @@ function normalizeOrganizationRole(value: unknown, isChief: boolean) {
   return validOrganizationRoles.has(role) ? role : "none"
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
 
-    const result = await pool.query(`
-      SELECT ${studentSelect}
-      FROM students
-      WHERE deleted_at IS NULL AND status = 'aktif'
-      ORDER BY created_at DESC
-    `)
+    const showDeleted = request.nextUrl.searchParams.get("deleted") === "true"
+
+    const result = await pool.query(
+      showDeleted
+        ? `SELECT ${studentSelect} FROM students WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`
+        : `SELECT ${studentSelect} FROM students WHERE deleted_at IS NULL AND status = 'aktif' ORDER BY created_at DESC`
+    )
 
     return NextResponse.json(result.rows)
   } catch (error) {
@@ -224,29 +225,55 @@ export async function DELETE(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
 
+    const permanent = request.nextUrl.searchParams.get("permanent") === "true"
     const body = await request.json()
-    const id = Number(body.id)
+    const ids: number[] = body.ids
+      ? (body.ids as number[]).map(Number).filter((n) => n > 0)
+      : body.id
+        ? [Number(body.id)]
+        : []
 
-    if (!id || Number.isNaN(id)) {
+    if (ids.length === 0) {
       return NextResponse.json(
         { error: "ID siswa tidak valid" },
         { status: 400 }
       )
     }
 
-    const beforeResult = await pool.query(
-      `SELECT ${studentSelect} FROM students WHERE id = $1 AND deleted_at IS NULL`,
-      [id]
+    const nameResult = await pool.query(
+      `SELECT id, name FROM students WHERE id = ANY($1)`,
+      [ids]
     )
+    const names = nameResult.rows.map((r: { name: string }) => r.name)
 
+    if (permanent) {
+      const result = await pool.query(
+        `DELETE FROM students WHERE id = ANY($1) RETURNING id`,
+        [ids]
+      )
+
+      await writeActivityLog({
+        pool,
+        request,
+        action: "delete",
+        entity: "students",
+        entityId: ids[0],
+        description:
+          ids.length > 1
+            ? `Menghapus permanen ${result.rowCount} siswa: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` dan ${names.length - 5} lainnya` : ""}`
+            : `Menghapus permanen siswa ${names[0] || ids[0]}`,
+      })
+
+      return NextResponse.json({ success: true, count: result.rowCount })
+    }
+
+    // Soft delete
     const result = await pool.query(
-      `
-        UPDATE students
-        SET deleted_at = now(), updated_at = now()
-        WHERE id = $1 AND deleted_at IS NULL
-        RETURNING id
-      `,
-      [id]
+      `UPDATE students
+       SET deleted_at = now(), updated_at = now()
+       WHERE id = ANY($1) AND deleted_at IS NULL
+       RETURNING id`,
+      [ids]
     )
 
     if (!result.rowCount) {
@@ -256,21 +283,83 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
+    const deletedIds = result.rows.map((r: { id: number }) => r.id)
+
     await writeActivityLog({
       pool,
       request,
       action: "delete",
       entity: "students",
-      entityId: id,
-      description: `Menghapus siswa ${beforeResult.rows[0]?.name || id}`,
-      before: beforeResult.rows[0],
+      entityId: deletedIds[0],
+      description:
+        ids.length > 1
+          ? `Menghapus ${deletedIds.length} siswa: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` dan ${names.length - 5} lainnya` : ""}`
+          : `Menghapus siswa ${names[0] || ids[0]}`,
     })
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, count: deletedIds.length })
   } catch (error) {
-    console.error("Error deleting student:", error)
+    console.error("Error deleting student(s):", error)
     return NextResponse.json(
-      { error: "Failed to delete student" },
+      { error: "Failed to delete student(s)" },
+      { status: 500 }
+    )
+  }
+}
+
+// Restore soft-deleted students
+export async function PATCH(request: NextRequest) {
+  try {
+    await ensureOrganizationRoleColumn()
+
+    const body = await request.json()
+    const ids: number[] = body.ids
+      ? (body.ids as number[]).map(Number).filter((n) => n > 0)
+      : body.id
+        ? [Number(body.id)]
+        : []
+
+    if (ids.length === 0) {
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const result = await pool.query(
+      `UPDATE students
+       SET deleted_at = NULL, updated_at = now()
+       WHERE id = ANY($1) AND deleted_at IS NOT NULL
+       RETURNING id, name`,
+      [ids]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    const names = result.rows.map((r: { name: string }) => r.name)
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "update",
+      entity: "students",
+      entityId: ids[0],
+      description:
+        ids.length > 1
+          ? `Mengembalikan ${result.rowCount} siswa: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` dan ${names.length - 5} lainnya` : ""}`
+          : `Mengembalikan siswa ${names[0] || ids[0]}`,
+    })
+
+    return NextResponse.json({ success: true, count: result.rowCount })
+  } catch (error) {
+    console.error("Error restoring student(s):", error)
+    return NextResponse.json(
+      { error: "Failed to restore student(s)" },
       { status: 500 }
     )
   }

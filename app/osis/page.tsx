@@ -45,6 +45,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
 type AttendanceStatus = "hadir" | "sakit" | "izin" | "alfa" | "belum_absen"
@@ -159,7 +164,66 @@ export default function OsisPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  const [savingIds, setSavingIds] = useState<Set<string>>(new Set())
   const tableRef = useRef<HTMLDivElement>(null)
+
+  async function saveAttendance(
+    studentId: number,
+    date: string,
+    status: AttendanceStatus
+  ) {
+    const key = `${studentId}-${date}`
+    setSavingIds((prev) => new Set(prev).add(key))
+
+    setData((prev) => {
+      if (!prev) return prev
+      return {
+        ...prev,
+        classrooms: prev.classrooms.map((c) => ({
+          ...c,
+          students: c.students.map((s) => {
+            if (s.id !== studentId) return s
+            const oldStatus = s.attendance[date] || "belum_absen"
+            const counts = { hadir: s.hadir, sakit: s.sakit, izin: s.izin, alfa: s.alfa }
+            if (oldStatus !== "belum_absen" && counts[oldStatus as keyof typeof counts] !== undefined) {
+              counts[oldStatus as keyof typeof counts]--
+            }
+            if (counts[status as keyof typeof counts] !== undefined) {
+              counts[status as keyof typeof counts]++
+            }
+            return {
+              ...s,
+              attendance: { ...s.attendance, [date]: status },
+              hadir: counts.hadir,
+              sakit: counts.sakit,
+              izin: counts.izin,
+              alfa: counts.alfa,
+              tanpa_keterangan: 5 - (counts.hadir + counts.sakit + counts.izin + counts.alfa),
+            }
+          }),
+        })),
+      }
+    })
+
+    try {
+      const res = await fetch("/api/osis/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId, date, status }),
+      })
+      if (!res.ok) {
+        console.error("Gagal menyimpan absensi")
+      }
+    } catch {
+      console.error("Gagal terhubung ke server")
+    } finally {
+      setSavingIds((prev) => {
+        const next = new Set(prev)
+        next.delete(key)
+        return next
+      })
+    }
+  }
 
   useEffect(() => {
     async function loadData() {
@@ -549,7 +613,13 @@ export default function OsisPage() {
                                 student.attendance[date] || "belum_absen"
                               return (
                                 <TableCell key={date} className="text-center">
-                                  <StatusBadge status={status} />
+                                  <ClickableStatusBadge
+                                    status={status}
+                                    studentId={student.id}
+                                    date={date}
+                                    saving={savingIds.has(`${student.id}-${date}`)}
+                                    onSave={saveAttendance}
+                                  />
                                 </TableCell>
                               )
                             })}
@@ -681,17 +751,62 @@ export default function OsisPage() {
   )
 }
 
-function StatusBadge({ status }: { status: AttendanceStatus }) {
+const PICK_STATUSES: AttendanceStatus[] = ["hadir", "sakit", "izin", "alfa"]
+
+function ClickableStatusBadge({
+  status,
+  studentId,
+  date,
+  saving,
+  onSave,
+}: {
+  status: AttendanceStatus
+  studentId: number
+  date: string
+  saving: boolean
+  onSave: (studentId: number, date: string, status: AttendanceStatus) => void
+}) {
   const cfg = STATUS_CONFIG[status]
   return (
-    <span
-      className={cn(
-        "inline-flex size-7 items-center justify-center rounded-md text-xs font-bold tabular-nums",
-        cfg.className
-      )}
-    >
-      {cfg.short}
-    </span>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={saving}
+          className={cn(
+            "inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-xs font-bold tabular-nums transition-opacity hover:ring-2 hover:ring-offset-1 disabled:cursor-wait disabled:opacity-50",
+            cfg.className
+          )}
+        >
+          {saving ? (
+            <Loader2Icon className="size-3 animate-spin" />
+          ) : (
+            cfg.short
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="center" className="w-auto p-1.5">
+        <div className="flex gap-1">
+          {PICK_STATUSES.map((s) => {
+            const sCfg = STATUS_CONFIG[s]
+            return (
+              <button
+                key={s}
+                type="button"
+                className={cn(
+                  "inline-flex size-7 items-center justify-center rounded-md text-xs font-bold tabular-nums transition-colors",
+                  sCfg.className,
+                  status === s && "ring-2 ring-offset-1"
+                )}
+                onClick={() => onSave(studentId, date, s)}
+              >
+                {sCfg.short}
+              </button>
+            )
+          })}
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 

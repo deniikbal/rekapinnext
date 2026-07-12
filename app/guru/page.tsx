@@ -198,7 +198,7 @@ export default function GuruPage() {
           <div className="flex items-center justify-between px-5 pt-4 pb-3">
             <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
               <Image
-                src="/logo.webp"
+                src="/logo.png"
                 alt=""
                 width={24}
                 height={24}
@@ -373,7 +373,7 @@ function SchoolHeroInfo() {
   return (
     <Badge className="mb-4 w-fit rounded-full bg-background/30 px-5 py-3 text-xs leading-none font-black tracking-tight text-primary-foreground shadow-lg shadow-foreground/20 backdrop-blur hover:bg-background/30">
       <Image
-        src="/logo.webp"
+        src="/logo.png"
         alt="Logo sekolah"
         width={24}
         height={24}
@@ -1268,7 +1268,7 @@ const cbtInitialForm = {
   code: "",
   url: "",
   exitPassword: "",
-  userAgent: "RekapinCBT/1.0",
+  userAgent: "REKAPINCBT/1.0",
   description: "",
 }
 
@@ -1606,7 +1606,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
                 onChange={(event) =>
                   updateForm("userAgent", event.target.value)
                 }
-                placeholder="RekapinCBT/1.0"
+                placeholder="REKAPINCBT/1.0"
                 required
               />
             </div>

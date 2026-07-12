@@ -63,7 +63,7 @@ async function ensureCbtConfigTable() {
       code VARCHAR(6) NOT NULL UNIQUE,
       url TEXT NOT NULL,
       exit_password TEXT NOT NULL,
-      user_agent TEXT NOT NULL DEFAULT 'RekapinCBT/1.0',
+      user_agent TEXT NOT NULL DEFAULT 'REKAPINCBT/1.0',
       description TEXT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -74,7 +74,7 @@ async function ensureCbtConfigTable() {
       ADD COLUMN IF NOT EXISTS teacher_id UUID NULL REFERENCES teachers(id) ON DELETE SET NULL;
 
     ALTER TABLE cbt_configs
-      ADD COLUMN IF NOT EXISTS user_agent TEXT NOT NULL DEFAULT 'RekapinCBT/1.0';
+      ADD COLUMN IF NOT EXISTS user_agent TEXT NOT NULL DEFAULT 'REKAPINCBT/1.0';
 
     CREATE INDEX IF NOT EXISTS idx_cbt_configs_code
     ON cbt_configs (code);

@@ -342,7 +342,7 @@ function LoginView({
       <div className="flex items-center justify-between px-5 pt-4 pb-3">
         <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
           <Image
-            src="/logo.webp"
+            src="/logo.png"
             alt=""
             width={24}
             height={24}
@@ -1800,7 +1800,7 @@ function StudentHistoryTab({
 
         <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
           <Image
-            src="/logo.webp"
+            src="/logo.png"
             alt=""
             width={20}
             height={20}
@@ -2177,7 +2177,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
 
         <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
           <Image
-            src="/logo.webp"
+            src="/logo.png"
             alt=""
             width={20}
             height={20}
@@ -2443,7 +2443,7 @@ function StudentProfileTab({
 
         <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
           <Image
-            src="/logo.webp"
+            src="/logo.png"
             alt=""
             width={20}
             height={20}

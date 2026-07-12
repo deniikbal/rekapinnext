@@ -23,7 +23,7 @@ function buildAlfaMessage(
   students: AlfaStudent[]
 ) {
   const lines = [
-    "*Rekapin - Notifikasi Alfa Kelas*",
+    "*REKAPIN - Notifikasi Alfa Kelas*",
     `Kelas: ${classroom}`,
     `Tanggal: ${formatDate(date)}`,
     `Total alfa: ${students.length} siswa`,

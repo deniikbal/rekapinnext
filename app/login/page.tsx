@@ -68,8 +68,8 @@ export default function LoginPage() {
             <div className="flex items-center gap-3">
               <div className="relative size-12 overflow-hidden rounded-lg bg-background ring-1 ring-border">
                 <Image
-                  src="/logo.webp"
-                  alt="Logo Rekapin"
+                  src="/logo.png"
+                  alt="Logo REKAPIN"
                   fill
                   sizes="48px"
                   className="object-contain p-1"
@@ -78,7 +78,7 @@ export default function LoginPage() {
               </div>
               <div className="space-y-1">
                 <h2 className="text-sm font-semibold tracking-tight">
-                  Rekapin
+                  REKAPIN
                 </h2>
                 <p className="text-[11px] font-medium text-muted-foreground">
                   School Dashboard
@@ -88,7 +88,7 @@ export default function LoginPage() {
 
             <div className="border-l-4 border-primary py-0.5 pl-4">
               <h3 className="text-lg font-semibold tracking-tight">
-                Dashboard Rekapin
+                Dashboard REKAPIN
               </h3>
               <p className="mt-1.5 max-w-56 text-xs leading-5 text-muted-foreground">
                 Kelola absensi, pelanggaran, dan penghargaan dalam satu
@@ -101,7 +101,7 @@ export default function LoginPage() {
               <div className="pointer-events-none absolute inset-x-8 bottom-2 h-10 rounded-full bg-foreground/10 blur-2xl" />
               <Image
                 src="/img/login-guru.webp"
-                alt="Ilustrasi dashboard Rekapin"
+                alt="Ilustrasi dashboard REKAPIN"
                 width={420}
                 height={500}
                 sizes="280px"
@@ -199,7 +199,7 @@ export default function LoginPage() {
 
             <div className="flex items-center justify-between border-t pt-3 text-[11px] text-muted-foreground">
               <span>&copy; 2026</span>
-              <span>Powered by Rekapin</span>
+              <Image src="/powered.png" alt="Powered by Rekapin" width={80} height={20} className="object-contain" />
             </div>
           </div>
         </section>

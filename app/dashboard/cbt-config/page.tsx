@@ -57,7 +57,7 @@ const initialForm = {
   code: "",
   url: "",
   exitPassword: "",
-  userAgent: "RekapinCBT/1.0",
+  userAgent: "REKAPINCBT/1.0",
   description: "",
 }
 
@@ -491,7 +491,7 @@ export default function CbtConfigPage() {
                 onChange={(event) =>
                   updateForm("userAgent", event.target.value)
                 }
-                placeholder="RekapinCBT/1.0"
+                placeholder="REKAPINCBT/1.0"
                 required
               />
             </div>

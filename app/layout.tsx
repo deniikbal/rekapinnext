@@ -11,6 +11,9 @@ export const metadata: Metadata = {
     template: "%s | REKAPIN",
   },
   description: "Sistem Absensi Digital SMAN 1 Bantarujeg",
+  icons: {
+    icon: "/favicon.ico?v=2",
+  },
 }
 
 export default function RootLayout({

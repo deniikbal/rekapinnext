@@ -546,7 +546,7 @@ function DashboardSidebar({
               <Link href="/dashboard">
                 <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-background ring-1 ring-border">
                   <Image
-                    src="/logo.webp"
+                    src="/logo.png"
                     alt="Logo sekolah"
                     width={32}
                     height={32}
@@ -559,7 +559,7 @@ function DashboardSidebar({
                     SMAN 1 Bantarujeg
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    Dashboard Rekapin
+                    Dashboard REKAPIN
                   </span>
                 </div>
               </Link>
@@ -782,6 +782,16 @@ function DashboardSidebar({
             </SidebarGroupContent>
           </SidebarGroup>
         ) : null}
+
+        <div className="mt-auto flex items-center justify-center border-t px-3 py-3">
+          <Image
+            src="/powered.png"
+            alt="Powered by Kesiswaan"
+            width={80}
+            height={20}
+            className="object-contain opacity-70 transition-opacity hover:opacity-100"
+          />
+        </div>
       </SidebarContent>
 
       <SidebarRail />

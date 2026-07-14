@@ -1,10 +1,16 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { RegisterSW } from "@/components/register-sw"
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#1E40AF",
+}
 
 export const metadata: Metadata = {
   title: {
@@ -43,7 +49,6 @@ export default function RootLayout({
       className={cn("font-sans antialiased")}
     >
       <head>
-        <meta name="theme-color" content="#1E40AF" />
         <meta name="application-name" content="REKAPIN" />
         <link
           rel="stylesheet"

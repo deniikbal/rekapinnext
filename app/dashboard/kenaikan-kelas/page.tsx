@@ -7,10 +7,15 @@ import {
   DownloadIcon,
   FileSpreadsheetIcon,
   GraduationCapIcon,
+  ListIcon,
   Loader2Icon,
+  PencilIcon,
+  PlusIcon,
   RotateCcwIcon,
   SchoolIcon,
+  Trash2Icon,
   UsersIcon,
+  XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -82,6 +87,9 @@ export default function KenaikanKelasPage() {
   const [mappings, setMappings] = useState<MappingRow[]>(initialMappings)
   const [importRows, setImportRows] = useState<ImportRow[]>([])
   const [importFileName, setImportFileName] = useState("")
+  const [importMode, setImportMode] = useState<"excel" | "manual">("excel")
+  const [manualNis, setManualNis] = useState("")
+  const [manualClassroomId, setManualClassroomId] = useState("")
 
   useEffect(() => {
     async function loadData() {
@@ -191,6 +199,59 @@ export default function KenaikanKelasPage() {
 
   function resetMapping() {
     setMappings(initialMappings)
+  }
+
+  const manualPreview = useMemo(() => {
+    const nis = manualNis.trim()
+    if (!nis) return null
+    const s = students.find((st) => st.nis === nis && st.status === "aktif")
+    if (!s) return { found: false as const, name: null, classroom: null }
+    const cls = classrooms.find((c) => c.id === s.classroom_id)
+    return { found: true as const, name: s.name, classroom: cls?.name ?? null }
+  }, [manualNis, students, classrooms])
+
+  function handleManualAdd() {
+    const nis = manualNis.trim()
+    if (!nis || !manualClassroomId) return
+
+    const student = students.find(
+      (s) => s.nis === nis && s.status === "aktif"
+    )
+    const classroom = classrooms.find(
+      (c) => String(c.id) === manualClassroomId
+    )
+
+    const existing = importRows.find((r) => r.nis === nis)
+    if (existing) {
+      toast.error(`NIS ${nis} sudah ada di daftar`)
+      return
+    }
+
+    const error = !student
+      ? "NIS tidak ditemukan"
+      : !classroom
+        ? "Kelas tidak ditemukan"
+        : ""
+
+    setImportRows((prev) => [
+      ...prev,
+      {
+        nis,
+        name: student?.name ?? "",
+        className: classroom?.name ?? "",
+        studentName: student?.name,
+        classroomId: classroom?.id,
+        classroomName: classroom?.name,
+        valid: !error,
+        error,
+      },
+    ])
+    setManualNis("")
+    setManualClassroomId("")
+  }
+
+  function handleManualRemove(nis: string) {
+    setImportRows((prev) => prev.filter((r) => r.nis !== nis))
   }
 
   async function handleImportFile(file: File | null) {
@@ -390,10 +451,11 @@ export default function KenaikanKelasPage() {
               </div>
             ) : (
               <Tabs defaultValue="graduate" className="w-full">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="graduate">Luluskan XII</TabsTrigger>
                   <TabsTrigger value="mapping">XI ke XII</TabsTrigger>
                   <TabsTrigger value="import">X ke XI</TabsTrigger>
+                  <TabsTrigger value="fix">Koreksi</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="graduate" className="mt-6 space-y-4">
@@ -514,43 +576,178 @@ export default function KenaikanKelasPage() {
                 </TabsContent>
 
                 <TabsContent value="import" className="mt-6 space-y-4">
-                  <div className="space-y-3 rounded-lg border p-4">
-                    <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-                      <div className="space-y-2">
-                        <Label htmlFor="promotion-file">
-                          File Excel pembagian kelas baru
-                        </Label>
-                        <Input
-                          id="promotion-file"
-                          type="file"
-                          accept=".xlsx,.xls"
-                          onChange={(event) =>
-                            handleImportFile(event.target.files?.[0] ?? null)
-                          }
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="gap-2"
-                        onClick={downloadImportTemplate}
-                      >
-                        <DownloadIcon className="size-4" />
-                        Unduh Template
-                      </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Format kolom: nis, nama, kelas_baru. Kolom nama opsional,
-                      kelas baru harus sama dengan nama kelas di Data Master
-                      Kelas.
-                    </p>
-                    {importFileName ? (
-                      <Badge variant="secondary" className="w-fit font-normal">
-                        {importFileName}
-                      </Badge>
-                    ) : null}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant={importMode === "excel" ? "default" : "outline"}
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => setImportMode("excel")}
+                    >
+                      <FileSpreadsheetIcon className="size-3.5" />
+                      Import Excel
+                    </Button>
+                    <Button
+                      variant={importMode === "manual" ? "default" : "outline"}
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => setImportMode("manual")}
+                    >
+                      <ListIcon className="size-3.5" />
+                      Input Manual
+                    </Button>
                   </div>
-                  <ImportPreview rows={importRows} />
+
+                  {importMode === "excel" ? (
+                    <div className="space-y-3 rounded-lg border p-4" key="import-excel">
+                      <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+                        <div className="space-y-2">
+                          <Label htmlFor="promotion-file">
+                            File Excel pembagian kelas baru
+                          </Label>
+                          <Input
+                            id="promotion-file"
+                            type="file"
+                            accept=".xlsx,.xls"
+                            defaultValue=""
+                            onChange={(event) =>
+                              handleImportFile(event.target.files?.[0] ?? null)
+                            }
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="gap-2"
+                          onClick={downloadImportTemplate}
+                        >
+                          <DownloadIcon className="size-4" />
+                          Unduh Template
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Format kolom: nis, nama, kelas_baru. Kolom nama
+                        opsional, kelas baru harus sama dengan nama kelas di
+                        Data Master Kelas.
+                      </p>
+                      {importFileName ? (
+                        <Badge
+                          variant="secondary"
+                          className="w-fit font-normal"
+                        >
+                          {importFileName}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="space-y-3 rounded-lg border p-4" key="import-manual">
+                      <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+                        <div className="space-y-2">
+                          <Label htmlFor="manual-nis">NIS Siswa</Label>
+                          <Input
+                            id="manual-nis"
+                            placeholder="Masukkan NIS"
+                            value={manualNis}
+                            onChange={(e) => setManualNis(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleManualAdd()
+                            }}
+                          />
+                          {manualPreview ? (
+                            manualPreview.found ? (
+                              <p className="text-xs font-medium">
+                                <span className="text-foreground">{manualPreview.name}</span>{" "}
+                                <span className="text-muted-foreground">
+                                  · {manualPreview.classroom || "(tanpa kelas)"}
+                                </span>
+                              </p>
+                            ) : (
+                              <p className="text-xs text-destructive font-medium">
+                                NIS tidak ditemukan
+                              </p>
+                            )
+                          ) : null}
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Kelas XI Tujuan</Label>
+                          <Select
+                            value={manualClassroomId}
+                            onValueChange={setManualClassroomId}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Pilih kelas" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {gradeXiClassrooms.map((item) => (
+                                <SelectItem
+                                  key={item.id}
+                                  value={String(item.id)}
+                                >
+                                  {item.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <Button
+                          className="gap-1.5"
+                          disabled={!manualNis.trim() || !manualClassroomId}
+                          onClick={handleManualAdd}
+                        >
+                          <PlusIcon className="size-3.5" />
+                          Tambah
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {importMode === "manual" && importRows.length > 0 ? (
+                    <div className="overflow-hidden rounded-lg border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-muted/40 hover:bg-muted/40">
+                            <TableHead>NIS</TableHead>
+                            <TableHead>Nama</TableHead>
+                            <TableHead>Kelas Tujuan</TableHead>
+                            <TableHead className="w-12"></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {importRows.map((row) => (
+                            <TableRow key={row.nis}>
+                              <TableCell className="font-mono text-xs">
+                                {row.nis}
+                              </TableCell>
+                              <TableCell>
+                                {row.studentName || row.name || "-"}
+                              </TableCell>
+                              <TableCell>
+                                {row.valid ? (
+                                  row.classroomName
+                                ) : (
+                                  <Badge variant="destructive" className="font-normal">
+                                    {row.error}
+                                  </Badge>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-7 text-muted-foreground hover:text-destructive"
+                                  onClick={() => handleManualRemove(row.nis)}
+                                >
+                                  <Trash2Icon className="size-3.5" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : importMode === "excel" ? (
+                    <ImportPreview rows={importRows} />
+                  ) : null}
+
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <Button
                       className="gap-2"
@@ -562,8 +759,8 @@ export default function KenaikanKelasPage() {
                       }
                       onClick={() => processPromotion("import-x-xi")}
                     >
-                      <FileSpreadsheetIcon className="size-4" />
-                      Proses Import{" "}
+                      <CheckCircle2Icon className="size-4" />
+                      Proses{" "}
                       {validImportRows.length.toLocaleString("id-ID")} Siswa
                     </Button>
                     <Button
@@ -574,12 +771,31 @@ export default function KenaikanKelasPage() {
                       onClick={() => {
                         setImportRows([])
                         setImportFileName("")
+                        setManualNis("")
+                        setManualClassroomId("")
                       }}
                     >
                       <RotateCcwIcon className="size-4" />
-                      Reset Import
+                      Reset
                     </Button>
                   </div>
+                </TabsContent>
+
+                <TabsContent value="fix" className="mt-6 space-y-4">
+                  <FixMappingTab
+                    years={years}
+                    classrooms={gradeXiiClassrooms.concat(gradeXiClassrooms).sort(sortClassroom)}
+                    targetYearId={targetYearId}
+                    setTargetYearId={setTargetYearId}
+                    processing={processing}
+                    setProcessing={setProcessing}
+                    onSuccess={() => {
+                      fetch("/api/students")
+                        .then((res) => res.json())
+                        .then(setStudents)
+                        .catch(console.error)
+                    }}
+                  />
                 </TabsContent>
               </Tabs>
             )}
@@ -817,6 +1033,129 @@ function sortClassroom(a: Classroom, b: Classroom) {
 
 function normalize(value: string) {
   return value.toLowerCase().replace(/\s+/g, " ").trim()
+}
+
+function FixMappingTab({
+  years,
+  classrooms,
+  targetYearId,
+  setTargetYearId,
+  processing,
+  setProcessing,
+  onSuccess,
+}: {
+  years: AcademicYear[]
+  classrooms: Classroom[]
+  targetYearId: string
+  setTargetYearId: (value: string) => void
+  processing: boolean
+  setProcessing: (value: boolean) => void
+  onSuccess: () => void
+}) {
+  const [nis, setNis] = useState("")
+  const [newClassroomId, setNewClassroomId] = useState("")
+
+  async function handleFix() {
+    if (!nis.trim()) {
+      toast.error("Masukkan NIS siswa")
+      return
+    }
+    if (!targetYearId) {
+      toast.error("Pilih tahun ajaran tujuan")
+      return
+    }
+    if (!newClassroomId) {
+      toast.error("Pilih kelas yang benar")
+      return
+    }
+
+    setProcessing(true)
+    try {
+      const response = await fetch("/api/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reassign",
+          nis: nis.trim(),
+          targetYearId: Number(targetYearId),
+          newClassroomId: Number(newClassroomId),
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengoreksi kelas")
+        return
+      }
+      toast.success(
+        `${data.studentName} berhasil dipindahkan ke ${data.newClassroom}`
+      )
+      setNis("")
+      setNewClassroomId("")
+      onSuccess()
+    } catch {
+      toast.error("Terjadi kesalahan saat mengoreksi kelas")
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <Alert>
+        <PencilIcon className="size-4" />
+        <AlertTitle>Koreksi hasil kenaikan kelas</AlertTitle>
+        <AlertDescription>
+          Jika ada siswa yang salah kelas setelah diproses, masukkan NIS dan
+          pilih kelas yang benar. History akan otomatis diperbarui.
+        </AlertDescription>
+      </Alert>
+
+      <div className="grid gap-3 md:grid-cols-12">
+        <div className="space-y-2 md:col-span-4">
+          <Label htmlFor="fix-nis">NIS Siswa</Label>
+          <Input
+            id="fix-nis"
+            placeholder="Masukkan NIS"
+            value={nis}
+            onChange={(e) => setNis(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2 md:col-span-4">
+          <Label>Tahun ajaran</Label>
+          <YearSelect
+            value={targetYearId}
+            onChange={setTargetYearId}
+            years={years}
+            placeholder="Pilih tahun"
+          />
+        </div>
+        <div className="space-y-2 md:col-span-4">
+          <Label>Kelas yang benar</Label>
+          <Select value={newClassroomId} onValueChange={setNewClassroomId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Pilih kelas" />
+            </SelectTrigger>
+            <SelectContent>
+              {classrooms.map((item) => (
+                <SelectItem key={item.id} value={String(item.id)}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Button
+        className="gap-2"
+        disabled={processing || !nis.trim() || !newClassroomId}
+        onClick={handleFix}
+      >
+        <PencilIcon className="size-4" />
+        {processing ? "Memproses..." : "Koreksi Kelas"}
+      </Button>
+    </div>
+  )
 }
 
 function CalendarAlert() {

@@ -63,7 +63,9 @@ export async function POST(request: NextRequest) {
         nis: student.nis ? String(student.nis).trim() : null,
         gender: student.gender || null,
         pob: student.pob ? String(student.pob).trim() : null,
-        dob: student.dob || null,
+        dob: student.dob
+          ? new Date(student.dob).toISOString().slice(0, 10)
+          : null,
         classroom_id:
           student.classroom_id != null ? Number(student.classroom_id) : null,
         organization_role: organizationRole,

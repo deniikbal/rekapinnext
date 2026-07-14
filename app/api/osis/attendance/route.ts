@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 
 const MPLS_DATES = [
+  "2026-07-14",
   "2026-07-15",
   "2026-07-16",
   "2026-07-17",
@@ -147,7 +148,7 @@ export async function GET() {
             'sakit', sakit,
             'izin', izin,
             'alfa', alfa,
-            'tanpa_keterangan', 5 - (hadir + sakit + izin + alfa)
+            'tanpa_keterangan', ${MPLS_DATES.length} - (hadir + sakit + izin + alfa)
           ) ORDER BY name ASC
         ) AS students,
         COUNT(*)::int AS total_students

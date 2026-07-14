@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 import {
   DownloadIcon,
   FilterIcon,
   GraduationCapIcon,
   Loader2Icon,
   RotateCcwIcon,
+  BookOpenIcon,
+  ChevronDownIcon,
   SearchIcon,
   UserRoundIcon,
   UsersIcon,
@@ -50,6 +52,14 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
+interface ClassHistoryEntry {
+  academicYear: string
+  className: string | null
+  status: string
+  startedAt: string
+  endedAt: string | null
+}
+
 interface Alumni {
   id: number
   name: string
@@ -57,6 +67,7 @@ interface Alumni {
   email: string | null
   gender: string | null
   status: string
+  classHistory: ClassHistoryEntry[]
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
@@ -69,6 +80,7 @@ export default function AlumniPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  const [expandedId, setExpandedId] = useState<number | null>(null)
 
   useEffect(() => {
     const loadAlumni = async () => {
@@ -265,6 +277,7 @@ export default function AlumniPage() {
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Nama</TableHead>
                     <TableHead>NIS</TableHead>
+                    <TableHead>Kelas</TableHead>
                     <TableHead>Jenis Kelamin</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
@@ -272,7 +285,7 @@ export default function AlumniPage() {
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="h-32 text-center">
+                      <TableCell colSpan={6} className="h-32 text-center">
                         <div className="flex items-center justify-center gap-2 text-muted-foreground">
                           <Loader2Icon className="size-4 animate-spin" />
                           Memuat data...
@@ -281,7 +294,7 @@ export default function AlumniPage() {
                     </TableRow>
                   ) : filteredAlumni.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={5} className="h-48 text-center">
+                      <TableCell colSpan={6} className="h-48 text-center">
                         <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                           <div className="rounded-full bg-muted p-4">
                             <GraduationCapIcon className="size-7" />
@@ -312,55 +325,146 @@ export default function AlumniPage() {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    paginatedAlumni.map((student, index) => (
-                      <TableRow
-                        key={student.id}
-                        className="transition-colors hover:bg-muted/40"
-                      >
-                        <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-                          {(safeCurrentPage - 1) * pageSize + index + 1}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar size="sm">
-                              <AvatarFallback
-                                className={cn(
-                                  "text-xs font-medium",
-                                  student.gender === "P"
-                                    ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
-                                    : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                    paginatedAlumni.map((student, index) => {
+                        const isExpanded = expandedId === student.id
+                        const latestClass = student.classHistory?.[0]
+                        const hasHistory = student.classHistory?.length > 0
+                        return (
+                          <Fragment key={student.id}>
+                            <TableRow
+                              className={cn(
+                                "transition-colors hover:bg-muted/40",
+                                hasHistory && "cursor-pointer"
+                              )}
+                              onClick={() => {
+                                if (hasHistory) {
+                                  setExpandedId(isExpanded ? null : student.id)
+                                }
+                              }}
+                            >
+                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                                {(safeCurrentPage - 1) * pageSize + index + 1}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-3">
+                                  <Avatar size="sm">
+                                    <AvatarFallback
+                                      className={cn(
+                                        "text-xs font-medium",
+                                        student.gender === "P"
+                                          ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                                          : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                                      )}
+                                    >
+                                      {getInitials(student.name)}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-medium">
+                                      {student.name}
+                                    </p>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                      {student.email || "Email belum diisi"}
+                                    </p>
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground">
+                                {student.nis || "-"}
+                              </TableCell>
+                              <TableCell>
+                                {latestClass ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-sm font-medium">
+                                      {latestClass.className}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">
+                                      ({latestClass.academicYear})
+                                    </span>
+                                    {student.classHistory.length > 1 && (
+                                      <ChevronDownIcon
+                                        className={cn(
+                                          "size-3.5 text-muted-foreground transition-transform",
+                                          isExpanded && "rotate-180"
+                                        )}
+                                      />
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="text-sm text-muted-foreground">
+                                    -
+                                  </span>
                                 )}
-                              >
-                                {getInitials(student.name)}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0">
-                              <p className="truncate font-medium">
-                                {student.name}
-                              </p>
-                              <p className="truncate text-xs text-muted-foreground">
-                                {student.email || "Email belum diisi"}
-                              </p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {student.nis || "-"}
-                        </TableCell>
-                        <TableCell>
-                          <GenderBadge gender={student.gender} />
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="secondary"
-                            className="bg-emerald-500/10 font-normal text-emerald-700 dark:text-emerald-300"
-                          >
-                            {student.status}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
+                              </TableCell>
+                              <TableCell>
+                                <GenderBadge gender={student.gender} />
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  variant="secondary"
+                                  className="bg-emerald-500/10 font-normal text-emerald-700 dark:text-emerald-300"
+                                >
+                                  {student.status}
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                            {isExpanded && hasHistory && (
+                              <TableRow className="bg-muted/20 hover:bg-muted/20">
+                                <TableCell colSpan={6} className="p-0">
+                                  <div className="space-y-2 px-4 py-3">
+                                    <div className="flex items-center gap-2">
+                                      <BookOpenIcon className="size-3.5 text-muted-foreground" />
+                                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                                        Riwayat Kelas
+                                      </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {student.classHistory.map((entry, i) => (
+                                        <div
+                                          key={i}
+                                          className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm"
+                                        >
+                                          <span className="font-medium">
+                                            {entry.academicYear}
+                                          </span>
+                                          <span className="text-muted-foreground">
+                                            &rarr;
+                                          </span>
+                                          <span className="font-medium text-primary">
+                                            {entry.className || "-"}
+                                          </span>
+                                          <Badge
+                                            variant="secondary"
+                                            className={cn(
+                                              "text-[10px]",
+                                              entry.status === "graduated" &&
+                                                "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                                              entry.status === "promoted" &&
+                                                "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+                                              entry.status !== "graduated" &&
+                                                entry.status !== "promoted" &&
+                                                "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                            )}
+                                          >
+                                            {entry.status === "graduated"
+                                              ? "Lulus"
+                                              : entry.status === "promoted"
+                                                ? "Naik Kelas"
+                                                : entry.status === "moved"
+                                                  ? "Pindah"
+                                                  : entry.status}
+                                          </Badge>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            )}
+                          </Fragment>
+                        )
+                      }
+                  ))}
                 </TableBody>
               </Table>
             </div>

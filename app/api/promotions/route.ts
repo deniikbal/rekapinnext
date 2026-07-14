@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { writeActivityLog } from "@/lib/server/activity-log"
 
-type PromotionAction = "graduate-xii" | "map-xi-xii" | "import-x-xi"
+type PromotionAction = "graduate-xii" | "map-xi-xii" | "import-x-xi" | "reassign"
 
 type MappingPayload = {
   fromClassroomId?: number | string
@@ -67,6 +67,8 @@ export async function POST(request: NextRequest) {
       targetYearId?: number | string
       mappings?: MappingPayload[]
       imports?: ImportPayload[]
+      nis?: string
+      newClassroomId?: number | string
     }
 
     const action = body.action
@@ -75,7 +77,7 @@ export async function POST(request: NextRequest) {
 
     if (
       !action ||
-      !["graduate-xii", "map-xi-xii", "import-x-xi"].includes(action)
+      !["graduate-xii", "map-xi-xii", "import-x-xi", "reassign"].includes(action)
     ) {
       return NextResponse.json(
         { error: "Jenis proses kenaikan kelas tidak valid" },
@@ -126,6 +128,19 @@ export async function POST(request: NextRequest) {
       const studentIds = students.rows.map((row) => Number(row.id))
 
       if (studentIds.length) {
+        await client.query(
+          `
+            INSERT INTO student_classroom_history (student_id, classroom_id, academic_year_id, status, started_at)
+            SELECT s.id, s.classroom_id, $1, 'active', $2::date
+            FROM students s
+            WHERE s.id = ANY($3::bigint[])
+              AND s.deleted_at IS NULL
+              AND s.classroom_id IS NOT NULL
+            ON CONFLICT (student_id, academic_year_id) DO NOTHING
+          `,
+          [sourceYearId, sourceYear.start_date, studentIds]
+        )
+
         await client.query(
           `
             UPDATE student_classroom_history
@@ -197,6 +212,17 @@ export async function POST(request: NextRequest) {
 
         await client.query(
           `
+            INSERT INTO student_classroom_history (student_id, classroom_id, academic_year_id, status, started_at)
+            SELECT id, classroom_id, $1, 'active', $2::date
+            FROM students
+            WHERE deleted_at IS NULL AND status = 'aktif' AND classroom_id = $3
+            ON CONFLICT (student_id, academic_year_id) DO NOTHING
+          `,
+          [sourceYearId, sourceYear.start_date, mapping.fromClassroomId]
+        )
+
+        await client.query(
+          `
             UPDATE student_classroom_history
             SET status = 'promoted', ended_at = $2::date, updated_at = now()
             WHERE academic_year_id = $1 AND student_id = ANY($3::bigint[])
@@ -240,6 +266,94 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, count })
     }
 
+    if (action === "reassign") {
+      const nis = String(body.nis || "").trim()
+      const newClassroomId = Number(body.newClassroomId)
+
+      if (!nis) {
+        await client.query("ROLLBACK")
+        return NextResponse.json(
+          { error: "NIS siswa wajib diisi" },
+          { status: 400 }
+        )
+      }
+      if (!newClassroomId || Number.isNaN(newClassroomId)) {
+        await client.query("ROLLBACK")
+        return NextResponse.json(
+          { error: "Kelas tujuan wajib dipilih" },
+          { status: 400 }
+        )
+      }
+      if (!targetYear || !targetYearId) {
+        await client.query("ROLLBACK")
+        return NextResponse.json(
+          { error: "Tahun ajaran tujuan wajib dipilih" },
+          { status: 400 }
+        )
+      }
+
+      const student = await client.query(
+        `SELECT s.id, s.name, c.name AS classroom_name
+         FROM students s
+         LEFT JOIN classrooms c ON c.id = s.classroom_id AND c.deleted_at IS NULL
+         WHERE s.deleted_at IS NULL AND s.status = 'aktif' AND s.nis = $1
+         LIMIT 1`,
+        [nis]
+      )
+      if (!student.rows[0]) {
+        await client.query("ROLLBACK")
+        return NextResponse.json(
+          { error: `Siswa dengan NIS ${nis} tidak ditemukan` },
+          { status: 404 }
+        )
+      }
+
+      const studentId = Number(student.rows[0].id)
+      const fromName = student.rows[0].classroom_name ?? "(tanpa kelas)"
+
+      const classroom = await client.query(
+        `SELECT id, name FROM classrooms WHERE id = $1 AND deleted_at IS NULL`,
+        [newClassroomId]
+      )
+      if (!classroom.rows[0]) {
+        await client.query("ROLLBACK")
+        return NextResponse.json(
+          { error: "Kelas tujuan tidak ditemukan" },
+          { status: 404 }
+        )
+      }
+
+      const history = await client.query(
+        `UPDATE student_classroom_history
+         SET classroom_id = $1, updated_at = now()
+         WHERE student_id = $2 AND academic_year_id = $3
+         RETURNING id`,
+        [newClassroomId, studentId, targetYearId]
+      )
+
+      await client.query(
+        `UPDATE students SET classroom_id = $1, updated_at = now() WHERE id = $2`,
+        [newClassroomId, studentId]
+      )
+
+      await writeActivityLog({
+        pool: client as unknown as typeof pool,
+        request,
+        action: "update",
+        entity: "promotions",
+        description: `Koreksi kelas ${student.rows[0].name}: ${fromName} → ${classroom.rows[0].name} (${targetYear.name})`,
+        metadata: { action, nis, targetYearId, newClassroomId, studentId },
+      })
+
+      await client.query("COMMIT")
+      return NextResponse.json({
+        success: true,
+        count: history.rowCount ?? 0,
+        studentName: student.rows[0].name,
+        newClassroom: classroom.rows[0].name,
+      })
+    }
+
     const imports = (body.imports || [])
       .map((item) => ({
         nis: String(item.nis || "").trim(),
@@ -264,9 +378,21 @@ export async function POST(request: NextRequest) {
         `SELECT id FROM students WHERE deleted_at IS NULL AND status = 'aktif' AND nis = $1 LIMIT 1`,
         [item.nis]
       )
-      const studentId = student.rows[0]?.id
-      if (!studentId) continue
+      const sid = student.rows[0]?.id
+      if (!sid) continue
       count += 1
+      const studentId = Number(sid)
+
+      await client.query(
+        `
+          INSERT INTO student_classroom_history (student_id, classroom_id, academic_year_id, status, started_at)
+          SELECT id, classroom_id, $1, 'active', $2::date
+          FROM students
+          WHERE deleted_at IS NULL AND status = 'aktif' AND id = $3
+          ON CONFLICT (student_id, academic_year_id) DO NOTHING
+        `,
+        [sourceYearId, sourceYear.start_date, studentId]
+      )
 
       await client.query(
         `

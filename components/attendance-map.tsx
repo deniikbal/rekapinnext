@@ -1,7 +1,5 @@
 "use client"
 
-import "leaflet/dist/leaflet.css"
-
 import { useMemo } from "react"
 import L from "leaflet"
 import {

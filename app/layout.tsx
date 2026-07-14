@@ -11,8 +11,22 @@ export const metadata: Metadata = {
     template: "%s | REKAPIN",
   },
   description: "Sistem Absensi Digital SMAN 1 Bantarujeg",
+  manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/favicon.ico?v=2",
+    icon: [
+      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-192x192.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "REKAPIN",
+    statusBarStyle: "default",
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
   },
 }
 
@@ -28,6 +42,8 @@ export default function RootLayout({
       className={cn("font-sans antialiased")}
     >
       <head>
+        <meta name="theme-color" content="#1E40AF" />
+        <meta name="application-name" content="REKAPIN" />
         <link
           rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"

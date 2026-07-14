@@ -1,13 +1,13 @@
-import { dirname } from "node:path"
-import { fileURLToPath } from "node:url"
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
+import withSerwistInit from "@serwist/next"
 
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  turbopack: {
-    root: __dirname,
-  },
-}
+const nextConfig = {}
 
-export default nextConfig
+/** @type {import('@serwist/next').WithSerwistInit} */
+const withSerwist = withSerwistInit({
+  cacheOnNavigation: true,
+  swSrc: "app/sw.ts",
+  swDest: "public/sw.js",
+})
+
+export default withSerwist(nextConfig)

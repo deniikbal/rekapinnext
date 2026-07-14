@@ -2,16 +2,15 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
+  DownloadIcon,
   FilterIcon,
   Loader2Icon,
-  MessageCircleIcon,
   PencilIcon,
   PlusIcon,
   RotateCcwIcon,
   SchoolIcon,
   SearchIcon,
   Trash2Icon,
-  UserCheckIcon,
   UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -115,6 +114,7 @@ export default function DataKelasPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [teacherFilter, setTeacherFilter] = useState("ALL")
   const [waFilter, setWaFilter] = useState("ALL")
+  const [levelFilter, setLevelFilter] = useState<"ALL" | "X" | "XI" | "XII">("ALL")
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
@@ -167,19 +167,38 @@ export default function DataKelasPage() {
     [sortedTeachers]
   )
 
-  const stats = useMemo(
-    () => ({
-      total: classrooms.length,
-      withTeacher: classrooms.filter((classroom) => classroom.teacher_id)
-        .length,
-      withWa: classrooms.filter((classroom) => classroom.wa_group_id).length,
-      students: students.length,
-    }),
-    [classrooms, students]
-  )
+  const classroomLevelMap = useMemo(() => {
+    const map = new Map<number, string>()
+    for (const c of classrooms) {
+      const m = c.name.match(/^(XII|XI|X)\b/)
+      if (m) map.set(c.id, m[0])
+    }
+    return map
+  }, [classrooms])
+
+  const stats = useMemo(() => {
+    const kelasCounts = { X: 0, XI: 0, XII: 0 }
+    const siswaCounts = { X: 0, XI: 0, XII: 0 }
+    for (const c of classrooms) {
+      const m = c.name.match(/^(XII|XI|X)\b/)
+      if (m) kelasCounts[m[0] as keyof typeof kelasCounts]++
+    }
+    for (const s of students) {
+      const level = s.classroom_id ? classroomLevelMap.get(s.classroom_id) : undefined
+      if (level) siswaCounts[level as keyof typeof siswaCounts]++
+    }
+    return {
+      totalKelas: classrooms.length,
+      totalSiswa: students.length,
+      X: { kelas: kelasCounts.X, siswa: siswaCounts.X },
+      XI: { kelas: kelasCounts.XI, siswa: siswaCounts.XI },
+      XII: { kelas: kelasCounts.XII, siswa: siswaCounts.XII },
+    }
+  }, [classrooms, students, classroomLevelMap])
 
   const filteredClassrooms = useMemo(() => {
     const keyword = searchTerm.toLowerCase().trim()
+    const levelPrefix = levelFilter === "ALL" ? null : levelFilter
 
     return [...classrooms]
       .sort((a, b) =>
@@ -189,6 +208,7 @@ export default function DataKelasPage() {
         })
       )
       .filter((classroom) => {
+        if (levelPrefix && !classroom.name.startsWith(levelPrefix)) return false
         if (teacherFilter === "assigned" && !classroom.teacher_id) return false
         if (teacherFilter === "unassigned" && classroom.teacher_id) return false
         if (waFilter === "configured" && !classroom.wa_group_id) return false
@@ -206,7 +226,12 @@ export default function DataKelasPage() {
           .toLowerCase()
           .includes(keyword)
       })
-  }, [classrooms, searchTerm, teacherFilter, waFilter, teacherMap])
+  }, [classrooms, searchTerm, teacherFilter, waFilter, levelFilter, teacherMap])
+
+  const filteredStudents = useMemo(() => {
+    const classroomIds = new Set(filteredClassrooms.map((c) => c.id))
+    return students.filter((s) => s.classroom_id != null && classroomIds.has(s.classroom_id))
+  }, [students, filteredClassrooms])
 
   const totalPages = Math.max(
     1,
@@ -225,7 +250,7 @@ export default function DataKelasPage() {
     filteredClassrooms.length
   )
   const hasActiveFilter =
-    searchTerm.trim() !== "" || teacherFilter !== "ALL" || waFilter !== "ALL"
+    searchTerm.trim() !== "" || teacherFilter !== "ALL" || waFilter !== "ALL" || levelFilter !== "ALL"
 
   function handleSearchChange(value: string) {
     setSearchTerm(value)
@@ -252,6 +277,12 @@ export default function DataKelasPage() {
     setSearchTerm("")
     setTeacherFilter("ALL")
     setWaFilter("ALL")
+    setLevelFilter("ALL")
+    setCurrentPage(1)
+  }
+
+  function handleLevelFilter(level: "X" | "XI" | "XII") {
+    setLevelFilter((prev) => (prev === level ? "ALL" : level))
     setCurrentPage(1)
   }
 
@@ -327,6 +358,47 @@ export default function DataKelasPage() {
     }
   }
 
+  async function handleExportExcel() {
+    if (!filteredStudents.length) {
+      toast.error("Tidak ada data siswa untuk diekspor")
+      return
+    }
+
+    const { default: ExcelJS } = await import("exceljs")
+    const { saveAs } = await import("file-saver")
+    const workbook = new ExcelJS.Workbook()
+    const worksheet = workbook.addWorksheet("Data Siswa")
+
+    worksheet.columns = [
+      { header: "Nama Lengkap", key: "name", width: 32 },
+      { header: "NIS", key: "nis", width: 18 },
+      { header: "Kelas", key: "kelas", width: 16 },
+      { header: "Jenis Kelamin", key: "gender", width: 16 },
+    ]
+
+    const sorted = [...filteredStudents].sort((a, b) => a.name.localeCompare(b.name, "id"))
+    for (const s of sorted) {
+      const kelasName = s.classroom_id
+        ? (classrooms.find((c) => c.id === s.classroom_id)?.name || String(s.classroom_id))
+        : "-"
+      worksheet.addRow({
+        name: s.name,
+        nis: s.nis || "-",
+        kelas: kelasName,
+        gender: s.gender === "L" ? "Laki-laki" : s.gender === "P" ? "Perempuan" : "-",
+      })
+    }
+
+    worksheet.getRow(1).font = { bold: true }
+    const buffer = await workbook.xlsx.writeBuffer()
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "data-siswa.xlsx"
+    )
+  }
+
   const handleDeleteClassroom = async () => {
     if (!deletingClassroom) return
 
@@ -372,36 +444,44 @@ export default function DataKelasPage() {
 
         <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           <StatCard
-            label="Total Kelas"
-            value={stats.total}
-            description="Kelas aktif terdaftar"
+            label="Kelas X"
+            value={stats.X.kelas}
+            description={`${stats.X.siswa} siswa`}
             icon={SchoolIcon}
-            accent="from-primary/10 to-primary/0 text-primary"
-            ringClass="ring-primary/20"
+            accent="from-sky-500/10 to-sky-500/0 text-sky-600 dark:text-sky-400"
+            ringClass="ring-sky-500/20"
+            isActive={levelFilter === "X"}
+            onClick={() => handleLevelFilter("X")}
           />
           <StatCard
-            label="Ada Wali"
-            value={stats.withTeacher}
-            description="Kelas dengan wali"
-            icon={UserCheckIcon}
+            label="Kelas XI"
+            value={stats.XI.kelas}
+            description={`${stats.XI.siswa} siswa`}
+            icon={SchoolIcon}
             accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
             ringClass="ring-indigo-500/20"
+            isActive={levelFilter === "XI"}
+            onClick={() => handleLevelFilter("XI")}
           />
           <StatCard
-            label="WA Wali Kelas"
-            value={stats.withWa}
-            description="WhatsApp Wali Kelas terisi"
-            icon={MessageCircleIcon}
+            label="Kelas XII"
+            value={stats.XII.kelas}
+            description={`${stats.XII.siswa} siswa`}
+            icon={SchoolIcon}
             accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
             ringClass="ring-amber-500/20"
+            isActive={levelFilter === "XII"}
+            onClick={() => handleLevelFilter("XII")}
           />
           <StatCard
-            label="Total Siswa"
-            value={stats.students}
-            description="Siswa dalam kelas"
+            label="Total Kelas"
+            value={stats.totalKelas}
+            description={`${stats.totalSiswa} siswa`}
             icon={UsersIcon}
-            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
-            ringClass="ring-teal-500/20"
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
+            isActive={levelFilter === "ALL"}
+            onClick={() => setLevelFilter("ALL")}
           />
         </section>
 
@@ -420,10 +500,20 @@ export default function DataKelasPage() {
                   WhatsApp.
                 </CardDescription>
               </div>
-              <Button className="gap-2" onClick={openCreateForm}>
-                <PlusIcon className="size-4" />
-                Tambah Kelas
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={handleExportExcel}
+                >
+                  <DownloadIcon className="size-4" />
+                  Export Excel
+                </Button>
+                <Button className="gap-2" onClick={openCreateForm}>
+                  <PlusIcon className="size-4" />
+                  Tambah Kelas
+                </Button>
+              </div>
             </div>
 
             <div className="mt-4 grid gap-3 md:grid-cols-12">
@@ -962,6 +1052,8 @@ function StatCard({
   icon: Icon,
   accent,
   ringClass,
+  isActive = false,
+  onClick,
 }: {
   label: string
   value: number
@@ -969,13 +1061,17 @@ function StatCard({
   icon: React.ComponentType<{ className?: string }>
   accent: string
   ringClass: string
+  isActive?: boolean
+  onClick?: () => void
 }) {
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-md",
+        "relative overflow-hidden transition-all hover:shadow-md cursor-pointer select-none",
+        isActive && "ring-2 ring-offset-2",
         ringClass
       )}
+      onClick={onClick}
     >
       <div
         className={cn(

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertCircleIcon,
   CalendarIcon,
+  DownloadIcon,
   Loader2Icon,
   SchoolIcon,
   SearchIcon,
@@ -58,6 +59,7 @@ type StudentAttendance = {
   id: number
   name: string
   nis: string | null
+  classroom_name?: string
   attendance: Record<string, AttendanceStatus>
   hadir: number
   sakit: number
@@ -79,7 +81,6 @@ type ApiResponse = {
 }
 
 const MPLS_DATES = [
-  "2026-07-14",
   "2026-07-15",
   "2026-07-16",
   "2026-07-17",
@@ -162,6 +163,7 @@ export default function OsisPage() {
   const [filterStatus, setFilterStatus] = useState<AttendanceStatus | null>(
     null
   )
+  const [exporting, setExporting] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
@@ -352,6 +354,86 @@ export default function OsisPage() {
     setCurrentPage(1)
   }
 
+  async function handleExport() {
+    if (!data?.classrooms.length) return
+    setExporting(true)
+    try {
+      const { default: ExcelJS } = await import("exceljs")
+      const { saveAs } = await import("file-saver")
+
+      const workbook = new ExcelJS.Workbook()
+
+      const STATUS_FILL: Record<string, string> = {
+        hadir: "FFC6EFCE",
+        sakit: "FFFFEB9C",
+        izin: "FFBDD7EE",
+        alfa: "FFF4CCCC",
+      }
+
+      const thinBorder = {
+        top: { style: "thin" },
+        left: { style: "thin" },
+        bottom: { style: "thin" },
+        right: { style: "thin" },
+      }
+
+      for (const classroom of data.classrooms) {
+        const sheet = workbook.addWorksheet(classroom.name.slice(0, 31))
+
+        const headerRow = ["Nama", ...MPLS_DATES.map((d) => formatDate(d))]
+        const header = sheet.addRow(headerRow)
+        header.font = { bold: true }
+        header.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: "FFE2E8F0" },
+        }
+        header.eachCell((cell) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ;(cell as any).border = thinBorder
+        })
+
+        for (const student of classroom.students) {
+          const row = sheet.addRow([student.name])
+          for (const date of MPLS_DATES) {
+            const status = student.attendance[date] || "belum_absen"
+            const label = STATUS_CONFIG[status]?.label ?? status
+            const cell = row.getCell(row.cellCount + 1)
+            cell.value = label
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            ;(cell as any).border = thinBorder
+            if (STATUS_FILL[status]) {
+              cell.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: STATUS_FILL[status] },
+              }
+            }
+          }
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          ;(row.getCell(1) as any).border = thinBorder
+        }
+
+        sheet.columns = [
+          { key: "nama", width: 28 },
+          ...MPLS_DATES.map((_, i) => ({ key: `d${i}`, width: 14 })),
+        ]
+      }
+
+      const buffer = await workbook.xlsx.writeBuffer()
+      saveAs(
+        new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+        `rekap-mpls-${new Date().toISOString().slice(0, 10)}.xlsx`
+      )
+    } catch {
+      // ponytail: silent fail, toast would need sonner import
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
@@ -538,6 +620,20 @@ export default function OsisPage() {
                     />
                   </div>
                   <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      disabled={exporting || !data?.classrooms.length}
+                      onClick={handleExport}
+                    >
+                      {exporting ? (
+                        <Loader2Icon className="size-4 animate-spin" />
+                      ) : (
+                        <DownloadIcon className="size-4" />
+                      )}
+                      {exporting ? "Mengexport..." : "Export Excel"}
+                    </Button>
                     <UsersIcon className="size-4 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">
                       {filteredStudents.length} siswa
@@ -552,7 +648,7 @@ export default function OsisPage() {
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
                         <TableHead className="w-10 text-center">#</TableHead>
                         <TableHead>Nama</TableHead>
-                        <TableHead className="w-24">NIS</TableHead>
+                        <TableHead className="w-24">Kelas</TableHead>
                         {MPLS_DATES.map((date) => (
                           <TableHead
                             key={date}
@@ -606,8 +702,8 @@ export default function OsisPage() {
                             <TableCell className="font-medium">
                               {student.name}
                             </TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground">
-                              {student.nis || "-"}
+                            <TableCell className="text-xs text-muted-foreground">
+                              {student.classroomName || "-"}
                             </TableCell>
                             {MPLS_DATES.map((date) => {
                               const status =

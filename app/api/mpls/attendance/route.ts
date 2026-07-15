@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 
 const MPLS_DATES = [
-  "2026-07-14",
   "2026-07-15",
   "2026-07-16",
   "2026-07-17",
@@ -69,9 +68,9 @@ export async function POST(request: NextRequest) {
       await client.query(
         `
           INSERT INTO attendance (student_id, date, status, created_at, updated_at)
-          VALUES ($1, timezone('UTC', ($2 || 'T12:00:00+07:00')::timestamptz), $2, now(), now())
+          VALUES ($1, timezone('UTC', ($2 || 'T12:00:00+07:00')::timestamptz), $3, now(), now())
         `,
-        [studentId, date]
+        [studentId, date, status]
       )
     }
 
@@ -102,7 +101,7 @@ export async function GET() {
         JOIN classrooms c ON c.id = s.classroom_id AND c.deleted_at IS NULL
         WHERE s.deleted_at IS NULL
           AND s.status = 'aktif'
-          AND LOWER(c.name) = 'mpls'
+          AND LOWER(c.name) LIKE 'x %'
       ),
       mpls_attendance AS (
         SELECT
@@ -154,7 +153,9 @@ export async function GET() {
         COUNT(*)::int AS total_students
       FROM per_student
       GROUP BY classroom_id, classroom_name
-      ORDER BY classroom_name ASC
+      ORDER BY
+        regexp_replace(classroom_name, '\\d+', '', 'g'),
+        COALESCE(substring(classroom_name FROM '\\d+')::int, 0)
       `,
     )
 

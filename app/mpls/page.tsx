@@ -767,7 +767,7 @@ function ClickableStatusBadge({
   saving: boolean
   onSave: (studentId: number, date: string, status: AttendanceStatus) => void
 }) {
-  const cfg = STATUS_CONFIG[status]
+  const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG["belum_absen"]
   return (
     <Popover>
       <PopoverTrigger asChild>

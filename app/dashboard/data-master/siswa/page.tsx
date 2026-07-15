@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
+  ChevronDownIcon,
   DownloadIcon,
   FileSpreadsheetIcon,
   FilterIcon,
@@ -12,8 +13,10 @@ import {
   RotateCcwIcon,
   SchoolIcon,
   SearchIcon,
+  ShieldIcon,
   Trash2Icon,
   UploadIcon,
+  UserCheckIcon,
   UserRoundIcon,
   UserXIcon,
   UsersIcon,
@@ -80,6 +83,12 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 type StudentOrganizationRole = "none" | "sekretaris" | "osis" | "class_captain"
@@ -174,6 +183,9 @@ export default function DataSiswaPage() {
   )
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [activeBulkDeleteOpen, setActiveBulkDeleteOpen] = useState(false)
+  const [bulkRoleOpen, setBulkRoleOpen] = useState(false)
+  const [bulkRoleTarget, setBulkRoleTarget] = useState<StudentOrganizationRole>("none")
+  const [isBulkRoleUpdating, setIsBulkRoleUpdating] = useState(false)
   const [isRestoring, setIsRestoring] = useState(false)
 
   useEffect(() => {
@@ -461,6 +473,49 @@ export default function DataSiswaPage() {
       toast.error("Gagal menghapus data siswa")
     } finally {
       setIsDeleting(false)
+    }
+  }
+
+  const handleBulkSetRole = async () => {
+    setIsBulkRoleUpdating(true)
+    try {
+      const res = await fetch("/api/students", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "set_role",
+          ids: [...activeSelectedIds],
+          role: bulkRoleTarget,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal mengubah peran")
+
+      setStudents((prev) =>
+        prev.map((s) =>
+          activeSelectedIds.has(s.id)
+            ? {
+                ...s,
+                organization_role: bulkRoleTarget,
+                is_chief: bulkRoleTarget === "sekretaris",
+              }
+            : s
+        )
+      )
+
+      const label =
+        bulkRoleTarget === "sekretaris"
+          ? "Sekretaris"
+          : bulkRoleTarget === "osis"
+            ? "OSIS"
+            : "Tidak ada"
+      toast.success(`${data.count} siswa diubah menjadi ${label}`)
+      setActiveSelectedIds(new Set())
+      setBulkRoleOpen(false)
+    } catch {
+      toast.error("Gagal mengubah peran siswa")
+    } finally {
+      setIsBulkRoleUpdating(false)
     }
   }
 
@@ -817,14 +872,54 @@ export default function DataSiswaPage() {
               </div>
               <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
                 {activeSelectedIds.size > 0 ? (
-                  <Button
-                    variant="destructive"
-                    className="gap-2"
-                    onClick={() => setActiveBulkDeleteOpen(true)}
-                  >
-                    <Trash2Icon className="size-4" />
-                    Hapus ({activeSelectedIds.size})
-                  </Button>
+                  <>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="gap-2">
+                          <UserCheckIcon className="size-4" />
+                          Ubah Peran ({activeSelectedIds.size})
+                          <ChevronDownIcon className="size-3.5 opacity-50" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setBulkRoleTarget("sekretaris")
+                            setBulkRoleOpen(true)
+                          }}
+                        >
+                          <ShieldIcon className="size-4" />
+                          Jadikan Sekretaris
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setBulkRoleTarget("osis")
+                            setBulkRoleOpen(true)
+                          }}
+                        >
+                          <UsersIcon className="size-4" />
+                          Jadikan OSIS
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setBulkRoleTarget("none")
+                            setBulkRoleOpen(true)
+                          }}
+                        >
+                          <UserXIcon className="size-4" />
+                          Hapus Peran
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <Button
+                      variant="destructive"
+                      className="gap-2"
+                      onClick={() => setActiveBulkDeleteOpen(true)}
+                    >
+                      <Trash2Icon className="size-4" />
+                      Hapus ({activeSelectedIds.size})
+                    </Button>
+                  </>
                 ) : null}
                 <Button
                   variant="outline"
@@ -1945,6 +2040,47 @@ export default function DataSiswaPage() {
                 <Loader2Icon className="size-4 animate-spin" />
               ) : null}
               {isDeleting ? "Menghapus..." : "Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={bulkRoleOpen}
+        onOpenChange={(open) => {
+          if (!open) setBulkRoleOpen(false)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-primary/10 text-primary">
+              <UserCheckIcon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Ubah peran siswa?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {activeSelectedIds.size} siswa akan diubah perannya menjadi{" "}
+              <strong>
+                {bulkRoleTarget === "sekretaris"
+                  ? "Sekretaris"
+                  : bulkRoleTarget === "osis"
+                    ? "OSIS"
+                    : "Tidak ada (hapus peran)"}
+              </strong>
+              .
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkRoleUpdating}>
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isBulkRoleUpdating}
+              onClick={handleBulkSetRole}
+            >
+              {isBulkRoleUpdating ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
+              {isBulkRoleUpdating ? "Menyimpan..." : "Simpan"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

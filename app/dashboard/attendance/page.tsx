@@ -152,6 +152,7 @@ export default function AttendancePage() {
   const [syncing, setSyncing] = useState(false)
   const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
   const [sendingDailyReport, setSendingDailyReport] = useState(false)
+  const [sendingReminder, setSendingReminder] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
 
@@ -418,7 +419,7 @@ export default function AttendancePage() {
       const response = await fetch("/api/attendance/daily-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date, classroom_id: 5 }),
+        body: JSON.stringify({ date }),
       })
       const data = await response.json()
 
@@ -446,6 +447,32 @@ export default function AttendancePage() {
       toast.error("Terjadi kesalahan saat mengirim laporan harian")
     } finally {
       setSendingDailyReport(false)
+    }
+  }
+
+  const sendReminder = async () => {
+    setSendingReminder(true)
+    try {
+      const response = await fetch("/api/attendance/remind-missing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengirim pengingat")
+        return
+      }
+
+      toast.success(
+        `Pengingat terkirim: ${data.total_missing_classes} kelas, ${data.total_missing_students} siswa belum absen`
+      )
+    } catch (error) {
+      console.error("Error sending reminder:", error)
+      toast.error("Terjadi kesalahan saat mengirim pengingat")
+    } finally {
+      setSendingReminder(false)
     }
   }
 
@@ -551,11 +578,11 @@ export default function AttendancePage() {
           />
         </section>
 
-        <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr_0.8fr]">
+        <section className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr_0.8fr]">
           <Card>
-            <CardHeader>
-              <CardTitle>Statistik Rekap</CardTitle>
-              <CardDescription className="flex flex-wrap items-center gap-2">
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-sm">Statistik Rekap</CardTitle>
+              <CardDescription className="flex flex-wrap items-center gap-2 text-xs">
                 Klik statistik untuk memfilter data tanggal {date}.
                 {syncing ? (
                   <span className="inline-flex items-center gap-1 text-muted-foreground">
@@ -565,7 +592,7 @@ export default function AttendancePage() {
                 ) : null}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-3 px-3 pb-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">
@@ -631,11 +658,11 @@ export default function AttendancePage() {
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="p-3 pb-1">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <CardTitle>Kelas Belum Absen</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-sm">Kelas Belum Absen</CardTitle>
+                  <CardDescription className="text-xs">
                     Daftar kelas yang masih memiliki siswa belum absen.
                   </CardDescription>
                 </div>
@@ -648,9 +675,9 @@ export default function AttendancePage() {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-3 pb-3">
               {missingClassrooms.length === 0 ? (
-                <div className="flex min-h-40 items-center justify-center rounded-lg border bg-muted/40 p-4 text-center">
+                <div className="flex min-h-24 items-center justify-center rounded-lg border bg-muted/40 p-3 text-center">
                   <div className="space-y-2">
                     <CheckCircle2Icon className="mx-auto size-8 text-primary" />
                     <p className="font-medium">Semua kelas sudah absen</p>
@@ -660,21 +687,40 @@ export default function AttendancePage() {
                   </div>
                 </div>
               ) : (
-                <div className="max-h-64 space-y-2 overflow-auto pr-1">
+                <div className="max-h-64 space-y-1.5 overflow-auto p-1">
                   {missingClassrooms.map((item) => (
-                    <div
+                    <button
                       key={item.classroom}
-                      className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3"
+                      type="button"
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
+                        classroom === item.classroom &&
+                          status === "Belum Absen" &&
+                          "ring-2 ring-primary"
+                      )}
+                      onClick={() => {
+                        if (
+                          classroom === item.classroom &&
+                          status === "Belum Absen"
+                        ) {
+                          setClassroom("Semua Kelas")
+                          setStatus("Semua Status")
+                        } else {
+                          setClassroom(item.classroom)
+                          setStatus("Belum Absen")
+                        }
+                        setCurrentPage(1)
+                      }}
                     >
                       <div>
-                        <p className="font-medium">{item.classroom}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-xs font-medium">{item.classroom}</p>
+                        <p className="text-xs text-muted-foreground">
                           {item.total - item.missing}/{item.total} siswa sudah
                           absen
                         </p>
                       </div>
                       <Badge variant="destructive">{item.missing} belum</Badge>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
@@ -682,23 +728,24 @@ export default function AttendancePage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Aksi Cepat WhatsApp</CardTitle>
-              <CardDescription>
+            <CardHeader className="p-3 pb-1">
+              <CardTitle className="text-sm">Aksi Cepat WhatsApp</CardTitle>
+              <CardDescription className="text-xs">
                 Kirim notifikasi dan pengingat ke grup kelas.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-2 px-3 pb-3">
               <Button
                 variant="outline"
+                size="sm"
                 className="w-full justify-start"
                 disabled={sendingAlfaNotification || stats.absent === 0}
                 onClick={sendGlobalAlfaNotification}
               >
                 {sendingAlfaNotification ? (
-                  <Loader2Icon className="size-4 animate-spin" />
+                  <Loader2Icon className="size-3.5 animate-spin" />
                 ) : (
-                  <MessageCircleIcon className="size-4" />
+                  <MessageCircleIcon className="size-3.5" />
                 )}
                 {sendingAlfaNotification
                   ? "Mengirim notifikasi..."
@@ -706,14 +753,15 @@ export default function AttendancePage() {
               </Button>
               <Button
                 variant="outline"
+                size="sm"
                 className="w-full justify-start"
                 disabled={sendingDailyReport}
                 onClick={sendDailyReport}
               >
                 {sendingDailyReport ? (
-                  <Loader2Icon className="size-4 animate-spin" />
+                  <Loader2Icon className="size-3.5 animate-spin" />
                 ) : (
-                  <SendIcon className="size-4" />
+                  <SendIcon className="size-3.5" />
                 )}
                 {sendingDailyReport
                   ? "Mengirim laporan..."
@@ -721,15 +769,19 @@ export default function AttendancePage() {
               </Button>
               <Button
                 variant="outline"
+                size="sm"
                 className="w-full justify-start"
-                onClick={() =>
-                  toast.info(
-                    "Integrasi WA endpoint belum disambungkan di halaman ini"
-                  )
-                }
+                disabled={sendingReminder || missingClassrooms.length === 0}
+                onClick={sendReminder}
               >
-                <UsersIcon className="size-4" />
-                Ingatkan Kelas Belum Absen
+                {sendingReminder ? (
+                  <Loader2Icon className="size-3.5 animate-spin" />
+                ) : (
+                  <UsersIcon className="size-3.5" />
+                )}
+                {sendingReminder
+                  ? "Mengirim pengingat..."
+                  : "Ingatkan Kelas Belum Absen"}
               </Button>
             </CardContent>
           </Card>
@@ -1115,30 +1167,30 @@ function StatCard({
           accent
         )}
       />
-      <CardHeader className="relative">
+      <CardHeader className="relative p-3 pb-1">
         <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <div className="space-y-0.5">
+            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
               {label}
             </p>
-            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+            <p className="text-xl font-semibold tracking-tight tabular-nums md:text-2xl">
               {value.toLocaleString("id-ID")}
             </p>
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-7 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""
             )}
           >
-            <Icon className="size-4" />
+            <Icon className="size-3.5" />
           </div>
         </div>
       </CardHeader>
-      <CardContent className="relative">
-        <p className="text-xs text-muted-foreground">{description}</p>
+      <CardContent className="relative px-3 pb-3 pt-0">
+        <p className="text-[10px] text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
   )

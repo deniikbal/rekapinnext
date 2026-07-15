@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { writeActivityLog } from "@/lib/server/activity-log"
 
-type PromotionAction = "graduate-xii" | "map-xi-xii" | "import-x-xi" | "reassign"
+type PromotionAction = "graduate-xii" | "map-xi-xii" | "import-x-xi" | "reassign" | "reassign-batch"
 
 type MappingPayload = {
   fromClassroomId?: number | string
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 
     if (
       !action ||
-      !["graduate-xii", "map-xi-xii", "import-x-xi", "reassign"].includes(action)
+      !["graduate-xii", "map-xi-xii", "import-x-xi", "reassign", "reassign-batch"].includes(action)
     ) {
       return NextResponse.json(
         { error: "Jenis proses kenaikan kelas tidak valid" },
@@ -85,7 +85,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (!sourceYearId || Number.isNaN(sourceYearId)) {
+    if (
+      !["reassign", "reassign-batch"].includes(action) &&
+      (!sourceYearId || Number.isNaN(sourceYearId))
+    ) {
       return NextResponse.json(
         { error: "Tahun ajaran asal wajib dipilih" },
         { status: 400 }
@@ -102,11 +105,15 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const sourceYear = await getYear(sourceYearId)
+    const needsSourceYear = !["reassign", "reassign-batch"].includes(action)
+    const sourceYear = needsSourceYear ? await getYear(sourceYearId) : null
     const targetYear =
       action === "graduate-xii" ? null : await getYear(targetYearId)
 
-    if (!sourceYear || (action !== "graduate-xii" && !targetYear)) {
+    if (
+      (needsSourceYear && !sourceYear) ||
+      (action !== "graduate-xii" && !targetYear)
+    ) {
       return NextResponse.json(
         { error: "Tahun ajaran tidak ditemukan" },
         { status: 404 }
@@ -138,7 +145,7 @@ export async function POST(request: NextRequest) {
               AND s.classroom_id IS NOT NULL
             ON CONFLICT (student_id, academic_year_id) DO NOTHING
           `,
-          [sourceYearId, sourceYear.start_date, studentIds]
+          [sourceYearId, sourceYear!.start_date, studentIds]
         )
 
         await client.query(
@@ -147,7 +154,7 @@ export async function POST(request: NextRequest) {
             SET status = 'graduated', ended_at = $2::date, updated_at = now()
             WHERE academic_year_id = $1 AND student_id = ANY($3::bigint[])
           `,
-          [sourceYearId, sourceYear.end_date, studentIds]
+          [sourceYearId, sourceYear!.end_date, studentIds]
         )
 
         await client.query(
@@ -218,7 +225,7 @@ export async function POST(request: NextRequest) {
             WHERE deleted_at IS NULL AND status = 'aktif' AND classroom_id = $3
             ON CONFLICT (student_id, academic_year_id) DO NOTHING
           `,
-          [sourceYearId, sourceYear.start_date, mapping.fromClassroomId]
+          [sourceYearId, sourceYear!.start_date, mapping.fromClassroomId]
         )
 
         await client.query(
@@ -227,7 +234,7 @@ export async function POST(request: NextRequest) {
             SET status = 'promoted', ended_at = $2::date, updated_at = now()
             WHERE academic_year_id = $1 AND student_id = ANY($3::bigint[])
           `,
-          [sourceYearId, sourceYear.end_date, studentIds]
+          [sourceYearId, sourceYear!.end_date, studentIds]
         )
 
         await client.query(
@@ -354,6 +361,103 @@ export async function POST(request: NextRequest) {
       })
     }
 
+    if (action === "reassign-batch") {
+      const batchImports = (body.imports || [])
+        .map((item) => ({
+          nis: String(item.nis || "").trim(),
+          classroomId: Number(item.classroomId),
+        }))
+        .filter(
+          (item) =>
+            item.nis && item.classroomId && !Number.isNaN(item.classroomId)
+        )
+
+      if (!batchImports.length) {
+        await client.query("ROLLBACK")
+        return NextResponse.json(
+          { error: "Data koreksi batch belum diisi" },
+          { status: 400 }
+        )
+      }
+
+      const results: Array<{
+        nis: string
+        success: boolean
+        studentName?: string
+        classroomName?: string
+        error?: string
+      }> = []
+
+      for (const item of batchImports) {
+        const student = await client.query(
+          `SELECT s.id, s.name, c.name AS classroom_name
+           FROM students s
+           LEFT JOIN classrooms c ON c.id = s.classroom_id AND c.deleted_at IS NULL
+           WHERE s.deleted_at IS NULL AND s.status = 'aktif' AND s.nis = $1
+           LIMIT 1`,
+          [item.nis]
+        )
+        if (!student.rows[0]) {
+          results.push({
+            nis: item.nis,
+            success: false,
+            error: "NIS tidak ditemukan",
+          })
+          continue
+        }
+
+        const classroom = await client.query(
+          `SELECT id, name FROM classrooms WHERE id = $1 AND deleted_at IS NULL`,
+          [item.classroomId]
+        )
+        if (!classroom.rows[0]) {
+          results.push({
+            nis: item.nis,
+            success: false,
+            error: "Kelas tidak ditemukan",
+          })
+          continue
+        }
+
+        const studentId = Number(student.rows[0].id)
+        const fromName =
+          student.rows[0].classroom_name ?? "(tanpa kelas)"
+
+        await client.query(
+          `UPDATE student_classroom_history
+           SET classroom_id = $1, updated_at = now()
+           WHERE student_id = $2 AND academic_year_id = $3`,
+          [item.classroomId, studentId, targetYearId]
+        )
+
+        await client.query(
+          `UPDATE students SET classroom_id = $1, updated_at = now() WHERE id = $2`,
+          [item.classroomId, studentId]
+        )
+
+        results.push({
+          nis: item.nis,
+          success: true,
+          studentName: student.rows[0].name,
+          classroomName: classroom.rows[0].name,
+        })
+      }
+
+      const successCount = results.filter((r) => r.success).length
+
+      await writeActivityLog({
+        pool: client as unknown as typeof pool,
+        request,
+        action: "update",
+        entity: "promotions",
+        description: `Koreksi batch ${successCount}/${results.length} siswa`,
+        metadata: { action, targetYearId, results },
+      })
+
+      await client.query("COMMIT")
+      return NextResponse.json({ success: true, results })
+    }
+
     const imports = (body.imports || [])
       .map((item) => ({
         nis: String(item.nis || "").trim(),
@@ -391,7 +495,7 @@ export async function POST(request: NextRequest) {
           WHERE deleted_at IS NULL AND status = 'aktif' AND id = $3
           ON CONFLICT (student_id, academic_year_id) DO NOTHING
         `,
-        [sourceYearId, sourceYear.start_date, studentId]
+        [sourceYearId, sourceYear!.start_date, studentId]
       )
 
       await client.query(
@@ -400,7 +504,7 @@ export async function POST(request: NextRequest) {
           SET status = 'promoted', ended_at = $2::date, updated_at = now()
           WHERE academic_year_id = $1 AND student_id = $3
         `,
-        [sourceYearId, sourceYear.end_date, studentId]
+        [sourceYearId, sourceYear!.end_date, studentId]
       )
 
       await client.query(

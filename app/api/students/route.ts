@@ -313,6 +313,43 @@ export async function PATCH(request: NextRequest) {
     await ensureOrganizationRoleColumn()
 
     const body = await request.json()
+
+    // Bulk set role
+    if (body.action === "set_role") {
+      const ids: number[] = (body.ids as number[]).map(Number).filter((n) => n > 0)
+      const role = normalizeOrganizationRole(body.role, body.role === "sekretaris")
+
+      if (ids.length === 0) {
+        return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      }
+
+      const isChief = role === "sekretaris"
+      const result = await pool.query(
+        `UPDATE students
+         SET organization_role = $1, is_chief = $2, updated_at = now()
+         WHERE id = ANY($3) AND deleted_at IS NULL
+         RETURNING id, name`,
+        [role, isChief, ids]
+      )
+
+      if (!result.rowCount) {
+        return NextResponse.json({ error: "Siswa tidak ditemukan" }, { status: 404 })
+      }
+
+      const roleLabel = role === "sekretaris" ? "Sekretaris" : role === "osis" ? "OSIS" : "Tidak ada"
+      await writeActivityLog({
+        pool,
+        request,
+        action: "update",
+        entity: "students",
+        entityId: ids[0],
+        description: `Mengubah peran ${result.rowCount} siswa menjadi ${roleLabel}`,
+      })
+
+      return NextResponse.json({ success: true, count: result.rowCount, role })
+    }
+
+    // Restore
     const ids: number[] = body.ids
       ? (body.ids as number[]).map(Number).filter((n) => n > 0)
       : body.id

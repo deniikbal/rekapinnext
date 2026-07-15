@@ -784,7 +784,7 @@ export default function KenaikanKelasPage() {
                 <TabsContent value="fix" className="mt-6 space-y-4">
                   <FixMappingTab
                     years={years}
-                    classrooms={gradeXiiClassrooms.concat(gradeXiClassrooms).sort(sortClassroom)}
+                    classrooms={classrooms.sort(sortClassroom)}
                     targetYearId={targetYearId}
                     setTargetYearId={setTargetYearId}
                     processing={processing}
@@ -1054,6 +1054,133 @@ function FixMappingTab({
 }) {
   const [nis, setNis] = useState("")
   const [newClassroomId, setNewClassroomId] = useState("")
+  const [fixFileName, setFixFileName] = useState("")
+  const [fixRows, setFixRows] = useState<ImportRow[]>([])
+  const [batchProcessing, setBatchProcessing] = useState(false)
+
+  async function handleFixFile(file: File | null) {
+    if (!file) return
+    setFixFileName(file.name)
+    try {
+      const { default: ExcelJS } = await import("exceljs")
+      const workbook = new ExcelJS.Workbook()
+      const buffer = await file.arrayBuffer()
+      await workbook.xlsx.load(buffer)
+      const worksheet = workbook.worksheets[0]
+      if (!worksheet) {
+        setFixRows([])
+        return
+      }
+
+      const classroomMap = new Map(
+        classrooms.map((c) => [normalize(c.name), c])
+      )
+      const rows: ImportRow[] = []
+      worksheet.eachRow((row, rowNumber) => {
+        const values = row.values as Array<unknown>
+        const nis = getCellText(values[1])
+        const name = getCellText(values[2])
+        const className = getCellText(values[3])
+
+        if (rowNumber === 1 && normalize(nis) === "nis") return
+        if (!nis && !className) return
+
+        const classroom = classroomMap.get(normalize(className))
+        const error = !nis
+          ? "NIS kosong"
+          : !className
+            ? "Kelas kosong"
+            : !classroom
+              ? "Kelas tidak ditemukan"
+              : ""
+
+        rows.push({
+          nis,
+          name,
+          className,
+          studentName: name || "",
+          classroomId: classroom?.id,
+          classroomName: classroom?.name,
+          valid: !error,
+          error,
+        })
+      })
+      setFixRows(rows)
+      toast.success(
+        `Berhasil membaca ${rows.length.toLocaleString("id-ID")} baris`
+      )
+    } catch {
+      setFixRows([])
+      toast.error("Gagal membaca file Excel")
+    }
+  }
+
+  async function downloadFixTemplate() {
+    const { default: ExcelJS } = await import("exceljs")
+    const { saveAs } = await import("file-saver")
+    const workbook = new ExcelJS.Workbook()
+    const worksheet = workbook.addWorksheet("Koreksi Kelas")
+
+    worksheet.columns = [
+      { header: "nis", key: "nis", width: 18 },
+      { header: "nama", key: "nama", width: 32 },
+      { header: "kelas_baru", key: "kelas_baru", width: 24 },
+    ]
+    worksheet.addRow({ nis: "12345", nama: "Andi", kelas_baru: "X1" })
+    worksheet.getRow(1).font = { bold: true }
+
+    const buffer = await workbook.xlsx.writeBuffer()
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "template-koreksi-kelas.xlsx"
+    )
+  }
+
+  async function handleBatchFix() {
+    if (!targetYearId) {
+      toast.error("Pilih tahun ajaran terlebih dahulu")
+      return
+    }
+    const valid = fixRows.filter((r) => r.valid)
+    if (!valid.length) {
+      toast.error("Tidak ada data valid untuk diproses")
+      return
+    }
+
+    setBatchProcessing(true)
+    try {
+      const res = await fetch("/api/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "reassign-batch",
+          targetYearId: Number(targetYearId),
+          imports: valid.map((r) => ({
+            nis: r.nis,
+            classroomId: r.classroomId,
+          })),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || "Gagal memproses batch")
+        return
+      }
+      const ok = data.results.filter(
+        (r: { success: boolean }) => r.success
+      ).length
+      toast.success(`${ok}/${data.results.length} siswa berhasil dikoreksi`)
+      setFixFileName("")
+      setFixRows([])
+      onSuccess()
+    } catch {
+      toast.error("Terjadi kesalahan saat memproses batch")
+    } finally {
+      setBatchProcessing(false)
+    }
+  }
 
   async function handleFix() {
     if (!nis.trim()) {
@@ -1154,6 +1281,103 @@ function FixMappingTab({
         <PencilIcon className="size-4" />
         {processing ? "Memproses..." : "Koreksi Kelas"}
       </Button>
+
+      <div className="border-t pt-4">
+        <p className="mb-3 text-sm font-medium">
+          Atau koreksi massal via Excel
+        </p>
+        <div className="space-y-3">
+          <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+            <div className="space-y-2">
+              <Label htmlFor="fix-excel">
+                Upload file Excel (nis, nama, kelas_baru)
+              </Label>
+              <Input
+                id="fix-excel"
+                type="file"
+                accept=".xlsx,.xls"
+                defaultValue=""
+                onChange={(e) =>
+                  handleFixFile(e.target.files?.[0] ?? null)
+                }
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-2"
+              onClick={downloadFixTemplate}
+            >
+              <DownloadIcon className="size-4" />
+              Unduh Template
+            </Button>
+          </div>
+          {fixFileName ? (
+            <Badge variant="secondary" className="w-fit font-normal">
+              {fixFileName}
+            </Badge>
+          ) : null}
+
+          {fixRows.length > 0 && (
+            <>
+              <div className="max-h-64 overflow-auto rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-16">#</TableHead>
+                      <TableHead>NIS</TableHead>
+                      <TableHead>Nama</TableHead>
+                      <TableHead>Kelas Baru</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {fixRows.map((row, i) => (
+                      <TableRow key={`${row.nis}-${i}`}>
+                        <TableCell className="text-muted-foreground">
+                          {i + 1}
+                        </TableCell>
+                        <TableCell className="font-mono text-sm">
+                          {row.nis}
+                        </TableCell>
+                        <TableCell>{row.studentName || row.name || "-"}</TableCell>
+                        <TableCell>
+                          {row.classroomName || row.className || "-"}
+                        </TableCell>
+                        <TableCell>
+                          {row.valid ? (
+                            <Badge
+                              variant="outline"
+                              className="border-emerald-500 text-emerald-600"
+                            >
+                              Valid
+                            </Badge>
+                          ) : (
+                            <Badge variant="destructive">{row.error}</Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <Button
+                className="gap-2"
+                disabled={
+                  batchProcessing ||
+                  !fixRows.some((r) => r.valid)
+                }
+                onClick={handleBatchFix}
+              >
+                <FileSpreadsheetIcon className="size-4" />
+                {batchProcessing
+                  ? "Memproses..."
+                  : `Proses ${fixRows.filter((r) => r.valid).length} Siswa`}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { sendWhatsAppMessage } from "@/lib/server/whatsapp"
 
-const TARGET_GROUP = "120363407674049252@g.us"
+const TARGET_GROUP = "120363429134103810@g.us"
 
 function getJakartaDate() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -53,6 +53,8 @@ export async function POST(request: NextRequest) {
     )
 
     const rows = result.rows
+    const collator = new Intl.Collator("id", { numeric: true })
+    rows.sort((a, b) => collator.compare(a.classroom, b.classroom))
     const formattedDate = formatIndonesianDate(date)
     const missingCount = rows.reduce(
       (sum, row) => sum + row.student_count - row.attendance_count,

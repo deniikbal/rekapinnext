@@ -273,10 +273,9 @@ export async function getWhatsAppGroups() {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
+    const body = data?.error || data?.message || JSON.stringify(data) || "(no body)"
     throw new Error(
-      data?.error ||
-        data?.message ||
-        `Gagal mengambil data grup: ${response.status}`
+      `[${response.status}] ${body}`
     )
   }
 
@@ -332,9 +331,8 @@ export async function sendWhatsAppMessage(message: string, target?: string) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    throw new Error(
-      data?.error || data?.message || "Gagal mengirim pesan WhatsApp"
-    )
+    const body = data?.error || data?.message || JSON.stringify(data) || "(no body)"
+    throw new Error(`[${response.status}] ${body}`)
   }
 
   return data
@@ -387,6 +385,8 @@ export async function sendAllClassesMissingAttendanceRecap() {
 
   const title = `Rekap input presensi ${formatIndonesianDate(date)}`
   const rows = result.rows
+  const collator = new Intl.Collator("id", { numeric: true })
+  rows.sort((a, b) => collator.compare(a.classroom, b.classroom))
 
   const message = rows.length
     ? [

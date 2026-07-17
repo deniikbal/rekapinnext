@@ -99,8 +99,8 @@ CREATE INDEX IF NOT EXISTS idx_students_classroom_active
 ON students (classroom_id)
 WHERE deleted_at IS NULL;
 
-CREATE INDEX IF NOT EXISTS idx_attendance_student_jakarta_date_active
-ON attendance (student_id, ((date + interval '7 hours')::date), updated_at DESC, created_at DESC)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_student_date_active
+ON attendance (student_id, ((date + interval '7 hours')::date))
 WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_attendance_jakarta_date_active

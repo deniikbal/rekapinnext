@@ -214,12 +214,8 @@ export default function KenaikanKelasPage() {
     const nis = manualNis.trim()
     if (!nis || !manualClassroomId) return
 
-    const student = students.find(
-      (s) => s.nis === nis && s.status === "aktif"
-    )
-    const classroom = classrooms.find(
-      (c) => String(c.id) === manualClassroomId
-    )
+    const student = students.find((s) => s.nis === nis && s.status === "aktif")
+    const classroom = classrooms.find((c) => String(c.id) === manualClassroomId)
 
     const existing = importRows.find((r) => r.nis === nis)
     if (existing) {
@@ -598,7 +594,10 @@ export default function KenaikanKelasPage() {
                   </div>
 
                   {importMode === "excel" ? (
-                    <div className="space-y-3 rounded-lg border p-4" key="import-excel">
+                    <div
+                      className="space-y-3 rounded-lg border p-4"
+                      key="import-excel"
+                    >
                       <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
                         <div className="space-y-2">
                           <Label htmlFor="promotion-file">
@@ -639,7 +638,10 @@ export default function KenaikanKelasPage() {
                       ) : null}
                     </div>
                   ) : (
-                    <div className="space-y-3 rounded-lg border p-4" key="import-manual">
+                    <div
+                      className="space-y-3 rounded-lg border p-4"
+                      key="import-manual"
+                    >
                       <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
                         <div className="space-y-2">
                           <Label htmlFor="manual-nis">NIS Siswa</Label>
@@ -655,13 +657,15 @@ export default function KenaikanKelasPage() {
                           {manualPreview ? (
                             manualPreview.found ? (
                               <p className="text-xs font-medium">
-                                <span className="text-foreground">{manualPreview.name}</span>{" "}
+                                <span className="text-foreground">
+                                  {manualPreview.name}
+                                </span>{" "}
                                 <span className="text-muted-foreground">
                                   · {manualPreview.classroom || "(tanpa kelas)"}
                                 </span>
                               </p>
                             ) : (
-                              <p className="text-xs text-destructive font-medium">
+                              <p className="text-xs font-medium text-destructive">
                                 NIS tidak ditemukan
                               </p>
                             )
@@ -724,7 +728,10 @@ export default function KenaikanKelasPage() {
                                 {row.valid ? (
                                   row.classroomName
                                 ) : (
-                                  <Badge variant="destructive" className="font-normal">
+                                  <Badge
+                                    variant="destructive"
+                                    className="font-normal"
+                                  >
                                     {row.error}
                                   </Badge>
                                 )}
@@ -760,8 +767,10 @@ export default function KenaikanKelasPage() {
                       onClick={() => processPromotion("import-x-xi")}
                     >
                       <CheckCircle2Icon className="size-4" />
-                      Proses{" "}
-                      {validImportRows.length.toLocaleString("id-ID")} Siswa
+                      Proses {validImportRows.length.toLocaleString(
+                        "id-ID"
+                      )}{" "}
+                      Siswa
                     </Button>
                     <Button
                       type="button"
@@ -1297,9 +1306,7 @@ function FixMappingTab({
                 type="file"
                 accept=".xlsx,.xls"
                 defaultValue=""
-                onChange={(e) =>
-                  handleFixFile(e.target.files?.[0] ?? null)
-                }
+                onChange={(e) => handleFixFile(e.target.files?.[0] ?? null)}
               />
             </div>
             <Button
@@ -1340,7 +1347,9 @@ function FixMappingTab({
                         <TableCell className="font-mono text-sm">
                           {row.nis}
                         </TableCell>
-                        <TableCell>{row.studentName || row.name || "-"}</TableCell>
+                        <TableCell>
+                          {row.studentName || row.name || "-"}
+                        </TableCell>
                         <TableCell>
                           {row.classroomName || row.className || "-"}
                         </TableCell>
@@ -1363,10 +1372,7 @@ function FixMappingTab({
               </div>
               <Button
                 className="gap-2"
-                disabled={
-                  batchProcessing ||
-                  !fixRows.some((r) => r.valid)
-                }
+                disabled={batchProcessing || !fixRows.some((r) => r.valid)}
                 onClick={handleBatchFix}
               >
                 <FileSpreadsheetIcon className="size-4" />

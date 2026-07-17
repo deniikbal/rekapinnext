@@ -187,8 +187,16 @@ export default function OsisPage() {
           students: c.students.map((s) => {
             if (s.id !== studentId) return s
             const oldStatus = s.attendance[date] || "belum_absen"
-            const counts = { hadir: s.hadir, sakit: s.sakit, izin: s.izin, alfa: s.alfa }
-            if (oldStatus !== "belum_absen" && counts[oldStatus as keyof typeof counts] !== undefined) {
+            const counts = {
+              hadir: s.hadir,
+              sakit: s.sakit,
+              izin: s.izin,
+              alfa: s.alfa,
+            }
+            if (
+              oldStatus !== "belum_absen" &&
+              counts[oldStatus as keyof typeof counts] !== undefined
+            ) {
               counts[oldStatus as keyof typeof counts]--
             }
             if (counts[status as keyof typeof counts] !== undefined) {
@@ -201,7 +209,9 @@ export default function OsisPage() {
               sakit: counts.sakit,
               izin: counts.izin,
               alfa: counts.alfa,
-              tanpa_keterangan: MPLS_DATES.length - (counts.hadir + counts.sakit + counts.izin + counts.alfa),
+              tanpa_keterangan:
+                MPLS_DATES.length -
+                (counts.hadir + counts.sakit + counts.izin + counts.alfa),
             }
           }),
         })),
@@ -252,8 +262,7 @@ export default function OsisPage() {
       data?.classrooms
         ?.filter(
           (c) =>
-            selectedClassroom === "ALL" ||
-            String(c.id) === selectedClassroom
+            selectedClassroom === "ALL" || String(c.id) === selectedClassroom
         )
         .map((classroom) => {
           const dailySummary: Record<
@@ -306,10 +315,7 @@ export default function OsisPage() {
     })
   }, [classrooms, searchQuery, filterDate, filterStatus])
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredStudents.length / pageSize)
-  )
+  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize))
   const safeCurrentPage = Math.min(currentPage, totalPages)
   const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedStudents = filteredStudents.slice(
@@ -317,9 +323,7 @@ export default function OsisPage() {
     safeCurrentPage * pageSize
   )
   const paginationFrom =
-    filteredStudents.length === 0
-      ? 0
-      : (safeCurrentPage - 1) * pageSize + 1
+    filteredStudents.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
   const paginationTo = Math.min(
     safeCurrentPage * pageSize,
     filteredStudents.length
@@ -510,9 +514,7 @@ export default function OsisPage() {
                             : "bg-muted text-muted-foreground hover:bg-muted/80"
                         )}
                         onClick={() => {
-                          setFilterDate(
-                            isActive ? null : date
-                          )
+                          setFilterDate(isActive ? null : date)
                           setFilterStatus(null)
                           setCurrentPage(1)
                         }}
@@ -543,9 +545,7 @@ export default function OsisPage() {
                             isActive && "ring-2 ring-offset-1"
                           )}
                           onClick={() => {
-                            setFilterStatus(
-                              isActive ? null : status
-                            )
+                            setFilterStatus(isActive ? null : status)
                             setCurrentPage(1)
                           }}
                         >
@@ -714,7 +714,9 @@ export default function OsisPage() {
                                     status={status}
                                     studentId={student.id}
                                     date={date}
-                                    saving={savingIds.has(`${student.id}-${date}`)}
+                                    saving={savingIds.has(
+                                      `${student.id}-${date}`
+                                    )}
                                     onSave={saveAttendance}
                                   />
                                 </TableCell>
@@ -729,10 +731,10 @@ export default function OsisPage() {
                             <TableCell className="text-center tabular-nums">
                               {student.izin}
                             </TableCell>
-                            <TableCell className="text-center tabular-nums text-red-600 dark:text-red-400">
+                            <TableCell className="text-center text-red-600 tabular-nums dark:text-red-400">
                               {student.alfa}
                             </TableCell>
-                            <TableCell className="text-center tabular-nums text-muted-foreground">
+                            <TableCell className="text-center text-muted-foreground tabular-nums">
                               {student.tanpa_keterangan}
                             </TableCell>
                           </TableRow>
@@ -875,11 +877,7 @@ function ClickableStatusBadge({
             cfg.className
           )}
         >
-          {saving ? (
-            <Loader2Icon className="size-3 animate-spin" />
-          ) : (
-            cfg.short
-          )}
+          {saving ? <Loader2Icon className="size-3 animate-spin" /> : cfg.short}
         </button>
       </PopoverTrigger>
       <PopoverContent align="center" className="w-auto p-1.5">
@@ -908,8 +906,7 @@ function ClickableStatusBadge({
 }
 
 function buildPageRange(current: number, total: number): (number | "...")[] {
-  if (total <= 7)
-    return Array.from({ length: total }, (_, index) => index + 1)
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
 
   const range: (number | "...")[] = [1]
   const left = Math.max(2, current - 1)

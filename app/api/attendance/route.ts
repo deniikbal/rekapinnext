@@ -42,8 +42,7 @@ const attendanceSelect = `
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const date =
-      searchParams.get("date") || getJakartaDate()
+    const date = searchParams.get("date") || getJakartaDate()
 
     const result = await pool.query(
       `
@@ -170,13 +169,34 @@ export async function POST(request: NextRequest) {
           [dbStatus, existing.rows[0].id]
         )
       } else {
-        await client.query(
-          `
-            INSERT INTO attendance (student_id, date, status, created_at, updated_at)
-            VALUES ($1, $2::date, $3, now(), now())
-          `,
-          [studentId, date, dbStatus]
-        )
+        try {
+          await client.query(
+            `
+              INSERT INTO attendance (student_id, date, status, created_at, updated_at)
+              VALUES ($1, $2::date, $3, now(), now())
+            `,
+            [studentId, date, dbStatus]
+          )
+        } catch (insertErr) {
+          if (
+            insertErr instanceof Error &&
+            "code" in insertErr &&
+            insertErr.code === "23505"
+          ) {
+            const retry = await client.query(
+              `SELECT id FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
+              [studentId, date]
+            )
+            if (retry.rows[0]?.id) {
+              await client.query(
+                `UPDATE attendance SET status = $1, updated_at = now() WHERE id = $2`,
+                [dbStatus, retry.rows[0].id]
+              )
+            }
+          } else {
+            throw insertErr
+          }
+        }
       }
 
       if (status.toLowerCase() === "alfa") {
@@ -275,28 +295,68 @@ export async function PUT(request: NextRequest) {
         ]
       )
     } else {
-      result = await client.query(
-        `
-          INSERT INTO attendance (
-            student_id, date, status, late_minutes, latitude, longitude, operator_id, created_at, updated_at
+      try {
+        result = await client.query(
+          `
+            INSERT INTO attendance (
+              student_id, date, status, late_minutes, latitude, longitude, operator_id, created_at, updated_at
+            )
+            VALUES ($1, $2::date, $3, $4, $5, $6, $7, now(), now())
+            RETURNING *,
+              CASE
+                WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
+                ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+              END AS attendance_time
+          `,
+          [
+            studentId,
+            date,
+            dbStatus,
+            lateMinutes,
+            latitude,
+            longitude,
+            operatorId,
+          ]
+        )
+      } catch (insertErr) {
+        if (
+          insertErr instanceof Error &&
+          "code" in insertErr &&
+          insertErr.code === "23505"
+        ) {
+          const retry = await client.query(
+            `SELECT id FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
+            [studentId, date]
           )
-          VALUES ($1, $2::date, $3, $4, $5, $6, $7, now(), now())
-          RETURNING *,
-            CASE
-              WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
-              ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
-            END AS attendance_time
-        `,
-        [
-          studentId,
-          date,
-          dbStatus,
-          lateMinutes,
-          latitude,
-          longitude,
-          operatorId,
-        ]
-      )
+          if (retry.rows[0]?.id) {
+            result = await client.query(
+              `
+                UPDATE attendance
+                SET status = $1, late_minutes = $2, latitude = $3, longitude = $4,
+                    operator_id = $5, updated_at = now()
+                WHERE id = $6
+                RETURNING *,
+                  CASE
+                    WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
+                    ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+                  END AS attendance_time
+              `,
+              [
+                dbStatus,
+                lateMinutes,
+                latitude,
+                longitude,
+                operatorId,
+                retry.rows[0].id,
+              ]
+            )
+          } else {
+            throw insertErr
+          }
+        } else {
+          throw insertErr
+        }
+      }
     }
 
     if (dbStatus === "alfa") {
@@ -492,4 +552,3 @@ function getJakartaDate() {
     day: "2-digit",
   }).format(new Date())
 }
-

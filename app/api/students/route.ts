@@ -316,11 +316,19 @@ export async function PATCH(request: NextRequest) {
 
     // Bulk set role
     if (body.action === "set_role") {
-      const ids: number[] = (body.ids as number[]).map(Number).filter((n) => n > 0)
-      const role = normalizeOrganizationRole(body.role, body.role === "sekretaris")
+      const ids: number[] = (body.ids as number[])
+        .map(Number)
+        .filter((n) => n > 0)
+      const role = normalizeOrganizationRole(
+        body.role,
+        body.role === "sekretaris"
+      )
 
       if (ids.length === 0) {
-        return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+        return NextResponse.json(
+          { error: "ID siswa tidak valid" },
+          { status: 400 }
+        )
       }
 
       const isChief = role === "sekretaris"
@@ -333,10 +341,18 @@ export async function PATCH(request: NextRequest) {
       )
 
       if (!result.rowCount) {
-        return NextResponse.json({ error: "Siswa tidak ditemukan" }, { status: 404 })
+        return NextResponse.json(
+          { error: "Siswa tidak ditemukan" },
+          { status: 404 }
+        )
       }
 
-      const roleLabel = role === "sekretaris" ? "Sekretaris" : role === "osis" ? "OSIS" : "Tidak ada"
+      const roleLabel =
+        role === "sekretaris"
+          ? "Sekretaris"
+          : role === "osis"
+            ? "OSIS"
+            : "Tidak ada"
       await writeActivityLog({
         pool,
         request,

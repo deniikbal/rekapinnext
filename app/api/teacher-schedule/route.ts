@@ -1,0 +1,273 @@
+import { NextRequest, NextResponse } from "next/server"
+import { pool } from "@/lib/server/db"
+
+export async function GET(request: NextRequest) {
+  try {
+    const classroomId = request.nextUrl.searchParams.get("classroom_id")
+
+    const whereClause =
+      classroomId && classroomId !== "all" ? "AND ts.classroom_id = $1" : ""
+    const params: (string | number)[] = []
+    if (classroomId && classroomId !== "all") params.push(Number(classroomId))
+
+    const result = await pool.query(
+      `
+      SELECT
+        ts.id,
+        ts.classroom_id,
+        c.name AS classroom_name,
+        ts.teacher_id,
+        t.nama AS teacher_name,
+        ts.day_of_week,
+        ts.subject
+      FROM teacher_schedules ts
+      JOIN teachers t ON t.id = ts.teacher_id AND t.deleted_at IS NULL
+      JOIN classrooms c ON c.id = ts.classroom_id AND c.deleted_at IS NULL
+      WHERE ts.deleted_at IS NULL
+        ${whereClause}
+      ORDER BY c.name ASC, ts.day_of_week, t.nama ASC
+      `,
+      params
+    )
+
+    const isAll = !classroomId || classroomId === "all"
+
+    if (isAll) {
+      // Group by classroom → day
+      const grouped: Record<
+        number,
+        {
+          classroom_name: string
+          schedule: Record<
+            number,
+            {
+              id: number
+              teacher_id: string
+              teacher_name: string
+              subject: string
+            }[]
+          >
+        }
+      > = {}
+
+      for (const row of result.rows) {
+        const cid = row.classroom_id as number
+        if (!grouped[cid]) {
+          grouped[cid] = { classroom_name: row.classroom_name, schedule: {} }
+          for (let d = 1; d <= 7; d++) grouped[cid].schedule[d] = []
+        }
+        grouped[cid].schedule[row.day_of_week].push({
+          id: row.id,
+          teacher_id: row.teacher_id,
+          teacher_name: row.teacher_name,
+          subject: row.subject || "",
+        })
+      }
+
+      return NextResponse.json({ all: true, classrooms: grouped })
+    }
+
+    // Single classroom — flat schedule grouped by day
+    const schedule: Record<
+      number,
+      {
+        id: number
+        teacher_id: string
+        teacher_name: string
+        subject: string
+      }[]
+    > = {}
+
+    for (let d = 1; d <= 7; d++) schedule[d] = []
+
+    for (const row of result.rows) {
+      schedule[row.day_of_week].push({
+        id: row.id,
+        teacher_id: row.teacher_id,
+        teacher_name: row.teacher_name,
+        subject: row.subject || "",
+      })
+    }
+
+    return NextResponse.json({ schedule })
+  } catch (error) {
+    console.error("Error fetching teacher schedule:", error)
+    return NextResponse.json(
+      { error: "Gagal memuat jadwal guru" },
+      { status: 500 }
+    )
+  }
+}
+
+function normalizeSubject(value: string) {
+  return value.trim().replace(/\s+/g, " ")
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const classroomId = Number(body.classroom_id)
+    const teacherId = String(body.teacher_id || "").trim()
+    const dayOfWeek = Number(body.day_of_week)
+    const subject = normalizeSubject(String(body.subject || ""))
+
+    if (!classroomId || !teacherId || !dayOfWeek) {
+      return NextResponse.json(
+        { error: "classroom_id, teacher_id, dan day_of_week wajib diisi" },
+        { status: 400 }
+      )
+    }
+
+    if (dayOfWeek < 1 || dayOfWeek > 7) {
+      return NextResponse.json(
+        { error: "day_of_week harus antara 1-7" },
+        { status: 400 }
+      )
+    }
+
+    if (!subject) {
+      return NextResponse.json(
+        { error: "Mata pelajaran wajib diisi" },
+        { status: 400 }
+      )
+    }
+
+    if (subject.length > 100) {
+      return NextResponse.json(
+        { error: "Mata pelajaran maksimal 100 karakter" },
+        { status: 400 }
+      )
+    }
+
+    const teacherResult = await pool.query(
+      `SELECT nama FROM teachers WHERE id = $1 AND deleted_at IS NULL`,
+      [teacherId]
+    )
+    if (!teacherResult.rowCount) {
+      return NextResponse.json(
+        { error: "Guru tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+    const teacherName = (teacherResult.rows[0].nama as string) || ""
+
+    // Same teacher already scheduled on this day (active) → no duplicate
+    // Unique key: (classroom_id, teacher_id, day_of_week)
+    const existingTeacher = await pool.query(
+      `
+      SELECT id, subject
+      FROM teacher_schedules
+      WHERE classroom_id = $1
+        AND teacher_id = $2
+        AND day_of_week = $3
+        AND deleted_at IS NULL
+      LIMIT 1
+      `,
+      [classroomId, teacherId, dayOfWeek]
+    )
+
+    if (existingTeacher.rowCount) {
+      const existingSubject = normalizeSubject(
+        String(existingTeacher.rows[0].subject || "")
+      )
+      if (existingSubject.toLowerCase() === subject.toLowerCase()) {
+        return NextResponse.json(
+          {
+            error: `${teacherName} sudah ada di jadwal untuk mapel ${existingSubject || subject}. Tidak boleh duplikat.`,
+            code: "DUPLICATE_TEACHER_SUBJECT",
+          },
+          { status: 409 }
+        )
+      }
+      return NextResponse.json(
+        {
+          error: `${teacherName} sudah dijadwalkan di hari yang sama (mapel: ${existingSubject || "—"}). Hapus dulu jika ingin diganti.`,
+          code: "DUPLICATE_TEACHER_DAY",
+        },
+        { status: 409 }
+      )
+    }
+
+    // Soft-deleted row for same teacher+day: restore with new subject.
+    // Unique is (classroom_id, teacher_id, day_of_week) including soft-deleted rows.
+    // DO UPDATE only when soft-deleted — never silently overwrite an active row.
+    const result = await pool.query(
+      `
+      INSERT INTO teacher_schedules (classroom_id, teacher_id, day_of_week, subject)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (classroom_id, teacher_id, day_of_week)
+        DO UPDATE SET
+          subject = EXCLUDED.subject,
+          deleted_at = NULL,
+          updated_at = now()
+        WHERE teacher_schedules.deleted_at IS NOT NULL
+      RETURNING id, teacher_id, day_of_week, subject
+      `,
+      [classroomId, teacherId, dayOfWeek, subject]
+    )
+
+    if (!result.rowCount) {
+      // Active conflict slipped past the pre-check (race)
+      return NextResponse.json(
+        {
+          error: "Jadwal sudah ada. Tidak boleh duplikat.",
+          code: "DUPLICATE",
+        },
+        { status: 409 }
+      )
+    }
+
+    return NextResponse.json({
+      id: result.rows[0].id,
+      teacher_id: result.rows[0].teacher_id,
+      teacher_name: teacherName,
+      subject: result.rows[0].subject || "",
+      day_of_week: result.rows[0].day_of_week,
+    })
+  } catch (error) {
+    console.error("Error creating teacher schedule:", error)
+    return NextResponse.json(
+      { error: "Gagal menyimpan jadwal guru" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = Number(body.id)
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "ID jadwal wajib diisi" },
+        { status: 400 }
+      )
+    }
+
+    const result = await pool.query(
+      `
+      UPDATE teacher_schedules
+      SET deleted_at = now(), updated_at = now()
+      WHERE id = $1 AND deleted_at IS NULL
+      RETURNING id
+      `,
+      [id]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json(
+        { error: "Jadwal tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error deleting teacher schedule:", error)
+    return NextResponse.json(
+      { error: "Gagal menghapus jadwal guru" },
+      { status: 500 }
+    )
+  }
+}

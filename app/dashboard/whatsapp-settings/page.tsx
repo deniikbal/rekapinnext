@@ -363,92 +363,91 @@ export default function WhatsAppSettingsPage() {
                     Tentukan tujuan dan jadwal pengiriman rekap absensi harian.
                   </CardDescription>
                 </CardHeader>
-	              <CardContent className="space-y-4">
-	                  <div className="flex items-center justify-between rounded-lg border p-4">
-	                    <div className="space-y-1">
-	                      <Label>Status Otomasi</Label>
-	                      <p className="text-sm text-muted-foreground">
-	                        Kirim laporan harian otomatis ke WhatsApp setiap wali
-	                        kelas setiap hari.
-	                      </p>
-	                    </div>
-	                    <Switch
-	                      checked={settings.is_automation_active}
-	                      onCheckedChange={(checked) =>
-	                        setSettings((current) => ({
-	                          ...current,
-	                          is_automation_active: checked,
-	                        }))
-	                      }
-	                    />
-	                  </div>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-1">
+                      <Label>Status Otomasi</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Kirim laporan harian otomatis ke WhatsApp setiap wali
+                        kelas setiap hari.
+                      </p>
+                    </div>
+                    <Switch
+                      checked={settings.is_automation_active}
+                      onCheckedChange={(checked) =>
+                        setSettings((current) => ({
+                          ...current,
+                          is_automation_active: checked,
+                        }))
+                      }
+                    />
+                  </div>
 
-	                  <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-	                    <div className="space-y-2">
-	                      <Label htmlFor="target">Nomor Target Test</Label>
-	                      <Input
-	                        id="target"
-	                        placeholder="6281234567890 atau 1203630xxxx@g.us"
-	                        value={settings.target || ""}
-	                        onChange={(event) =>
-	                          setSettings((current) => ({
-	                            ...current,
-	                            target: event.target.value,
-	                          }))
-	                        }
-	                      />
-	                      <p className="text-xs text-muted-foreground">
-	                        Nomor tujuan untuk tombol Test Sekarang (laporan
-	                        dikirim ke sini).
-	                      </p>
-	                    </div>
-	                    <div className="space-y-2">
-	                      <Label htmlFor="send_time">Waktu Kirim</Label>
-	                      <Input
-	                        id="send_time"
-	                        type="time"
-	                        value={settings.send_time || ""}
-	                        onChange={(event) =>
-	                          setSettings((current) => ({
-	                            ...current,
-	                            send_time: event.target.value,
-	                          }))
-	                        }
-	                      />
-	                    </div>
-	                  </div>
+                  <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+                    <div className="space-y-2">
+                      <Label htmlFor="target">Nomor Target Test</Label>
+                      <Input
+                        id="target"
+                        placeholder="6281234567890 atau 1203630xxxx@g.us"
+                        value={settings.target || ""}
+                        onChange={(event) =>
+                          setSettings((current) => ({
+                            ...current,
+                            target: event.target.value,
+                          }))
+                        }
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Nomor tujuan untuk tombol Test Sekarang (laporan dikirim
+                        ke sini).
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="send_time">Waktu Kirim</Label>
+                      <Input
+                        id="send_time"
+                        type="time"
+                        value={settings.send_time || ""}
+                        onChange={(event) =>
+                          setSettings((current) => ({
+                            ...current,
+                            send_time: event.target.value,
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
 
-	                  <div className="flex justify-end">
-	                    <Button
-	                      type="button"
-	                      variant="outline"
-	                      onClick={handleTestNow}
-	                      disabled={testing}
-	                    >
-	                      {testing ? (
-	                        <Loader2Icon className="size-4 animate-spin" />
-	                      ) : (
-	                        <PlayIcon className="size-4" />
-	                      )}
-	                      {testing ? "Mengirim..." : "Test Sekarang"}
-	                    </Button>
-	                  </div>
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleTestNow}
+                      disabled={testing}
+                    >
+                      {testing ? (
+                        <Loader2Icon className="size-4 animate-spin" />
+                      ) : (
+                        <PlayIcon className="size-4" />
+                      )}
+                      {testing ? "Mengirim..." : "Test Sekarang"}
+                    </Button>
+                  </div>
 
-	                  <div className="rounded-lg border bg-muted/30 p-4">
-	                    <Label className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-	                      Cron Job URL
-	                    </Label>
-	                    <p className="mt-1 text-sm text-muted-foreground">
-	                      Gunakan URL ini di cron-job.org atau penjadwal lainnya.
-	                      Setel toggle otomasi di atas ke aktif agar cron
-	                      berjalan.
-	                    </p>
-	                    <code className="mt-2 block break-all rounded-md bg-background px-3 py-2 text-xs font-mono text-foreground">
-	                      {typeof window !== "undefined"
-	                        ? `${window.location.origin}/api/cron/daily-report?key=rahasia123`
-	                        : "https://domainkamu.vercel.app/api/cron/daily-report?key=rahasia123"}
-	                    </code>
-	                  </div>
+                  <div className="rounded-lg border bg-muted/30 p-4">
+                    <Label className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      Cron Job URL
+                    </Label>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Gunakan URL ini di cron-job.org atau penjadwal lainnya.
+                      Setel toggle otomasi di atas ke aktif agar cron berjalan.
+                    </p>
+                    <code className="mt-2 block rounded-md bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
+                      {typeof window !== "undefined"
+                        ? `${window.location.origin}/api/cron/daily-report?key=rahasia123`
+                        : "https://domainkamu.vercel.app/api/cron/daily-report?key=rahasia123"}
+                    </code>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>

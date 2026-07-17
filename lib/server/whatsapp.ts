@@ -273,10 +273,9 @@ export async function getWhatsAppGroups() {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    const body = data?.error || data?.message || JSON.stringify(data) || "(no body)"
-    throw new Error(
-      `[${response.status}] ${body}`
-    )
+    const body =
+      data?.error || data?.message || JSON.stringify(data) || "(no body)"
+    throw new Error(`[${response.status}] ${body}`)
   }
 
   const groups = Array.isArray(data)
@@ -331,7 +330,8 @@ export async function sendWhatsAppMessage(message: string, target?: string) {
   const data = await response.json().catch(() => null)
 
   if (!response.ok) {
-    const body = data?.error || data?.message || JSON.stringify(data) || "(no body)"
+    const body =
+      data?.error || data?.message || JSON.stringify(data) || "(no body)"
     throw new Error(`[${response.status}] ${body}`)
   }
 

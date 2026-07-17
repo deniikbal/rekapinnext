@@ -25,7 +25,11 @@ export async function GET(request: NextRequest) {
     const tanggal = searchParams.get("tanggal")
     const kelasId = searchParams.get("kelas_id")
 
-    const conditions = ["br.deleted_at IS NULL", "s.deleted_at IS NULL", "s.status = 'aktif'"]
+    const conditions = [
+      "br.deleted_at IS NULL",
+      "s.deleted_at IS NULL",
+      "s.status = 'aktif'",
+    ]
     const values: Array<string | number> = []
 
     if (tanggal) {
@@ -63,7 +67,16 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { siswa_id, tanggal, jam, jumlah_poin, deskripsi_masalah, penanganan, tindak_lanjut, keterangan } = body
+    const {
+      siswa_id,
+      tanggal,
+      jam,
+      jumlah_poin,
+      deskripsi_masalah,
+      penanganan,
+      tindak_lanjut,
+      keterangan,
+    } = body
 
     if (!siswa_id) {
       return NextResponse.json(
@@ -80,10 +93,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!jam) {
-      return NextResponse.json(
-        { error: "Jam wajib diisi" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Jam wajib diisi" }, { status: 400 })
     }
 
     const result = await pool.query(
@@ -120,7 +130,17 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json()
-    const { id, siswa_id, tanggal, jam, jumlah_poin, deskripsi_masalah, penanganan, tindak_lanjut, keterangan } = body
+    const {
+      id,
+      siswa_id,
+      tanggal,
+      jam,
+      jumlah_poin,
+      deskripsi_masalah,
+      penanganan,
+      tindak_lanjut,
+      keterangan,
+    } = body
 
     if (!id) {
       return NextResponse.json(

@@ -321,16 +321,12 @@ export default function DataGuruPage() {
 
       if (!response.ok) {
         toast.error(
-          isActive
-            ? "Gagal menonaktifkan guru"
-            : "Gagal mengaktifkan guru"
+          isActive ? "Gagal menonaktifkan guru" : "Gagal mengaktifkan guru"
         )
         return
       }
 
-      setTeachers((current) =>
-        current.filter((t) => t.id !== targetTeacher.id)
-      )
+      setTeachers((current) => current.filter((t) => t.id !== targetTeacher.id))
       toast.success(
         isActive
           ? "Guru berhasil dinonaktifkan"
@@ -797,11 +793,7 @@ function GuruTableContent({
                     </p>
                   </div>
                   {hasActiveFilter ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={resetFilters}
-                    >
+                    <Button size="sm" variant="outline" onClick={resetFilters}>
                       <RotateCcwIcon className="size-4" />
                       Reset filter
                     </Button>
@@ -847,10 +839,7 @@ function GuruTableContent({
                   {teacher.nuptk || "-"}
                 </TableCell>
                 <TableCell>
-                  {formatBirth(
-                    teacher.tempat_lahir,
-                    teacher.tanggal_lahir
-                  )}
+                  {formatBirth(teacher.tempat_lahir, teacher.tanggal_lahir)}
                 </TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-1.5">
@@ -878,9 +867,7 @@ function GuruTableContent({
                         <UserCheckIcon className="size-4" />
                       )}
                       <span className="sr-only">
-                        {statusTab === "active"
-                          ? "Nonaktifkan"
-                          : "Aktifkan"}
+                        {statusTab === "active" ? "Nonaktifkan" : "Aktifkan"}
                       </span>
                     </Button>
                   </div>

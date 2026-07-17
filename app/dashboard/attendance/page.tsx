@@ -153,6 +153,7 @@ export default function AttendancePage() {
   const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
   const [sendingDailyReport, setSendingDailyReport] = useState(false)
   const [sendingReminder, setSendingReminder] = useState(false)
+  const [testMode, setTestMode] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
 
@@ -218,19 +219,23 @@ export default function AttendancePage() {
     })
   }, [classroom, query, rows, status])
 
-  const effectivePageSize = pageSize === "all" ? filteredRows.length || 1 : pageSize
+  const effectivePageSize =
+    pageSize === "all" ? filteredRows.length || 1 : pageSize
   const totalPages = Math.max(
     1,
     Math.ceil(filteredRows.length / effectivePageSize)
   )
-  const safeCurrentPage = pageSize === "all" ? 1 : Math.min(currentPage, totalPages)
+  const safeCurrentPage =
+    pageSize === "all" ? 1 : Math.min(currentPage, totalPages)
   const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedRows = filteredRows.slice(
     (safeCurrentPage - 1) * effectivePageSize,
     safeCurrentPage * effectivePageSize
   )
   const paginationFrom =
-    filteredRows.length === 0 ? 0 : (safeCurrentPage - 1) * effectivePageSize + 1
+    filteredRows.length === 0
+      ? 0
+      : (safeCurrentPage - 1) * effectivePageSize + 1
   const paginationTo = Math.min(
     safeCurrentPage * effectivePageSize,
     filteredRows.length
@@ -242,9 +247,13 @@ export default function AttendancePage() {
     date !== getTodayDateInJakarta()
 
   const stats = useMemo(() => {
-    const total = rows.length
+    const scoped =
+      classroom === "Semua Kelas"
+        ? rows
+        : rows.filter((row) => row.classroom === classroom)
+    const total = scoped.length
     const count = (target: AttendanceStatus) =>
-      rows.filter((row) => row.status === target).length
+      scoped.filter((row) => row.status === target).length
     const present = count("Hadir")
 
     return {
@@ -256,7 +265,7 @@ export default function AttendancePage() {
       absent: count("Alfa"),
       missing: count("Belum Absen"),
     }
-  }, [rows])
+  }, [rows, classroom])
 
   const handleStatFilter = (nextStatus: AttendanceStatus) => {
     setStatus((current) =>
@@ -419,7 +428,7 @@ export default function AttendancePage() {
       const response = await fetch("/api/attendance/daily-report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date }),
+        body: JSON.stringify({ date, test_mode: testMode }),
       })
       const data = await response.json()
 
@@ -437,8 +446,9 @@ export default function AttendancePage() {
 
       const totalSent = data.sent?.length || 0
       const totalSkipped = data.skipped?.length || 0
+      const modeLabel = data.test_mode ? " (Mode Test)" : ""
       toast.success(
-        `Laporan harian terkirim ke ${totalSent} kelas${
+        `Laporan harian${modeLabel} terkirim ke ${totalSent} kelas${
           totalSkipped ? `, ${totalSkipped} kelas dilewati` : ""
         }`
       )
@@ -551,6 +561,11 @@ export default function AttendancePage() {
             icon={UsersIcon}
             accent="from-primary/10 to-primary/0 text-primary"
             ringClass="ring-primary/20"
+            active={status === "Semua Status"}
+            onClick={() => {
+              setStatus("Semua Status")
+              setCurrentPage(1)
+            }}
           />
           <StatCard
             label="Hadir"
@@ -559,6 +574,8 @@ export default function AttendancePage() {
             icon={CheckCircle2Icon}
             accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
             ringClass="ring-indigo-500/20"
+            active={status === "Hadir"}
+            onClick={() => handleStatFilter("Hadir")}
           />
           <StatCard
             label="Alfa"
@@ -567,6 +584,8 @@ export default function AttendancePage() {
             icon={TriangleAlertIcon}
             accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
             ringClass="ring-amber-500/20"
+            active={status === "Alfa"}
+            onClick={() => handleStatFilter("Alfa")}
           />
           <StatCard
             label="Belum Absen"
@@ -575,6 +594,8 @@ export default function AttendancePage() {
             icon={ClockIcon}
             accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
             ringClass="ring-teal-500/20"
+            active={status === "Belum Absen"}
+            onClick={() => handleStatFilter("Belum Absen")}
           />
         </section>
 
@@ -735,6 +756,19 @@ export default function AttendancePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 px-3 pb-3">
+              <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-medium">Mode Test</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Kirim ke nomor admin, bukan ke walikelas
+                  </p>
+                </div>
+                <Switch
+                  checked={testMode}
+                  onCheckedChange={setTestMode}
+                  disabled={sendingDailyReport}
+                />
+              </div>
               <Button
                 variant="outline"
                 size="sm"
@@ -1064,7 +1098,11 @@ export default function AttendancePage() {
                     className="h-8 w-[90px]"
                     aria-label="Jumlah data per halaman"
                   >
-                    <SelectValue placeholder={pageSize === "all" ? "All" : String(pageSize)} />
+                    <SelectValue
+                      placeholder={
+                        pageSize === "all" ? "All" : String(pageSize)
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent align="end" position="popper">
                     {PAGE_SIZE_OPTIONS.map((option) => (
@@ -1146,6 +1184,8 @@ function StatCard({
   icon: Icon,
   accent,
   ringClass,
+  active,
+  onClick,
 }: {
   label: string
   value: number
@@ -1153,13 +1193,18 @@ function StatCard({
   icon: React.ComponentType<{ className?: string }>
   accent: string
   ringClass: string
+  active?: boolean
+  onClick?: () => void
 }) {
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-md",
-        ringClass
+        "relative overflow-hidden transition-shadow",
+        onClick && "cursor-pointer hover:shadow-md",
+        active && "ring-2 ring-ring/40",
+        !active && ringClass
       )}
+      onClick={onClick}
     >
       <div
         className={cn(
@@ -1189,7 +1234,7 @@ function StatCard({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="relative px-3 pb-3 pt-0">
+      <CardContent className="relative px-3 pt-0 pb-3">
         <p className="text-[10px] text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
@@ -1402,7 +1447,13 @@ function RowActions({
           </DialogHeader>
           <div className="overflow-hidden rounded-lg border">
             <iframe
-              src={'https://www.google.com/maps?q=' + row.latitude + ',' + row.longitude + '&t=k&z=18&output=embed'}
+              src={
+                "https://www.google.com/maps?q=" +
+                row.latitude +
+                "," +
+                row.longitude +
+                "&t=k&z=18&output=embed"
+              }
               width="100%"
               height="400"
               allowFullScreen

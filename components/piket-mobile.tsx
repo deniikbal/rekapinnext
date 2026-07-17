@@ -322,7 +322,9 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
           `🏫 Kelas: ${cls}\n` +
           `📅 Tanggal: ${dateStr}\n\n` +
           `Berikut adalah daftar siswa yang terlambat hari ini:\n\n` +
-          data.students.map((name, i) => `${i + 1}. ${name.toUpperCase()}`).join("\n") +
+          data.students
+            .map((name, i) => `${i + 1}. ${name.toUpperCase()}`)
+            .join("\n") +
           `\n\nMohon Bapak/Ibu Guru Walikelas untuk menjemputnya di gerbang sekolah. Haturnuhun\n\n` +
           `Pesan otomatis PIKET OSIS`
 
@@ -354,7 +356,8 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
         })
       } else if (failed > 0) {
         toast.error("Gagal mengirim rekap ke walikelas", {
-          description: lastError || "Pastikan gateway WhatsApp aktif dan terhubung",
+          description:
+            lastError || "Pastikan gateway WhatsApp aktif dan terhubung",
         })
       } else if (skipped > 0) {
         toast.error("Semua kelas belum punya nomor WA walikelas")

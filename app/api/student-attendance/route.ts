@@ -112,37 +112,35 @@ export async function POST(request: NextRequest) {
       [studentId, today]
     )
 
-    const result = existing.rows[0]?.id
-      ? await client.query(
-          `
-            UPDATE attendance
-            SET
-              status = 'hadir',
-              date = timezone('UTC', now()),
-              late_minutes = $1,
-              latitude = $2,
-              longitude = $3,
-              updated_at = now()
-            WHERE id = $4
-            RETURNING
-              id,
-              status,
-              date,
-              late_minutes,
-              latitude,
-              longitude,
-              created_at,
-              updated_at,
-              to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
-          `,
-          [
-            lateMinutes,
-            String(latitude),
-            String(longitude),
-            existing.rows[0].id,
-          ]
-        )
-      : await client.query(
+    let result
+    if (existing.rows[0]?.id) {
+      result = await client.query(
+        `
+          UPDATE attendance
+          SET
+            status = 'hadir',
+            date = timezone('UTC', now()),
+            late_minutes = $1,
+            latitude = $2,
+            longitude = $3,
+            updated_at = now()
+          WHERE id = $4
+          RETURNING
+            id,
+            status,
+            date,
+            late_minutes,
+            latitude,
+            longitude,
+            created_at,
+            updated_at,
+            to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
+        `,
+        [lateMinutes, String(latitude), String(longitude), existing.rows[0].id]
+      )
+    } else {
+      try {
+        result = await client.query(
           `
             INSERT INTO attendance (student_id, date, status, late_minutes, latitude, longitude, created_at, updated_at)
             VALUES ($1, timezone('UTC', now()), 'hadir', $2, $3, $4, now(), now())
@@ -159,6 +157,49 @@ export async function POST(request: NextRequest) {
           `,
           [studentId, lateMinutes, String(latitude), String(longitude)]
         )
+      } catch (insertErr) {
+        if (
+          insertErr instanceof Error &&
+          "code" in insertErr &&
+          insertErr.code === "23505"
+        ) {
+          const retry = await client.query(
+            `
+              SELECT id FROM attendance
+              WHERE student_id = $1
+                AND (date + interval '7 hours')::date = $2::date
+                AND deleted_at IS NULL
+              ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST
+              LIMIT 1
+            `,
+            [studentId, today]
+          )
+          if (retry.rows[0]?.id) {
+            result = await client.query(
+              `
+                UPDATE attendance
+                SET status = 'hadir', date = timezone('UTC', now()),
+                    late_minutes = $1, latitude = $2, longitude = $3, updated_at = now()
+                WHERE id = $4
+                RETURNING id, status, date, late_minutes, latitude, longitude,
+                  created_at, updated_at,
+                  to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
+              `,
+              [
+                lateMinutes,
+                String(latitude),
+                String(longitude),
+                retry.rows[0].id,
+              ]
+            )
+          } else {
+            throw insertErr
+          }
+        } else {
+          throw insertErr
+        }
+      }
+    }
 
     await client.query("COMMIT")
 

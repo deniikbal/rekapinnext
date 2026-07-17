@@ -5,6 +5,19 @@ import { hashPassword } from "better-auth/crypto"
 
 import { writeActivityLog } from "@/lib/server/activity-log"
 
+const ALLOWED_ROLES = new Set([
+  "admin",
+  "guru",
+  "guru_bk",
+  "kesiswaan",
+  "kurikulum",
+])
+
+function normalizeRole(role: unknown, fallback = "guru") {
+  const value = typeof role === "string" ? role.trim().toLowerCase() : ""
+  return ALLOWED_ROLES.has(value) ? value : fallback
+}
+
 export async function GET() {
   try {
     const result = await pool.query(`
@@ -36,6 +49,14 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (role != null && role !== "" && !ALLOWED_ROLES.has(String(role).toLowerCase())) {
+      return NextResponse.json(
+        { error: "Role tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const normalizedRole = normalizeRole(role, "guru")
     const id = crypto.randomUUID()
     const hashedPassword = await hashPassword(password)
 
@@ -45,7 +66,7 @@ export async function POST(request: NextRequest) {
 
       await client.query(
         `INSERT INTO "user" (id, name, email, email_verified, role, created_at, updated_at) VALUES ($1, $2, $3, true, $4, now(), now())`,
-        [id, name, email, role || "user"]
+        [id, name, email, normalizedRole]
       )
 
       const accountId = crypto.randomUUID()
@@ -93,6 +114,16 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 })
     }
 
+    if (role != null && role !== "" && !ALLOWED_ROLES.has(String(role).toLowerCase())) {
+      return NextResponse.json(
+        { error: "Role tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const normalizedRole =
+      role != null && role !== "" ? normalizeRole(role) : null
+
     const beforeResult = await pool.query(
       `SELECT id, name, email, email_verified, image, role, created_at, updated_at FROM "user" WHERE id = $1`,
       [id]
@@ -100,7 +131,7 @@ export async function PUT(request: NextRequest) {
 
     await pool.query(
       `UPDATE "user" SET name = COALESCE($1, name), email = COALESCE($2, email), role = COALESCE($3, role), updated_at = now() WHERE id = $4`,
-      [name || null, email || null, role || null, id]
+      [name || null, email || null, normalizedRole, id]
     )
 
     if (password) {

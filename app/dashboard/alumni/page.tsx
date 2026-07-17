@@ -326,145 +326,145 @@ export default function AlumniPage() {
                     </TableRow>
                   ) : (
                     paginatedAlumni.map((student, index) => {
-                        const isExpanded = expandedId === student.id
-                        const latestClass = student.classHistory?.[0]
-                        const hasHistory = student.classHistory?.length > 0
-                        return (
-                          <Fragment key={student.id}>
-                            <TableRow
-                              className={cn(
-                                "transition-colors hover:bg-muted/40",
-                                hasHistory && "cursor-pointer"
-                              )}
-                              onClick={() => {
-                                if (hasHistory) {
-                                  setExpandedId(isExpanded ? null : student.id)
-                                }
-                              }}
-                            >
-                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-                                {(safeCurrentPage - 1) * pageSize + index + 1}
-                              </TableCell>
-                              <TableCell>
-                                <div className="flex items-center gap-3">
-                                  <Avatar size="sm">
-                                    <AvatarFallback
+                      const isExpanded = expandedId === student.id
+                      const latestClass = student.classHistory?.[0]
+                      const hasHistory = student.classHistory?.length > 0
+                      return (
+                        <Fragment key={student.id}>
+                          <TableRow
+                            className={cn(
+                              "transition-colors hover:bg-muted/40",
+                              hasHistory && "cursor-pointer"
+                            )}
+                            onClick={() => {
+                              if (hasHistory) {
+                                setExpandedId(isExpanded ? null : student.id)
+                              }
+                            }}
+                          >
+                            <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                              {(safeCurrentPage - 1) * pageSize + index + 1}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-3">
+                                <Avatar size="sm">
+                                  <AvatarFallback
+                                    className={cn(
+                                      "text-xs font-medium",
+                                      student.gender === "P"
+                                        ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                                        : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                                    )}
+                                  >
+                                    {getInitials(student.name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="min-w-0">
+                                  <p className="truncate font-medium">
+                                    {student.name}
+                                  </p>
+                                  <p className="truncate text-xs text-muted-foreground">
+                                    {student.email || "Email belum diisi"}
+                                  </p>
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {student.nis || "-"}
+                            </TableCell>
+                            <TableCell>
+                              {latestClass ? (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-medium">
+                                    {latestClass.className}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    ({latestClass.academicYear})
+                                  </span>
+                                  {student.classHistory.length > 1 && (
+                                    <ChevronDownIcon
                                       className={cn(
-                                        "text-xs font-medium",
-                                        student.gender === "P"
-                                          ? "bg-pink-500/15 text-pink-700 dark:text-pink-300"
-                                          : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                                        "size-3.5 text-muted-foreground transition-transform",
+                                        isExpanded && "rotate-180"
                                       )}
-                                    >
-                                      {getInitials(student.name)}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="min-w-0">
-                                    <p className="truncate font-medium">
-                                      {student.name}
+                                    />
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-sm text-muted-foreground">
+                                  -
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <GenderBadge gender={student.gender} />
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant="secondary"
+                                className="bg-emerald-500/10 font-normal text-emerald-700 dark:text-emerald-300"
+                              >
+                                {student.status}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded && hasHistory && (
+                            <TableRow className="bg-muted/20 hover:bg-muted/20">
+                              <TableCell colSpan={6} className="p-0">
+                                <div className="space-y-2 px-4 py-3">
+                                  <div className="flex items-center gap-2">
+                                    <BookOpenIcon className="size-3.5 text-muted-foreground" />
+                                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                      Riwayat Kelas
                                     </p>
-                                    <p className="truncate text-xs text-muted-foreground">
-                                      {student.email || "Email belum diisi"}
-                                    </p>
+                                  </div>
+                                  <div className="flex flex-wrap gap-2">
+                                    {student.classHistory.map((entry, i) => (
+                                      <div
+                                        key={i}
+                                        className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm"
+                                      >
+                                        <span className="font-medium">
+                                          {entry.academicYear}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                          &rarr;
+                                        </span>
+                                        <span className="font-medium text-primary">
+                                          {entry.className || "-"}
+                                        </span>
+                                        <Badge
+                                          variant="secondary"
+                                          className={cn(
+                                            "text-[10px]",
+                                            entry.status === "graduated" &&
+                                              "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                                            entry.status === "promoted" &&
+                                              "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+                                            entry.status !== "graduated" &&
+                                              entry.status !== "promoted" &&
+                                              "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                          )}
+                                        >
+                                          {entry.status === "graduated"
+                                            ? "Lulus"
+                                            : entry.status === "promoted"
+                                              ? "Naik Kelas"
+                                              : entry.status === "moved"
+                                                ? "Pindah"
+                                                : entry.status}
+                                        </Badge>
+                                      </div>
+                                    ))}
                                   </div>
                                 </div>
                               </TableCell>
-                              <TableCell className="font-mono text-xs text-muted-foreground">
-                                {student.nis || "-"}
-                              </TableCell>
-                              <TableCell>
-                                {latestClass ? (
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-sm font-medium">
-                                      {latestClass.className}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                      ({latestClass.academicYear})
-                                    </span>
-                                    {student.classHistory.length > 1 && (
-                                      <ChevronDownIcon
-                                        className={cn(
-                                          "size-3.5 text-muted-foreground transition-transform",
-                                          isExpanded && "rotate-180"
-                                        )}
-                                      />
-                                    )}
-                                  </div>
-                                ) : (
-                                  <span className="text-sm text-muted-foreground">
-                                    -
-                                  </span>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                <GenderBadge gender={student.gender} />
-                              </TableCell>
-                              <TableCell>
-                                <Badge
-                                  variant="secondary"
-                                  className="bg-emerald-500/10 font-normal text-emerald-700 dark:text-emerald-300"
-                                >
-                                  {student.status}
-                                </Badge>
-                              </TableCell>
                             </TableRow>
-                            {isExpanded && hasHistory && (
-                              <TableRow className="bg-muted/20 hover:bg-muted/20">
-                                <TableCell colSpan={6} className="p-0">
-                                  <div className="space-y-2 px-4 py-3">
-                                    <div className="flex items-center gap-2">
-                                      <BookOpenIcon className="size-3.5 text-muted-foreground" />
-                                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                        Riwayat Kelas
-                                      </p>
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                      {student.classHistory.map((entry, i) => (
-                                        <div
-                                          key={i}
-                                          className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm"
-                                        >
-                                          <span className="font-medium">
-                                            {entry.academicYear}
-                                          </span>
-                                          <span className="text-muted-foreground">
-                                            &rarr;
-                                          </span>
-                                          <span className="font-medium text-primary">
-                                            {entry.className || "-"}
-                                          </span>
-                                          <Badge
-                                            variant="secondary"
-                                            className={cn(
-                                              "text-[10px]",
-                                              entry.status === "graduated" &&
-                                                "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-                                              entry.status === "promoted" &&
-                                                "bg-blue-500/10 text-blue-700 dark:text-blue-300",
-                                              entry.status !== "graduated" &&
-                                                entry.status !== "promoted" &&
-                                                "bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                                            )}
-                                          >
-                                            {entry.status === "graduated"
-                                              ? "Lulus"
-                                              : entry.status === "promoted"
-                                                ? "Naik Kelas"
-                                                : entry.status === "moved"
-                                                  ? "Pindah"
-                                                  : entry.status}
-                                          </Badge>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            )}
-                          </Fragment>
-                        )
-                      }
-                  ))}
+                          )}
+                        </Fragment>
+                      )
+                    })
+                  )}
                 </TableBody>
               </Table>
             </div>

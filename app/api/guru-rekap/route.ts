@@ -3,15 +3,11 @@ import { pool } from "@/lib/server/db"
 
 export async function GET(request: NextRequest) {
   try {
-    const params = request.nextUrl.searchParams
-    const classroomId = params.get("classroom_id")
-    const startDate = params.get("start_date")
-    const endDate = params.get("end_date")
-    const month = params.get("month")
-
-    if (!classroomId) {
-      return NextResponse.json({ error: "classroom_id wajib" }, { status: 400 })
-    }
+    const sp = request.nextUrl.searchParams
+    const classroomId = sp.get("classroom_id")
+    const startDate = sp.get("start_date")
+    const endDate = sp.get("end_date")
+    const month = sp.get("month")
 
     let start: string, end: string
     if (startDate && endDate) {
@@ -27,25 +23,103 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const filterClause = classroomId ? "AND ta.classroom_id = $3::int" : ""
+    const params: (string | number)[] = [start, end]
+    if (classroomId) params.push(Number(classroomId))
+
     const result = await pool.query(
       `SELECT
-        s.id, s.name, s.nis,
-        COUNT(CASE WHEN lower(a.status) = 'hadir' THEN 1 END)::int AS hadir,
-        COUNT(CASE WHEN lower(a.status) = 'sakit' THEN 1 END)::int AS sakit,
-        COUNT(CASE WHEN lower(a.status) = 'izin' THEN 1 END)::int AS izin,
-        COUNT(CASE WHEN lower(a.status) = 'alfa' THEN 1 END)::int AS alfa
-       FROM students s
-       LEFT JOIN attendance a ON a.student_id = s.id
-         AND (a.date + interval '7 hours')::date >= $2::date
-         AND (a.date + interval '7 hours')::date <= $3::date
-         AND a.deleted_at IS NULL
-       WHERE s.classroom_id = $1 AND s.deleted_at IS NULL AND (s.status = 'aktif' OR s.status IS NULL)
-       GROUP BY s.id, s.name, s.nis
-       ORDER BY s.name ASC`,
-      [classroomId, start, end]
+        ta.id AS attendance_id,
+        ta.date,
+        ta.classroom_id,
+        c.name AS classroom_name,
+        ta.teacher_id,
+        t.nama AS teacher_name,
+        ta.status,
+        ta.filled_by,
+        s.name AS filled_by_name,
+        ts.subject
+       FROM teacher_attendances ta
+       JOIN classrooms c ON c.id = ta.classroom_id AND c.deleted_at IS NULL
+       JOIN teachers t ON t.id = ta.teacher_id AND t.deleted_at IS NULL
+       LEFT JOIN students s ON s.id = ta.filled_by AND s.deleted_at IS NULL
+       LEFT JOIN teacher_schedules ts
+         ON ts.classroom_id = ta.classroom_id
+         AND ts.teacher_id = ta.teacher_id
+         AND ts.day_of_week = EXTRACT(ISODOW FROM ta.date)::int
+         AND ts.deleted_at IS NULL
+       WHERE ta.deleted_at IS NULL
+         AND ta.date >= $1::date
+         AND ta.date <= $2::date
+         ${filterClause}
+       ORDER BY ta.date DESC, c.name ASC, t.nama ASC`,
+      params
     )
 
-    return NextResponse.json(result.rows)
+    // Group by date → classroom
+    const dateMap = new Map<
+      string,
+      Map<
+        number,
+        {
+          classroom_name: string
+          hadir: number
+          tugas: number
+          tidak_hadir: number
+          entries: {
+            attendance_id: number
+            teacher_id: string
+            teacher_name: string
+            status: string
+            subject: string | null
+            filled_by_name: string | null
+          }[]
+        }
+      >
+    >()
+
+    for (const row of result.rows) {
+      // Normalize DATE / ISO timestamp to YYYY-MM-DD
+      const d = String(row.date).slice(0, 10)
+      const cid = row.classroom_id as number
+
+      if (!dateMap.has(d)) dateMap.set(d, new Map())
+      const cmap = dateMap.get(d)!
+
+      if (!cmap.has(cid)) {
+        cmap.set(cid, {
+          classroom_name: row.classroom_name,
+          hadir: 0,
+          tugas: 0,
+          tidak_hadir: 0,
+          entries: [],
+        })
+      }
+
+      const g = cmap.get(cid)!
+      g.entries.push({
+        attendance_id: row.attendance_id,
+        teacher_id: row.teacher_id,
+        teacher_name: row.teacher_name,
+        status: row.status,
+        subject: row.subject || null,
+        filled_by_name: row.filled_by_name,
+      })
+
+      if (row.status === "hadir") g.hadir++
+      else if (row.status === "tugas") g.tugas++
+      else if (row.status === "tidak_hadir") g.tidak_hadir++
+    }
+
+    const dates = Array.from(dateMap.entries()).map(([date, cmap]) => ({
+      date,
+      classrooms: Array.from(cmap.entries()).map(([classroom_id, data]) => ({
+        classroom_id,
+        ...data,
+      })),
+    }))
+
+    return NextResponse.json({ start_date: start, end_date: end, dates })
   } catch (error) {
     console.error("Error guru rekap:", error)
     return NextResponse.json({ error: "Gagal memuat rekap" }, { status: 500 })

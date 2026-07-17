@@ -90,7 +90,20 @@ const otherNavigation = [
   },
   { title: "Mutasi/Keluar", href: "/dashboard/mutations", icon: UserXIcon },
   { title: "Laporan", href: "/dashboard/reports", icon: FileTextIcon },
+  {
+    title: "Rekap Guru",
+    href: "/dashboard/rekap-guru",
+    icon: HistoryIcon,
+  },
 ]
+
+/** Menu yang boleh diakses role kurikulum (laporan & rekap guru). */
+const KURIKULUM_ALLOWED_HREFS = [
+  "/dashboard/reports",
+  "/dashboard/rekap-guru",
+] as const
+
+const KURIKULUM_DEFAULT_HREF = "/dashboard/reports"
 
 const masterNavigation = [
   { title: "Siswa", href: "/dashboard/data-master/siswa", icon: UsersIcon },
@@ -494,21 +507,28 @@ function DashboardSidebar({
   const isGuru = role?.toLowerCase() === "guru"
   const isBk = role?.toLowerCase() === "guru_bk"
   const isKesiswaan = role?.toLowerCase() === "kesiswaan"
-  const canShowMaster = role !== null && !isGuru && !isBk
-  const canShowBk = isAdmin || isBk || isKesiswaan
-  const canShowAdmin = isAdmin || isKesiswaan
+  const isKurikulum = role?.toLowerCase() === "kurikulum"
+  const canShowMaster = role !== null && !isGuru && !isBk && !isKurikulum
+  const canShowBk = (isAdmin || isBk || isKesiswaan) && !isKurikulum
+  const canShowAdmin = (isAdmin || isKesiswaan) && !isKurikulum
+  const canShowDashboardHome = !isKurikulum
   const visibleMasterNavigation = masterNavigation.filter(
     (item) => !item.adminOnly || isAdmin
   )
+  const visibleOtherNavigation = isKurikulum
+    ? otherNavigation.filter((item) =>
+        KURIKULUM_ALLOWED_HREFS.some(
+          (href) => item.href === href || item.href.startsWith(`${href}/`)
+        )
+      )
+    : otherNavigation
   const isMasterActive = visibleMasterNavigation.some((item) =>
     pathname.startsWith(item.href)
   )
   const isSettingActive = settingNavigation.some((item) =>
     pathname.startsWith(item.href)
   )
-  const isBkActive = bkNavigation.some((item) =>
-    pathname.startsWith(item.href)
-  )
+  const isBkActive = bkNavigation.some((item) => pathname.startsWith(item.href))
   const visibleMenus = {
     master: openMenus.master || isMasterActive,
     setting: openMenus.setting || isSettingActive,
@@ -516,14 +536,21 @@ function DashboardSidebar({
   }
 
   useEffect(() => {
+    if (isKurikulum) {
+      const allowed = KURIKULUM_ALLOWED_HREFS.some(
+        (href) => pathname === href || pathname.startsWith(`${href}/`)
+      )
+      if (!allowed) {
+        router.replace(KURIKULUM_DEFAULT_HREF)
+      }
+      return
+    }
+
     if (isGuru && pathname.startsWith("/dashboard/data-master")) {
       router.replace("/dashboard")
     }
 
-    if (
-      (isGuru || isBk) &&
-      pathname.startsWith("/dashboard/kenaikan-kelas")
-    ) {
+    if ((isGuru || isBk) && pathname.startsWith("/dashboard/kenaikan-kelas")) {
       router.replace("/dashboard")
     }
 
@@ -535,7 +562,17 @@ function DashboardSidebar({
     ) {
       router.replace("/dashboard")
     }
-  }, [isAdmin, isBk, isGuru, isKesiswaan, isSettingActive, pathname, role, router])
+  }, [
+    isAdmin,
+    isBk,
+    isGuru,
+    isKesiswaan,
+    isKurikulum,
+    isSettingActive,
+    pathname,
+    role,
+    router,
+  ])
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -543,7 +580,7 @@ function DashboardSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href="/dashboard">
+              <Link href={isKurikulum ? KURIKULUM_DEFAULT_HREF : "/dashboard"}>
                 <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-background ring-1 ring-border">
                   <Image
                     src="/logo.png"
@@ -569,27 +606,29 @@ function DashboardSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {dashboardNavigation.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    tooltip={item.title}
-                  >
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {canShowDashboardHome ? (
+          <SidebarGroup>
+            <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {dashboardNavigation.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={item.title}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ) : null}
 
         {canShowMaster ? (
           <SidebarGroup>
@@ -639,10 +678,12 @@ function DashboardSidebar({
         ) : null}
 
         <SidebarGroup>
-          <SidebarGroupLabel>Menu Lain</SidebarGroupLabel>
+          <SidebarGroupLabel>
+            {isKurikulum ? "Menu Kurikulum" : "Menu Lain"}
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {otherNavigation.map((item) => {
+              {visibleOtherNavigation.map((item) => {
                 const isActive =
                   item.href !== "#" && pathname.startsWith(item.href)
 

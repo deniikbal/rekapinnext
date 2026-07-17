@@ -150,8 +150,7 @@ export default function DataSiswaPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [deletedSearchTerm, setDeletedSearchTerm] = useState("")
   const [classroomFilter, setClassroomFilter] = useState("ALL")
-  const [deletedClassroomFilter, setDeletedClassroomFilter] =
-    useState("ALL")
+  const [deletedClassroomFilter, setDeletedClassroomFilter] = useState("ALL")
   const [genderFilter, setGenderFilter] = useState("ALL")
   const [roleFilter, setRoleFilter] = useState("ALL")
   const [currentPage, setCurrentPage] = useState(1)
@@ -184,7 +183,8 @@ export default function DataSiswaPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [activeBulkDeleteOpen, setActiveBulkDeleteOpen] = useState(false)
   const [bulkRoleOpen, setBulkRoleOpen] = useState(false)
-  const [bulkRoleTarget, setBulkRoleTarget] = useState<StudentOrganizationRole>("none")
+  const [bulkRoleTarget, setBulkRoleTarget] =
+    useState<StudentOrganizationRole>("none")
   const [isBulkRoleUpdating, setIsBulkRoleUpdating] = useState(false)
   const [isRestoring, setIsRestoring] = useState(false)
 
@@ -329,7 +329,8 @@ export default function DataSiswaPage() {
       })
   }, [deletedStudents, deletedSearchTerm, deletedClassroomFilter, classroomMap])
 
-  const statsSource = tab === "active" ? filteredStudents : deletedFilteredStudents
+  const statsSource =
+    tab === "active" ? filteredStudents : deletedFilteredStudents
 
   const stats = useMemo(
     () => ({
@@ -431,18 +432,13 @@ export default function DataSiswaPage() {
     if (!bulkDeleteOpen) return
     setIsDeleting(true)
     try {
-      const res = await fetch(
-        "/api/students?permanent=true",
-        {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: [...selectedIds] }),
-        }
-      )
+      const res = await fetch("/api/students?permanent=true", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [...selectedIds] }),
+      })
       if (!res.ok) throw new Error("Gagal menghapus permanen")
-      setDeletedStudents((prev) =>
-        prev.filter((s) => !selectedIds.has(s.id))
-      )
+      setDeletedStudents((prev) => prev.filter((s) => !selectedIds.has(s.id)))
       toast.success(`${selectedIds.size} siswa dihapus permanen`)
       setSelectedIds(new Set())
       setBulkDeleteOpen(false)
@@ -463,9 +459,7 @@ export default function DataSiswaPage() {
         body: JSON.stringify({ ids: [...activeSelectedIds] }),
       })
       if (!res.ok) throw new Error("Gagal menghapus data")
-      setStudents((prev) =>
-        prev.filter((s) => !activeSelectedIds.has(s.id))
-      )
+      setStudents((prev) => prev.filter((s) => !activeSelectedIds.has(s.id)))
       toast.success(`${activeSelectedIds.size} siswa berhasil dihapus`)
       setActiveSelectedIds(new Set())
       setActiveBulkDeleteOpen(false)
@@ -802,7 +796,8 @@ export default function DataSiswaPage() {
             Data Siswa
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola data identitas, kelas, status, dan peran siswa aktif &amp; non-aktif.
+            Kelola data identitas, kelas, status, dan peran siswa aktif &amp;
+            non-aktif.
           </p>
         </section>
 
@@ -856,457 +851,464 @@ export default function DataSiswaPage() {
 
           <TabsContent value="active">
             <Card>
-          <CardHeader className="border-b">
-            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <CardTitle>Daftar Siswa</CardTitle>
-                  <Badge variant="secondary" className="font-normal">
-                    {filteredStudents.length} hasil
-                  </Badge>
-                </div>
-                <CardDescription>
-                  Cari dan filter siswa berdasarkan kelas, jenis kelamin, atau
-                  peran.
-                </CardDescription>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
-                {activeSelectedIds.size > 0 ? (
-                  <>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="gap-2">
-                          <UserCheckIcon className="size-4" />
-                          Ubah Peran ({activeSelectedIds.size})
-                          <ChevronDownIcon className="size-3.5 opacity-50" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setBulkRoleTarget("sekretaris")
-                            setBulkRoleOpen(true)
-                          }}
-                        >
-                          <ShieldIcon className="size-4" />
-                          Jadikan Sekretaris
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setBulkRoleTarget("osis")
-                            setBulkRoleOpen(true)
-                          }}
-                        >
-                          <UsersIcon className="size-4" />
-                          Jadikan OSIS
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setBulkRoleTarget("none")
-                            setBulkRoleOpen(true)
-                          }}
-                        >
-                          <UserXIcon className="size-4" />
-                          Hapus Peran
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                    <Button
-                      variant="destructive"
-                      className="gap-2"
-                      onClick={() => setActiveBulkDeleteOpen(true)}
-                    >
-                      <Trash2Icon className="size-4" />
-                      Hapus ({activeSelectedIds.size})
-                    </Button>
-                  </>
-                ) : null}
-                <Button
-                  variant="outline"
-                  className="gap-2"
-                  onClick={() => setIsImportOpen(true)}
-                >
-                  <UploadIcon className="size-4" />
-                  Import Excel
-                </Button>
-                <Button className="gap-2" onClick={openCreateForm}>
-                  <PlusIcon className="size-4" />
-                  Tambah Siswa
-                </Button>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-3 md:grid-cols-12">
-              <div className="relative md:col-span-4">
-                <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Cari nama, NIS, kelas..."
-                  value={searchTerm}
-                  onChange={(event) => handleSearchChange(event.target.value)}
-                  className="pl-8"
-                />
-              </div>
-
-              <div className="md:col-span-3">
-                <Select
-                  value={classroomFilter}
-                  onValueChange={handleClassroomFilterChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <div className="flex items-center gap-2 truncate">
-                      <FilterIcon className="size-4 text-muted-foreground" />
-                      <SelectValue placeholder="Semua Kelas" />
+              <CardHeader className="border-b">
+                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2">
+                      <CardTitle>Daftar Siswa</CardTitle>
+                      <Badge variant="secondary" className="font-normal">
+                        {filteredStudents.length} hasil
+                      </Badge>
                     </div>
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    <SelectItem value="ALL">Semua Kelas</SelectItem>
-                    {sortedClassrooms.map((classroom) => (
-                      <SelectItem
-                        key={classroom.id}
-                        value={String(classroom.id)}
-                      >
-                        {classroom.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="md:col-span-2">
-                <Select
-                  value={genderFilter}
-                  onValueChange={handleGenderFilterChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Gender" />
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    <SelectItem value="ALL">Semua Gender</SelectItem>
-                    <SelectItem value="L">Laki-laki</SelectItem>
-                    <SelectItem value="P">Perempuan</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="md:col-span-2">
-                <Select
-                  value={roleFilter}
-                  onValueChange={handleRoleFilterChange}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Peran" />
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    <SelectItem value="ALL">Semua Peran</SelectItem>
-                    <SelectItem value="sekretaris">Sekretaris</SelectItem>
-                    <SelectItem value="osis">OSIS</SelectItem>
-                    <SelectItem value="none">Tidak ada</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="md:col-span-1">
-                <Button
-                  variant="outline"
-                  className="w-full gap-2"
-                  onClick={resetFilters}
-                  disabled={!hasActiveFilter}
-                >
-                  <RotateCcwIcon className="size-4" />
-                  <span className="sr-only md:not-sr-only">Reset</span>
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-                <div className="overflow-hidden rounded-lg border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="w-10">
-                      <Checkbox
-                        checked={
-                          paginatedStudents.length > 0 &&
-                          activeSelectedIds.size ===
-                            paginatedStudents.length
-                        }
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setActiveSelectedIds(
-                              new Set(paginatedStudents.map((s) => s.id))
-                            )
-                          } else {
-                            setActiveSelectedIds(new Set())
-                          }
-                        }}
-                        aria-label="Pilih semua"
-                      />
-                    </TableHead>
-                    <TableHead className="w-12 text-center">#</TableHead>
-                    <TableHead>Nama</TableHead>
-                    <TableHead>NIS</TableHead>
-                    <TableHead>Gender</TableHead>
-                    <TableHead>Kelas</TableHead>
-                    <TableHead>Peran</TableHead>
-                    <TableHead className="w-32 text-right">Aksi</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loading ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="h-32 text-center">
-                        <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                          <Loader2Icon className="size-4 animate-spin" />
-                          Memuat data...
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : filteredStudents.length === 0 ? (
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={8} className="h-48 text-center">
-                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
-                          <div className="rounded-full bg-muted p-4">
-                            <GraduationCapIcon className="size-7" />
-                          </div>
-                          <div className="space-y-1">
-                            <div className="font-medium text-foreground">
-                              {hasActiveFilter
-                                ? "Tidak ada hasil yang cocok"
-                                : "Belum ada data siswa"}
-                            </div>
-                            <p className="text-sm">
-                              {hasActiveFilter
-                                ? "Coba ubah kata kunci atau atur ulang filter."
-                                : "Tambahkan data siswa untuk mulai."}
-                            </p>
-                          </div>
-                          {hasActiveFilter ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={resetFilters}
-                            >
-                              <RotateCcwIcon className="size-4" />
-                              Reset filter
+                    <CardDescription>
+                      Cari dan filter siswa berdasarkan kelas, jenis kelamin,
+                      atau peran.
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+                    {activeSelectedIds.size > 0 ? (
+                      <>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="outline" className="gap-2">
+                              <UserCheckIcon className="size-4" />
+                              Ubah Peran ({activeSelectedIds.size})
+                              <ChevronDownIcon className="size-3.5 opacity-50" />
                             </Button>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    paginatedStudents.map((student, index) => {
-                      const role = getStudentOrganizationRole(student)
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setBulkRoleTarget("sekretaris")
+                                setBulkRoleOpen(true)
+                              }}
+                            >
+                              <ShieldIcon className="size-4" />
+                              Jadikan Sekretaris
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setBulkRoleTarget("osis")
+                                setBulkRoleOpen(true)
+                              }}
+                            >
+                              <UsersIcon className="size-4" />
+                              Jadikan OSIS
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setBulkRoleTarget("none")
+                                setBulkRoleOpen(true)
+                              }}
+                            >
+                              <UserXIcon className="size-4" />
+                              Hapus Peran
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Button
+                          variant="destructive"
+                          className="gap-2"
+                          onClick={() => setActiveBulkDeleteOpen(true)}
+                        >
+                          <Trash2Icon className="size-4" />
+                          Hapus ({activeSelectedIds.size})
+                        </Button>
+                      </>
+                    ) : null}
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      onClick={() => setIsImportOpen(true)}
+                    >
+                      <UploadIcon className="size-4" />
+                      Import Excel
+                    </Button>
+                    <Button className="gap-2" onClick={openCreateForm}>
+                      <PlusIcon className="size-4" />
+                      Tambah Siswa
+                    </Button>
+                  </div>
+                </div>
 
-                      return (
-                          <TableRow
-                            key={student.id}
-                            className="transition-colors hover:bg-muted/40"
+                <div className="mt-4 grid gap-3 md:grid-cols-12">
+                  <div className="relative md:col-span-4">
+                    <SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Cari nama, NIS, kelas..."
+                      value={searchTerm}
+                      onChange={(event) =>
+                        handleSearchChange(event.target.value)
+                      }
+                      className="pl-8"
+                    />
+                  </div>
+
+                  <div className="md:col-span-3">
+                    <Select
+                      value={classroomFilter}
+                      onValueChange={handleClassroomFilterChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <div className="flex items-center gap-2 truncate">
+                          <FilterIcon className="size-4 text-muted-foreground" />
+                          <SelectValue placeholder="Semua Kelas" />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        <SelectItem value="ALL">Semua Kelas</SelectItem>
+                        {sortedClassrooms.map((classroom) => (
+                          <SelectItem
+                            key={classroom.id}
+                            value={String(classroom.id)}
                           >
-                            <TableCell>
-                              <Checkbox
-                                checked={activeSelectedIds.has(student.id)}
-                                onCheckedChange={(checked) => {
-                                  setActiveSelectedIds((prev) => {
-                                    const next = new Set(prev)
-                                    if (checked) next.add(student.id)
-                                    else next.delete(student.id)
-                                    return next
-                                  })
-                                }}
-                                aria-label={`Pilih ${student.name}`}
-                              />
-                            </TableCell>
-                            <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-                              {(safeCurrentPage - 1) * pageSize + index + 1}
-                            </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <Avatar size="sm">
-                                <AvatarFallback
-                                  className={cn(
-                                    "text-xs font-medium",
-                                    student.gender === "L"
-                                      ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
-                                      : "bg-pink-500/15 text-pink-700 dark:text-pink-300"
-                                  )}
-                                >
-                                  {getInitials(student.name)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="min-w-0">
-                                <p className="truncate font-medium">
-                                  {student.name}
-                                </p>
-                                <p className="truncate text-xs text-muted-foreground">
-                                  {student.email || "Email belum diisi"}
-                                </p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="font-mono text-xs text-muted-foreground">
-                            {student.nis || "-"}
-                          </TableCell>
-                          <TableCell>
-                            <GenderBadge gender={student.gender} />
-                          </TableCell>
-                          <TableCell>
-                            {student.classroom_id ? (
-                              <Badge variant="outline" className="font-normal">
-                                {classroomMap.get(student.classroom_id) ||
-                                  `Kelas ${student.classroom_id}`}
-                              </Badge>
-                            ) : (
-                              <span className="text-sm text-muted-foreground">
-                                -
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {role === "none" ? (
-                              <span className="text-sm text-muted-foreground">
-                                -
-                              </span>
-                            ) : (
-                              <RoleBadge role={role} />
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex justify-end gap-1.5">
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => openEditForm(student)}
-                              >
-                                <PencilIcon className="size-4" />
-                                <span className="sr-only">Edit</span>
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => openMutationForm(student)}
-                              >
-                                <UserXIcon className="size-4" />
-                                <span className="sr-only">Mutasi/Keluar</span>
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                onClick={() => setDeletingStudent(student)}
-                              >
-                                <Trash2Icon className="size-4" />
-                                <span className="sr-only">Hapus</span>
-                              </Button>
+                            {classroom.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Select
+                      value={genderFilter}
+                      onValueChange={handleGenderFilterChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Gender" />
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        <SelectItem value="ALL">Semua Gender</SelectItem>
+                        <SelectItem value="L">Laki-laki</SelectItem>
+                        <SelectItem value="P">Perempuan</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Select
+                      value={roleFilter}
+                      onValueChange={handleRoleFilterChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Peran" />
+                      </SelectTrigger>
+                      <SelectContent align="start">
+                        <SelectItem value="ALL">Semua Peran</SelectItem>
+                        <SelectItem value="sekretaris">Sekretaris</SelectItem>
+                        <SelectItem value="osis">OSIS</SelectItem>
+                        <SelectItem value="none">Tidak ada</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="md:col-span-1">
+                    <Button
+                      variant="outline"
+                      className="w-full gap-2"
+                      onClick={resetFilters}
+                      disabled={!hasActiveFilter}
+                    >
+                      <RotateCcwIcon className="size-4" />
+                      <span className="sr-only md:not-sr-only">Reset</span>
+                    </Button>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-hidden rounded-lg border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="w-10">
+                          <Checkbox
+                            checked={
+                              paginatedStudents.length > 0 &&
+                              activeSelectedIds.size ===
+                                paginatedStudents.length
+                            }
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setActiveSelectedIds(
+                                  new Set(paginatedStudents.map((s) => s.id))
+                                )
+                              } else {
+                                setActiveSelectedIds(new Set())
+                              }
+                            }}
+                            aria-label="Pilih semua"
+                          />
+                        </TableHead>
+                        <TableHead className="w-12 text-center">#</TableHead>
+                        <TableHead>Nama</TableHead>
+                        <TableHead>NIS</TableHead>
+                        <TableHead>Gender</TableHead>
+                        <TableHead>Kelas</TableHead>
+                        <TableHead>Peran</TableHead>
+                        <TableHead className="w-32 text-right">Aksi</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {loading ? (
+                        <TableRow>
+                          <TableCell colSpan={8} className="h-32 text-center">
+                            <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                              <Loader2Icon className="size-4 animate-spin" />
+                              Memuat data...
                             </div>
                           </TableCell>
                         </TableRow>
-                      )
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row">
-              <div className="flex flex-col items-center gap-3 sm:flex-row">
-                <p className="text-sm text-muted-foreground">
-                  Menampilkan{" "}
-                  <span className="font-medium text-foreground">
-                    {paginationFrom}
-                  </span>
-                  –
-                  <span className="font-medium text-foreground">
-                    {paginationTo}
-                  </span>{" "}
-                  dari{" "}
-                  <span className="font-medium text-foreground">
-                    {filteredStudents.length}
-                  </span>{" "}
-                  entri
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    Per halaman
-                  </span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={handlePageSizeChange}
-                  >
-                    <SelectTrigger className="h-8 w-[80px]">
-                      <SelectValue placeholder={String(pageSize)} />
-                    </SelectTrigger>
-                    <SelectContent align="end">
-                      {PAGE_SIZE_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={String(option)}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {totalPages > 1 ? (
-                <Pagination className="mx-0 w-auto">
-                  <PaginationContent>
-                    <PaginationItem>
-                      <PaginationPrevious
-                        href="#"
-                        text="Sebelumnya"
-                        className={
-                          safeCurrentPage === 1
-                            ? "pointer-events-none opacity-50"
-                            : undefined
-                        }
-                        onClick={(event) => {
-                          event.preventDefault()
-                          setCurrentPage((page) => Math.max(1, page - 1))
-                        }}
-                      />
-                    </PaginationItem>
-                    {pageRange.map((page, index) =>
-                      page === "..." ? (
-                        <PaginationItem key={`ellipsis-${index}`}>
-                          <PaginationEllipsis />
-                        </PaginationItem>
+                      ) : filteredStudents.length === 0 ? (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell colSpan={8} className="h-48 text-center">
+                            <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                              <div className="rounded-full bg-muted p-4">
+                                <GraduationCapIcon className="size-7" />
+                              </div>
+                              <div className="space-y-1">
+                                <div className="font-medium text-foreground">
+                                  {hasActiveFilter
+                                    ? "Tidak ada hasil yang cocok"
+                                    : "Belum ada data siswa"}
+                                </div>
+                                <p className="text-sm">
+                                  {hasActiveFilter
+                                    ? "Coba ubah kata kunci atau atur ulang filter."
+                                    : "Tambahkan data siswa untuk mulai."}
+                                </p>
+                              </div>
+                              {hasActiveFilter ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={resetFilters}
+                                >
+                                  <RotateCcwIcon className="size-4" />
+                                  Reset filter
+                                </Button>
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
                       ) : (
-                        <PaginationItem key={page}>
-                          <PaginationLink
+                        paginatedStudents.map((student, index) => {
+                          const role = getStudentOrganizationRole(student)
+
+                          return (
+                            <TableRow
+                              key={student.id}
+                              className="transition-colors hover:bg-muted/40"
+                            >
+                              <TableCell>
+                                <Checkbox
+                                  checked={activeSelectedIds.has(student.id)}
+                                  onCheckedChange={(checked) => {
+                                    setActiveSelectedIds((prev) => {
+                                      const next = new Set(prev)
+                                      if (checked) next.add(student.id)
+                                      else next.delete(student.id)
+                                      return next
+                                    })
+                                  }}
+                                  aria-label={`Pilih ${student.name}`}
+                                />
+                              </TableCell>
+                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                                {(safeCurrentPage - 1) * pageSize + index + 1}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-3">
+                                  <Avatar size="sm">
+                                    <AvatarFallback
+                                      className={cn(
+                                        "text-xs font-medium",
+                                        student.gender === "L"
+                                          ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                                          : "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                                      )}
+                                    >
+                                      {getInitials(student.name)}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-medium">
+                                      {student.name}
+                                    </p>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                      {student.email || "Email belum diisi"}
+                                    </p>
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground">
+                                {student.nis || "-"}
+                              </TableCell>
+                              <TableCell>
+                                <GenderBadge gender={student.gender} />
+                              </TableCell>
+                              <TableCell>
+                                {student.classroom_id ? (
+                                  <Badge
+                                    variant="outline"
+                                    className="font-normal"
+                                  >
+                                    {classroomMap.get(student.classroom_id) ||
+                                      `Kelas ${student.classroom_id}`}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-sm text-muted-foreground">
+                                    -
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                {role === "none" ? (
+                                  <span className="text-sm text-muted-foreground">
+                                    -
+                                  </span>
+                                ) : (
+                                  <RoleBadge role={role} />
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex justify-end gap-1.5">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    onClick={() => openEditForm(student)}
+                                  >
+                                    <PencilIcon className="size-4" />
+                                    <span className="sr-only">Edit</span>
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    onClick={() => openMutationForm(student)}
+                                  >
+                                    <UserXIcon className="size-4" />
+                                    <span className="sr-only">
+                                      Mutasi/Keluar
+                                    </span>
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    onClick={() => setDeletingStudent(student)}
+                                  >
+                                    <Trash2Icon className="size-4" />
+                                    <span className="sr-only">Hapus</span>
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row">
+                  <div className="flex flex-col items-center gap-3 sm:flex-row">
+                    <p className="text-sm text-muted-foreground">
+                      Menampilkan{" "}
+                      <span className="font-medium text-foreground">
+                        {paginationFrom}
+                      </span>
+                      –
+                      <span className="font-medium text-foreground">
+                        {paginationTo}
+                      </span>{" "}
+                      dari{" "}
+                      <span className="font-medium text-foreground">
+                        {filteredStudents.length}
+                      </span>{" "}
+                      entri
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">
+                        Per halaman
+                      </span>
+                      <Select
+                        value={String(pageSize)}
+                        onValueChange={handlePageSizeChange}
+                      >
+                        <SelectTrigger className="h-8 w-[80px]">
+                          <SelectValue placeholder={String(pageSize)} />
+                        </SelectTrigger>
+                        <SelectContent align="end">
+                          {PAGE_SIZE_OPTIONS.map((option) => (
+                            <SelectItem key={option} value={String(option)}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  {totalPages > 1 ? (
+                    <Pagination className="mx-0 w-auto">
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious
                             href="#"
-                            isActive={page === safeCurrentPage}
+                            text="Sebelumnya"
+                            className={
+                              safeCurrentPage === 1
+                                ? "pointer-events-none opacity-50"
+                                : undefined
+                            }
                             onClick={(event) => {
                               event.preventDefault()
-                              setCurrentPage(page)
+                              setCurrentPage((page) => Math.max(1, page - 1))
                             }}
-                          >
-                            {page}
-                          </PaginationLink>
+                          />
                         </PaginationItem>
-                      )
-                    )}
-                    <PaginationItem>
-                      <PaginationNext
-                        href="#"
-                        text="Berikutnya"
-                        className={
-                          safeCurrentPage === totalPages
-                            ? "pointer-events-none opacity-50"
-                            : undefined
-                        }
-                        onClick={(event) => {
-                          event.preventDefault()
-                          setCurrentPage((page) =>
-                            Math.min(totalPages, page + 1)
+                        {pageRange.map((page, index) =>
+                          page === "..." ? (
+                            <PaginationItem key={`ellipsis-${index}`}>
+                              <PaginationEllipsis />
+                            </PaginationItem>
+                          ) : (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
+                                isActive={page === safeCurrentPage}
+                                onClick={(event) => {
+                                  event.preventDefault()
+                                  setCurrentPage(page)
+                                }}
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
                           )
-                        }}
-                      />
-                    </PaginationItem>
-                  </PaginationContent>
-                </Pagination>
-              ) : null}
-            </div>
-          </CardContent>
-        </Card>
+                        )}
+                        <PaginationItem>
+                          <PaginationNext
+                            href="#"
+                            text="Berikutnya"
+                            className={
+                              safeCurrentPage === totalPages
+                                ? "pointer-events-none opacity-50"
+                                : undefined
+                            }
+                            onClick={(event) => {
+                              event.preventDefault()
+                              setCurrentPage((page) =>
+                                Math.min(totalPages, page + 1)
+                              )
+                            }}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="deleted">
@@ -1442,18 +1444,13 @@ export default function DataSiswaPage() {
                         <TableHead>Gender</TableHead>
                         <TableHead>Kelas</TableHead>
                         <TableHead>Dihapus Pada</TableHead>
-                        <TableHead className="w-40 text-right">
-                          Aksi
-                        </TableHead>
+                        <TableHead className="w-40 text-right">Aksi</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {loading ? (
                         <TableRow>
-                          <TableCell
-                            colSpan={8}
-                            className="h-32 text-center"
-                          >
+                          <TableCell colSpan={8} className="h-32 text-center">
                             <div className="flex items-center justify-center gap-2 text-muted-foreground">
                               <Loader2Icon className="size-4 animate-spin" />
                               Memuat data...
@@ -1462,10 +1459,7 @@ export default function DataSiswaPage() {
                         </TableRow>
                       ) : deletedFilteredStudents.length === 0 ? (
                         <TableRow className="hover:bg-transparent">
-                          <TableCell
-                            colSpan={8}
-                            className="h-48 text-center"
-                          >
+                          <TableCell colSpan={8} className="h-48 text-center">
                             <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                               <div className="rounded-full bg-muted p-4">
                                 <GraduationCapIcon className="size-7" />
@@ -2096,7 +2090,7 @@ export default function DataSiswaPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-3xl max-h-[85dvh] overflow-y-auto">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Import Data Siswa</DialogTitle>
             <DialogDescription>

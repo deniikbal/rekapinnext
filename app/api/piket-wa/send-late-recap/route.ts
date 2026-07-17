@@ -18,7 +18,10 @@ export async function POST(request: NextRequest) {
 
     if (!students || !Array.isArray(students) || students.length === 0) {
       return NextResponse.json(
-        { error: "students wajib berupa array nama siswa dan tidak boleh kosong" },
+        {
+          error:
+            "students wajib berupa array nama siswa dan tidak boleh kosong",
+        },
         { status: 400 }
       )
     }
@@ -42,14 +45,18 @@ export async function POST(request: NextRequest) {
     // 2. Validasi nomor WA
     if (!target) {
       return NextResponse.json(
-        { error: `Kelas ${classroom.name} belum memiliki nomor WhatsApp wali kelas` },
+        {
+          error: `Kelas ${classroom.name} belum memiliki nomor WhatsApp wali kelas`,
+        },
         { status: 400 }
       )
     }
 
     if (target.endsWith("@g.us")) {
       return NextResponse.json(
-        { error: `Nomor WhatsApp kelas ${classroom.name} berupa ID Grup WA. Pengiriman ke grup dilewati.` },
+        {
+          error: `Nomor WhatsApp kelas ${classroom.name} berupa ID Grup WA. Pengiriman ke grup dilewati.`,
+        },
         { status: 400 }
       )
     }
@@ -87,7 +94,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Error in send-late-recap API:", error)
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Terjadi kesalahan internal" },
+      {
+        error:
+          error instanceof Error ? error.message : "Terjadi kesalahan internal",
+      },
       { status: 500 }
     )
   }

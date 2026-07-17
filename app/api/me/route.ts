@@ -20,7 +20,10 @@ export async function GET() {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "User tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     return NextResponse.json(result.rows[0])

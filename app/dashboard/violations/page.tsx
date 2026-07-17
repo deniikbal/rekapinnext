@@ -434,11 +434,17 @@ export default function ViolationsPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="hidden md:table-cell w-12 text-center">#</TableHead>
+                    <TableHead className="hidden w-12 text-center md:table-cell">
+                      #
+                    </TableHead>
                     <TableHead className="min-w-[160px]">Siswa</TableHead>
-                    <TableHead className="hidden md:table-cell w-24">Kelas</TableHead>
+                    <TableHead className="hidden w-24 md:table-cell">
+                      Kelas
+                    </TableHead>
                     <TableHead className="min-w-[180px]">Pelanggaran</TableHead>
-                    <TableHead className="hidden md:table-cell w-32">Tanggal</TableHead>
+                    <TableHead className="hidden w-32 md:table-cell">
+                      Tanggal
+                    </TableHead>
                     <TableHead className="w-20 text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -481,7 +487,7 @@ export default function ViolationsPage() {
                         key={item.id}
                         className="transition-colors hover:bg-muted/40"
                       >
-                        <TableCell className="hidden md:table-cell text-center text-sm text-muted-foreground tabular-nums">
+                        <TableCell className="hidden text-center text-sm text-muted-foreground tabular-nums md:table-cell">
                           {(safeCurrentPage - 1) * pageSize + index + 1}
                         </TableCell>
                         <TableCell>
@@ -490,8 +496,10 @@ export default function ViolationsPage() {
                             NIS {item.nis || "-"}
                           </div>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">{item.classroom || "-"}</TableCell>
-                        <TableCell className="break-words whitespace-normal min-w-[180px]">
+                        <TableCell className="hidden md:table-cell">
+                          {item.classroom || "-"}
+                        </TableCell>
+                        <TableCell className="min-w-[180px] break-words whitespace-normal">
                           <div className="line-clamp-2 font-medium">
                             {item.violation_name}
                           </div>
@@ -499,7 +507,9 @@ export default function ViolationsPage() {
                             {item.points} poin · {item.level || "-"}
                           </div>
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">{formatDate(item.date)}</TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          {formatDate(item.date)}
+                        </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-2">
                             <Button

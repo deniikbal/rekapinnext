@@ -71,6 +71,18 @@ const BarcodeScannerDialog = dynamic(
   { ssr: false }
 )
 
+const SekretarisTab = dynamic(
+  () => import("@/components/sekretaris-tab").then((mod) => mod.SekretarisTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">
+        Memuat...
+      </div>
+    ),
+  }
+)
+
 const storageKey = "rekapin-student-nis"
 
 const SCHOOL_INFO = {
@@ -84,6 +96,7 @@ type StudentPortal = {
     name: string
     nis: string
     photo: string | null
+    classroom_id: number | null
     classroom: string
     homeroom: string
     is_chief: boolean
@@ -446,7 +459,7 @@ function LoginView({
           className="mt-2 h-auto rounded-full px-4 py-1.5 text-[11px] font-black tracking-[0.14em] text-muted-foreground uppercase"
           asChild
         >
-          <a href="/login">Login Guru / Wali Kelas</a>
+          <a href="/guru">Login Guru / Wali Kelas</a>
         </Button>
       </div>
 
@@ -483,12 +496,19 @@ type StudentTab =
   | "notifikasi"
   | "kelas"
   | "piket"
+  | "rekapguru"
   | "profile"
 
 const studentTabs = [
   { value: "home", label: "Beranda", icon: HomeIcon },
   { value: "history", label: "Riwayat", icon: HistoryIcon },
   { value: "kelas", label: "Absen", icon: SchoolIcon, captainOnly: true },
+  {
+    value: "rekapguru",
+    label: "Guru",
+    icon: BookOpenIcon,
+    sekretarisOnly: true,
+  },
   { value: "piket", label: "Piket", icon: ShieldAlertIcon, osisOnly: true },
   { value: "notifikasi", label: "Poin", icon: SparklesIcon },
   { value: "profile", label: "Profil", icon: UserRoundIcon },
@@ -586,6 +606,11 @@ function AttendanceView({
         <CaptainTab portal={portal} />
       ) : null}
 
+      {activeTab === "rekapguru" &&
+      portal.student.organization_role === "sekretaris" ? (
+        <SekretarisTab portal={portal} />
+      ) : null}
+
       {activeTab === "piket" && portal.student.organization_role === "osis" ? (
         <PiketMobile embedded />
       ) : null}
@@ -604,6 +629,7 @@ function AttendanceView({
         onTabChange={setActiveTab}
         isCaptain={portal.student.is_chief}
         isOsis={portal.student.organization_role === "osis"}
+        isSekretaris={portal.student.organization_role === "sekretaris"}
       />
     </div>
   )
@@ -3200,15 +3226,18 @@ function StudentBottomNav({
   onTabChange,
   isCaptain,
   isOsis,
+  isSekretaris,
 }: {
   activeTab: StudentTab
   onTabChange: (tab: StudentTab) => void
   isCaptain: boolean
   isOsis: boolean
+  isSekretaris: boolean
 }) {
   const visibleTabs = studentTabs.filter((tab) => {
     if ("captainOnly" in tab && tab.captainOnly) return isCaptain
     if ("osisOnly" in tab && tab.osisOnly) return isOsis
+    if ("sekretarisOnly" in tab && tab.sekretarisOnly) return isSekretaris
     return true
   })
 

@@ -160,19 +160,23 @@ export default function AbsensiPage() {
     })
   }, [classroom, query, rows, status])
 
-  const effectivePageSize = pageSize === "all" ? filteredRows.length || 1 : pageSize
+  const effectivePageSize =
+    pageSize === "all" ? filteredRows.length || 1 : pageSize
   const totalPages = Math.max(
     1,
     Math.ceil(filteredRows.length / effectivePageSize)
   )
-  const safeCurrentPage = pageSize === "all" ? 1 : Math.min(currentPage, totalPages)
+  const safeCurrentPage =
+    pageSize === "all" ? 1 : Math.min(currentPage, totalPages)
   const pageRange = buildPageRange(safeCurrentPage, totalPages)
   const paginatedRows = filteredRows.slice(
     (safeCurrentPage - 1) * effectivePageSize,
     safeCurrentPage * effectivePageSize
   )
   const paginationFrom =
-    filteredRows.length === 0 ? 0 : (safeCurrentPage - 1) * effectivePageSize + 1
+    filteredRows.length === 0
+      ? 0
+      : (safeCurrentPage - 1) * effectivePageSize + 1
   const paginationTo = Math.min(
     safeCurrentPage * effectivePageSize,
     filteredRows.length
@@ -399,9 +403,7 @@ export default function AbsensiPage() {
                 </CardDescription>
               </div>
               <Badge
-                variant={
-                  missingClassrooms.length ? "destructive" : "secondary"
-                }
+                variant={missingClassrooms.length ? "destructive" : "secondary"}
               >
                 {missingClassrooms.length} kelas
               </Badge>
@@ -513,13 +515,19 @@ export default function AbsensiPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="Semua Status">Semua Status</SelectItem>
-                {(["Hadir", "Sakit", "Izin", "Alfa", "Belum Absen"] as AttendanceStatus[]).map(
-                  (item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  )
-                )}
+                {(
+                  [
+                    "Hadir",
+                    "Sakit",
+                    "Izin",
+                    "Alfa",
+                    "Belum Absen",
+                  ] as AttendanceStatus[]
+                ).map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <Button
@@ -630,7 +638,9 @@ export default function AbsensiPage() {
                         <StatusBadge status={row.status} />
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {row.status === "Belum Absen" ? "-" : row.attendance_time || "-"}
+                        {row.status === "Belum Absen"
+                          ? "-"
+                          : row.attendance_time || "-"}
                       </TableCell>
                     </TableRow>
                   ))
@@ -657,9 +667,7 @@ export default function AbsensiPage() {
               entri.
             </p>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">
-                Per halaman
-              </span>
+              <span className="text-xs text-muted-foreground">Per halaman</span>
               <Select
                 value={String(pageSize)}
                 onValueChange={handlePageSizeChange}
@@ -668,7 +676,9 @@ export default function AbsensiPage() {
                   className="h-8 w-[90px]"
                   aria-label="Jumlah data per halaman"
                 >
-                  <SelectValue placeholder={pageSize === "all" ? "All" : String(pageSize)} />
+                  <SelectValue
+                    placeholder={pageSize === "all" ? "All" : String(pageSize)}
+                  />
                 </SelectTrigger>
                 <SelectContent align="end" position="popper">
                   {PAGE_SIZE_OPTIONS.map((option) => (
@@ -820,10 +830,7 @@ function statusStyle(status: AttendanceStatus): CSSProperties | undefined {
 
 function StatusBadge({ status }: { status: AttendanceStatus }) {
   return (
-    <Badge
-      variant="outline"
-      style={statusStyle(status)}
-    >
+    <Badge variant="outline" style={statusStyle(status)}>
       {status}
     </Badge>
   )

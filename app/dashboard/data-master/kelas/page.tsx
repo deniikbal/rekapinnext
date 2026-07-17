@@ -114,7 +114,9 @@ export default function DataKelasPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [teacherFilter, setTeacherFilter] = useState("ALL")
   const [waFilter, setWaFilter] = useState("ALL")
-  const [levelFilter, setLevelFilter] = useState<"ALL" | "X" | "XI" | "XII">("ALL")
+  const [levelFilter, setLevelFilter] = useState<"ALL" | "X" | "XI" | "XII">(
+    "ALL"
+  )
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
@@ -184,7 +186,9 @@ export default function DataKelasPage() {
       if (m) kelasCounts[m[0] as keyof typeof kelasCounts]++
     }
     for (const s of students) {
-      const level = s.classroom_id ? classroomLevelMap.get(s.classroom_id) : undefined
+      const level = s.classroom_id
+        ? classroomLevelMap.get(s.classroom_id)
+        : undefined
       if (level) siswaCounts[level as keyof typeof siswaCounts]++
     }
     return {
@@ -230,7 +234,9 @@ export default function DataKelasPage() {
 
   const filteredStudents = useMemo(() => {
     const classroomIds = new Set(filteredClassrooms.map((c) => c.id))
-    return students.filter((s) => s.classroom_id != null && classroomIds.has(s.classroom_id))
+    return students.filter(
+      (s) => s.classroom_id != null && classroomIds.has(s.classroom_id)
+    )
   }, [students, filteredClassrooms])
 
   const totalPages = Math.max(
@@ -250,7 +256,10 @@ export default function DataKelasPage() {
     filteredClassrooms.length
   )
   const hasActiveFilter =
-    searchTerm.trim() !== "" || teacherFilter !== "ALL" || waFilter !== "ALL" || levelFilter !== "ALL"
+    searchTerm.trim() !== "" ||
+    teacherFilter !== "ALL" ||
+    waFilter !== "ALL" ||
+    levelFilter !== "ALL"
 
   function handleSearchChange(value: string) {
     setSearchTerm(value)
@@ -376,16 +385,20 @@ export default function DataKelasPage() {
       { header: "Jenis Kelamin", key: "gender", width: 16 },
     ]
 
-    const sorted = [...filteredStudents].sort((a, b) => a.name.localeCompare(b.name, "id"))
+    const sorted = [...filteredStudents].sort((a, b) =>
+      a.name.localeCompare(b.name, "id")
+    )
     for (const s of sorted) {
       const kelasName = s.classroom_id
-        ? (classrooms.find((c) => c.id === s.classroom_id)?.name || String(s.classroom_id))
+        ? classrooms.find((c) => c.id === s.classroom_id)?.name ||
+          String(s.classroom_id)
         : "-"
       worksheet.addRow({
         name: s.name,
         nis: s.nis || "-",
         kelas: kelasName,
-        gender: s.gender === "L" ? "Laki-laki" : s.gender === "P" ? "Perempuan" : "-",
+        gender:
+          s.gender === "L" ? "Laki-laki" : s.gender === "P" ? "Perempuan" : "-",
       })
     }
 
@@ -1067,7 +1080,7 @@ function StatCard({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-all hover:shadow-md cursor-pointer select-none",
+        "relative cursor-pointer overflow-hidden transition-all select-none hover:shadow-md",
         isActive && "ring-2 ring-offset-2",
         ringClass
       )}

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
+  BookOpenIcon,
   CheckCircle2Icon,
   ClipboardListIcon,
   EyeIcon,
@@ -147,6 +148,7 @@ export default function UsersPage() {
       guru: users.filter((user) => user.role === "guru").length,
       guru_bk: users.filter((user) => user.role === "guru_bk").length,
       kesiswaan: users.filter((user) => user.role === "kesiswaan").length,
+      kurikulum: users.filter((user) => user.role === "kurikulum").length,
       verified: users.filter((user) => user.email_verified).length,
     }),
     [users]
@@ -320,7 +322,7 @@ export default function UsersPage() {
           </p>
         </section>
 
-        <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-6">
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4 2xl:grid-cols-7">
           <StatCard
             label="Total User"
             value={stats.total}
@@ -360,6 +362,14 @@ export default function UsersPage() {
             icon={ClipboardListIcon}
             accent="from-violet-500/10 to-violet-500/0 text-violet-600 dark:text-violet-400"
             ringClass="ring-violet-500/20"
+          />
+          <StatCard
+            label="Kurikulum"
+            value={stats.kurikulum}
+            description="Laporan & rekap guru"
+            icon={BookOpenIcon}
+            accent="from-primary/10 to-primary/0 text-primary"
+            ringClass="ring-primary/20"
           />
           <StatCard
             label="Terverifikasi"
@@ -419,6 +429,7 @@ export default function UsersPage() {
                     <SelectItem value="guru">Guru</SelectItem>
                     <SelectItem value="guru_bk">Guru BK</SelectItem>
                     <SelectItem value="kesiswaan">Kesiswaan</SelectItem>
+                    <SelectItem value="kurikulum">Kurikulum</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -632,7 +643,7 @@ export default function UsersPage() {
             <DialogHeader>
               <DialogTitle>Tambah Pengguna</DialogTitle>
               <DialogDescription>
-                Buat akun baru untuk admin atau guru.
+                Buat akun baru (admin, guru, BK, kesiswaan, atau kurikulum).
               </DialogDescription>
             </DialogHeader>
             <UserFormFields
@@ -764,6 +775,7 @@ function UserFormFields({
             <SelectItem value="guru">Guru</SelectItem>
             <SelectItem value="guru_bk">Guru BK</SelectItem>
             <SelectItem value="kesiswaan">Kesiswaan</SelectItem>
+            <SelectItem value="kurikulum">Kurikulum</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -1001,6 +1013,18 @@ function getRoleBadge(role: string | null) {
       >
         <ClipboardListIcon className="size-3.5" />
         Kesiswaan
+      </Badge>
+    )
+  }
+
+  if (role === "kurikulum") {
+    return (
+      <Badge
+        variant="secondary"
+        className="bg-primary/10 font-normal text-primary"
+      >
+        <BookOpenIcon className="size-3.5" />
+        Kurikulum
       </Badge>
     )
   }

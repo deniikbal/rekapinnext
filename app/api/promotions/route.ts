@@ -3,7 +3,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { writeActivityLog } from "@/lib/server/activity-log"
 
-type PromotionAction = "graduate-xii" | "map-xi-xii" | "import-x-xi" | "reassign" | "reassign-batch"
+type PromotionAction =
+  | "graduate-xii"
+  | "map-xi-xii"
+  | "import-x-xi"
+  | "reassign"
+  | "reassign-batch"
 
 type MappingPayload = {
   fromClassroomId?: number | string
@@ -77,7 +82,13 @@ export async function POST(request: NextRequest) {
 
     if (
       !action ||
-      !["graduate-xii", "map-xi-xii", "import-x-xi", "reassign", "reassign-batch"].includes(action)
+      ![
+        "graduate-xii",
+        "map-xi-xii",
+        "import-x-xi",
+        "reassign",
+        "reassign-batch",
+      ].includes(action)
     ) {
       return NextResponse.json(
         { error: "Jenis proses kenaikan kelas tidak valid" },
@@ -420,8 +431,7 @@ export async function POST(request: NextRequest) {
         }
 
         const studentId = Number(student.rows[0].id)
-        const fromName =
-          student.rows[0].classroom_name ?? "(tanpa kelas)"
+        const fromName = student.rows[0].classroom_name ?? "(tanpa kelas)"
 
         await client.query(
           `UPDATE student_classroom_history

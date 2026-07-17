@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
-import { ensureActivityLogsTable, getCurrentActor } from "@/lib/server/activity-log"
+import {
+  ensureActivityLogsTable,
+  getCurrentActor,
+} from "@/lib/server/activity-log"
 
 const validOrganizationRoles = new Set([
   "none",

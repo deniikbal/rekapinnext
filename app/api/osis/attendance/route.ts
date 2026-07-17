@@ -35,10 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!VALID_STATUSES.includes(status as (typeof VALID_STATUSES)[number])) {
-      return NextResponse.json(
-        { error: "Status tidak valid" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Status tidak valid" }, { status: 400 })
     }
 
     await client.query("BEGIN")
@@ -66,13 +63,36 @@ export async function POST(request: NextRequest) {
         [status, existing.rows[0].id]
       )
     } else {
-      await client.query(
-        `
-          INSERT INTO attendance (student_id, date, status, created_at, updated_at)
-          VALUES ($1, timezone('UTC', ($2 || 'T12:00:00+07:00')::timestamptz), $2, now(), now())
-        `,
-        [studentId, date]
-      )
+      try {
+        await client.query(
+          `
+            INSERT INTO attendance (student_id, date, status, created_at, updated_at)
+            VALUES ($1, timezone('UTC', ($2 || 'T12:00:00+07:00')::timestamptz), $3, now(), now())
+          `,
+          [studentId, date, status]
+        )
+      } catch (insertErr) {
+        if (
+          insertErr instanceof Error &&
+          "code" in insertErr &&
+          insertErr.code === "23505"
+        ) {
+          const retry = await client.query(
+            `SELECT id FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
+            [studentId, date]
+          )
+          if (retry.rows[0]?.id) {
+            await client.query(
+              `UPDATE attendance SET status = $1, updated_at = now() WHERE id = $2`,
+              [status, retry.rows[0].id]
+            )
+          } else {
+            throw insertErr
+          }
+        } else {
+          throw insertErr
+        }
+      }
     }
 
     await client.query("COMMIT")
@@ -155,7 +175,7 @@ export async function GET() {
       FROM per_student
       GROUP BY classroom_id, classroom_name
       ORDER BY classroom_name ASC
-      `,
+      `
     )
 
     return NextResponse.json({

@@ -107,10 +107,35 @@ export async function POST(request: NextRequest) {
             `($${i * 2 + 1}::int, ${dateExpr}, $${i * 2 + 2}::text, now(), now())`
         )
         .join(",")
-      await client.query(
-        `INSERT INTO attendance (student_id, date, status, created_at, updated_at) VALUES ${values}`,
-        toInsert.flatMap((r) => [r.student_id, r.status])
-      )
+      try {
+        await client.query(
+          `INSERT INTO attendance (student_id, date, status, created_at, updated_at) VALUES ${values}`,
+          toInsert.flatMap((r) => [r.student_id, r.status])
+        )
+      } catch (insertErr) {
+        if (
+          insertErr instanceof Error &&
+          "code" in insertErr &&
+          insertErr.code === "23505"
+        ) {
+          // Race condition: another request inserted first. Fall back to individual upserts.
+          for (const entry of toInsert) {
+            await client.query(
+              `INSERT INTO attendance (student_id, date, status, created_at, updated_at)
+               VALUES ($1, ${dateExpr}, $2, now(), now())
+               ON CONFLICT DO NOTHING`,
+              [entry.student_id, entry.status]
+            )
+            await client.query(
+              `UPDATE attendance SET status = $1, updated_at = now()
+               WHERE student_id = $2 AND (date + interval '7 hours')::date = $3::date AND deleted_at IS NULL`,
+              [entry.status, entry.student_id, date]
+            )
+          }
+        } else {
+          throw insertErr
+        }
+      }
     }
 
     await client.query("COMMIT")

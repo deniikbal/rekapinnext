@@ -32,6 +32,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const client = await pool.connect()
+
   try {
     const { student_id, status, date } = await request.json()
     const targetDate = date || getJakartaDate()
@@ -40,27 +42,57 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 })
     }
 
-    const existing = await pool.query(
+    await client.query("BEGIN")
+
+    const existing = await client.query(
       `SELECT id FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
       [student_id, targetDate]
     )
 
     if (existing.rows[0]?.id) {
-      await pool.query(
+      await client.query(
         `UPDATE attendance SET status = $1, updated_at = now() WHERE id = $2`,
         [status, existing.rows[0].id]
       )
     } else {
-      await pool.query(
-        `INSERT INTO attendance (student_id, date, status, created_at, updated_at) VALUES ($1, timezone('UTC', now()), $2, now(), now())`,
-        [student_id, status]
-      )
+      try {
+        await client.query(
+          `INSERT INTO attendance (student_id, date, status, created_at, updated_at) VALUES ($1, timezone('UTC', now()), $2, now(), now())`,
+          [student_id, status]
+        )
+      } catch (insertErr) {
+        if (
+          insertErr instanceof Error &&
+          "code" in insertErr &&
+          insertErr.code === "23505"
+        ) {
+          const retry = await client.query(
+            `SELECT id FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
+            [student_id, targetDate]
+          )
+          if (retry.rows[0]?.id) {
+            await client.query(
+              `UPDATE attendance SET status = $1, updated_at = now() WHERE id = $2`,
+              [status, retry.rows[0].id]
+            )
+          } else {
+            throw insertErr
+          }
+        } else {
+          throw insertErr
+        }
+      }
     }
+
+    await client.query("COMMIT")
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    await client.query("ROLLBACK").catch(() => {})
     console.error("Error guru attendance POST:", error)
     return NextResponse.json({ error: "Gagal menyimpan" }, { status: 500 })
+  } finally {
+    client.release()
   }
 }
 

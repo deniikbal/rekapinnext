@@ -235,4 +235,3 @@ function getJakartaDate() {
     day: "2-digit",
   }).format(new Date())
 }
-

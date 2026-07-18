@@ -186,7 +186,8 @@ export function SekretarisTab({
     const sameSubjectTeacher = daySchedule.find(
       (e) =>
         e.teacher_id === teacherId &&
-        normalizeSubject(e.subject || "").toLowerCase() === subject.toLowerCase()
+        normalizeSubject(e.subject || "").toLowerCase() ===
+          subject.toLowerCase()
     )
     if (sameSubjectTeacher) {
       toast.error(

@@ -366,25 +366,30 @@ function LoginView({
         <LoginClock />
       </div>
 
-      <section className="text-center">
-        <div className="-mx-0">
+      <section className="px-6 pt-6 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10">
           <Image
-            src="/img/hero.webp"
-            alt="Ilustrasi siswa dengan aplikasi absensi"
-            width={520}
-            height={520}
-            priority
-            className="h-[200px] w-full object-cover"
+            src="/logo.png"
+            alt=""
+            width={36}
+            height={36}
+            className="size-9"
           />
         </div>
-        <div className="px-6">
-          <h1 className="mt-3 text-2xl leading-tight font-black tracking-tight text-primary-foreground dark:text-primary">
-            Selamat Datang!
-          </h1>
-          <p className="mt-1 text-sm font-semibold text-muted-foreground">
-            Aplikasi Absensi Siswa
-          </p>
-        </div>
+        <h1 className="mt-4 text-2xl font-black tracking-tight">
+          {SCHOOL_INFO.name}
+        </h1>
+        <p className="mt-1 text-sm font-medium text-muted-foreground">
+          Absensi GPS, tanpa antri
+        </p>
+        <p className="mt-4 text-xs font-medium text-muted-foreground">
+          {new Intl.DateTimeFormat("id-ID", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }).format(new Date())}
+        </p>
       </section>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4 px-6">
@@ -412,7 +417,7 @@ function LoginView({
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 rounded-xl text-primary-foreground hover:text-primary-foreground dark:text-primary dark:hover:text-primary"
+              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 rounded-xl text-muted-foreground hover:text-foreground"
               onClick={() => setIsScannerOpen(true)}
               aria-label="Scan barcode kartu pelajar"
             >
@@ -428,7 +433,7 @@ function LoginView({
           <Button
             type="button"
             variant="link"
-            className="h-auto px-0 text-xs font-bold text-primary-foreground dark:text-primary"
+            className="h-auto px-0 text-xs font-bold text-primary"
             onClick={() => setIsScannerOpen(true)}
           >
             Scan kartu
@@ -456,7 +461,7 @@ function LoginView({
         </p>
         <Button
           variant="ghost"
-          className="mt-2 h-auto rounded-full px-4 py-1.5 text-[11px] font-black tracking-[0.14em] text-muted-foreground uppercase"
+          className="mt-2 h-auto rounded-full px-4 py-1.5 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
           asChild
         >
           <a href="/guru">Login Guru / Wali Kelas</a>
@@ -868,38 +873,44 @@ function HeroStatusCard({
               {formatShortDate(portal.today)}
             </p>
           </div>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide backdrop-blur",
-              pill.tone
-            )}
-          >
-            <PillIcon className="size-3" />
-            {pill.label}
+          {/* Clock — small, top-right */}
+          <span className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums backdrop-blur">
+            <ClockIcon className="size-3" />
+            {hour}:{minute}:{second} WIB
           </span>
         </div>
 
-        <div className="mt-5 flex items-end gap-2">
-          <p className="text-4xl leading-none font-black tracking-tight tabular-nums">
-            {hour}
-            <span className="mx-0.5 opacity-70">:</span>
-            {minute}
-          </p>
-          <p className="pb-1 text-xs font-bold tabular-nums opacity-80">
-            :{second} WIB
-          </p>
+        {/* Status headline — hero */}
+        <div className="mt-5 flex flex-col items-center gap-2 text-center">
+          <div
+            className={cn(
+              "flex size-14 items-center justify-center rounded-2xl backdrop-blur",
+              pill.tone.includes("bg-attendance-present")
+                ? "bg-attendance-present/20"
+                : pill.tone.includes("bg-background")
+                  ? "bg-background/15"
+                  : "bg-primary/20"
+            )}
+          >
+            <PillIcon className="size-7" />
+          </div>
+          <h2 className="text-xl font-black tracking-tight">{pill.label}</h2>
         </div>
 
         {hasCheckedIn && attendanceTime ? (
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
-            <CheckCircle2Icon className="size-3" />
-            Absen pukul {attendanceTime} WIB
-            {lateMinutes > 0 ? ` · telat ${lateMinutes}m` : null}
+          <div className="mt-4 flex justify-center">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+              <CheckCircle2Icon className="size-3.5" />
+              Absen pukul {attendanceTime} WIB
+              {lateMinutes > 0 ? ` · telat ${lateMinutes}m` : null}
+            </div>
           </div>
         ) : isHoliday && portal.holiday?.name ? (
-          <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
-            <SparklesIcon className="size-3" />
-            {portal.holiday.name}
+          <div className="mt-4 flex justify-center">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+              <SparklesIcon className="size-3.5" />
+              {portal.holiday.name}
+            </div>
           </div>
         ) : null}
       </div>
@@ -960,7 +971,7 @@ function MonthStatsGrid({
           <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
             Rangkuman absensi
           </p>
-          <h2 className="text-sm font-black tracking-tight">{monthLabel}</h2>
+          <h2 className="text-sm font-semibold tracking-tight">{monthLabel}</h2>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -982,38 +993,48 @@ function MonthStatsGrid({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {summaryItems.map((item) => {
-          const tone = statTones[summaryTone[item.key]]
-          const Icon = tone.icon
-
-          return (
-            <div
-              key={item.key}
-              className="rounded-xl border bg-card p-3 shadow-sm"
-            >
+        {loading
+          ? Array.from({ length: 4 }).map((_, i) => (
               <div
-                className={cn(
-                  "flex size-8 items-center justify-center rounded-lg",
-                  tone.iconBg
-                )}
+                key={i}
+                className="animate-pulse rounded-xl border bg-card p-3 shadow-sm"
               >
-                <Icon className="size-4" />
+                <div className="size-8 rounded-lg bg-muted" />
+                <div className="mt-3 h-7 w-12 rounded bg-muted" />
+                <div className="mt-2 h-3 w-16 rounded bg-muted" />
               </div>
-              <p
-                className={cn(
-                  "mt-2 text-2xl font-black tabular-nums",
-                  tone.value,
-                  loading && "opacity-50"
-                )}
-              >
-                {monthSummary[item.key]}
-              </p>
-              <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
-                {item.label}
-              </p>
-            </div>
-          )
-        })}
+            ))
+          : summaryItems.map((item) => {
+              const tone = statTones[summaryTone[item.key]]
+              const Icon = tone.icon
+
+              return (
+                <div
+                  key={item.key}
+                  className="rounded-xl border bg-card p-3 shadow-sm"
+                >
+                  <div
+                    className={cn(
+                      "flex size-8 items-center justify-center rounded-lg",
+                      tone.iconBg
+                    )}
+                  >
+                    <Icon className="size-4" />
+                  </div>
+                  <p
+                    className={cn(
+                      "mt-2 text-2xl font-black tabular-nums",
+                      tone.value
+                    )}
+                  >
+                    {monthSummary[item.key]}
+                  </p>
+                  <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                    {item.label}
+                  </p>
+                </div>
+              )
+            })}
       </div>
     </section>
   )
@@ -1078,7 +1099,7 @@ function RecentActivityCard({
         <button
           type="button"
           onClick={onSeeAll}
-          className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[10px] font-black tracking-wide text-foreground uppercase transition hover:bg-muted/80"
+          className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[10px] font-semibold tracking-wide text-foreground uppercase transition hover:bg-muted/80"
         >
           Semua
           <ArrowUpRightIcon className="size-3" />
@@ -1126,7 +1147,7 @@ function RecentActivityCard({
                 </div>
                 <Badge
                   className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase hover:opacity-90",
+                    "rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase hover:opacity-90",
                     tone.badge
                   )}
                 >
@@ -1228,7 +1249,7 @@ function AbsenMainCard({
           <div className="mt-3 flex justify-center">
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black",
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold",
                 statusPill.tone
               )}
             >
@@ -1291,7 +1312,7 @@ function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
     <div className="flex flex-col gap-5">
       {/* Top row: status pill + clock */}
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-black tracking-wide text-primary-foreground uppercase dark:text-primary">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-primary-foreground uppercase dark:text-primary">
           <SunIcon className="size-3" />
           {pillLabel}
         </span>
@@ -1308,7 +1329,7 @@ function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
 
       {/* Title block */}
       <div className="space-y-1.5 text-center">
-        <p className="text-[10px] font-black tracking-[0.25em] text-muted-foreground uppercase">
+        <p className="text-[10px] font-semibold tracking-[0.25em] text-muted-foreground uppercase">
           Selamat Libur
         </p>
         <h2 className="text-2xl leading-tight font-black tracking-tight text-balance">
@@ -1341,10 +1362,10 @@ function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
           <Building2Icon className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+          <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Sekolah
           </p>
-          <p className="mt-0.5 truncate text-sm font-black tracking-tight">
+          <p className="mt-0.5 truncate text-sm font-semibold tracking-tight">
             {SCHOOL_INFO.name}
           </p>
           <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
@@ -1702,15 +1723,15 @@ const statTones: Record<
     icon: CheckCircle2Icon,
   },
   sick: {
-    badge: "bg-primary/15 text-primary-foreground dark:text-primary",
-    value: "text-primary-foreground dark:text-primary",
-    iconBg: "bg-primary/15 text-primary-foreground dark:text-primary",
+    badge: "bg-attendance-sick/10 text-attendance-sick",
+    value: "text-attendance-sick",
+    iconBg: "bg-attendance-sick/15 text-attendance-sick",
     icon: HeartPulseIcon,
   },
   permission: {
-    badge: "bg-primary/10 text-primary-foreground dark:text-primary",
-    value: "text-primary-foreground dark:text-primary",
-    iconBg: "bg-primary/15 text-primary-foreground dark:text-primary",
+    badge: "bg-attendance-permission/10 text-attendance-permission",
+    value: "text-attendance-permission",
+    iconBg: "bg-attendance-permission/15 text-attendance-permission",
     icon: MailIcon,
   },
   absent: {
@@ -1832,7 +1853,7 @@ function StudentHistoryTab({
             height={20}
             className="size-5"
           />
-          <span className="text-[10px] font-black tracking-tight">
+          <span className="text-[10px] font-semibold tracking-tight">
             {SCHOOL_INFO.name}
           </span>
         </div>
@@ -1846,7 +1867,7 @@ function StudentHistoryTab({
             <Button
               type="button"
               size="sm"
-              className="h-9 rounded-full border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25"
+              className="h-9 rounded-full border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25"
               onClick={() => setSelectedMonth(currentMonth)}
             >
               Bulan ini
@@ -1862,11 +1883,11 @@ function StudentHistoryTab({
               <p className="text-5xl leading-none font-black tracking-tight tabular-nums">
                 {attendanceRate}%
               </p>
-              <p className="mt-1 text-[10px] font-black tracking-wider uppercase opacity-80">
+              <p className="mt-1 text-[10px] font-semibold tracking-wider uppercase opacity-80">
                 Kehadiran bulan ini
               </p>
             </div>
-            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-black backdrop-blur">
+            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">
               <StreakIcon className="size-3.5" />
               {streakLabel}
             </div>
@@ -1942,7 +1963,7 @@ function StudentHistoryTab({
                 >
                   {summary[item.key]}
                 </p>
-                <p className="text-[9px] font-black tracking-wide text-muted-foreground uppercase">
+                <p className="text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
                   {item.label}
                 </p>
               </button>
@@ -1952,7 +1973,7 @@ function StudentHistoryTab({
 
         {/* Filter pill row */}
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
+          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
             {filter === "semua"
               ? `${history.length} Aktivitas`
               : `${filteredHistory.length} ${filter}`}
@@ -2062,7 +2083,7 @@ function HistoryCard({ entry }: { entry: StudentHistoryEntry }) {
       </div>
       <Badge
         className={cn(
-          "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase",
+          "shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
           tone.badge
         )}
       >
@@ -2209,13 +2230,13 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
             height={20}
             className="size-5"
           />
-          <span className="text-[10px] font-black tracking-tight">
+          <span className="text-[10px] font-semibold tracking-tight">
             {SCHOOL_INFO.name}
           </span>
         </div>
 
         <div className="relative">
-          <div className="flex items-center gap-2 text-[10px] font-black tracking-wider uppercase opacity-90">
+          <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider uppercase opacity-90">
             <SparklesIcon className="size-3.5" />
             Poin Siswa
           </div>
@@ -2232,11 +2253,11 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
                 {totalPoints > 0 ? "+" : ""}
                 {totalPoints}
               </p>
-              <p className="mt-1 text-[10px] font-black tracking-wider uppercase opacity-80">
+              <p className="mt-1 text-[10px] font-semibold tracking-wider uppercase opacity-80">
                 Poin Total
               </p>
             </div>
-            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-black backdrop-blur">
+            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">
               <ScoreIcon className="size-3.5" />
               {scoreLabel}
             </div>
@@ -2252,7 +2273,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
               <div className="flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
                 <XCircleIcon className="size-4" />
               </div>
-              <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+              <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Pelanggaran
               </p>
             </div>
@@ -2268,7 +2289,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
               <div className="flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
                 <CheckCircle2Icon className="size-4" />
               </div>
-              <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+              <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Reward
               </p>
             </div>
@@ -2363,7 +2384,7 @@ function PointFilterPill({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-black transition",
+        "flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold transition",
         active
           ? activeTone + " shadow-md"
           : "text-muted-foreground hover:text-foreground"
@@ -2475,7 +2496,7 @@ function StudentProfileTab({
             height={20}
             className="size-5"
           />
-          <span className="text-[10px] font-black tracking-tight">
+          <span className="text-[10px] font-semibold tracking-tight">
             {SCHOOL_INFO.name}
           </span>
         </div>
@@ -2515,12 +2536,12 @@ function StudentProfileTab({
 
           {/* Status chips */}
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2.5 py-1 text-[10px] font-black backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2.5 py-1 text-[10px] font-semibold backdrop-blur">
               <SchoolIcon className="size-3" />
               {portal.student.classroom}
             </span>
             {portal.student.is_chief ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-[10px] font-black text-foreground shadow-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-[10px] font-semibold text-foreground shadow-sm">
                 <SparklesIcon className="size-3 text-primary-foreground dark:text-primary" />
                 Ketua Kelas
               </span>
@@ -2539,7 +2560,7 @@ function StudentProfileTab({
             <p className="mt-1.5 text-xl leading-none font-black text-attendance-present tabular-nums">
               {attendanceRate}%
             </p>
-            <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
+            <p className="mt-1 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
               Kehadiran
             </p>
           </div>
@@ -2550,7 +2571,7 @@ function StudentProfileTab({
             <p className="mt-1.5 text-xl leading-none font-black text-primary-foreground tabular-nums dark:text-primary">
               {portal.summary.hadir}
             </p>
-            <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
+            <p className="mt-1 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
               Hari Hadir
             </p>
           </div>
@@ -2561,7 +2582,7 @@ function StudentProfileTab({
             <p className="mt-1.5 text-xl leading-none font-black text-destructive tabular-nums">
               {portal.summary.alfa}
             </p>
-            <p className="mt-1 text-[9px] font-black tracking-wider text-muted-foreground uppercase">
+            <p className="mt-1 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
               Alfa
             </p>
           </div>
@@ -2633,7 +2654,7 @@ function ProfileInfoRow({
         <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+        <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
           {label}
         </p>
         <p className="mt-0.5 truncate text-sm font-bold">{value}</p>
@@ -2738,18 +2759,20 @@ const captainStatusOptions: {
     label: "Sakit",
     short: "S",
     icon: HeartPulseIcon,
-    activeTone: "bg-primary text-primary-foreground shadow-primary/30",
-    badgeTone: "bg-primary/10 text-primary-foreground dark:text-primary",
-    textTone: "text-primary-foreground dark:text-primary",
+    activeTone:
+      "bg-attendance-sick text-attendance-sick-foreground shadow-attendance-sick/30",
+    badgeTone: "bg-attendance-sick/10 text-attendance-sick",
+    textTone: "text-attendance-sick",
   },
   {
     value: "izin",
     label: "Izin",
     short: "I",
     icon: MailIcon,
-    activeTone: "bg-primary text-primary-foreground shadow-primary/30",
-    badgeTone: "bg-primary/10 text-primary-foreground dark:text-primary",
-    textTone: "text-primary-foreground dark:text-primary",
+    activeTone:
+      "bg-attendance-permission text-attendance-permission-foreground shadow-attendance-permission/30",
+    badgeTone: "bg-attendance-permission/10 text-attendance-permission",
+    textTone: "text-attendance-permission",
   },
   {
     value: "alfa",
@@ -2909,7 +2932,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
         <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
 
         <div className="relative">
-          <div className="flex items-center gap-2 text-[10px] font-black tracking-wider uppercase opacity-90">
+          <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wider uppercase opacity-90">
             <SchoolIcon className="size-3.5" />
             Ketua Kelas · {portal.student.classroom}
           </div>
@@ -2936,7 +2959,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
               type="button"
               size="sm"
               className={cn(
-                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25",
+                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25",
                 selectedDate === portal.today && "bg-background/30"
               )}
               onClick={() => setSelectedDate(portal.today)}
@@ -2947,7 +2970,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
               type="button"
               size="sm"
               className={cn(
-                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-black text-primary-foreground backdrop-blur hover:bg-background/25",
+                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25",
                 selectedDate === yesterday && "bg-background/30"
               )}
               onClick={() => setSelectedDate(yesterday)}
@@ -3003,7 +3026,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 flex-1 rounded-xl border-attendance-present/30 bg-attendance-present/5 text-xs font-black text-attendance-present hover:bg-attendance-present/10 hover:text-attendance-present"
+              className="h-9 flex-1 rounded-xl border-attendance-present/30 bg-attendance-present/5 text-xs font-semibold text-attendance-present hover:bg-attendance-present/10 hover:text-attendance-present"
               onClick={markAllHadir}
             >
               <CheckCircle2Icon className="size-4" />
@@ -3014,7 +3037,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 rounded-xl px-3 text-xs font-black"
+                className="h-9 rounded-xl px-3 text-xs font-semibold"
                 onClick={clearAll}
               >
                 Reset
@@ -3122,7 +3145,7 @@ function CaptainStatChip({
       </span>
       <span
         className={cn(
-          "text-[9px] font-black tracking-wide uppercase",
+          "text-[9px] font-semibold tracking-wide uppercase",
           !active && textColor,
           !active && !textColor && "text-muted-foreground"
         )}
@@ -3186,7 +3209,7 @@ function CaptainStudentCard({
         {activeMeta ? (
           <Badge
             className={cn(
-              "rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase",
+              "rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase",
               activeMeta.badgeTone,
               isChanged || isNew ? "ring-2 ring-primary/20" : ""
             )}
@@ -3205,7 +3228,7 @@ function CaptainStudentCard({
               type="button"
               onClick={() => onSetStatus(opt.value)}
               className={cn(
-                "flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-black transition",
+                "flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-semibold transition",
                 isActive
                   ? opt.activeTone + " shadow-md"
                   : "bg-background text-muted-foreground hover:bg-background/80"
@@ -3306,7 +3329,7 @@ type HistoryTone =
 
 function toneToStat(tone: HistoryTone): StatTone {
   if (tone === "present") return "present"
-  if (tone === "late") return "sick"
+  if (tone === "late") return "absent"
   if (tone === "sick") return "sick"
   if (tone === "permission" || tone === "holiday") return "permission"
   return "absent"
@@ -3314,11 +3337,12 @@ function toneToStat(tone: HistoryTone): StatTone {
 
 function getHistoryMeta(entry: StudentHistoryEntry) {
   const status = entry.status.toLowerCase()
-  const isLate = status === "hadir" && Number(entry.late_minutes || 0) > 0
+  const lateMinutes = Number(entry.late_minutes || 0)
+  const isLate = status === "hadir" && lateMinutes > 0
 
   if (isLate) {
     return {
-      label: "Terlambat",
+      label: `Terlambat ${lateMinutes} m`,
       tone: "late" as const,
       icon: ClockIcon,
       timeLabel: `Datang ${formatAttendanceTime(entry)}`,

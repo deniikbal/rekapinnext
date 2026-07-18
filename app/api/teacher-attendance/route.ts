@@ -45,7 +45,10 @@ export async function GET(request: NextRequest) {
 
     // Sort by name for UI (DISTINCT ON requires order by teacher_id first)
     const rows = [...result.rows].sort((a, b) =>
-      String(a.teacher_name || "").localeCompare(String(b.teacher_name || ""), "id")
+      String(a.teacher_name || "").localeCompare(
+        String(b.teacher_name || ""),
+        "id"
+      )
     )
 
     return NextResponse.json(rows)
@@ -62,7 +65,9 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const classroomId = Number(body.classroom_id)
-    const dateOnly = String(body.date || "").trim().slice(0, 10)
+    const dateOnly = String(body.date || "")
+      .trim()
+      .slice(0, 10)
     const filledBy = Number(body.filled_by)
     const rawEntries: { teacher_id: string; status: string }[] =
       body.entries || []

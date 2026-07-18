@@ -49,11 +49,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (role != null && role !== "" && !ALLOWED_ROLES.has(String(role).toLowerCase())) {
-      return NextResponse.json(
-        { error: "Role tidak valid" },
-        { status: 400 }
-      )
+    if (
+      role != null &&
+      role !== "" &&
+      !ALLOWED_ROLES.has(String(role).toLowerCase())
+    ) {
+      return NextResponse.json({ error: "Role tidak valid" }, { status: 400 })
     }
 
     const normalizedRole = normalizeRole(role, "guru")
@@ -114,11 +115,12 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 })
     }
 
-    if (role != null && role !== "" && !ALLOWED_ROLES.has(String(role).toLowerCase())) {
-      return NextResponse.json(
-        { error: "Role tidak valid" },
-        { status: 400 }
-      )
+    if (
+      role != null &&
+      role !== "" &&
+      !ALLOWED_ROLES.has(String(role).toLowerCase())
+    ) {
+      return NextResponse.json({ error: "Role tidak valid" }, { status: 400 })
     }
 
     const normalizedRole =

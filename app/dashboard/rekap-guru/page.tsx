@@ -332,7 +332,13 @@ function EmptyState({
   )
 }
 
-function LoadingBlocks({ count = 4, height = "h-12" }: { count?: number; height?: string }) {
+function LoadingBlocks({
+  count = 4,
+  height = "h-12",
+}: {
+  count?: number
+  height?: string
+}) {
   return (
     <div className="space-y-2">
       {Array.from({ length: count }).map((_, i) => (
@@ -410,8 +416,10 @@ export default function RekapGuruPage() {
           }))
           const collator = new Intl.Collator("id", { numeric: true })
           list.sort(
-            (a: { id: number; name: string }, b: { id: number; name: string }) =>
-              collator.compare(a.name, b.name)
+            (
+              a: { id: number; name: string },
+              b: { id: number; name: string }
+            ) => collator.compare(a.name, b.name)
           )
           return list
         }),
@@ -492,8 +500,7 @@ export default function RekapGuruPage() {
   const grandTotal = totals.hadir + totals.tugas + totals.tidak_hadir
   const attendanceRate =
     grandTotal > 0 ? Math.round((totals.hadir / grandTotal) * 100) : 0
-  const prevGrand =
-    prevTotals.hadir + prevTotals.tugas + prevTotals.tidak_hadir
+  const prevGrand = prevTotals.hadir + prevTotals.tugas + prevTotals.tidak_hadir
   const prevRate =
     prevGrand > 0 ? Math.round((prevTotals.hadir / prevGrand) * 100) : 0
   const rateDiff = showComparison ? attendanceRate - prevRate : 0
@@ -822,7 +829,10 @@ export default function RekapGuruPage() {
                   <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
                     Rekap Kehadiran Guru
                   </h1>
-                  <Badge variant="secondary" className="rounded-full font-medium">
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full font-medium"
+                  >
                     {classroomLabel}
                   </Badge>
                 </div>
@@ -844,8 +854,8 @@ export default function RekapGuruPage() {
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
                           <HistoryIcon className="size-3.5" />
-                          {formatNumber(grandTotal)} rekam · {formatNumber(dayCount)}{" "}
-                          hari
+                          {formatNumber(grandTotal)} rekam ·{" "}
+                          {formatNumber(dayCount)} hari
                         </span>
                       </>
                     )}
@@ -976,8 +986,13 @@ export default function RekapGuruPage() {
                         <Card key={cls.id} size="sm" className="bg-muted/20">
                           <CardHeader className="pb-2">
                             <div className="flex items-center justify-between gap-2">
-                              <CardTitle className="text-sm">{cls.name}</CardTitle>
-                              <Badge variant="secondary" className="rounded-full">
+                              <CardTitle className="text-sm">
+                                {cls.name}
+                              </CardTitle>
+                              <Badge
+                                variant="secondary"
+                                className="rounded-full"
+                              >
                                 {cls.entries.length} guru
                               </Badge>
                             </div>
@@ -1157,9 +1172,7 @@ export default function RekapGuruPage() {
                   const isImprovement =
                     key === "tidak_hadir" ? diff < 0 : diff > 0
                   const pct =
-                    grandTotal > 0
-                      ? Math.round((val / grandTotal) * 100)
-                      : 0
+                    grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0
                   return (
                     <Card key={key} className="relative overflow-hidden">
                       <CardContent className="flex flex-col gap-3 px-4 pt-1">
@@ -1204,7 +1217,10 @@ export default function RekapGuruPage() {
                         </div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                           <div
-                            className={cn("h-full rounded-full transition-all", cfg.solid)}
+                            className={cn(
+                              "h-full rounded-full transition-all",
+                              cfg.solid
+                            )}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -1259,7 +1275,9 @@ export default function RekapGuruPage() {
                               !active && cfg.color
                             )}
                             onClick={() =>
-                              setStatusFilter(statusFilter === key ? "all" : key)
+                              setStatusFilter(
+                                statusFilter === key ? "all" : key
+                              )
                             }
                           >
                             <Icon className="size-3.5" />
@@ -1304,7 +1322,9 @@ export default function RekapGuruPage() {
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
-                            <TableHead className="w-[72px] pl-4">Kelas</TableHead>
+                            <TableHead className="w-[72px] pl-4">
+                              Kelas
+                            </TableHead>
                             <TableHead>Guru</TableHead>
                             <TableHead className="hidden w-[140px] lg:table-cell">
                               Mapel
@@ -1332,7 +1352,10 @@ export default function RekapGuruPage() {
                             return (
                               <Fragment key={String(dg.date).slice(0, 10)}>
                                 <TableRow className="border-t bg-muted/40 hover:bg-muted/40">
-                                  <TableCell colSpan={6} className="py-2.5 pl-4">
+                                  <TableCell
+                                    colSpan={6}
+                                    className="py-2.5 pl-4"
+                                  >
                                     <div className="flex flex-wrap items-center gap-2">
                                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
                                         <CalendarDaysIcon className="size-3.5 text-primary" />
@@ -1571,7 +1594,9 @@ export default function RekapGuruPage() {
                             <span className="text-muted-foreground">
                               Tingkat hadir
                             </span>
-                            <span className={cn("font-semibold", rateTone(ts.rate))}>
+                            <span
+                              className={cn("font-semibold", rateTone(ts.rate))}
+                            >
                               {ts.rate}%
                             </span>
                           </div>
@@ -1634,9 +1659,9 @@ export default function RekapGuruPage() {
                         <CardTitle>Peta Kehadiran</CardTitle>
                         <CardDescription>
                           {formatNumber(heatmapData.teachers.size)} guru ·{" "}
-                          {formatNumber(heatmapData.dates.length)} hari. Multi-kelas
-                          ditandai ring; prioritas warna: Tidak Hadir → Tugas →
-                          Hadir.
+                          {formatNumber(heatmapData.dates.length)} hari.
+                          Multi-kelas ditandai ring; prioritas warna: Tidak
+                          Hadir → Tugas → Hadir.
                         </CardDescription>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -1741,7 +1766,10 @@ export default function RekapGuruPage() {
                                             aria-label={tip}
                                           />
                                         </TooltipTrigger>
-                                        <TooltipContent side="top" className="text-xs">
+                                        <TooltipContent
+                                          side="top"
+                                          className="text-xs"
+                                        >
                                           {tip}
                                         </TooltipContent>
                                       </Tooltip>

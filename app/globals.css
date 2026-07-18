@@ -229,3 +229,60 @@
     background-color: color-mix(in oklch, var(--destructive) 90%, var(--background));
   }
 }
+
+/* === Tema halaman Guru: Emerald Modern === */
+.guru-page {
+  --background: #F0FBF6;
+  --foreground: #064E3B;
+  --card: #ffffff;
+  --card-foreground: #064E3B;
+  --popover: #ffffff;
+  --popover-foreground: #064E3B;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #D1FAE5;
+  --secondary-foreground: #064E3B;
+  --muted: #ECFDF5;
+  --muted-foreground: #475569;
+  --accent: #D1FAE5;
+  --accent-foreground: #047857;
+  --border: #D1FAE5;
+  --input: #D1FAE5;
+  --ring: #059669;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #064E3B;
+  --sidebar-primary: #059669;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ECFDF5;
+  --sidebar-accent-foreground: #047857;
+  --sidebar-border: #D1FAE5;
+  --sidebar-ring: #059669;
+}
+
+.dark .guru-page {
+  --background: #0A1A14;
+  --foreground: #ECFDF5;
+  --card: #0F241B;
+  --card-foreground: #ECFDF5;
+  --popover: #0F241B;
+  --popover-foreground: #ECFDF5;
+  --primary: #10B981;
+  --primary-foreground: #064E3B;
+  --secondary: #064E3B;
+  --secondary-foreground: #ECFDF5;
+  --muted: #122A20;
+  --muted-foreground: #94A3B8;
+  --accent: #064E3B;
+  --accent-foreground: #ECFDF5;
+  --border: #064E3B;
+  --input: #064E3B;
+  --ring: #10B981;
+  --sidebar: #0A1A14;
+  --sidebar-foreground: #ECFDF5;
+  --sidebar-primary: #10B981;
+  --sidebar-primary-foreground: #064E3B;
+  --sidebar-accent: #064E3B;
+  --sidebar-accent-foreground: #ECFDF5;
+  --sidebar-border: #064E3B;
+  --sidebar-ring: #10B981;
+}

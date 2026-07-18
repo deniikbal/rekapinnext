@@ -168,7 +168,7 @@ export function AttendanceByGrade() {
                           {grade.classes.length} kelas
                         </span>
                       </div>
-                      <p className="mt-3 text-3xl font-black tracking-tight text-primary-foreground tabular-nums dark:text-primary">
+                      <p className="mt-3 text-3xl font-black tracking-tight text-primary tabular-nums">
                         {grade.percentage.toFixed(2)}%
                       </p>
                       <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">

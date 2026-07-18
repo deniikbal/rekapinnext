@@ -743,6 +743,50 @@ export default function DataSiswaPage() {
     )
   }
 
+  async function exportStudentsToExcel() {
+    const { default: ExcelJS } = await import("exceljs")
+    const { saveAs } = await import("file-saver")
+    const workbook = new ExcelJS.Workbook()
+    const worksheet = workbook.addWorksheet("Data Siswa")
+
+    worksheet.columns = [
+      { header: "No", key: "no", width: 6 },
+      { header: "NIS", key: "nis", width: 18 },
+      { header: "Nama", key: "nama", width: 36 },
+      { header: "Kelas", key: "kelas", width: 24 },
+    ]
+
+    const rows = [...filteredStudents].sort((a, b) => {
+      const kelasA = classroomMap.get(a.classroom_id || 0) || ""
+      const kelasB = classroomMap.get(b.classroom_id || 0) || ""
+      return kelasA.localeCompare(kelasB, "id", { numeric: true, sensitivity: "base" })
+    })
+
+    rows.forEach((student, index) => {
+      worksheet.addRow({
+        no: index + 1,
+        nis: student.nis || "-",
+        nama: student.name,
+        kelas: classroomMap.get(student.classroom_id || 0) || "-",
+      })
+    })
+
+    worksheet.getRow(1).font = { bold: true }
+    worksheet.getRow(1).alignment = { horizontal: "center" }
+
+    const buffer = await workbook.xlsx.writeBuffer()
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "data-siswa.xlsx"
+    )
+
+    toast.success(
+      `Berhasil mengekspor ${rows.length.toLocaleString("id-ID")} siswa`
+    )
+  }
+
   async function handleImportSubmit() {
     setIsImporting(true)
     try {
@@ -916,6 +960,14 @@ export default function DataSiswaPage() {
                         </Button>
                       </>
                     ) : null}
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      onClick={exportStudentsToExcel}
+                    >
+                      <DownloadIcon className="size-4" />
+                      Export Excel
+                    </Button>
                     <Button
                       variant="outline"
                       className="gap-2"

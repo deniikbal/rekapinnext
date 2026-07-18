@@ -4,7 +4,7 @@ import { pool } from "@/lib/server/db"
 import { writeActivityLog } from "@/lib/server/activity-log"
 
 const studentSelect = `
-  id, name, nis, email, classroom_id, gender,
+  id, name, nis, nisn, email, classroom_id, gender,
   created_at, updated_at, deleted_at, is_chief, organization_role,
   status, photo, mutation_reason, mutation_date, pob, dob
 `
@@ -89,14 +89,15 @@ export async function POST(request: NextRequest) {
     const result = await pool.query(
       `
         INSERT INTO students (
-          name, nis, gender, pob, dob, classroom_id, is_chief, organization_role, status
+          name, nis, nisn, gender, pob, dob, classroom_id, is_chief, organization_role, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'aktif')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'aktif')
         RETURNING ${studentSelect}
       `,
       [
         name,
         body.nis ? String(body.nis).trim() : null,
+        body.nisn ? String(body.nisn).trim() : null,
         body.gender || null,
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
@@ -164,22 +165,24 @@ export async function PUT(request: NextRequest) {
         SET
           name = $1,
           nis = $2,
-          gender = $3,
-          pob = $4,
-          dob = $5,
-          classroom_id = $6,
-          is_chief = $7,
-          organization_role = $8,
-          status = COALESCE($9, status),
-          mutation_reason = COALESCE($10, mutation_reason),
-          mutation_date = COALESCE($11, mutation_date),
+          nisn = $3,
+          gender = $4,
+          pob = $5,
+          dob = $6,
+          classroom_id = $7,
+          is_chief = $8,
+          organization_role = $9,
+          status = COALESCE($10, status),
+          mutation_reason = COALESCE($11, mutation_reason),
+          mutation_date = COALESCE($12, mutation_date),
           updated_at = now()
-        WHERE id = $12 AND deleted_at IS NULL
+        WHERE id = $13 AND deleted_at IS NULL
         RETURNING ${studentSelect}
       `,
       [
         name,
         body.nis ? String(body.nis).trim() : null,
+        body.nisn ? String(body.nisn).trim() : null,
         body.gender || null,
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,

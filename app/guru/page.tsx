@@ -824,10 +824,22 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
       setIsLoading(true)
       try {
         const res = await fetch(
-          `/api/guru-rekap?classroom_id=${session.classroom_id}&start_date=${startDate}&end_date=${endDate}`
+          `/api/admin/rekap?classroom_id=${session.classroom_id}&start_date=${startDate}&end_date=${endDate}`
         )
-        const json = res.ok ? await res.json() : []
-        if (!cancelled) setData(Array.isArray(json) ? json : [])
+        const json = res.ok ? await res.json() : { classrooms: [] }
+        if (!cancelled) {
+          const students =
+            json.classrooms?.[0]?.students?.map((s: Record<string, unknown>) => ({
+              id: s.student_id as number,
+              name: s.student_name as string,
+              nis: (s.nis as string) ?? "",
+              hadir: s.hadir as number,
+              sakit: s.sakit as number,
+              izin: s.izin as number,
+              alfa: s.alfa as number,
+            })) ?? []
+          setData(students)
+        }
       } finally {
         if (!cancelled) setIsLoading(false)
       }

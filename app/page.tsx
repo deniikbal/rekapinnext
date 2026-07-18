@@ -32,7 +32,6 @@ import {
   MapIcon,
   PencilIcon,
   RadioIcon,
-  ScanLineIcon,
   SchoolIcon,
   SearchIcon,
   ShieldAlertIcon,
@@ -61,14 +60,6 @@ const PiketMobile = dynamic(
       </div>
     ),
   }
-)
-
-const BarcodeScannerDialog = dynamic(
-  () =>
-    import("@/components/barcode-scanner-dialog").then(
-      (mod) => mod.BarcodeScannerDialog
-    ),
-  { ssr: false }
 )
 
 const SekretarisTab = dynamic(
@@ -300,10 +291,6 @@ export default function StudentRootPage() {
               nis={nis}
               isLoading={isLoading}
               onNisChange={setNis}
-              onBarcodeDetected={(value) => {
-                setNis(value)
-                void login(value)
-              }}
               onSubmit={handleSubmit}
             />
             <div className="space-y-3 px-6 pb-6">
@@ -333,22 +320,13 @@ function LoginView({
   nis,
   isLoading,
   onNisChange,
-  onBarcodeDetected,
   onSubmit,
 }: {
   nis: string
   isLoading: boolean
   onNisChange: (value: string) => void
-  onBarcodeDetected: (value: string) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
-  const [isScannerOpen, setIsScannerOpen] = useState(false)
-
-  function handleBarcodeDetected(value: string) {
-    setIsScannerOpen(false)
-    onBarcodeDetected(value)
-  }
-
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Header: school name + clock */}
@@ -413,32 +391,12 @@ function LoginView({
               className="h-12 rounded-2xl border-border bg-card pr-12 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-primary/30"
               required
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute top-1/2 right-2 size-9 -translate-y-1/2 rounded-xl text-muted-foreground hover:text-foreground"
-              onClick={() => setIsScannerOpen(true)}
-              aria-label="Scan barcode kartu pelajar"
-            >
-              <ScanLineIcon className="size-5" />
-            </Button>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-4">
-          <p className="text-xs font-medium text-muted-foreground">
-            Gunakan NISN dari kartu pelajar.
-          </p>
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto px-0 text-xs font-bold text-primary"
-            onClick={() => setIsScannerOpen(true)}
-          >
-            Scan kartu
-          </Button>
-        </div>
+        <p className="text-center text-xs font-medium text-muted-foreground">
+          Gunakan NISN dari kartu pelajar.
+        </p>
 
         <Button
           type="submit"
@@ -468,11 +426,6 @@ function LoginView({
         </Button>
       </div>
 
-      <BarcodeScannerDialog
-        open={isScannerOpen}
-        onOpenChange={setIsScannerOpen}
-        onDetected={handleBarcodeDetected}
-      />
     </div>
   )
 }

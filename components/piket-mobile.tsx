@@ -35,6 +35,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -46,6 +47,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 type Student = {
@@ -106,6 +108,30 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
   const [fetchingGroups, setFetchingGroups] = useState(false)
   const [isSendingWA, setIsSendingWA] = useState(false)
   const [isSendingToWalikelas, setIsSendingToWalikelas] = useState(false)
+  const [isPinDialogOpen, setIsPinDialogOpen] = useState(false)
+  const [pinInput, setPinInput] = useState("")
+  const [pinError, setPinError] = useState("")
+  const [pinPendingAction, setPinPendingAction] = useState<
+    "group" | "walikelas" | null
+  >(null)
+  const REKAP_PIN = process.env.NEXT_PUBLIC_REKAP_PIN || "123456"
+
+  function handlePinSubmit() {
+    if (pinInput !== REKAP_PIN) {
+      setPinError("PIN salah")
+      return
+    }
+    setPinError("")
+    setPinInput("")
+    setIsPinDialogOpen(false)
+    if (pinPendingAction === "group") {
+      setIsWADialogOpen(true)
+      fetchWAGroups()
+    } else if (pinPendingAction === "walikelas") {
+      handleSendToWalikelas()
+    }
+    setPinPendingAction(null)
+  }
 
   useEffect(() => {
     async function load() {
@@ -507,44 +533,51 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
                   </p>
                 </div>
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label="Menu"
-                      className="flex size-8 items-center justify-center rounded-full bg-background/15 text-primary-foreground backdrop-blur transition hover:bg-background/25 active:scale-95"
-                    >
-                      <MoreVerticalIcon className="size-4" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-52 rounded-2xl">
-                    <DropdownMenuLabel className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
-                      Kirim Rekap
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setIsWADialogOpen(true)
-                        fetchWAGroups()
-                      }}
-                      className="gap-2 rounded-lg text-xs font-bold"
-                    >
-                      <SendIcon className="size-4" />
-                      Kirim ke Grup
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={isSendingToWalikelas}
-                      onClick={handleSendToWalikelas}
-                      className="gap-2 rounded-lg text-xs font-bold"
-                    >
-                      {isSendingToWalikelas ? (
-                        <Loader2Icon className="size-4 animate-spin" />
-                      ) : (
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Menu"
+                        className="flex size-8 items-center justify-center rounded-full bg-background/15 text-primary-foreground backdrop-blur transition hover:bg-background/25 active:scale-95"
+                      >
+                        <MoreVerticalIcon className="size-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52 rounded-2xl">
+                      <DropdownMenuLabel className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+                        Kirim Rekap
+                      </DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setPinPendingAction("group")
+                          setPinInput("")
+                          setPinError("")
+                          setIsPinDialogOpen(true)
+                        }}
+                        className="gap-2 rounded-lg text-xs font-bold"
+                      >
                         <SendIcon className="size-4" />
-                      )}
-                      Kirim ke Walikelas
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                        Kirim ke Grup
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={isSendingToWalikelas}
+                        onClick={() => {
+                          setPinPendingAction("walikelas")
+                          setPinInput("")
+                          setPinError("")
+                          setIsPinDialogOpen(true)
+                        }}
+                        className="gap-2 rounded-lg text-xs font-bold"
+                      >
+                        {isSendingToWalikelas ? (
+                          <Loader2Icon className="size-4 animate-spin" />
+                        ) : (
+                          <SendIcon className="size-4" />
+                        )}
+                        Kirim ke Walikelas
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
               </div>
             </div>
           </div>
@@ -1090,6 +1123,57 @@ export function PiketMobile({ embedded = false }: { embedded?: boolean }) {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        {/* PIN Dialog */}
+        <Dialog open={isPinDialogOpen} onOpenChange={setIsPinDialogOpen}>
+          <DialogContent className="max-w-[320px] rounded-2xl">
+            <DialogHeader>
+              <DialogTitle>Verifikasi PIN</DialogTitle>
+            </DialogHeader>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                handlePinSubmit()
+              }}
+              className="space-y-4"
+            >
+              <Input
+                type="password"
+                inputMode="numeric"
+                placeholder="Masukkan PIN"
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value)
+                  setPinError("")
+                }}
+                autoFocus
+                className="text-center text-lg tracking-widest"
+              />
+              {pinError ? (
+                <p className="text-center text-sm text-destructive">
+                  {pinError}
+                </p>
+              ) : null}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsPinDialogOpen(false)
+                    setPinInput("")
+                    setPinError("")
+                    setPinPendingAction(null)
+                  }}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={!pinInput}>
+                  Verifikasi
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* WA Groups Dialog */}
         <Dialog open={isWADialogOpen} onOpenChange={setIsWADialogOpen}>

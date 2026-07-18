@@ -94,6 +94,7 @@ interface Student {
   id: number
   name: string
   nis: string | null
+  nisn: string | null
   classroom_id: number | null
   gender: string | null
 }
@@ -376,8 +377,8 @@ export default function DataKelasPage() {
     const { default: ExcelJS } = await import("exceljs")
     const { saveAs } = await import("file-saver")
     const workbook = new ExcelJS.Workbook()
-    const worksheet = workbook.addWorksheet("Data Siswa")
 
+    const worksheet = workbook.addWorksheet("Data Siswa")
     worksheet.columns = [
       { header: "Nama Lengkap", key: "name", width: 32 },
       { header: "NIS", key: "nis", width: 18 },
@@ -401,8 +402,63 @@ export default function DataKelasPage() {
           s.gender === "L" ? "Laki-laki" : s.gender === "P" ? "Perempuan" : "-",
       })
     }
-
     worksheet.getRow(1).font = { bold: true }
+
+    const rekapSheet = workbook.addWorksheet("Rekap Kelas")
+    rekapSheet.columns = [
+      { header: "No", key: "no", width: 6 },
+      { header: "Kelas", key: "kelas", width: 20 },
+      { header: "Laki-laki", key: "laki", width: 14 },
+      { header: "Perempuan", key: "perempuan", width: 14 },
+      { header: "Total", key: "total", width: 10 },
+    ]
+
+    const rekapMap = new Map<
+      number,
+      { name: string; laki: number; perempuan: number }
+    >()
+    for (const c of classrooms) {
+      rekapMap.set(c.id, { name: c.name, laki: 0, perempuan: 0 })
+    }
+    for (const s of students) {
+      if (!s.classroom_id) continue
+      const entry = rekapMap.get(s.classroom_id)
+      if (!entry) continue
+      if (s.gender === "L") entry.laki++
+      else if (s.gender === "P") entry.perempuan++
+    }
+
+    let index = 0
+    for (const [, entry] of rekapMap) {
+      const total = entry.laki + entry.perempuan
+      index++
+      rekapSheet.addRow({
+        no: index,
+        kelas: entry.name,
+        laki: entry.laki,
+        perempuan: entry.perempuan,
+        total,
+      })
+    }
+
+    const grandLaki = [...rekapMap.values()].reduce((s, e) => s + e.laki, 0)
+    const grandPerempuan = [...rekapMap.values()].reduce(
+      (s, e) => s + e.perempuan,
+      0
+    )
+    const grandTotal = grandLaki + grandPerempuan
+    rekapSheet.addRow({
+      no: "",
+      kelas: "TOTAL",
+      laki: grandLaki,
+      perempuan: grandPerempuan,
+      total: grandTotal,
+    })
+
+    rekapSheet.getRow(1).font = { bold: true }
+    const lastRow = rekapSheet.lastRow!
+    lastRow.font = { bold: true }
+
     const buffer = await workbook.xlsx.writeBuffer()
     saveAs(
       new Blob([buffer], {
@@ -854,12 +910,48 @@ export default function DataKelasPage() {
               Daftar siswa aktif pada kelas ini.
             </DialogDescription>
           </DialogHeader>
+
+          {(() => {
+            const classStudents = getClassroomStudents(
+              students,
+              studentListClassroom?.id
+            )
+            const male = classStudents.filter((s) => s.gender === "L").length
+            const female = classStudents.filter((s) => s.gender === "P").length
+            return (
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-lg border bg-muted/30 px-3 py-3 text-center">
+                  <div className="text-2xl font-bold tabular-nums">
+                    {male}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Laki-laki
+                  </div>
+                </div>
+                <div className="rounded-lg border bg-muted/30 px-3 py-3 text-center">
+                  <div className="text-2xl font-bold tabular-nums">
+                    {female}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    Perempuan
+                  </div>
+                </div>
+                <div className="rounded-lg border bg-muted/30 px-3 py-3 text-center">
+                  <div className="text-2xl font-bold tabular-nums">
+                    {classStudents.length}
+                  </div>
+                  <div className="text-xs text-muted-foreground">Total</div>
+                </div>
+              </div>
+            )
+          })()}
           <ScrollArea className="max-h-[55svh] rounded-lg border">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-popover">
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead>Nama</TableHead>
                   <TableHead>NIS</TableHead>
+                <TableHead>NISN</TableHead>
                   <TableHead>Jenis Kelamin</TableHead>
                 </TableRow>
               </TableHeader>
@@ -868,7 +960,7 @@ export default function DataKelasPage() {
                   .length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={3}
+                      colSpan={4}
                       className="h-24 text-center text-muted-foreground"
                     >
                       Belum ada siswa di kelas ini.
@@ -881,9 +973,12 @@ export default function DataKelasPage() {
                         <TableCell className="font-medium">
                           {student.name}
                         </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          {student.nis || "-"}
-                        </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {student.nis || "-"}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {student.nisn || "-"}
+                      </TableCell>
                         <TableCell>
                           <GenderBadge gender={student.gender} />
                         </TableCell>

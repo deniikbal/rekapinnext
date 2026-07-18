@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
   ChevronDownIcon,
   DownloadIcon,
+  EllipsisVerticalIcon,
   FileSpreadsheetIcon,
   FilterIcon,
   GraduationCapIcon,
@@ -97,6 +98,7 @@ interface Student {
   id: number
   name: string
   nis: string | null
+  nisn: string | null
   email: string | null
   classroom_id: number | null
   gender: string | null
@@ -119,6 +121,7 @@ interface Classroom {
 type ImportRow = {
   name: string
   nis: string
+  nisn: string
   gender: string
   pob: string
   dob: string
@@ -129,9 +132,26 @@ type ImportRow = {
   error: string
 }
 
+type NisnUpdateRow = {
+  nis: string
+  nisn: string
+  name: string
+  valid: boolean
+  error: string
+}
+
+type NisUpdateRow = {
+  nisn: string
+  nis: string
+  name: string
+  valid: boolean
+  error: string
+}
+
 const initialForm = {
   name: "",
   nis: "",
+  nisn: "",
   gender: "",
   pob: "",
   dob: "",
@@ -176,6 +196,14 @@ export default function DataSiswaPage() {
   const [importRows, setImportRows] = useState<ImportRow[]>([])
   const [importFileName, setImportFileName] = useState("")
   const [isImporting, setIsImporting] = useState(false)
+  const [isNisnImportOpen, setIsNisnImportOpen] = useState(false)
+  const [nisnImportRows, setNisnImportRows] = useState<NisnUpdateRow[]>([])
+  const [nisnImportFileName, setNisnImportFileName] = useState("")
+  const [isNisnImporting, setIsNisnImporting] = useState(false)
+  const [isNisImportOpen, setIsNisImportOpen] = useState(false)
+  const [nisImportRows, setNisImportRows] = useState<NisUpdateRow[]>([])
+  const [nisImportFileName, setNisImportFileName] = useState("")
+  const [isNisImporting, setIsNisImporting] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [activeSelectedIds, setActiveSelectedIds] = useState<Set<number>>(
     new Set()
@@ -269,6 +297,7 @@ export default function DataSiswaPage() {
         return [
           student.name,
           student.nis,
+          student.nisn,
           student.email,
           classroomMap.get(student.classroom_id || 0),
           getGenderLabel(student.gender),
@@ -320,6 +349,7 @@ export default function DataSiswaPage() {
         return [
           student.name,
           student.nis,
+          student.nisn,
           classroomMap.get(student.classroom_id || 0),
         ]
           .filter(Boolean)
@@ -525,6 +555,7 @@ export default function DataSiswaPage() {
     setForm({
       name: student.name,
       nis: student.nis || "",
+      nisn: student.nisn || "",
       gender: student.gender || "",
       pob: student.pob || "",
       dob: student.dob || "",
@@ -548,6 +579,7 @@ export default function DataSiswaPage() {
           id: editingStudent?.id,
           name: form.name,
           nis: form.nis,
+          nisn: form.nisn,
           gender: form.gender,
           pob: form.pob,
           dob: form.dob,
@@ -719,6 +751,7 @@ export default function DataSiswaPage() {
     worksheet.columns = [
       { header: "nama", key: "nama", width: 32 },
       { header: "nis", key: "nis", width: 18 },
+      { header: "nisn", key: "nisn", width: 18 },
       { header: "jenis_kelamin", key: "jenis_kelamin", width: 16 },
       { header: "tempat_lahir", key: "tempat_lahir", width: 20 },
       { header: "tanggal_lahir", key: "tanggal_lahir", width: 16 },
@@ -726,7 +759,8 @@ export default function DataSiswaPage() {
     ]
     worksheet.addRow({
       nama: "Contoh Nama Siswa",
-      nis: "1234567890",
+      nis: "12345",
+      nisn: "0012345678",
       jenis_kelamin: "L",
       tempat_lahir: "Jakarta",
       tanggal_lahir: "2008-01-15",
@@ -752,6 +786,7 @@ export default function DataSiswaPage() {
     worksheet.columns = [
       { header: "No", key: "no", width: 6 },
       { header: "NIS", key: "nis", width: 18 },
+      { header: "NISN", key: "nisn", width: 18 },
       { header: "Nama", key: "nama", width: 36 },
       { header: "Kelas", key: "kelas", width: 24 },
     ]
@@ -766,6 +801,7 @@ export default function DataSiswaPage() {
       worksheet.addRow({
         no: index + 1,
         nis: student.nis || "-",
+        nisn: student.nisn || "-",
         nama: student.name,
         kelas: classroomMap.get(student.classroom_id || 0) || "-",
       })
@@ -793,6 +829,7 @@ export default function DataSiswaPage() {
       const students = validImportRows.map((row) => ({
         name: row.name,
         nis: row.nis || undefined,
+        nisn: row.nisn || undefined,
         gender: row.gender || undefined,
         pob: row.pob || undefined,
         dob: row.dob || undefined,
@@ -829,6 +866,281 @@ export default function DataSiswaPage() {
       toast.error("Terjadi kesalahan saat mengimport data siswa")
     } finally {
       setIsImporting(false)
+    }
+  }
+
+  const validNisnImportRows = useMemo(
+    () => nisnImportRows.filter((row) => row.valid),
+    [nisnImportRows]
+  )
+
+  async function downloadNisnUpdateTemplate() {
+    const { default: ExcelJS } = await import("exceljs")
+    const { saveAs } = await import("file-saver")
+    const workbook = new ExcelJS.Workbook()
+    const worksheet = workbook.addWorksheet("Update NISN")
+
+    worksheet.columns = [
+      { header: "nis", key: "nis", width: 18 },
+      { header: "nama", key: "nama", width: 32 },
+      { header: "nisn", key: "nisn", width: 18 },
+    ]
+
+    const sorted = [...students]
+      .filter((s) => s.nis)
+      .sort((a, b) => {
+        const kelasA = classroomMap.get(a.classroom_id || 0) || ""
+        const kelasB = classroomMap.get(b.classroom_id || 0) || ""
+        return kelasA.localeCompare(kelasB, "id", {
+          numeric: true,
+          sensitivity: "base",
+        })
+      })
+
+    for (const s of sorted) {
+      worksheet.addRow({
+        nis: s.nis || "",
+        nama: s.name,
+        nisn: s.nisn || "",
+      })
+    }
+
+    worksheet.getRow(1).font = { bold: true }
+    const buffer = await workbook.xlsx.writeBuffer()
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "template-update-nisn.xlsx"
+    )
+  }
+
+  async function handleNisnImportFile(file: File | null) {
+    if (!file) return
+
+    setNisnImportFileName(file.name)
+    try {
+      const { default: ExcelJS } = await import("exceljs")
+      const workbook = new ExcelJS.Workbook()
+      await workbook.xlsx.load(await file.arrayBuffer())
+      const worksheet = workbook.worksheets[0]
+      if (!worksheet) {
+        setNisnImportRows([])
+        toast.error("File Excel kosong")
+        return
+      }
+
+      const rows: NisnUpdateRow[] = []
+      worksheet.eachRow((row, rowNumber) => {
+        const values = row.values as Array<unknown>
+        const nis = getCellText(values[1])
+        const nama = getCellText(values[2])
+        const nisn = getCellText(values[3])
+
+        if (rowNumber === 1 && normalize(nis) === "nis") return
+        if (!nis && !nisn) return
+
+        const existing = students.find((s) => s.nis === nis)
+        const errors: string[] = []
+        if (!nis) errors.push("NIS kosong")
+        if (!nisn) errors.push("NISN kosong")
+        if (nis && !existing) errors.push("NIS tidak ditemukan")
+
+        rows.push({
+          nis: nis || "",
+          nisn: nisn || "",
+          name: existing?.name || nama || "-",
+          valid: errors.length === 0,
+          error: errors.join(", "),
+        })
+      })
+
+      setNisnImportRows(rows)
+      if (rows.length > 0) {
+        toast.success(
+          `Berhasil membaca ${rows.length.toLocaleString("id-ID")} baris dari Excel`
+        )
+      }
+    } catch (error) {
+      console.error(error)
+      setNisnImportRows([])
+      toast.error("Gagal membaca file Excel")
+    }
+  }
+
+  async function handleNisnImportSubmit() {
+    setIsNisnImporting(true)
+    try {
+      const data = validNisnImportRows.map((row) => ({
+        nis: row.nis,
+        nisn: row.nisn,
+      }))
+
+      const response = await fetch("/api/students/update-nisn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data }),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        toast.error(result.error || "Gagal mengupdate NISN")
+        return
+      }
+
+      let msg = `${result.updated} NISN berhasil diupdate`
+      if (result.notFound > 0)
+        msg += `, ${result.notFound} NIS tidak ditemukan`
+      toast.success(msg)
+
+      const studentsResponse = await fetch("/api/students")
+      if (studentsResponse.ok) {
+        setStudents(await studentsResponse.json())
+      }
+
+      setNisnImportRows([])
+      setNisnImportFileName("")
+      setIsNisnImportOpen(false)
+    } catch (error) {
+      console.error("Error updating NISN:", error)
+      toast.error("Terjadi kesalahan saat mengupdate NISN")
+    } finally {
+      setIsNisnImporting(false)
+    }
+  }
+
+  const validNisImportRows = useMemo(
+    () => nisImportRows.filter((row) => row.valid),
+    [nisImportRows]
+  )
+
+  async function downloadNisUpdateTemplate() {
+    const { default: ExcelJS } = await import("exceljs")
+    const { saveAs } = await import("file-saver")
+    const workbook = new ExcelJS.Workbook()
+    const worksheet = workbook.addWorksheet("Update NIS")
+
+    worksheet.columns = [
+      { header: "nisn", key: "nisn", width: 18, style: { numFmt: "@" } },
+      { header: "nama", key: "nama", width: 32 },
+      { header: "nis", key: "nis", width: 18, style: { numFmt: "@" } },
+    ]
+
+    const sorted = [...students]
+      .filter((s) => s.nisn && !s.nis)
+      .sort((a, b) => a.name.localeCompare(b.name, "id"))
+
+    for (const s of sorted) {
+      worksheet.addRow({
+        nisn: s.nisn || "",
+        nama: s.name,
+        nis: s.nis || "",
+      })
+    }
+
+    worksheet.getRow(1).font = { bold: true }
+    const buffer = await workbook.xlsx.writeBuffer()
+    saveAs(
+      new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      }),
+      "template-update-nis.xlsx"
+    )
+  }
+
+  async function handleNisImportFile(file: File | null) {
+    if (!file) return
+
+    setNisImportFileName(file.name)
+    try {
+      const { default: ExcelJS } = await import("exceljs")
+      const workbook = new ExcelJS.Workbook()
+      await workbook.xlsx.load(await file.arrayBuffer())
+      const worksheet = workbook.worksheets[0]
+      if (!worksheet) {
+        setNisImportRows([])
+        toast.error("File Excel kosong")
+        return
+      }
+
+      const rows: NisUpdateRow[] = []
+      worksheet.eachRow((row, rowNumber) => {
+        const values = row.values as Array<unknown>
+        const nisn = getCellText(values[1])
+        const nama = getCellText(values[2])
+        const nis = getCellText(values[3])
+
+        if (rowNumber === 1 && normalize(nisn) === "nisn") return
+        if (!nisn && !nis) return
+
+        const existing = students.find((s) => s.nisn === nisn)
+        const errors: string[] = []
+        if (!nisn) errors.push("NISN kosong")
+        if (!nis) errors.push("NIS kosong")
+        if (nisn && !existing) errors.push("NISN tidak ditemukan")
+
+        rows.push({
+          nisn: nisn || "",
+          nis: nis || "",
+          name: existing?.name || nama || "-",
+          valid: errors.length === 0,
+          error: errors.join(", "),
+        })
+      })
+
+      setNisImportRows(rows)
+      if (rows.length > 0) {
+        toast.success(
+          `Berhasil membaca ${rows.length.toLocaleString("id-ID")} baris dari Excel`
+        )
+      }
+    } catch (error) {
+      console.error(error)
+      setNisImportRows([])
+      toast.error("Gagal membaca file Excel")
+    }
+  }
+
+  async function handleNisImportSubmit() {
+    setIsNisImporting(true)
+    try {
+      const data = validNisImportRows.map((row) => ({
+        nisn: row.nisn,
+        nis: row.nis,
+      }))
+
+      const response = await fetch("/api/students/update-nis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data }),
+      })
+
+      const result = await response.json()
+
+      if (!response.ok) {
+        toast.error(result.error || "Gagal mengupdate NIS")
+        return
+      }
+
+      let msg = `${result.updated} NIS berhasil diupdate`
+      if (result.notFound > 0)
+        msg += `, ${result.notFound} NISN tidak ditemukan`
+      toast.success(msg)
+
+      const studentsResponse = await fetch("/api/students")
+      if (studentsResponse.ok) {
+        setStudents(await studentsResponse.json())
+      }
+
+      setNisImportRows([])
+      setNisImportFileName("")
+      setIsNisImportOpen(false)
+    } catch (error) {
+      console.error("Error updating NIS:", error)
+      toast.error("Terjadi kesalahan saat mengupdate NIS")
+    } finally {
+      setIsNisImporting(false)
     }
   }
 
@@ -960,26 +1272,43 @@ export default function DataSiswaPage() {
                         </Button>
                       </>
                     ) : null}
-                    <Button
-                      variant="outline"
-                      className="gap-2"
-                      onClick={exportStudentsToExcel}
-                    >
-                      <DownloadIcon className="size-4" />
-                      Export Excel
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="gap-2"
-                      onClick={() => setIsImportOpen(true)}
-                    >
-                      <UploadIcon className="size-4" />
-                      Import Excel
-                    </Button>
                     <Button className="gap-2" onClick={openCreateForm}>
                       <PlusIcon className="size-4" />
                       Tambah Siswa
                     </Button>
+                    <div className="ml-auto">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="destructive" size="icon">
+                            <EllipsisVerticalIcon className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={exportStudentsToExcel}>
+                          <DownloadIcon className="size-4" />
+                          Export Excel
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setIsNisImportOpen(true)}
+                        >
+                          <UploadIcon className="size-4" />
+                          Import NIS
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setIsNisnImportOpen(true)}
+                        >
+                          <UploadIcon className="size-4" />
+                          Import NISN
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setIsImportOpen(true)}
+                        >
+                          <UploadIcon className="size-4" />
+                          Import Excel
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    </div>
                   </div>
                 </div>
 
@@ -1094,9 +1423,9 @@ export default function DataSiswaPage() {
                         <TableHead className="w-12 text-center">#</TableHead>
                         <TableHead>Nama</TableHead>
                         <TableHead>NIS</TableHead>
+                        <TableHead>NISN</TableHead>
                         <TableHead>Gender</TableHead>
                         <TableHead>Kelas</TableHead>
-                        <TableHead>Peran</TableHead>
                         <TableHead className="w-32 text-right">Aksi</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1110,7 +1439,7 @@ export default function DataSiswaPage() {
                             </div>
                           </TableCell>
                         </TableRow>
-                      ) : filteredStudents.length === 0 ? (
+                       ) : filteredStudents.length === 0 ? (
                         <TableRow className="hover:bg-transparent">
                           <TableCell colSpan={8} className="h-48 text-center">
                             <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
@@ -1187,13 +1516,38 @@ export default function DataSiswaPage() {
                                       {student.name}
                                     </p>
                                     <p className="truncate text-xs text-muted-foreground">
-                                      {student.email || "Email belum diisi"}
+                                      {(() => {
+                                        const r =
+                                          getStudentOrganizationRole(student)
+                                        if (r === "osis")
+                                          return (
+                                            <Badge
+                                              variant="secondary"
+                                              className="mt-0.5 inline-flex bg-blue-500/10 font-normal text-blue-700 dark:text-blue-300"
+                                            >
+                                              OSIS
+                                            </Badge>
+                                          )
+                                        if (r === "sekretaris")
+                                          return (
+                                            <Badge
+                                              variant="secondary"
+                                              className="mt-0.5 inline-flex bg-orange-500/10 font-normal text-orange-700 dark:text-orange-300"
+                                            >
+                                              Sekretaris
+                                            </Badge>
+                                          )
+                                        return "-"
+                                      })()}
                                     </p>
                                   </div>
                                 </div>
                               </TableCell>
                               <TableCell className="font-mono text-xs text-muted-foreground">
                                 {student.nis || "-"}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground">
+                                {student.nisn || "-"}
                               </TableCell>
                               <TableCell>
                                 <GenderBadge gender={student.gender} />
@@ -1211,15 +1565,6 @@ export default function DataSiswaPage() {
                                   <span className="text-sm text-muted-foreground">
                                     -
                                   </span>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {role === "none" ? (
-                                  <span className="text-sm text-muted-foreground">
-                                    -
-                                  </span>
-                                ) : (
-                                  <RoleBadge role={role} />
                                 )}
                               </TableCell>
                               <TableCell>
@@ -1493,6 +1838,7 @@ export default function DataSiswaPage() {
                         <TableHead className="w-12 text-center">#</TableHead>
                         <TableHead>Nama</TableHead>
                         <TableHead>NIS</TableHead>
+                        <TableHead>NISN</TableHead>
                         <TableHead>Gender</TableHead>
                         <TableHead>Kelas</TableHead>
                         <TableHead>Dihapus Pada</TableHead>
@@ -1561,6 +1907,9 @@ export default function DataSiswaPage() {
                             </TableCell>
                             <TableCell className="font-mono text-xs text-muted-foreground">
                               {student.nis || "-"}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">
+                              {student.nisn || "-"}
                             </TableCell>
                             <TableCell>
                               <Badge
@@ -1793,6 +2142,21 @@ export default function DataSiswaPage() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="nisn">NISN</Label>
+                <Input
+                  id="nisn"
+                  value={form.nisn}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      nisn: event.target.value,
+                    }))
+                  }
+                  placeholder="Nomor induk siswa nasional"
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label>Jenis Kelamin</Label>
                 <Select
                   value={form.gender}
@@ -1840,7 +2204,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <Label>Kelas</Label>
                 <Select
                   value={form.classroom_id || "none"}
@@ -1868,30 +2232,38 @@ export default function DataSiswaPage() {
                 </Select>
               </div>
 
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="organization_role">Peran Siswa</Label>
-                <Select
-                  value={form.organization_role}
-                  onValueChange={(value) =>
-                    setForm((current) => ({
-                      ...current,
-                      organization_role: (value ||
-                        "none") as StudentOrganizationRole,
-                    }))
-                  }
-                >
-                  <SelectTrigger id="organization_role" className="w-full">
-                    <SelectValue placeholder="Pilih peran siswa" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Tidak ada</SelectItem>
-                    <SelectItem value="sekretaris">Sekretaris</SelectItem>
-                    <SelectItem value="osis">OSIS</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-sm text-muted-foreground">
-                  Pilih jika siswa menjabat sebagai sekretaris atau OSIS.
-                </p>
+              <div className="space-y-3 sm:col-span-2">
+                <Label>Peran Siswa</Label>
+                <div className="flex flex-wrap gap-6">
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={form.organization_role === "osis"}
+                      onCheckedChange={(checked) =>
+                        setForm((current) => ({
+                          ...current,
+                          organization_role: checked
+                            ? "osis"
+                            : "none",
+                        }))
+                      }
+                    />
+                    OSIS
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={form.organization_role === "sekretaris"}
+                      onCheckedChange={(checked) =>
+                        setForm((current) => ({
+                          ...current,
+                          organization_role: checked
+                            ? "sekretaris"
+                            : "none",
+                        }))
+                      }
+                    />
+                    Sekretaris
+                  </label>
+                </div>
               </div>
             </div>
 
@@ -2229,6 +2601,307 @@ export default function DataSiswaPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={isNisnImportOpen}
+        onOpenChange={(open) => {
+          setIsNisnImportOpen(open)
+          if (!open) {
+            setNisnImportRows([])
+            setNisnImportFileName("")
+          }
+        }}
+      >
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Import Update NISN</DialogTitle>
+            <DialogDescription>
+              Upload file Excel untuk mengupdate NISN siswa berdasarkan NIS.
+              Unduh template terlebih dahulu, isi kolom NISN, lalu upload
+              kembali.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto] md:items-end">
+              <div className="space-y-2">
+                <Label htmlFor="nisn-import-file">File Excel</Label>
+                <Input
+                  id="nisn-import-file"
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={(event) =>
+                    handleNisnImportFile(event.target.files?.[0] ?? null)
+                  }
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                onClick={downloadNisnUpdateTemplate}
+              >
+                <DownloadIcon className="size-4" />
+                Unduh Template
+              </Button>
+            </div>
+
+            {nisnImportFileName ? (
+              <Badge variant="secondary" className="w-fit font-normal">
+                {nisnImportFileName}
+              </Badge>
+            ) : null}
+
+            <p className="text-xs text-muted-foreground">
+              Format kolom: nis, nama, nisn. Kolom nis digunakan untuk mencocokkan
+              siswa. Baris pertama (header) akan dilewati.
+            </p>
+
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead>NIS</TableHead>
+                    <TableHead>NISN</TableHead>
+                    <TableHead>Nama</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {nisnImportRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={4}
+                        className="h-24 text-center text-muted-foreground"
+                      >
+                        Upload file Excel untuk melihat preview.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    nisnImportRows.slice(0, 50).map((row, index) => (
+                      <TableRow
+                        key={`${row.nis}-${index}`}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {row.nis || "-"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.nisn || "-"}
+                        </TableCell>
+                        <TableCell className="font-medium">{row.name}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={row.valid ? "secondary" : "destructive"}
+                            className="font-normal"
+                          >
+                            {row.valid ? "Siap diupdate" : row.error}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              {nisnImportRows.length > 50 ? (
+                <p className="border-t p-2 text-center text-xs text-muted-foreground">
+                  Menampilkan 50 dari{" "}
+                  {nisnImportRows.length.toLocaleString("id-ID")} baris
+                </p>
+              ) : null}
+            </div>
+
+            {nisnImportRows.some((row) => !row.valid) ? (
+              <Alert>
+                <AlertDescription>
+                  Beberapa baris tidak valid dan tidak akan diupdate. Perbaiki
+                  data dan upload ulang.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setNisnImportRows([])
+                setNisnImportFileName("")
+                setIsNisnImportOpen(false)
+              }}
+              disabled={isNisnImporting}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              className="gap-2"
+              disabled={validNisnImportRows.length === 0 || isNisnImporting}
+              onClick={handleNisnImportSubmit}
+            >
+              {isNisnImporting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <FileSpreadsheetIcon className="size-4" />
+              )}
+              {isNisnImporting
+                ? "Mengupdate..."
+                : `Update ${validNisnImportRows.length.toLocaleString("id-ID")} NISN`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isNisImportOpen}
+        onOpenChange={(open) => {
+          setIsNisImportOpen(open)
+          if (!open) {
+            setNisImportRows([])
+            setNisImportFileName("")
+          }
+        }}
+      >
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Import Update NIS</DialogTitle>
+            <DialogDescription>
+              Upload file Excel untuk mengupdate NIS siswa berdasarkan NISN.
+              Unduh template terlebih dahulu, isi kolom NIS, lalu upload kembali.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto] md:items-end">
+              <div className="space-y-2">
+                <Label htmlFor="nis-import-file">File Excel</Label>
+                <Input
+                  id="nis-import-file"
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={(event) =>
+                    handleNisImportFile(event.target.files?.[0] ?? null)
+                  }
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-2"
+                onClick={downloadNisUpdateTemplate}
+              >
+                <DownloadIcon className="size-4" />
+                Unduh Template
+              </Button>
+            </div>
+
+            {nisImportFileName ? (
+              <Badge variant="secondary" className="w-fit font-normal">
+                {nisImportFileName}
+              </Badge>
+            ) : null}
+
+            <p className="text-xs text-muted-foreground">
+              Format kolom: nisn, nama, nis. Kolom nisn digunakan untuk
+              mencocokkan siswa. Baris pertama (header) akan dilewati.
+            </p>
+
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead>NISN</TableHead>
+                    <TableHead>NIS</TableHead>
+                    <TableHead>Nama</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {nisImportRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={4}
+                        className="h-24 text-center text-muted-foreground"
+                      >
+                        Upload file Excel untuk melihat preview.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    nisImportRows.slice(0, 50).map((row, index) => (
+                      <TableRow
+                        key={`${row.nisn}-${index}`}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {row.nisn || "-"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.nis || "-"}
+                        </TableCell>
+                        <TableCell className="font-medium">{row.name}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={row.valid ? "secondary" : "destructive"}
+                            className="font-normal"
+                          >
+                            {row.valid ? "Siap diupdate" : row.error}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              {nisImportRows.length > 50 ? (
+                <p className="border-t p-2 text-center text-xs text-muted-foreground">
+                  Menampilkan 50 dari{" "}
+                  {nisImportRows.length.toLocaleString("id-ID")} baris
+                </p>
+              ) : null}
+            </div>
+
+            {nisImportRows.some((row) => !row.valid) ? (
+              <Alert>
+                <AlertDescription>
+                  Beberapa baris tidak valid dan tidak akan diupdate. Perbaiki
+                  data dan upload ulang.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setNisImportRows([])
+                setNisImportFileName("")
+                setIsNisImportOpen(false)
+              }}
+              disabled={isNisImporting}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              className="gap-2"
+              disabled={validNisImportRows.length === 0 || isNisImporting}
+              onClick={handleNisImportSubmit}
+            >
+              {isNisImporting ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <FileSpreadsheetIcon className="size-4" />
+              )}
+              {isNisImporting
+                ? "Mengupdate..."
+                : `Update ${validNisImportRows.length.toLocaleString("id-ID")} NIS`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   )
 }
@@ -2247,6 +2920,7 @@ function ImportPreview({
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             <TableHead>Nama</TableHead>
             <TableHead>NIS</TableHead>
+            <TableHead>NISN</TableHead>
             <TableHead>Gender</TableHead>
             <TableHead>Kelas</TableHead>
             <TableHead>Status</TableHead>
@@ -2256,7 +2930,7 @@ function ImportPreview({
           {rows.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={5}
+                colSpan={6}
                 className="h-24 text-center text-muted-foreground"
               >
                 Upload file Excel untuk melihat preview.
@@ -2271,6 +2945,9 @@ function ImportPreview({
                 <TableCell className="font-medium">{row.name}</TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {row.nis || "-"}
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {row.nisn || "-"}
                 </TableCell>
                 <TableCell>
                   {row.gender === "L"
@@ -2323,13 +3000,14 @@ async function readStudentExcel(
     const values = row.values as Array<unknown>
     const name = getCellText(values[1])
     const nis = getCellText(values[2])
-    let gender = getCellText(values[3])
+    const nisn = getCellText(values[3])
+    let gender = getCellText(values[4])
     const normalizedGender = normalize(gender)
     if (normalizedGender === "laki-laki") gender = "L"
     else if (normalizedGender === "perempuan") gender = "P"
-    const pob = getCellText(values[4])
-    const dob = getCellText(values[5])
-    const className = getCellText(values[6])
+    const pob = getCellText(values[5])
+    const dob = getCellText(values[6])
+    const className = getCellText(values[7])
 
     if (rowNumber === 1 && normalize(name) === "nama") return
     if (!name && !nis && !className) return
@@ -2349,6 +3027,7 @@ async function readStudentExcel(
     rows.push({
       name,
       nis,
+      nisn,
       gender,
       pob,
       dob,

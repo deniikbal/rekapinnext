@@ -5,7 +5,7 @@ import { writeActivityLog } from "@/lib/server/activity-log"
 
 const studentSelect = `
   id, name, nis, nisn, email, classroom_id, gender,
-  created_at, updated_at, deleted_at, is_chief, organization_role,
+  created_at, updated_at, deleted_at, is_chief, is_osis, organization_role,
   status, photo, mutation_reason, mutation_date, pob, dob
 `
 
@@ -14,6 +14,7 @@ const validOrganizationRoles = new Set([
   "class_captain",
   "sekretaris",
   "osis",
+  "osis,sekretaris",
 ])
 
 let ensureOrganizationRoleColumnPromise: Promise<void> | null = null
@@ -38,6 +39,28 @@ function ensureOrganizationRoleColumn() {
   return ensureOrganizationRoleColumnPromise
 }
 
+let ensureIsOsisColumnPromise: Promise<void> | null = null
+
+function ensureIsOsisColumn() {
+  ensureIsOsisColumnPromise ??= pool
+    .query(
+      `ALTER TABLE students ADD COLUMN IF NOT EXISTS is_osis boolean DEFAULT false;
+
+       UPDATE students
+       SET is_osis = true
+       WHERE organization_role = 'osis'
+         AND is_osis IS DISTINCT FROM true;
+
+       UPDATE students
+       SET is_osis = true
+       WHERE organization_role = 'osis,sekretaris'
+         AND is_osis IS DISTINCT FROM true;`
+    )
+    .then(() => undefined)
+
+  return ensureIsOsisColumnPromise
+}
+
 function normalizeOrganizationRole(value: unknown, isChief: boolean) {
   const role =
     typeof value === "string" ? value : isChief ? "sekretaris" : "none"
@@ -48,6 +71,7 @@ function normalizeOrganizationRole(value: unknown, isChief: boolean) {
 export async function GET(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
+    await ensureIsOsisColumn()
 
     const showDeleted = request.nextUrl.searchParams.get("deleted") === "true"
 
@@ -80,6 +104,7 @@ export async function POST(request: NextRequest) {
     }
 
     await ensureOrganizationRoleColumn()
+    await ensureIsOsisColumn()
 
     const organizationRole = normalizeOrganizationRole(
       body.organization_role,
@@ -89,9 +114,9 @@ export async function POST(request: NextRequest) {
     const result = await pool.query(
       `
         INSERT INTO students (
-          name, nis, nisn, gender, pob, dob, classroom_id, is_chief, organization_role, status
+          name, nis, nisn, gender, pob, dob, classroom_id, is_chief, is_osis, organization_role, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'aktif')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'aktif')
         RETURNING ${studentSelect}
       `,
       [
@@ -102,7 +127,8 @@ export async function POST(request: NextRequest) {
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
         body.classroom_id ? Number(body.classroom_id) : null,
-        organizationRole === "sekretaris",
+        Boolean(body.is_chief),
+        Boolean(body.is_osis),
         organizationRole,
       ]
     )
@@ -148,6 +174,7 @@ export async function PUT(request: NextRequest) {
     }
 
     await ensureOrganizationRoleColumn()
+    await ensureIsOsisColumn()
 
     const organizationRole = normalizeOrganizationRole(
       body.organization_role,
@@ -171,12 +198,13 @@ export async function PUT(request: NextRequest) {
           dob = $6,
           classroom_id = $7,
           is_chief = $8,
-          organization_role = $9,
-          status = COALESCE($10, status),
-          mutation_reason = COALESCE($11, mutation_reason),
-          mutation_date = COALESCE($12, mutation_date),
+          is_osis = $9,
+          organization_role = $10,
+          status = COALESCE($11, status),
+          mutation_reason = COALESCE($12, mutation_reason),
+          mutation_date = COALESCE($13, mutation_date),
           updated_at = now()
-        WHERE id = $13 AND deleted_at IS NULL
+        WHERE id = $14 AND deleted_at IS NULL
         RETURNING ${studentSelect}
       `,
       [
@@ -187,7 +215,8 @@ export async function PUT(request: NextRequest) {
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
         body.classroom_id ? Number(body.classroom_id) : null,
-        organizationRole === "sekretaris",
+        Boolean(body.is_chief),
+        Boolean(body.is_osis),
         organizationRole,
         body.status || null,
         body.mutation_reason ? String(body.mutation_reason).trim() : null,
@@ -227,6 +256,7 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
+    await ensureIsOsisColumn()
 
     const permanent = request.nextUrl.searchParams.get("permanent") === "true"
     const body = await request.json()
@@ -314,6 +344,7 @@ export async function DELETE(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
+    await ensureIsOsisColumn()
 
     const body = await request.json()
 
@@ -334,13 +365,14 @@ export async function PATCH(request: NextRequest) {
         )
       }
 
-      const isChief = role === "sekretaris"
+      const isChief = role === "sekretaris" || role === "osis,sekretaris"
+      const isOsis = role === "osis" || role === "osis,sekretaris"
       const result = await pool.query(
         `UPDATE students
-         SET organization_role = $1, is_chief = $2, updated_at = now()
-         WHERE id = ANY($3) AND deleted_at IS NULL
+         SET organization_role = $1, is_chief = $2, is_osis = $3, updated_at = now()
+         WHERE id = ANY($4) AND deleted_at IS NULL
          RETURNING id, name`,
-        [role, isChief, ids]
+        [role, isChief, isOsis, ids]
       )
 
       if (!result.rowCount) {

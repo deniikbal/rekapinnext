@@ -105,6 +105,7 @@ interface Student {
   created_at: string
   updated_at: string
   is_chief: boolean
+  is_osis: boolean
   organization_role: StudentOrganizationRole | null
   status: string
   photo: string | null
@@ -156,7 +157,8 @@ const initialForm = {
   pob: "",
   dob: "",
   classroom_id: "",
-  organization_role: "none" as StudentOrganizationRole,
+  is_chief: false,
+  is_osis: false,
 }
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
@@ -275,8 +277,6 @@ export default function DataSiswaPage() {
     return [...students]
       .sort((a, b) => a.name.localeCompare(b.name, "id"))
       .filter((student) => {
-        const role = getStudentOrganizationRole(student)
-
         if (
           classroomFilter !== "ALL" &&
           String(student.classroom_id) !== classroomFilter
@@ -288,8 +288,11 @@ export default function DataSiswaPage() {
           return false
         }
 
-        if (roleFilter !== "ALL" && role !== roleFilter) {
-          return false
+        if (roleFilter !== "ALL") {
+          if (roleFilter === "sekretaris" && !student.is_chief) return false
+          if (roleFilter === "osis" && !student.is_osis) return false
+          if (roleFilter === "none" && (student.is_chief || student.is_osis))
+            return false
         }
 
         if (!keyword) return true
@@ -301,7 +304,7 @@ export default function DataSiswaPage() {
           student.email,
           classroomMap.get(student.classroom_id || 0),
           getGenderLabel(student.gender),
-          getOrganizationRoleLabel(role),
+          getOrganizationRoleLabel(getStudentOrganizationRole(student)),
         ]
           .filter(Boolean)
           .join(" ")
@@ -560,7 +563,8 @@ export default function DataSiswaPage() {
       pob: student.pob || "",
       dob: student.dob || "",
       classroom_id: student.classroom_id ? String(student.classroom_id) : "",
-      organization_role: getStudentOrganizationRole(student),
+      is_chief: student.is_chief,
+      is_osis: student.is_osis,
     })
     setFormError("")
     setIsFormOpen(true)
@@ -584,8 +588,15 @@ export default function DataSiswaPage() {
           pob: form.pob,
           dob: form.dob,
           classroom_id: form.classroom_id,
-          is_chief: form.organization_role === "sekretaris",
-          organization_role: form.organization_role,
+          is_chief: form.is_chief,
+          is_osis: form.is_osis,
+          organization_role: form.is_osis
+            ? form.is_chief
+              ? "osis,sekretaris"
+              : "osis"
+            : form.is_chief
+              ? "sekretaris"
+              : "none",
         }),
       })
 
@@ -657,6 +668,7 @@ export default function DataSiswaPage() {
           dob: mutationStudent.dob,
           classroom_id: mutationStudent.classroom_id,
           is_chief: mutationStudent.is_chief,
+          is_osis: mutationStudent.is_osis,
           organization_role: getStudentOrganizationRole(mutationStudent),
           status: mutationForm.status,
           mutation_reason: mutationForm.mutation_reason,
@@ -1473,7 +1485,6 @@ export default function DataSiswaPage() {
                         </TableRow>
                       ) : (
                         paginatedStudents.map((student, index) => {
-                          const role = getStudentOrganizationRole(student)
 
                           return (
                             <TableRow
@@ -1517,27 +1528,30 @@ export default function DataSiswaPage() {
                                     </p>
                                     <p className="truncate text-xs text-muted-foreground">
                                       {(() => {
-                                        const r =
-                                          getStudentOrganizationRole(student)
-                                        if (r === "osis")
-                                          return (
-                                            <Badge
-                                              variant="secondary"
-                                              className="mt-0.5 inline-flex bg-blue-500/10 font-normal text-blue-700 dark:text-blue-300"
-                                            >
-                                              OSIS
-                                            </Badge>
-                                          )
-                                        if (r === "sekretaris")
-                                          return (
-                                            <Badge
-                                              variant="secondary"
-                                              className="mt-0.5 inline-flex bg-orange-500/10 font-normal text-orange-700 dark:text-orange-300"
-                                            >
-                                              Sekretaris
-                                            </Badge>
-                                          )
-                                        return "-"
+                                        const isOsis = student.is_osis
+                                        const isSekretaris = student.is_chief
+                                        if (!isOsis && !isSekretaris)
+                                          return "-"
+                                        return (
+                                          <span className="inline-flex flex-wrap gap-0.5">
+                                            {isOsis ? (
+                                              <Badge
+                                                variant="secondary"
+                                                className="mt-0.5 inline-flex bg-blue-500/10 font-normal text-blue-700 dark:text-blue-300"
+                                              >
+                                                OSIS
+                                              </Badge>
+                                            ) : null}
+                                            {isSekretaris ? (
+                                              <Badge
+                                                variant="secondary"
+                                                className="mt-0.5 inline-flex bg-orange-500/10 font-normal text-orange-700 dark:text-orange-300"
+                                              >
+                                                Sekretaris
+                                              </Badge>
+                                            ) : null}
+                                          </span>
+                                        )
                                       })()}
                                     </p>
                                   </div>
@@ -2237,13 +2251,11 @@ export default function DataSiswaPage() {
                 <div className="flex flex-wrap gap-6">
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
-                      checked={form.organization_role === "osis"}
+                      checked={form.is_osis}
                       onCheckedChange={(checked) =>
                         setForm((current) => ({
                           ...current,
-                          organization_role: checked
-                            ? "osis"
-                            : "none",
+                          is_osis: Boolean(checked),
                         }))
                       }
                     />
@@ -2251,13 +2263,11 @@ export default function DataSiswaPage() {
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
-                      checked={form.organization_role === "sekretaris"}
+                      checked={form.is_chief}
                       onCheckedChange={(checked) =>
                         setForm((current) => ({
                           ...current,
-                          organization_role: checked
-                            ? "sekretaris"
-                            : "none",
+                          is_chief: Boolean(checked),
                         }))
                       }
                     />
@@ -3077,22 +3087,6 @@ function GenderBadge({ gender }: { gender: string | null }) {
   )
 }
 
-function RoleBadge({ role }: { role: StudentOrganizationRole }) {
-  return (
-    <Badge
-      variant="secondary"
-      className={cn(
-        "font-normal",
-        role === "osis"
-          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "bg-sky-500/10 text-sky-700 dark:text-sky-300"
-      )}
-    >
-      {getOrganizationRoleLabel(role)}
-    </Badge>
-  )
-}
-
 type StatCardProps = {
   label: string
   value: number
@@ -3158,19 +3152,19 @@ function getGenderLabel(gender: string | null) {
 }
 
 function getOrganizationRoleLabel(role: StudentOrganizationRole) {
+  if (role === "osis,sekretaris") return "OSIS Sekretaris"
   if (role === "sekretaris") return "Sekretaris"
   if (role === "osis") return "OSIS"
   return "Tidak ada"
 }
 
 function getStudentOrganizationRole(student: Student): StudentOrganizationRole {
-  if (
-    student.organization_role === "sekretaris" ||
-    student.organization_role === "class_captain"
-  )
-    return "sekretaris"
-  if (student.organization_role === "osis") return "osis"
-  return student.is_chief ? "sekretaris" : "none"
+  const isSekretaris = student.is_chief
+  const isOsis = student.is_osis
+  if (isSekretaris && isOsis) return "osis,sekretaris" as StudentOrganizationRole
+  if (isOsis) return "osis"
+  if (isSekretaris) return "sekretaris"
+  return "none"
 }
 
 function getInitials(name: string) {

@@ -92,7 +92,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
-type StudentOrganizationRole = "none" | "sekretaris" | "osis" | "class_captain"
+type StudentOrganizationRole = "none" | "sekretaris" | "osis" | "class_captain" | "osis,sekretaris"
 
 interface Student {
   id: number

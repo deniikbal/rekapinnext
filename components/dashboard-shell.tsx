@@ -158,6 +158,11 @@ const adminNavigation = [
     icon: ClipboardListIcon,
   },
   {
+    title: "Surat Perjanjian",
+    href: "/dashboard/surat-perjanjian",
+    icon: FileTextIcon,
+  },
+  {
     title: "Log Aktivitas",
     href: "/dashboard/activity-logs",
     icon: HistoryIcon,

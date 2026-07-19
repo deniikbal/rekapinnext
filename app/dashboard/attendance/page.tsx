@@ -99,6 +99,17 @@ import { cn } from "@/lib/utils"
 
 type AttendanceStatus = "Hadir" | "Sakit" | "Izin" | "Alfa" | "Belum Absen"
 
+type MissingSeverity = "not_started" | "partial" | "almost_done"
+
+type MissingClassroom = {
+  classroom: string
+  missing: number
+  total: number
+  done: number
+  percentDone: number
+  severity: MissingSeverity
+}
+
 type AttendanceRow = {
   id: string | null
   student_id: number
@@ -293,10 +304,7 @@ export default function AttendancePage() {
   }
 
   const missingClassrooms = useMemo(() => {
-    const grouped = new Map<
-      string,
-      { classroom: string; missing: number; total: number }
-    >()
+    const grouped = new Map<string, { classroom: string; missing: number; total: number }>()
 
     for (const row of rows) {
       const key = row.classroom || "Belum ada kelas"
@@ -313,10 +321,44 @@ export default function AttendancePage() {
 
     return Array.from(grouped.values())
       .filter((item) => item.missing > 0)
-      .sort((a, b) =>
-        a.classroom.localeCompare(b.classroom, "id", { numeric: true })
-      )
+      .map((item): MissingClassroom => {
+        const done = item.total - item.missing
+        return {
+          classroom: item.classroom,
+          missing: item.missing,
+          total: item.total,
+          done,
+          percentDone: item.total ? Math.round((done / item.total) * 100) : 0,
+          severity: getMissingSeverity(item.missing, item.total),
+        }
+      })
+      .sort((a, b) => {
+        if (b.missing !== a.missing) return b.missing - a.missing
+        if (a.percentDone !== b.percentDone) return a.percentDone - b.percentDone
+        return a.classroom.localeCompare(b.classroom, "id", { numeric: true })
+      })
   }, [rows])
+
+  const missingClassroomSummary = useMemo(() => {
+    const totalMissingStudents = missingClassrooms.reduce(
+      (sum, item) => sum + item.missing,
+      0
+    )
+    const notStartedCount = missingClassrooms.filter(
+      (item) => item.severity === "not_started"
+    ).length
+    const almostDoneCount = missingClassrooms.filter(
+      (item) => item.severity === "almost_done"
+    ).length
+    const mostCritical = missingClassrooms[0] ?? null
+
+    return {
+      totalMissingStudents,
+      notStartedCount,
+      almostDoneCount,
+      mostCritical,
+    }
+  }, [missingClassrooms])
 
   const allVisibleSelected =
     paginatedRows.length > 0 &&
@@ -681,10 +723,11 @@ export default function AttendancePage() {
           <Card>
             <CardHeader className="p-3 pb-1">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="space-y-1">
                   <CardTitle className="text-sm">Kelas Belum Absen</CardTitle>
                   <CardDescription className="text-xs">
-                    Daftar kelas yang masih memiliki siswa belum absen.
+                    Diurutkan dari yang paling banyak belum absen. Klik baris
+                    untuk memfilter daftar siswa.
                   </CardDescription>
                 </div>
                 <Badge
@@ -696,7 +739,7 @@ export default function AttendancePage() {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="px-3 pb-3">
+            <CardContent className="space-y-2.5 px-3 pb-3">
               {missingClassrooms.length === 0 ? (
                 <div className="flex min-h-24 items-center justify-center rounded-lg border bg-muted/40 p-3 text-center">
                   <div className="space-y-2">
@@ -708,42 +751,108 @@ export default function AttendancePage() {
                   </div>
                 </div>
               ) : (
-                <div className="max-h-64 space-y-1.5 overflow-auto p-1">
-                  {missingClassrooms.map((item) => (
-                    <button
-                      key={item.classroom}
-                      type="button"
-                      className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
-                        classroom === item.classroom &&
-                          status === "Belum Absen" &&
-                          "ring-2 ring-primary"
-                      )}
-                      onClick={() => {
-                        if (
-                          classroom === item.classroom &&
-                          status === "Belum Absen"
-                        ) {
-                          setClassroom("Semua Kelas")
-                          setStatus("Semua Status")
-                        } else {
-                          setClassroom(item.classroom)
-                          setStatus("Belum Absen")
-                        }
-                        setCurrentPage(1)
-                      }}
-                    >
-                      <div>
-                        <p className="text-xs font-medium">{item.classroom}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {item.total - item.missing}/{item.total} siswa sudah
-                          absen
-                        </p>
-                      </div>
-                      <Badge variant="destructive">{item.missing} belum</Badge>
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <div className="space-y-1.5 rounded-lg border bg-muted/30 p-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="destructive" className="tabular-nums">
+                        {missingClassroomSummary.totalMissingStudents} siswa
+                        belum
+                      </Badge>
+                      {missingClassroomSummary.notStartedCount > 0 ? (
+                        <Badge variant="outline" className="tabular-nums">
+                          {missingClassroomSummary.notStartedCount} belum mulai
+                        </Badge>
+                      ) : null}
+                      {missingClassroomSummary.almostDoneCount > 0 ? (
+                        <Badge variant="secondary" className="tabular-nums">
+                          {missingClassroomSummary.almostDoneCount} sisa sedikit
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {missingClassroomSummary.mostCritical ? (
+                      <p className="text-[11px] text-muted-foreground">
+                        Paling kritis:{" "}
+                        <span className="font-medium text-foreground">
+                          {missingClassroomSummary.mostCritical.classroom}
+                        </span>
+                        {" · "}
+                        <span className="tabular-nums">
+                          {missingClassroomSummary.mostCritical.missing} belum
+                        </span>
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="max-h-64 space-y-1.5 overflow-auto p-0.5">
+                    {missingClassrooms.map((item) => {
+                      const isActive =
+                        classroom === item.classroom && status === "Belum Absen"
+
+                      return (
+                        <button
+                          key={item.classroom}
+                          type="button"
+                          className={cn(
+                            "w-full space-y-1.5 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
+                            isActive && "ring-2 ring-primary"
+                          )}
+                          onClick={() => {
+                            if (isActive) {
+                              setClassroom("Semua Kelas")
+                              setStatus("Semua Status")
+                            } else {
+                              setClassroom(item.classroom)
+                              setStatus("Belum Absen")
+                            }
+                            setCurrentPage(1)
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <p className="truncate text-xs font-medium">
+                                  {item.classroom}
+                                </p>
+                                <Badge
+                                  variant={getSeverityBadgeVariant(
+                                    item.severity
+                                  )}
+                                  className="shrink-0 text-[10px]"
+                                >
+                                  {getSeverityLabel(item.severity)}
+                                </Badge>
+                              </div>
+                              <p className="text-[11px] text-muted-foreground tabular-nums">
+                                <span className="font-semibold text-foreground">
+                                  {item.missing} belum
+                                </span>
+                                {" · "}
+                                {item.done}/{item.total} sudah (
+                                {item.percentDone}%)
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-sm font-semibold tabular-nums text-destructive">
+                              {item.missing}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className={cn(
+                                "h-full rounded-full transition-all",
+                                item.severity === "not_started"
+                                  ? "bg-destructive"
+                                  : item.severity === "almost_done"
+                                    ? "bg-primary"
+                                    : "bg-primary/70"
+                              )}
+                              style={{ width: `${item.percentDone}%` }}
+                            />
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
@@ -1175,6 +1284,29 @@ export default function AttendancePage() {
       </main>
     </DashboardShell>
   )
+}
+
+function getMissingSeverity(
+  missing: number,
+  total: number
+): MissingSeverity {
+  if (total > 0 && missing === total) return "not_started"
+  if (missing <= 3) return "almost_done"
+  return "partial"
+}
+
+function getSeverityLabel(severity: MissingSeverity) {
+  if (severity === "not_started") return "Belum mulai"
+  if (severity === "almost_done") return "Sisa sedikit"
+  return "Sebagian"
+}
+
+function getSeverityBadgeVariant(
+  severity: MissingSeverity
+): "destructive" | "secondary" | "outline" {
+  if (severity === "not_started") return "destructive"
+  if (severity === "almost_done") return "secondary"
+  return "outline"
 }
 
 function StatCard({

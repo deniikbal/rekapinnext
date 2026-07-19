@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
   ActivityIcon,
@@ -9,6 +9,8 @@ import {
   ChevronRightIcon,
   ClipboardListIcon,
   DownloadIcon,
+  FileDownIcon,
+  FileTextIcon,
   Loader2Icon,
   SchoolIcon,
   SparklesIcon,
@@ -20,7 +22,17 @@ import { toast } from "sonner"
 
 import { AttendanceByGrade } from "@/components/attendance-by-grade"
 import { DashboardShell } from "@/components/dashboard-shell"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { logExportActivity } from "@/lib/activity-log-client"
+import { generateSuratPerjanjian } from "@/lib/surat-perjanjian-pdf"
 import { generateViolationPDF } from "@/lib/pdf-utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -250,6 +262,36 @@ function formatShortDateID(value: string) {
   }).format(date)
 }
 
+function pad(n: number): string {
+  return n.toString().padStart(2, "0")
+}
+
+function getBulan(tanggal: Date): string {
+  const bulan = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  ]
+  return bulan[tanggal.getMonth()]
+}
+
+function getHari(tanggal: Date): string {
+  const hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
+  return hari[tanggal.getDay()]
+}
+
+type SuratPerjanjianStudent = {
+  id: number
+  name: string
+  nisn: string | null
+  nis: string | null
+  pob: string | null
+  dob: string | null
+  classroom_name: string | null
+  wali_kelas: string | null
+  nip_wali_kelas: string | null
+  violation_points: number
+}
+
 export default function DashboardPage() {
   const now = new Date()
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
@@ -281,6 +323,134 @@ export default function DashboardPage() {
   const [pdfLoadingStudentId, setPdfLoadingStudentId] = useState<number | null>(
     null
   )
+
+  const [suratPerjanjianStudent, setSuratPerjanjianStudent] =
+    useState<SuratPerjanjianStudent | null>(null)
+  const [suratLoading, setSuratLoading] = useState(false)
+  const [suratGenerating, setSuratGenerating] = useState(false)
+  const [suratForm, setSuratForm] = useState({
+    nama: "",
+    nis: "",
+    nisn: "",
+    kelas: "",
+    tempatLahir: "",
+    tanggalLahir: "",
+    poinSaatIni: 0,
+    batasPoin: 10,
+    masaBerlakuBulan: 2,
+    kepalaSekolah: "Ading Rochendy, S.Pd., M.Pd",
+    nipKepalaSekolah: "19710929 199512 1 002",
+    orangTua: "",
+    waliKelas: "",
+    nipWaliKelas: "",
+    wakasek: "Drs. M. Cucu Ansorulloh, M.Pd",
+    nipWakasek: "197008152014101001",
+    tempatTanggal: "Bantarujeg",
+    tanggalPerjanjian: pad(now.getDate()),
+    bulanPerjanjian: String(now.getMonth() + 1),
+    tahunPerjanjian: String(now.getFullYear()),
+    tanggalMulai: pad(now.getDate()),
+    bulanMulai: String(now.getMonth() + 1),
+    tahunMulai: String(now.getFullYear()),
+    tanggalPembuatan: `${pad(now.getDate())} ${getBulan(now)} ${now.getFullYear()}`,
+  })
+
+  const updateSuratForm = useCallback(
+    (key: string, value: string | number) => {
+      setSuratForm((prev) => ({ ...prev, [key]: value }))
+    },
+    []
+  )
+
+  async function openSuratPerjanjian(student: TopPointStudent) {
+    setSuratPerjanjianStudent(null)
+    setSuratLoading(true)
+    try {
+      const res = await fetch(`/api/surat-perjanjian/student/${student.id}`)
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal memuat data siswa")
+      const s = json.student as SuratPerjanjianStudent
+      setSuratPerjanjianStudent(s)
+      setSuratForm((prev) => ({
+        ...prev,
+        nama: s.name,
+        nis: s.nis ?? "",
+        nisn: s.nisn ?? "",
+        kelas: s.classroom_name ?? "",
+        tempatLahir: s.pob ?? "",
+        tanggalLahir: s.dob
+          ? new Date(s.dob).toLocaleDateString("id-ID", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })
+          : "",
+        poinSaatIni: s.violation_points,
+        waliKelas: s.wali_kelas ?? "",
+        nipWaliKelas: s.nip_wali_kelas ?? "",
+      }))
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal memuat data siswa"
+      )
+    } finally {
+      setSuratLoading(false)
+    }
+  }
+
+  async function handleGenerateSuratPerjanjian() {
+    setSuratGenerating(true)
+    try {
+      const tglPerjanjian = new Date(
+        Number(suratForm.tahunPerjanjian),
+        Number(suratForm.bulanPerjanjian) - 1,
+        Number(suratForm.tanggalPerjanjian)
+      )
+      const tglMulai = new Date(
+        Number(suratForm.tahunMulai),
+        Number(suratForm.bulanMulai) - 1,
+        Number(suratForm.tanggalMulai)
+      )
+      const tglSelesai = new Date(tglMulai)
+      tglSelesai.setMonth(tglSelesai.getMonth() + suratForm.masaBerlakuBulan)
+
+      await generateSuratPerjanjian({
+        nama: suratForm.nama,
+        nis: suratForm.nis,
+        nisn: suratForm.nisn,
+        kelas: suratForm.kelas,
+        tempatLahir: suratForm.tempatLahir,
+        tanggalLahir: suratForm.tanggalLahir,
+        hari: getHari(tglPerjanjian),
+        tanggal: pad(tglPerjanjian.getDate()),
+        bulan: getBulan(tglPerjanjian),
+        tahun: String(tglPerjanjian.getFullYear()),
+        poinSaatIni: Number(suratForm.poinSaatIni),
+        batasPoin: Number(suratForm.batasPoin),
+        masaBerlakuBulan: Number(suratForm.masaBerlakuBulan),
+        tanggalMulai: `${pad(tglMulai.getDate())} ${getBulan(tglMulai)} ${tglMulai.getFullYear()}`,
+        tanggalSelesai: `${pad(tglSelesai.getDate())} ${getBulan(tglSelesai)} ${tglSelesai.getFullYear()}`,
+        tanggalPembuatan: suratForm.tanggalPembuatan,
+        kepalaSekolah: suratForm.kepalaSekolah,
+        nipKepalaSekolah: suratForm.nipKepalaSekolah,
+        orangTua: suratForm.orangTua,
+        waliKelas: suratForm.waliKelas,
+        nipWaliKelas: suratForm.nipWaliKelas,
+        wakasek: suratForm.wakasek,
+        nipWakasek: suratForm.nipWakasek,
+        tempatTanggal: suratForm.tempatTanggal,
+      })
+      toast.success("Surat perjanjian berhasil diunduh")
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan membuat surat perjanjian"
+      )
+    } finally {
+      setSuratGenerating(false)
+    }
+  }
 
   async function openTopPointDetail(student: TopPointStudent) {
     setSelectedTopPointStudent(student)
@@ -891,6 +1061,16 @@ export default function DashboardPage() {
                             {formatNumber(item.rewardPoints)}
                           </p>
                         </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+                          title="Buat Surat Perjanjian"
+                          onClick={() => openSuratPerjanjian(item)}
+                        >
+                          <FileTextIcon className="size-3.5" />
+                        </Button>
                       </div>
                     ))}
                   </div>
@@ -1034,6 +1214,349 @@ export default function DashboardPage() {
                   </TableBody>
                 </Table>
               </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog
+            open={!!suratPerjanjianStudent || suratLoading}
+            onOpenChange={(open) => {
+              if (!open) {
+                setSuratPerjanjianStudent(null)
+                setSuratLoading(false)
+              }
+            }}
+          >
+            <DialogContent className="grid max-h-[85vh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-3xl">
+              <DialogHeader>
+                <DialogTitle>
+                  {suratLoading
+                    ? "Memuat data..."
+                    : `Surat Perjanjian Kesiswaan - ${suratForm.nama}`}
+                </DialogTitle>
+                <DialogDescription>
+                  Lengkapi data perjanjian, lalu unduh PDF surat perjanjian.
+                </DialogDescription>
+              </DialogHeader>
+
+              {suratLoading ? (
+                <div className="flex min-h-40 items-center justify-center">
+                  <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label>Nama Lengkap</Label>
+                      <Input
+                        value={suratForm.nama}
+                        onChange={(e) =>
+                          updateSuratForm("nama", e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>NISN</Label>
+                      <Input
+                        value={suratForm.nisn}
+                        onChange={(e) =>
+                          updateSuratForm("nisn", e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>NIS</Label>
+                      <Input
+                        value={suratForm.nis}
+                        onChange={(e) =>
+                          updateSuratForm("nis", e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Kelas</Label>
+                      <Input
+                        value={suratForm.kelas}
+                        onChange={(e) =>
+                          updateSuratForm("kelas", e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Tempat Lahir</Label>
+                      <Input
+                        value={suratForm.tempatLahir}
+                        onChange={(e) =>
+                          updateSuratForm("tempatLahir", e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label>Tanggal Lahir</Label>
+                      <Input
+                        value={suratForm.tanggalLahir}
+                        onChange={(e) =>
+                          updateSuratForm("tanggalLahir", e.target.value)
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <h4 className="mb-3 text-sm font-semibold">
+                      Data Perjanjian
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                      <div className="space-y-2">
+                        <Label>Tanggal</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={31}
+                          value={suratForm.tanggalPerjanjian}
+                          onChange={(e) =>
+                            updateSuratForm(
+                              "tanggalPerjanjian",
+                              e.target.value
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Bulan</Label>
+                        <Select
+                          value={suratForm.bulanPerjanjian}
+                          onValueChange={(v) =>
+                            updateSuratForm("bulanPerjanjian", v)
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Bulan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {[
+                              "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                              "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+                            ].map((b, i) => (
+                              <SelectItem key={b} value={String(i + 1)}>
+                                {b}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tahun</Label>
+                        <Input
+                          type="number"
+                          value={suratForm.tahunPerjanjian}
+                          onChange={(e) =>
+                            updateSuratForm("tahunPerjanjian", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tempat</Label>
+                        <Input
+                          value={suratForm.tempatTanggal}
+                          onChange={(e) =>
+                            updateSuratForm("tempatTanggal", e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <h4 className="mb-3 text-sm font-semibold">
+                      Detail Pelanggaran
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                      <div className="space-y-2">
+                        <Label>Poin Saat Ini</Label>
+                        <Input
+                          type="number"
+                          value={suratForm.poinSaatIni}
+                          onChange={(e) =>
+                            updateSuratForm(
+                              "poinSaatIni",
+                              Number(e.target.value)
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Batas Poin</Label>
+                        <Input
+                          type="number"
+                          value={suratForm.batasPoin}
+                          onChange={(e) =>
+                            updateSuratForm(
+                              "batasPoin",
+                              Number(e.target.value)
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Masa Berlaku (bln)</Label>
+                        <Input
+                          type="number"
+                          value={suratForm.masaBerlakuBulan}
+                          onChange={(e) =>
+                            updateSuratForm(
+                              "masaBerlakuBulan",
+                              Number(e.target.value)
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Nama Orang Tua</Label>
+                        <Input
+                          value={suratForm.orangTua}
+                          onChange={(e) =>
+                            updateSuratForm("orangTua", e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                      <div className="space-y-2">
+                        <Label>Tgl Mulai</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={31}
+                          value={suratForm.tanggalMulai}
+                          onChange={(e) =>
+                            updateSuratForm("tanggalMulai", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Bulan Mulai</Label>
+                        <Select
+                          value={suratForm.bulanMulai}
+                          onValueChange={(v) =>
+                            updateSuratForm("bulanMulai", v)
+                          }
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Bulan" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {[
+                              "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                              "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+                            ].map((b, i) => (
+                              <SelectItem key={b} value={String(i + 1)}>
+                                {b}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tahun Mulai</Label>
+                        <Input
+                          type="number"
+                          value={suratForm.tahunMulai}
+                          onChange={(e) =>
+                            updateSuratForm("tahunMulai", e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <h4 className="mb-3 text-sm font-semibold">
+                      Pejabat & Saksi
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                      <div className="space-y-2">
+                        <Label>Wali Kelas</Label>
+                        <Input
+                          value={suratForm.waliKelas}
+                          onChange={(e) =>
+                            updateSuratForm("waliKelas", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>NIP Wali Kelas</Label>
+                        <Input
+                          value={suratForm.nipWaliKelas}
+                          onChange={(e) =>
+                            updateSuratForm("nipWaliKelas", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Kepala Sekolah</Label>
+                        <Input
+                          value={suratForm.kepalaSekolah}
+                          onChange={(e) =>
+                            updateSuratForm("kepalaSekolah", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>NIP Kepsek</Label>
+                        <Input
+                          value={suratForm.nipKepalaSekolah}
+                          onChange={(e) =>
+                            updateSuratForm(
+                              "nipKepalaSekolah",
+                              e.target.value
+                            )
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Wakasek</Label>
+                        <Input
+                          value={suratForm.wakasek}
+                          onChange={(e) =>
+                            updateSuratForm("wakasek", e.target.value)
+                          }
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>NIP Wakasek</Label>
+                        <Input
+                          value={suratForm.nipWakasek}
+                          onChange={(e) =>
+                            updateSuratForm("nipWakasek", e.target.value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!suratLoading && (
+                <div className="flex justify-end gap-3 border-t pt-4">
+                  <Button
+                    variant="outline"
+                    onClick={() => setSuratPerjanjianStudent(null)}
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    onClick={handleGenerateSuratPerjanjian}
+                    disabled={suratGenerating || !suratForm.nama}
+                  >
+                    {suratGenerating ? (
+                      <Loader2Icon className="size-4 animate-spin" />
+                    ) : (
+                      <FileDownIcon className="size-4" />
+                    )}
+                    {suratGenerating ? "Mengunduh..." : "Generate PDF"}
+                  </Button>
+                </div>
+              )}
             </DialogContent>
           </Dialog>
         </section>

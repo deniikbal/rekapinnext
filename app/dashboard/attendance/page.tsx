@@ -783,7 +783,7 @@ export default function AttendancePage() {
                     ) : null}
                   </div>
 
-                  <div className="max-h-64 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-1.5">
+                   <div className="max-h-64 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-5">
                     {missingClassrooms.map((item) => {
                       const isActive =
                         classroom === item.classroom && status === "Belum Absen"

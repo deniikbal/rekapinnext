@@ -783,7 +783,7 @@ export default function AttendancePage() {
                     ) : null}
                   </div>
 
-                  <div className="max-h-64 space-y-1.5 overflow-auto p-0.5">
+                  <div className="max-h-64 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-1.5">
                     {missingClassrooms.map((item) => {
                       const isActive =
                         classroom === item.classroom && status === "Belum Absen"
@@ -793,8 +793,9 @@ export default function AttendancePage() {
                           key={item.classroom}
                           type="button"
                           className={cn(
-                            "w-full space-y-1.5 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
-                            isActive && "ring-2 ring-primary"
+                            "box-border w-full min-w-0 max-w-full space-y-1.5 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
+                            isActive &&
+                              "border-primary bg-primary/5 shadow-[inset_0_0_0_1px] shadow-primary"
                           )}
                           onClick={() => {
                             if (isActive) {
@@ -807,10 +808,10 @@ export default function AttendancePage() {
                             setCurrentPage(1)
                           }}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-1.5">
-                                <p className="truncate text-xs font-medium">
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <p className="min-w-0 truncate text-xs font-medium">
                                   {item.classroom}
                                 </p>
                                 <Badge
@@ -822,7 +823,7 @@ export default function AttendancePage() {
                                   {getSeverityLabel(item.severity)}
                                 </Badge>
                               </div>
-                              <p className="text-[11px] text-muted-foreground tabular-nums">
+                              <p className="truncate text-[11px] text-muted-foreground tabular-nums">
                                 <span className="font-semibold text-foreground">
                                   {item.missing} belum
                                 </span>

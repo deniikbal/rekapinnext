@@ -197,15 +197,8 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="flex items-center justify-between border-t pt-3 text-[11px] text-muted-foreground">
+            <div className="border-t pt-3 text-[11px] text-muted-foreground">
               <span>&copy; 2026</span>
-              <Image
-                src="/powered.png"
-                alt="Powered by Rekapin"
-                width={80}
-                height={20}
-                className="object-contain"
-              />
             </div>
           </div>
         </section>

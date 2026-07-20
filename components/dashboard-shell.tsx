@@ -48,6 +48,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { logAuthActivity } from "@/lib/activity-log-client"
+import { ModeToggle } from "@/components/mode-toggle"
 import { signOut } from "@/lib/auth-client"
 import {
   Sidebar,
@@ -481,6 +482,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
+            <ModeToggle />
             <UserMenu
               user={currentUser}
               isSigningOut={isSigningOut}
@@ -829,15 +831,6 @@ function DashboardSidebar({
           </SidebarGroup>
         ) : null}
 
-        <div className="mt-auto flex items-center justify-center border-t px-3 py-3">
-          <Image
-            src="/powered.png"
-            alt="Powered by Kesiswaan"
-            width={80}
-            height={20}
-            className="object-contain opacity-70 transition-opacity hover:opacity-100"
-          />
-        </div>
       </SidebarContent>
 
       <SidebarRail />

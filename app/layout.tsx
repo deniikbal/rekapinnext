@@ -10,7 +10,7 @@ import { RegisterSW } from "@/components/register-sw"
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1E40AF",
+  themeColor: "#0071e3",
 }
 
 export const metadata: Metadata = {

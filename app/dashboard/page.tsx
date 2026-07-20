@@ -32,7 +32,11 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { logExportActivity } from "@/lib/activity-log-client"
-import { generateSuratPerjanjian } from "@/lib/surat-perjanjian-pdf"
+import {
+  generateSuratPerjanjian,
+  generateSuratPerjanjianBatch,
+  type SuratPerjanjianBatchStudent,
+} from "@/lib/surat-perjanjian-pdf"
 import { generateViolationPDF } from "@/lib/pdf-utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -328,6 +332,7 @@ export default function DashboardPage() {
     useState<SuratPerjanjianStudent | null>(null)
   const [suratLoading, setSuratLoading] = useState(false)
   const [suratGenerating, setSuratGenerating] = useState(false)
+  const [batchSuratGenerating, setBatchSuratGenerating] = useState(false)
   const [suratForm, setSuratForm] = useState({
     nama: "",
     nis: "",
@@ -449,6 +454,75 @@ export default function DashboardPage() {
       )
     } finally {
       setSuratGenerating(false)
+    }
+  }
+
+  async function handleBatchGenerateSuratPerjanjian() {
+    setBatchSuratGenerating(true)
+    try {
+      const res = await fetch("/api/surat-perjanjian/batch")
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal memuat data siswa")
+
+      const now = new Date()
+      const tglMulai = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const tglSelesai = new Date(tglMulai)
+      tglSelesai.setMonth(tglSelesai.getMonth() + 2)
+
+      const students: SuratPerjanjianBatchStudent[] = json.students.map(
+        (s: SuratPerjanjianStudent) => ({
+          nama: s.name,
+          nis: s.nis ?? "",
+          nisn: s.nisn ?? "",
+          kelas: s.classroom_name ?? "",
+          tempatLahir: s.pob ?? "",
+          tanggalLahir: s.dob
+            ? new Date(s.dob).toLocaleDateString("id-ID", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })
+            : "",
+          poinSaatIni: s.violation_points,
+          waliKelas: s.wali_kelas ?? "",
+          nipWaliKelas: s.nip_wali_kelas ?? "",
+        })
+      )
+
+      if (students.length === 0) {
+        toast.info("Tidak ada siswa dengan poin pelanggaran lebih dari 100.")
+        return
+      }
+
+      await generateSuratPerjanjianBatch(students, {
+        hari: getHari(now),
+        tanggal: pad(now.getDate()),
+        bulan: getBulan(now),
+        tahun: String(now.getFullYear()),
+        batasPoin: 10,
+        masaBerlakuBulan: 2,
+        tanggalMulai: `${pad(tglMulai.getDate())} ${getBulan(tglMulai)} ${tglMulai.getFullYear()}`,
+        tanggalSelesai: `${pad(tglSelesai.getDate())} ${getBulan(tglSelesai)} ${tglSelesai.getFullYear()}`,
+        tanggalPembuatan: `${pad(now.getDate())} ${getBulan(now)} ${now.getFullYear()}`,
+        kepalaSekolah: "Ading Rochendy, S.Pd., M.Pd",
+        nipKepalaSekolah: "19710929 199512 1 002",
+        orangTua: "",
+        wakasek: "Drs. M. Cucu Ansorulloh, M.Pd",
+        nipWakasek: "197008152014101001",
+        tempatTanggal: "Bantarujeg",
+      })
+
+      toast.success(
+        `Berhasil mengunduh ${students.length} surat perjanjian dalam satu PDF`
+      )
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan membuat surat perjanjian"
+      )
+    } finally {
+      setBatchSuratGenerating(false)
     }
   }
 
@@ -1006,11 +1080,29 @@ export default function DashboardPage() {
           </Dialog>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Top Poin Siswa</CardTitle>
-              <CardDescription>
-                5 siswa dengan jumlah poin paling banyak.
-              </CardDescription>
+            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Top Poin Siswa</CardTitle>
+                <CardDescription>
+                  5 siswa dengan jumlah poin paling banyak.
+                </CardDescription>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0 gap-2"
+                disabled={batchSuratGenerating}
+                onClick={handleBatchGenerateSuratPerjanjian}
+              >
+                {batchSuratGenerating ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : (
+                  <FileTextIcon className="size-4" />
+                )}
+                {batchSuratGenerating
+                  ? "Memproses..."
+                  : "Generate Semua (>100 poin)"}
+              </Button>
             </CardHeader>
             <CardContent>
               {isTopPointsLoading ? (

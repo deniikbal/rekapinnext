@@ -251,14 +251,14 @@ function getDistance(
 function getLateMinutes(deadlineTime: string | null | undefined) {
   if (!deadlineTime) return null
 
-  const jakartaNow = new Date(
-    new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" })
-  )
-  const [hour = 0, minute = 0, second = 0] = deadlineTime
-    .split(":")
-    .map((item) => Number(item))
-  const deadline = new Date(jakartaNow)
-  deadline.setHours(hour, minute, second, 0)
+  const [hour = 0, minute = 0] = deadlineTime.split(":").map(Number)
+
+  const now = new Date()
+  const jakartaTime = now.getTime() + 7 * 60 * 60 * 1000
+  const jakartaNow = new Date(jakartaTime)
+
+  const deadline = new Date(jakartaTime)
+  deadline.setUTCHours(hour, minute, 0, 0)
 
   return Math.max(
     0,

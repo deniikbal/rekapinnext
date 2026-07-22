@@ -150,6 +150,16 @@ const bkNavigation = [
     href: "/dashboard/bk-reports",
     icon: FileTextIcon,
   },
+  {
+    title: "Buat Surat Pemanggilan",
+    href: "/dashboard/surat-pemanggilan",
+    icon: FileTextIcon,
+  },
+  {
+    title: "Daftar Surat Pemanggilan",
+    href: "/dashboard/daftar-surat-pemanggilan",
+    icon: FileTextIcon,
+  },
 ]
 
 const adminNavigation = [

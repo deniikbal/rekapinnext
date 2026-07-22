@@ -122,12 +122,10 @@ export function SekretarisTab({
     )
       .then((r) => (r.ok ? r.json() : []))
       .then((rows: AttendanceRow[]) => {
-        // Satu baris UI per guru (hindari duplikat dari jadwal/API)
         const unique = dedupeAttendanceRows(rows)
         setAttendanceRows(unique)
         const map: Record<string, string> = {}
         for (const r of unique) {
-          // Satu status per guru per hari — status terakhir menang jika ada bentrok data
           if (r.status) map[r.teacher_id] = r.status
         }
         setStatusMap(map)
@@ -136,7 +134,29 @@ export function SekretarisTab({
       .finally(() => setIsLoadingAttendance(false))
   }, [classroomId, attendanceDate])
 
+  function goToDay(day: number) {
+    setActiveDay(day)
+    const date = new Date(attendanceDate + "T00:00:00+07:00")
+    const currentDay = date.getDay() || 7
+    const diff = day - currentDay
+    if (diff === 0) return
+    date.setDate(date.getDate() + diff)
+    const newDate = date.toISOString().slice(0, 10)
+    setAttendanceDate(newDate)
+  }
+
   const daySchedule = schedule[activeDay] || []
+
+  const sortedAttendanceRows = useMemo(() => {
+    const orderMap = new Map(
+      daySchedule.map((s, i) => [s.teacher_id, i])
+    )
+    return [...attendanceRows].sort(
+      (a, b) =>
+        (orderMap.get(a.teacher_id) ?? Infinity) -
+        (orderMap.get(b.teacher_id) ?? Infinity)
+    )
+  }, [attendanceRows, daySchedule])
 
   const markedCount = Object.keys(statusMap).length
 
@@ -378,7 +398,7 @@ export function SekretarisTab({
               <button
                 key={day}
                 type="button"
-                onClick={() => setActiveDay(day)}
+                onClick={() => goToDay(day)}
                 className={cn(
                   "flex flex-1 items-center justify-center rounded-lg py-1.5 text-[10px] font-black tracking-wide transition",
                   activeDay === day
@@ -525,7 +545,7 @@ export function SekretarisTab({
                 <div className="flex items-center justify-center py-8">
                   <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
                 </div>
-              ) : attendanceRows.length === 0 ? (
+              ) : sortedAttendanceRows.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-muted/30 py-6 text-center">
                   <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <BookOpenIcon className="size-5" />
@@ -539,7 +559,7 @@ export function SekretarisTab({
                 </div>
               ) : (
                 <ul className="flex flex-col gap-2">
-                  {attendanceRows.map((row) => {
+                  {sortedAttendanceRows.map((row, index) => {
                     const currentStatus = statusMap[row.teacher_id]
                     const initial = row.teacher_name
                       .split(" ")
@@ -554,6 +574,9 @@ export function SekretarisTab({
                         className="rounded-xl border bg-card p-3 shadow-sm"
                       >
                         <div className="flex items-center gap-2.5">
+                          <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-black tabular-nums text-muted-foreground">
+                            {index + 1}
+                          </div>
                           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary">
                             {initial}
                           </div>

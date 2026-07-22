@@ -118,7 +118,10 @@ export async function POST(request: NextRequest) {
           "code" in insertErr &&
           insertErr.code === "23505"
         ) {
-          // Race condition: another request inserted first. Fall back to individual upserts.
+          // Race condition: rollback and retry individually in a new transaction
+          await client.query("ROLLBACK")
+          await client.query("BEGIN")
+
           for (const entry of toInsert) {
             await client.query(
               `INSERT INTO attendance (student_id, date, status, created_at, updated_at)

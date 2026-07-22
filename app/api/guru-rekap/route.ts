@@ -43,11 +43,17 @@ export async function GET(request: NextRequest) {
        JOIN classrooms c ON c.id = ta.classroom_id AND c.deleted_at IS NULL
        JOIN teachers t ON t.id = ta.teacher_id AND t.deleted_at IS NULL
        LEFT JOIN students s ON s.id = ta.filled_by AND s.deleted_at IS NULL
-       LEFT JOIN teacher_schedules ts
-         ON ts.classroom_id = ta.classroom_id
-         AND ts.teacher_id = ta.teacher_id
-         AND ts.day_of_week = EXTRACT(ISODOW FROM ta.date)::int
-         AND ts.deleted_at IS NULL
+       LEFT JOIN LATERAL (
+         SELECT ts.subject
+         FROM teacher_schedules ts
+         WHERE ts.classroom_id = ta.classroom_id
+           AND ts.teacher_id = ta.teacher_id
+           AND ts.deleted_at IS NULL
+         ORDER BY
+           CASE WHEN ts.day_of_week = EXTRACT(ISODOW FROM ta.date)::int THEN 0 ELSE 1 END,
+           ts.day_of_week
+         LIMIT 1
+       ) ts ON true
        WHERE ta.deleted_at IS NULL
          AND ta.date >= $1::date
          AND ta.date <= $2::date
@@ -80,7 +86,9 @@ export async function GET(request: NextRequest) {
 
     for (const row of result.rows) {
       // Normalize DATE / ISO timestamp to YYYY-MM-DD
-      const d = String(row.date).slice(0, 10)
+      const d = row.date instanceof Date
+        ? row.date.toISOString().slice(0, 10)
+        : String(row.date).slice(0, 10)
       const cid = row.classroom_id as number
 
       if (!dateMap.has(d)) dateMap.set(d, new Map())

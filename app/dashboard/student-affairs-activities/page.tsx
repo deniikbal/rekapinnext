@@ -412,12 +412,12 @@ export default function StudentAffairsActivitiesPage() {
           </CardHeader>
           <CardContent>
             <div className="overflow-hidden rounded-lg border">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead className="w-12 text-center">#</TableHead>
-                    <TableHead>Hari/Tanggal</TableHead>
-                    <TableHead>Nama Kegiatan</TableHead>
+                    <TableHead className="w-36">Hari/Tanggal</TableHead>
+                    <TableHead className="w-48">Nama Kegiatan</TableHead>
                     <TableHead>Uraian Kegiatan</TableHead>
                     <TableHead>Hasil/Keterangan</TableHead>
                     <TableHead className="w-32 text-right">Aksi</TableHead>
@@ -486,13 +486,13 @@ export default function StudentAffairsActivitiesPage() {
                         <TableCell className="text-sm font-medium whitespace-nowrap">
                           {formatDayDate(activity.activity_date)}
                         </TableCell>
-                        <TableCell className="max-w-48 font-medium">
+                        <TableCell className="whitespace-normal break-words font-medium">
                           {activity.name}
                         </TableCell>
-                        <TableCell className="max-w-md text-sm text-muted-foreground">
+                        <TableCell className="whitespace-normal break-words text-sm text-muted-foreground">
                           {activity.description}
                         </TableCell>
-                        <TableCell className="max-w-md text-sm">
+                        <TableCell className="whitespace-normal break-words text-sm">
                           {activity.result_note}
                         </TableCell>
                         <TableCell className="text-right">

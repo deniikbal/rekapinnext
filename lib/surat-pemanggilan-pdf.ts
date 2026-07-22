@@ -178,7 +178,7 @@ export async function generateSuratPemanggilan(
     "Sehubungan ada permasalahan yang perlu dibicarakan mengenai anak Bapak/Ibu maka kami mohon untuk hadir ke sekolah menemui Wali Kelas/Guru BK/Wakasek. Kesiswaan dengan ketentuan sebagai berikut:"
 
   const split = doc.splitTextToSize(isi, 170)
-  split.forEach((line) => {
+  split.forEach((line: string) => {
     doc.text(line, margin, y)
     y += lineHeight
   })
@@ -195,7 +195,7 @@ export async function generateSuratPemanggilan(
     "Demikian surat ini kami buat dan mohon hadir tepat pada waktunya.",
     170
   )
-  penutup1.forEach((line) => {
+  penutup1.forEach((line: string) => {
     doc.text(line, margin, y)
     y += lineHeight
   })
@@ -204,7 +204,7 @@ export async function generateSuratPemanggilan(
     "Atas perhatiannya kami ucapkan terima kasih.",
     170
   )
-  penutup2.forEach((line) => {
+  penutup2.forEach((line: string) => {
     doc.text(line, margin, y)
     y += lineHeight
   })

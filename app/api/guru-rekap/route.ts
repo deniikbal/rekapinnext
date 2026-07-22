@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     const result = await pool.query(
       `SELECT
         ta.id AS attendance_id,
-        ta.date,
+        ta.date::text AS date,
         ta.classroom_id,
         c.name AS classroom_name,
         ta.teacher_id,
@@ -86,9 +86,7 @@ export async function GET(request: NextRequest) {
 
     for (const row of result.rows) {
       // Normalize DATE / ISO timestamp to YYYY-MM-DD
-      const d = row.date instanceof Date
-        ? row.date.toISOString().slice(0, 10)
-        : String(row.date).slice(0, 10)
+      const d = String(row.date).slice(0, 10)
       const cid = row.classroom_id as number
 
       if (!dateMap.has(d)) dateMap.set(d, new Map())

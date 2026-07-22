@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
         ts.id AS schedule_id,
         ts.teacher_id,
         t.nama AS teacher_name,
-        ts.subject,
+        COALESCE(ta.subject, ts.subject) AS subject,
         ta.status,
         ta.id AS attendance_id
       FROM teacher_schedules ts
@@ -109,25 +109,41 @@ export async function POST(request: NextRequest) {
       ([teacher_id, status]) => ({ teacher_id, status })
     )
 
+    const dayOfWeek = new Date(dateOnly + "T00:00:00+07:00").getDay() || 7
     let savedCount = 0
 
     for (const entry of entries) {
-      // One row per (classroom, teacher, date). Always overwrite status
-      // so a teacher never ends up with multiple statuses on the same day.
+      const subj = await pool.query(
+        `SELECT subject FROM teacher_schedules
+         WHERE classroom_id = $1 AND teacher_id = $2
+           AND day_of_week = $3 AND deleted_at IS NULL
+         LIMIT 1`,
+        [classroomId, entry.teacher_id, dayOfWeek]
+      )
+      const subject = subj.rows[0]?.subject ?? null
+
       const result = await pool.query(
         `
         INSERT INTO teacher_attendances
-          (classroom_id, teacher_id, date, status, filled_by)
-        VALUES ($1, $2, $3::date, $4, $5)
+          (classroom_id, teacher_id, date, status, filled_by, subject)
+        VALUES ($1, $2, $3::date, $4, $5, $6)
         ON CONFLICT (classroom_id, teacher_id, date)
         DO UPDATE SET
           status = EXCLUDED.status,
           filled_by = EXCLUDED.filled_by,
+          subject = EXCLUDED.subject,
           deleted_at = NULL,
           updated_at = now()
         RETURNING id, status
         `,
-        [classroomId, entry.teacher_id, dateOnly, entry.status, filledBy]
+        [
+          classroomId,
+          entry.teacher_id,
+          dateOnly,
+          entry.status,
+          filledBy,
+          subject,
+        ]
       )
 
       if (result.rowCount) savedCount++

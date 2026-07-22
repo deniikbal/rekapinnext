@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
        JOIN teachers t ON t.id = ta.teacher_id AND t.deleted_at IS NULL
        LEFT JOIN students s ON s.id = ta.filled_by AND s.deleted_at IS NULL
        LEFT JOIN LATERAL (
-         SELECT ts.subject
+         SELECT COALESCE(ta.subject, ts.subject) AS subject
          FROM teacher_schedules ts
          WHERE ts.classroom_id = ta.classroom_id
            AND ts.teacher_id = ta.teacher_id

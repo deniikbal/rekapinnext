@@ -6,6 +6,7 @@ import {
   CalendarDaysIcon,
   CheckCircle2Icon,
   Loader2Icon,
+  PenLineIcon,
   PlusIcon,
   SearchIcon,
   Trash2Icon,
@@ -102,6 +103,13 @@ export function SekretarisTab({
   const [allTeachers, setAllTeachers] = useState<TeacherOption[]>([])
   const [isLoadingTeachers, setIsLoadingTeachers] = useState(false)
   const [isAddingTeacher, setIsAddingTeacher] = useState(false)
+
+  const [editEntry, setEditEntry] = useState<ScheduleEntry | null>(null)
+  const [editSubject, setEditSubject] = useState("")
+  const [editTeacherId, setEditTeacherId] = useState("")
+  const [editTeacherSearch, setEditTeacherSearch] = useState("")
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
 
   useEffect(() => {
     if (!classroomId) return
@@ -289,6 +297,74 @@ export function SekretarisTab({
     }
   }
 
+  function openEdit(entry: ScheduleEntry) {
+    setEditEntry(entry)
+    setEditSubject(entry.subject || "")
+    setEditTeacherId(entry.teacher_id)
+    setEditTeacherSearch("")
+    setIsEditDialogOpen(true)
+    if (allTeachers.length === 0) {
+      setIsLoadingTeachers(true)
+      fetch("/api/teachers?status=active")
+        .then((r) => (r.ok ? r.json() : []))
+        .then(setAllTeachers)
+        .catch(() => toast.error("Gagal memuat daftar guru"))
+        .finally(() => setIsLoadingTeachers(false))
+    }
+  }
+
+  async function saveEdit() {
+    if (!editEntry || isEditing) return
+    const subject = editSubject.trim().replace(/\s+/g, " ")
+    if (!subject) {
+      toast.error("Mata pelajaran wajib diisi")
+      return
+    }
+    if (subject.length > 100) {
+      toast.error("Mata pelajaran maksimal 100 karakter")
+      return
+    }
+    setIsEditing(true)
+    try {
+      const res = await fetch("/api/teacher-schedule", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editEntry.id,
+          teacher_id: editTeacherId,
+          subject,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal memperbarui")
+      setSchedule((prev) => ({
+        ...prev,
+        [activeDay]: (prev[activeDay] || []).map((e) =>
+          e.id === editEntry.id
+            ? {
+                ...e,
+                teacher_id: data.teacher_id,
+                teacher_name: data.teacher_name,
+                subject: data.subject,
+              }
+            : e
+        ),
+      }))
+      toast.success("Jadwal diperbarui")
+      setIsEditDialogOpen(false)
+      setEditEntry(null)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal memperbarui")
+    } finally {
+      setIsEditing(false)
+    }
+  }
+
+  const editFilteredTeachers = useMemo(() => {
+    const q = editTeacherSearch.toLowerCase()
+    return allTeachers.filter((t) => t.nama.toLowerCase().includes(q))
+  }, [allTeachers, editTeacherSearch])
+
   const filteredTeachers = useMemo(() => {
     if (!teacherSearch.trim()) return allTeachers
     const q = teacherSearch.toLowerCase()
@@ -461,6 +537,14 @@ export function SekretarisTab({
                           </p>
                         ) : null}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(entry)}
+                        className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
+                        aria-label="Edit jadwal"
+                      >
+                        <PenLineIcon className="size-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => removeTeacher(entry.id)}
@@ -782,6 +866,130 @@ export function SekretarisTab({
                 })}
               </ul>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Teacher Dialog */}
+      <Dialog
+        open={isEditDialogOpen}
+        onOpenChange={(open) => {
+          if (isEditing) return
+          setIsEditDialogOpen(open)
+          if (!open) setEditEntry(null)
+        }}
+      >
+        <DialogContent className="max-w-[360px] rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-black tracking-tight">
+              Edit Jadwal
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <Input
+              value={editSubject}
+              onChange={(e) => setEditSubject(e.target.value)}
+              placeholder="Mata Pelajaran"
+              className="h-10 rounded-xl text-xs font-medium"
+              maxLength={100}
+              disabled={isEditing}
+            />
+            <p className="text-[10px] font-medium text-muted-foreground">
+              Ganti guru jika diperlukan:
+            </p>
+            <div className="relative">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={editTeacherSearch}
+                onChange={(e) => setEditTeacherSearch(e.target.value)}
+                placeholder="Cari nama guru..."
+                className="h-10 rounded-xl pl-9 text-xs font-medium"
+                disabled={isEditing}
+              />
+            </div>
+          </div>
+
+          <div className="max-h-[260px] overflow-y-auto">
+            {isLoadingTeachers ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {editFilteredTeachers.map((t) => {
+                  const isSelected = t.id === editTeacherId
+                  const initial = t.nama
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()
+                  return (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        disabled={isEditing}
+                        onClick={() => setEditTeacherId(t.id)}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition disabled:pointer-events-none disabled:opacity-50",
+                          isSelected
+                            ? "bg-primary/10 ring-1 ring-primary/20"
+                            : "hover:bg-muted"
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black",
+                            isSelected
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-primary/10 text-primary"
+                          )}
+                        >
+                          {initial}
+                        </div>
+                        <span className="min-w-0 flex-1 truncate text-xs font-bold">
+                          {t.nama}
+                        </span>
+                        {isSelected ? (
+                          <CheckCircle2Icon className="size-4 shrink-0 text-primary" />
+                        ) : null}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsEditDialogOpen(false)
+                setEditEntry(null)
+              }}
+              disabled={isEditing}
+              className="flex-1 rounded-xl text-xs font-black"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={saveEdit}
+              disabled={isEditing}
+              className="flex-1 rounded-xl text-xs font-black"
+            >
+              {isEditing ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Menyimpan...
+                </>
+              ) : (
+                "Simpan"
+              )}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

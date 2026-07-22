@@ -233,6 +233,126 @@ export async function POST(request: NextRequest) {
   }
 }
 
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json()
+    const id = Number(body.id)
+    const teacherId = body.teacher_id
+      ? String(body.teacher_id).trim()
+      : undefined
+    const subject = body.subject
+      ? normalizeSubject(String(body.subject))
+      : undefined
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "ID jadwal wajib diisi" },
+        { status: 400 }
+      )
+    }
+
+    const current = await pool.query(
+      `SELECT classroom_id, teacher_id, day_of_week
+       FROM teacher_schedules
+       WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+    if (!current.rowCount) {
+      return NextResponse.json(
+        { error: "Jadwal tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    const { classroom_id, day_of_week } = current.rows[0]
+
+    if (teacherId && teacherId !== current.rows[0].teacher_id) {
+      const conflict = await pool.query(
+        `SELECT id FROM teacher_schedules
+         WHERE classroom_id = $1 AND teacher_id = $2 AND day_of_week = $3
+           AND deleted_at IS NULL AND id != $4
+         LIMIT 1`,
+        [classroom_id, teacherId, day_of_week, id]
+      )
+      if (conflict.rowCount) {
+        const t = await pool.query(
+          `SELECT nama FROM teachers WHERE id = $1`,
+          [teacherId]
+        )
+        return NextResponse.json(
+          {
+            error: `${t.rows[0]?.nama || "Guru"} sudah dijadwalkan di hari yang sama.`,
+            code: "DUPLICATE_TEACHER_DAY",
+          },
+          { status: 409 }
+        )
+      }
+    }
+
+    const sets: string[] = []
+    const params: (string | number)[] = []
+    let idx = 1
+
+    if (subject !== undefined) {
+      if (!subject) {
+        return NextResponse.json(
+          { error: "Mata pelajaran wajib diisi" },
+          { status: 400 }
+        )
+      }
+      if (subject.length > 100) {
+        return NextResponse.json(
+          { error: "Mata pelajaran maksimal 100 karakter" },
+          { status: 400 }
+        )
+      }
+      sets.push(`subject = $${idx++}`)
+      params.push(subject)
+    }
+    if (teacherId) {
+      sets.push(`teacher_id = $${idx++}`)
+      params.push(teacherId)
+    }
+
+    if (sets.length === 0) {
+      return NextResponse.json(
+        { error: "Tidak ada data yang diubah" },
+        { status: 400 }
+      )
+    }
+
+    sets.push(`updated_at = now()`)
+    params.push(id)
+
+    const result = await pool.query(
+      `UPDATE teacher_schedules
+       SET ${sets.join(", ")}
+       WHERE id = $${idx} AND deleted_at IS NULL
+       RETURNING id, teacher_id, subject, day_of_week`,
+      params
+    )
+
+    const teacherResult = await pool.query(
+      `SELECT nama FROM teachers WHERE id = $1`,
+      [result.rows[0].teacher_id]
+    )
+
+    return NextResponse.json({
+      id: result.rows[0].id,
+      teacher_id: result.rows[0].teacher_id,
+      teacher_name: teacherResult.rows[0]?.nama || "",
+      subject: result.rows[0].subject || "",
+      day_of_week: result.rows[0].day_of_week,
+    })
+  } catch (error) {
+    console.error("Error updating teacher schedule:", error)
+    return NextResponse.json(
+      { error: "Gagal memperbarui jadwal" },
+      { status: 500 }
+    )
+  }
+}
+
 export async function DELETE(request: NextRequest) {
   try {
     const body = await request.json()

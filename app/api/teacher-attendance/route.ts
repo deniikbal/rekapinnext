@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
+import { getDayOfWeekFromDate } from "@/lib/utils"
 
 const VALID_STATUSES = new Set(["hadir", "tugas", "tidak_hadir"])
 
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
     }
 
     const dateOnly = String(date || "").slice(0, 10)
-    const dayOfWeek = new Date(dateOnly + "T00:00:00+07:00").getDay() || 7
+    const dayOfWeek = getDayOfWeekFromDate(dateOnly)
 
     const result = await pool.query(
       `
@@ -108,7 +109,7 @@ export async function POST(request: NextRequest) {
       ([teacher_id, status]) => ({ teacher_id, status })
     )
 
-    const dayOfWeek = new Date(dateOnly + "T00:00:00+07:00").getDay() || 7
+    const dayOfWeek = getDayOfWeekFromDate(dateOnly)
     let savedCount = 0
 
     for (const entry of entries) {

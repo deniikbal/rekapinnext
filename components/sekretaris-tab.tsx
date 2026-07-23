@@ -25,7 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { cn, getDayOfWeekFromDate } from "@/lib/utils"
 
 type ScheduleEntry = {
   id: number
@@ -147,12 +147,13 @@ export function SekretarisTab({
 
   function goToDay(day: number) {
     setActiveDay(day)
-    const date = new Date(attendanceDate + "T00:00:00+07:00")
-    const currentDay = date.getDay() || 7
+    const currentDay = getDayOfWeekFromDate(attendanceDate)
     const diff = day - currentDay
     if (diff === 0) return
-    date.setDate(date.getDate() + diff)
-    const newDate = date.toISOString().slice(0, 10)
+    const [y, m, d] = attendanceDate.split("-").map(Number)
+    const utcDate = new Date(Date.UTC(y, m - 1, d))
+    utcDate.setUTCDate(utcDate.getUTCDate() + diff)
+    const newDate = utcDate.toISOString().slice(0, 10)
     setAttendanceDate(newDate)
   }
 

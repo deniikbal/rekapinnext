@@ -5,14 +5,13 @@ import { getWhatsAppSettings } from "@/lib/server/whatsapp"
 
 /**
  * Cron job untuk kirim laporan absensi harian otomatis.
- * Dijadwalkan via vercel.json (default 13:00 WIB / 06:00 UTC).
- *
- * Keamanan: Vercel cron otomatis mengirim header
- * `Authorization: Bearer ${CRON_SECRET}`. Tanpa secret yang cocok, ditolak.
+ * Keamanan: Memerlukan `Authorization: Bearer ${CRON_SECRET}` atau query parameter `?key=${CRON_SECRET}`.
  */
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get("authorization")
-  const cronSecret = process.env.CRON_SECRET
+  const cronSecret = process.env.CRON_SECRET || process.env.CRON_SECRET_KEY
+  const url = new URL(request.url)
+  const keyParam = url.searchParams.get("key")
 
   if (!cronSecret) {
     console.error("CRON_SECRET belum dikonfigurasi")
@@ -22,7 +21,10 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (authHeader !== `Bearer ${cronSecret}`) {
+  const isValidHeader = authHeader === `Bearer ${cronSecret}`
+  const isValidParam = keyParam === cronSecret
+
+  if (!isValidHeader && !isValidParam) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 

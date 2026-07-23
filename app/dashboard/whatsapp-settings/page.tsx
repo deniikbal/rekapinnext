@@ -445,7 +445,7 @@ export default function WhatsAppSettingsPage() {
                     <code className="mt-2 block rounded-md bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
                       {typeof window !== "undefined"
                         ? `${window.location.origin}/api/cron/daily-report?key=rahasia123`
-                        : "https://domainkamu.vercel.app/api/cron/daily-report?key=rahasia123"}
+                        : "https://domainkamu.com/api/cron/daily-report?key=rahasia123"}
                     </code>
                   </div>
                 </CardContent>

@@ -8,20 +8,10 @@ import * as schema from "@/lib/auth-schema"
 
 const db = drizzle(pool, { schema })
 
-const vercelUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : undefined
 const configuredAppUrl =
   process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL
-const appUrl =
-  configuredAppUrl && !configuredAppUrl.includes("localhost")
-    ? configuredAppUrl
-    : vercelUrl || configuredAppUrl || "http://localhost:3000"
-const trustedOrigins = Array.from(
-  new Set(
-    [appUrl, vercelUrl].filter((origin): origin is string => Boolean(origin))
-  )
-)
+const appUrl = configuredAppUrl || "http://localhost:3000"
+const trustedOrigins = Array.from(new Set([appUrl].filter(Boolean)))
 
 export const auth = betterAuth({
   baseURL: appUrl,

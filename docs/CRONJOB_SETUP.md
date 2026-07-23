@@ -14,8 +14,8 @@ Cronjob adalah penjadwal tugas otomatis. Dengan ini, laporan absensi harian akan
 
 Sebelum setting cronjob, pastikan hal-hal berikut sudah siap:
 
-### 1. Aplikasi sudah di-deploy ke Vercel ✅
-Cronjob membutuhkan URL publik. Aplikasi harus sudah live di Vercel (atau hosting lain).
+### 1. Aplikasi sudah di-deploy ✅
+Cronjob membutuhkan URL publik. Aplikasi harus sudah live di server atau hosting Anda.
 
 ### 2. Nomor WA Wali Kelas sudah terisi ✅
 Buka halaman **Data Master → Kelas**, pastikan setiap kelas punya **WhatsApp Wali Kelas** yang terisi.
@@ -54,7 +54,7 @@ Buka **WhatsApp Configuration** → tab **Automation**:
 | Field | Isi |
 |-------|-----|
 | **Title** | `Laporan Absensi Harian` (atau terserah) |
-| **URL** | `https://nama-domain.vercel.app/api/cron/daily-report?key=rahasia123` |
+| **URL** | `https://nama-domain.com/api/cron/daily-report?key=rahasia123` |
 | **Execution schedule** | Pilih **Every day at** lalu set jam |
 | **Time zone** | Pilih **Asia/Jakarta (UTC+7)** |
 
@@ -86,12 +86,12 @@ Pengin test dulu tanpa nunggu jam jadwal? Bisa panggil manual:
 
 **Via browser:**
 ```
-https://nama-domain.vercel.app/api/cron/daily-report?key=rahasia123
+https://nama-domain.com/api/cron/daily-report?key=rahasia123
 ```
 
 **Via terminal (curl):**
 ```bash
-curl "https://nama-domain.vercel.app/api/cron/daily-report?key=rahasia123"
+curl "https://nama-domain.com/api/cron/daily-report?key=rahasia123"
 ```
 
 ### Response sukses (contoh):

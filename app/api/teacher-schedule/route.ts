@@ -19,13 +19,14 @@ export async function GET(request: NextRequest) {
         ts.teacher_id,
         t.nama AS teacher_name,
         ts.day_of_week,
-        ts.subject
+        ts.subject,
+        ts.sort_order
       FROM teacher_schedules ts
       JOIN teachers t ON t.id = ts.teacher_id AND t.deleted_at IS NULL
       JOIN classrooms c ON c.id = ts.classroom_id AND c.deleted_at IS NULL
       WHERE ts.deleted_at IS NULL
         ${whereClause}
-      ORDER BY c.name ASC, ts.day_of_week, t.nama ASC
+      ORDER BY c.name ASC, ts.day_of_week, ts.sort_order ASC, t.nama ASC
       `,
       params
     )
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
               teacher_id: string
               teacher_name: string
               subject: string
+              sort_order: number
             }[]
           >
         }
@@ -61,6 +63,7 @@ export async function GET(request: NextRequest) {
           teacher_id: row.teacher_id,
           teacher_name: row.teacher_name,
           subject: row.subject || "",
+          sort_order: row.sort_order,
         })
       }
 
@@ -75,6 +78,7 @@ export async function GET(request: NextRequest) {
         teacher_id: string
         teacher_name: string
         subject: string
+        sort_order: number
       }[]
     > = {}
 
@@ -86,6 +90,7 @@ export async function GET(request: NextRequest) {
         teacher_id: row.teacher_id,
         teacher_name: row.teacher_name,
         subject: row.subject || "",
+        sort_order: row.sort_order,
       })
     }
 
@@ -188,22 +193,32 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Auto-assign next sort_order for this classroom+day
+    const sortResult = await pool.query(
+      `SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_sort
+       FROM teacher_schedules
+       WHERE classroom_id = $1 AND day_of_week = $2 AND deleted_at IS NULL`,
+      [classroomId, dayOfWeek]
+    )
+    const sortOrder = sortResult.rows[0].next_sort
+
     // Soft-deleted row for same teacher+day: restore with new subject.
     // Unique is (classroom_id, teacher_id, day_of_week) including soft-deleted rows.
     // DO UPDATE only when soft-deleted — never silently overwrite an active row.
     const result = await pool.query(
       `
-      INSERT INTO teacher_schedules (classroom_id, teacher_id, day_of_week, subject)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO teacher_schedules (classroom_id, teacher_id, day_of_week, subject, sort_order)
+      VALUES ($1, $2, $3, $4, $5)
       ON CONFLICT (classroom_id, teacher_id, day_of_week)
         DO UPDATE SET
           subject = EXCLUDED.subject,
+          sort_order = EXCLUDED.sort_order,
           deleted_at = NULL,
           updated_at = now()
         WHERE teacher_schedules.deleted_at IS NOT NULL
-      RETURNING id, teacher_id, day_of_week, subject
+      RETURNING id, teacher_id, day_of_week, subject, sort_order
       `,
-      [classroomId, teacherId, dayOfWeek, subject]
+      [classroomId, teacherId, dayOfWeek, subject, sortOrder]
     )
 
     if (!result.rowCount) {
@@ -223,6 +238,7 @@ export async function POST(request: NextRequest) {
       teacher_name: teacherName,
       subject: result.rows[0].subject || "",
       day_of_week: result.rows[0].day_of_week,
+      sort_order: result.rows[0].sort_order,
     })
   } catch (error) {
     console.error("Error creating teacher schedule:", error)
@@ -243,6 +259,7 @@ export async function PUT(request: NextRequest) {
     const subject = body.subject
       ? normalizeSubject(String(body.subject))
       : undefined
+    const sortOrder = body.sort_order !== undefined ? Number(body.sort_order) : undefined
 
     if (!id) {
       return NextResponse.json(
@@ -313,6 +330,10 @@ export async function PUT(request: NextRequest) {
       sets.push(`teacher_id = $${idx++}`)
       params.push(teacherId)
     }
+    if (sortOrder !== undefined) {
+      sets.push(`sort_order = $${idx++}`)
+      params.push(sortOrder)
+    }
 
     if (sets.length === 0) {
       return NextResponse.json(
@@ -328,7 +349,7 @@ export async function PUT(request: NextRequest) {
       `UPDATE teacher_schedules
        SET ${sets.join(", ")}
        WHERE id = $${idx} AND deleted_at IS NULL
-       RETURNING id, teacher_id, subject, day_of_week`,
+       RETURNING id, teacher_id, subject, day_of_week, sort_order`,
       params
     )
 
@@ -343,6 +364,7 @@ export async function PUT(request: NextRequest) {
       teacher_name: teacherResult.rows[0]?.nama || "",
       subject: result.rows[0].subject || "",
       day_of_week: result.rows[0].day_of_week,
+      sort_order: result.rows[0].sort_order,
     })
   } catch (error) {
     console.error("Error updating teacher schedule:", error)

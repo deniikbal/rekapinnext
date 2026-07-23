@@ -18,40 +18,39 @@ export async function GET(request: NextRequest) {
     const dateOnly = String(date || "").slice(0, 10)
     const dayOfWeek = new Date(dateOnly + "T00:00:00+07:00").getDay() || 7
 
-    // DISTINCT ON teacher_id: satu baris per guru (jadwal + status rekap)
     const result = await pool.query(
       `
-      SELECT DISTINCT ON (ts.teacher_id)
-        ts.id AS schedule_id,
-        ts.teacher_id,
-        t.nama AS teacher_name,
-        COALESCE(ta.subject, ts.subject) AS subject,
-        ta.status,
-        ta.id AS attendance_id
-      FROM teacher_schedules ts
-      JOIN teachers t ON t.id = ts.teacher_id AND t.deleted_at IS NULL
-      LEFT JOIN teacher_attendances ta
-        ON ta.teacher_id = ts.teacher_id
-        AND ta.classroom_id = ts.classroom_id
-        AND ta.date = $3::date
-        AND ta.deleted_at IS NULL
-      WHERE ts.classroom_id = $1
-        AND ts.day_of_week = $2
-        AND ts.deleted_at IS NULL
-      ORDER BY ts.teacher_id, t.nama ASC
+      SELECT * FROM (
+        SELECT
+          ts.id AS schedule_id,
+          ts.teacher_id,
+          t.nama AS teacher_name,
+          COALESCE(ta.subject, ts.subject) AS subject,
+          ta.status,
+          ta.id AS attendance_id,
+          ts.sort_order,
+          ROW_NUMBER() OVER (
+            PARTITION BY ts.teacher_id
+            ORDER BY ts.sort_order ASC, t.nama ASC
+          ) AS rn
+        FROM teacher_schedules ts
+        JOIN teachers t ON t.id = ts.teacher_id AND t.deleted_at IS NULL
+        LEFT JOIN teacher_attendances ta
+          ON ta.teacher_id = ts.teacher_id
+          AND ta.classroom_id = ts.classroom_id
+          AND ta.date = $3::date
+          AND ta.deleted_at IS NULL
+        WHERE ts.classroom_id = $1
+          AND ts.day_of_week = $2
+          AND ts.deleted_at IS NULL
+      ) sub
+      WHERE rn = 1
+      ORDER BY sort_order ASC, teacher_name ASC
       `,
       [classroomId, dayOfWeek, dateOnly]
     )
 
-    // Sort by name for UI (DISTINCT ON requires order by teacher_id first)
-    const rows = [...result.rows].sort((a, b) =>
-      String(a.teacher_name || "").localeCompare(
-        String(b.teacher_name || ""),
-        "id"
-      )
-    )
-
-    return NextResponse.json(rows)
+    return NextResponse.json(result.rows)
   } catch (error) {
     console.error("Error fetching teacher attendance:", error)
     return NextResponse.json(

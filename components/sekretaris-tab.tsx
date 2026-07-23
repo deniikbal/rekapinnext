@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react"
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   BookOpenIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
@@ -30,6 +32,7 @@ type ScheduleEntry = {
   teacher_id: string
   teacher_name: string
   subject: string
+  sort_order: number
 }
 
 type AttendanceRow = {
@@ -66,11 +69,11 @@ function getCurrentDayOfWeek() {
 function dedupeAttendanceRows(rows: AttendanceRow[]): AttendanceRow[] {
   const map = new Map<string, AttendanceRow>()
   for (const row of rows) {
-    map.set(row.teacher_id, row)
+    if (!map.has(row.teacher_id)) {
+      map.set(row.teacher_id, row)
+    }
   }
-  return Array.from(map.values()).sort((a, b) =>
-    a.teacher_name.localeCompare(b.teacher_name, "id")
-  )
+  return Array.from(map.values())
 }
 
 export function SekretarisTab({
@@ -280,6 +283,68 @@ export function SekretarisTab({
       toast.success("Guru dihapus dari jadwal")
     } catch {
       toast.error("Gagal menghapus jadwal")
+    }
+  }
+
+  async function moveUp(entry: ScheduleEntry) {
+    const idx = daySchedule.findIndex((e) => e.id === entry.id)
+    if (idx <= 0) return
+    const above = daySchedule[idx - 1]
+
+    try {
+      const res = await fetch("/api/teacher-schedule/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entries: [
+            { id: entry.id, sort_order: above.sort_order },
+            { id: above.id, sort_order: entry.sort_order },
+          ],
+        }),
+      })
+      if (!res.ok) throw new Error("Gagal mengubah urutan")
+      setSchedule((prev) => {
+        const current = [...(prev[activeDay] || [])]
+        const aIdx = current.findIndex((e) => e.id === entry.id)
+        const bIdx = current.findIndex((e) => e.id === above.id)
+        if (aIdx === -1 || bIdx === -1) return prev
+        const newArr = [...current]
+        ;[newArr[aIdx], newArr[bIdx]] = [newArr[bIdx], newArr[aIdx]]
+        return { ...prev, [activeDay]: newArr }
+      })
+    } catch {
+      toast.error("Gagal mengubah urutan")
+    }
+  }
+
+  async function moveDown(entry: ScheduleEntry) {
+    const idx = daySchedule.findIndex((e) => e.id === entry.id)
+    if (idx < 0 || idx >= daySchedule.length - 1) return
+    const below = daySchedule[idx + 1]
+
+    try {
+      const res = await fetch("/api/teacher-schedule/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entries: [
+            { id: entry.id, sort_order: below.sort_order },
+            { id: below.id, sort_order: entry.sort_order },
+          ],
+        }),
+      })
+      if (!res.ok) throw new Error("Gagal mengubah urutan")
+      setSchedule((prev) => {
+        const current = [...(prev[activeDay] || [])]
+        const aIdx = current.findIndex((e) => e.id === entry.id)
+        const bIdx = current.findIndex((e) => e.id === below.id)
+        if (aIdx === -1 || bIdx === -1) return prev
+        const newArr = [...current]
+        ;[newArr[aIdx], newArr[bIdx]] = [newArr[bIdx], newArr[aIdx]]
+        return { ...prev, [activeDay]: newArr }
+      })
+    } catch {
+      toast.error("Gagal mengubah urutan")
     }
   }
 
@@ -536,6 +601,26 @@ export function SekretarisTab({
                             {entry.subject}
                           </p>
                         ) : null}
+                      </div>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => moveUp(entry)}
+                          disabled={daySchedule.indexOf(entry) === 0}
+                          className="flex size-6 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
+                          aria-label="Naikkan urutan"
+                        >
+                          <ArrowUpIcon className="size-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveDown(entry)}
+                          disabled={daySchedule.indexOf(entry) === daySchedule.length - 1}
+                          className="flex size-6 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
+                          aria-label="Turunkan urutan"
+                        >
+                          <ArrowDownIcon className="size-3" />
+                        </button>
                       </div>
                       <button
                         type="button"

@@ -118,12 +118,18 @@ WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_rewards_student_jakarta_date_active
 ON rewards (student_id, ((date + interval '7 hours')::date))
 WHERE deleted_at IS NULL;
+
+ALTER TABLE violations ADD COLUMN IF NOT EXISTS points INT;
+UPDATE violations v SET points = vt.points FROM violation_types vt WHERE v.violation_type_id = vt.id AND v.points IS NULL;
+
+ALTER TABLE rewards ADD COLUMN IF NOT EXISTS points INT;
+UPDATE rewards r SET points = rt.points FROM reward_types rt WHERE r.reward_type_id = rt.id AND r.points IS NULL;
 `
 
 try {
   await pool.query(sql)
   console.log(
-    "Database push complete: academic years, classroom history, and activity logs are ready."
+    "Database push complete: academic years, classroom history, activity logs, and violation points snapshot columns are ready."
   )
 } finally {
   await pool.end()

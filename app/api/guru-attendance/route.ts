@@ -12,12 +12,16 @@ export async function GET(request: NextRequest) {
 
     const result = await pool.query(
       `SELECT s.id, s.name, s.nis, a.status, 
-        CASE WHEN a.date IS NOT NULL THEN to_char(a.date + interval '7 hours', 'HH24:MI') ELSE NULL END AS attendance_time
+        CASE
+          WHEN a.date IS NULL THEN NULL
+          WHEN a.date::time <> time '00:00' THEN to_char(a.date + interval '7 hours', 'HH24:MI')
+          ELSE to_char(COALESCE(a.updated_at, a.created_at) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI')
+        END AS attendance_time
        FROM students s
        LEFT JOIN LATERAL (
-         SELECT status, date FROM attendance
+         SELECT status, date, created_at, updated_at FROM attendance
          WHERE student_id = s.id AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL
-         ORDER BY updated_at DESC NULLS LAST LIMIT 1
+         ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST LIMIT 1
        ) a ON true
        WHERE s.classroom_id = $1 AND s.deleted_at IS NULL AND (s.status = 'aktif' OR s.status IS NULL)
        ORDER BY s.name ASC`,

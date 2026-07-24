@@ -28,7 +28,7 @@ const attendanceSelect = `
   CASE
     WHEN a.id IS NULL THEN NULL
     WHEN a.date::time <> time '00:00' THEN to_char(a.date + interval '7 hours', 'HH24:MI')
-    ELSE to_char(COALESCE(a.updated_at, a.created_at) + interval '7 hours', 'HH24:MI')
+    ELSE to_char(COALESCE(a.updated_at, a.created_at) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI')
   END AS attendance_time,
   a.created_at,
   a.updated_at,
@@ -282,7 +282,7 @@ export async function PUT(request: NextRequest) {
           RETURNING *,
             CASE
               WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
-              ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+              ELSE to_char(COALESCE(updated_at, created_at) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI')
             END AS attendance_time
         `,
         [
@@ -305,7 +305,7 @@ export async function PUT(request: NextRequest) {
             RETURNING *,
               CASE
                 WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
-                ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+                ELSE to_char(COALESCE(updated_at, created_at) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI')
               END AS attendance_time
           `,
           [
@@ -338,7 +338,7 @@ export async function PUT(request: NextRequest) {
                 RETURNING *,
                   CASE
                     WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
-                    ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
+                    ELSE to_char(COALESCE(updated_at, created_at) AT TIME ZONE 'Asia/Jakarta', 'HH24:MI')
                   END AS attendance_time
               `,
               [
@@ -470,7 +470,7 @@ async function createAlfaViolation(
   await client.query(
     `
       WITH alfa_type AS (
-        SELECT id
+        SELECT id, points
         FROM violation_types
         WHERE deleted_at IS NULL
           AND (
@@ -487,11 +487,12 @@ async function createAlfaViolation(
           id
         LIMIT 1
       )
-      INSERT INTO violations (id, student_id, violation_type_id, date)
+      INSERT INTO violations (id, student_id, violation_type_id, points, date)
       SELECT
         nextval(pg_get_serial_sequence('violations', 'id')),
         $1,
         alfa_type.id,
+        alfa_type.points,
         $2::date
       FROM alfa_type
       WHERE NOT EXISTS (

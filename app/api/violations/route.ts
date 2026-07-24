@@ -10,7 +10,7 @@ const violationSelect = `
   c.name AS classroom,
   v.violation_type_id,
   vt.name AS violation_name,
-  vt.points,
+  COALESCE(v.points, vt.points) AS points,
   vt.level,
   vt.category_id,
   cat.name AS category_name,
@@ -100,14 +100,16 @@ export async function POST(request: NextRequest) {
         WITH selected_students AS (
           SELECT unnest($1::bigint[]) AS student_id
         )
-        INSERT INTO violations (id, student_id, violation_type_id, date)
+        INSERT INTO violations (id, student_id, violation_type_id, points, date)
         SELECT
           nextval(pg_get_serial_sequence('violations', 'id')),
           ss.student_id,
           $2,
+          vt.points,
           $3::date
         FROM selected_students ss
         JOIN students s ON s.id = ss.student_id AND s.deleted_at IS NULL AND s.status = 'aktif'
+        JOIN violation_types vt ON vt.id = $2 AND vt.deleted_at IS NULL
         WHERE NOT EXISTS (
           SELECT 1
           FROM violations v

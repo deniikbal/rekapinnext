@@ -20,14 +20,14 @@ export async function GET(request: NextRequest) {
     const result = await pool.query(
       `
         WITH violation_points AS (
-          SELECT v.student_id, COALESCE(SUM(vt.points), 0)::int AS total
+          SELECT v.student_id, COALESCE(SUM(COALESCE(v.points, vt.points)), 0)::int AS total
           FROM violations v
           JOIN violation_types vt ON vt.id = v.violation_type_id AND vt.deleted_at IS NULL
           WHERE v.deleted_at IS NULL
           GROUP BY v.student_id
         ),
         reward_points AS (
-          SELECT r.student_id, COALESCE(SUM(rt.points), 0)::int AS total
+          SELECT r.student_id, COALESCE(SUM(COALESCE(r.points, rt.points)), 0)::int AS total
           FROM rewards r
           JOIN reward_types rt ON rt.id = r.reward_type_id AND rt.deleted_at IS NULL
           WHERE r.deleted_at IS NULL

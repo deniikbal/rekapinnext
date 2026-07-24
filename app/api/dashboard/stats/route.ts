@@ -27,7 +27,7 @@ export async function GET() {
           SELECT attendance_row.status
           FROM attendance attendance_row
           WHERE attendance_row.student_id = s.id
-            AND (attendance_row.date + interval '7 hours')::date = CURRENT_DATE
+            AND (attendance_row.date + interval '7 hours')::date = (now() AT TIME ZONE 'Asia/Jakarta')::date
             AND attendance_row.deleted_at IS NULL
           ORDER BY
             attendance_row.updated_at DESC NULLS LAST,
@@ -50,7 +50,7 @@ export async function GET() {
         FROM attendance a
         JOIN active_students s ON s.id = a.student_id
         WHERE a.deleted_at IS NULL
-          AND date_trunc('month', (a.date + interval '7 hours')::date) = date_trunc('month', CURRENT_DATE)
+          AND date_trunc('month', (a.date + interval '7 hours')::date) = date_trunc('month', (now() AT TIME ZONE 'Asia/Jakarta')::date)
         ORDER BY
           a.student_id,
           (a.date + interval '7 hours')::date,
@@ -62,7 +62,7 @@ export async function GET() {
         (
           SELECT COUNT(*)
           FROM active_students
-          WHERE date_trunc('month', created_at) = date_trunc('month', CURRENT_DATE)
+          WHERE date_trunc('month', created_at) = date_trunc('month', (now() AT TIME ZONE 'Asia/Jakarta')::date)
         )::text AS new_students_this_month,
         (SELECT COUNT(*) FROM latest_today WHERE lower(status) = 'hadir')::text AS today_present,
         (SELECT COUNT(*) FROM active_students)::text AS today_total,

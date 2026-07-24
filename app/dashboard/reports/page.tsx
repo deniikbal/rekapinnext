@@ -121,11 +121,17 @@ type ViolationDetail = {
 }
 
 function formatDate(value: string) {
+  if (!value) return "-"
+  const dateStr = value.slice(0, 10)
+  const [year, month, day] = dateStr.split("-").map(Number)
+  if (!year || !month || !day) return value
+  const d = new Date(Date.UTC(year, month - 1, day))
   return new Intl.DateTimeFormat("id-ID", {
     day: "2-digit",
     month: "long",
     year: "numeric",
-  }).format(new Date(value))
+    timeZone: "UTC",
+  }).format(d)
 }
 
 export default function ReportsPage() {

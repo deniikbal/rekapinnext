@@ -251,19 +251,28 @@ function getDistance(
 function getLateMinutes(deadlineTime: string | null | undefined) {
   if (!deadlineTime) return null
 
-  const [hour = 0, minute = 0] = deadlineTime.split(":").map(Number)
+  const [deadlineHour = 0, deadlineMinute = 0] = deadlineTime
+    .split(":")
+    .map(Number)
 
-  const now = new Date()
-  const jakartaTime = now.getTime() + 7 * 60 * 60 * 1000
-  const jakartaNow = new Date(jakartaTime)
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  }).formatToParts(new Date())
 
-  const deadline = new Date(jakartaTime)
-  deadline.setUTCHours(hour, minute, 0, 0)
+  let currentHour = 0
+  let currentMinute = 0
+  for (const p of parts) {
+    if (p.type === "hour") currentHour = Number(p.value) % 24
+    if (p.type === "minute") currentMinute = Number(p.value)
+  }
 
-  return Math.max(
-    0,
-    Math.floor((jakartaNow.getTime() - deadline.getTime()) / 60000)
-  )
+  const currentTotalMinutes = currentHour * 60 + currentMinute
+  const deadlineTotalMinutes = deadlineHour * 60 + deadlineMinute
+
+  return Math.max(0, currentTotalMinutes - deadlineTotalMinutes)
 }
 
 function getJakartaDate() {

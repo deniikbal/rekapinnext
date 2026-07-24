@@ -17,9 +17,9 @@ export async function GET(request: NextRequest) {
       `
         SELECT
           v.id,
-          v.date,
+          to_char((v.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date,
           vt.name AS violation_name,
-          vt.points,
+          COALESCE(v.points, vt.points) AS points,
           vt.level,
           cat.name AS category_name
         FROM violations v

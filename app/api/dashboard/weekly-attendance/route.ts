@@ -14,10 +14,10 @@ export async function GET() {
     }>(`
       WITH week_days AS (
         SELECT generate_series(
-          (CURRENT_DATE - ((EXTRACT(DOW FROM CURRENT_DATE)::int + 6) % 7))::date,
+          ((now() AT TIME ZONE 'Asia/Jakarta')::date - ((EXTRACT(DOW FROM (now() AT TIME ZONE 'Asia/Jakarta'))::int + 6) % 7))::date,
           LEAST(
-            (CURRENT_DATE - ((EXTRACT(DOW FROM CURRENT_DATE)::int + 6) % 7) + 5)::date,
-            CURRENT_DATE
+            ((now() AT TIME ZONE 'Asia/Jakarta')::date - ((EXTRACT(DOW FROM (now() AT TIME ZONE 'Asia/Jakarta'))::int + 6) % 7) + 5)::date,
+            (now() AT TIME ZONE 'Asia/Jakarta')::date
           ),
           interval '1 day'
         )::date AS date

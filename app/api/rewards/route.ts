@@ -10,7 +10,7 @@ const rewardSelect = `
   c.name AS classroom,
   r.reward_type_id,
   rt.name AS reward_name,
-  rt.points,
+  COALESCE(r.points, rt.points) AS points,
   rt.category_id,
   cat.name AS category_name,
   r.date,
@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     const conditions = [
       "r.deleted_at IS NULL",
       "s.deleted_at IS NULL",
-      "(s.status = 'aktif' OR s.status IS NULL)",
+      "s.status = 'aktif'",
     ]
     const values: Array<string | number> = []
 
@@ -99,10 +99,11 @@ export async function POST(request: NextRequest) {
         WITH selected_students AS (
           SELECT unnest($1::bigint[]) AS student_id
         )
-        INSERT INTO rewards (student_id, reward_type_id, date)
-        SELECT ss.student_id, $2, $3::date
+        INSERT INTO rewards (student_id, reward_type_id, points, date)
+        SELECT ss.student_id, $2, rt.points, $3::date
         FROM selected_students ss
         JOIN students s ON s.id = ss.student_id AND s.deleted_at IS NULL AND (s.status = 'aktif' OR s.status IS NULL)
+        JOIN reward_types rt ON rt.id = $2 AND rt.deleted_at IS NULL
         RETURNING id
       `,
       [studentIds, rewardTypeId, date]

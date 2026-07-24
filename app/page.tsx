@@ -395,6 +395,7 @@ function LoginView({
             day: "numeric",
             month: "long",
             year: "numeric",
+            timeZone: "Asia/Jakarta",
           }).format(new Date())}
         </span>
       </section>
@@ -3415,6 +3416,7 @@ function formatMonthLabel(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Jakarta",
   }).format(new Date(`${value}-01T00:00:00+07:00`))
 }
 
@@ -3431,6 +3433,7 @@ function getCurrentPosition() {
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("id-ID", {
     dateStyle: "full",
+    timeZone: "Asia/Jakarta",
   }).format(parseJakartaDate(value))
 }
 
@@ -3440,6 +3443,7 @@ function formatShortDate(value: string) {
     day: "2-digit",
     month: "long",
     year: "numeric",
+    timeZone: "Asia/Jakarta",
   }).format(parseJakartaDate(value))
 }
 

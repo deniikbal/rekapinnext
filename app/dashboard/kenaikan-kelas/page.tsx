@@ -489,7 +489,7 @@ export default function KenaikanKelasPage() {
                     {mappings.map((row, index) => (
                       <div
                         key={index}
-                        className="grid gap-3 rounded-lg border p-3 md:grid-cols-[1fr_auto_1fr] md:items-center"
+                        className="grid gap-3 rounded-sm border p-3 md:grid-cols-[1fr_auto_1fr] md:items-center"
                       >
                         <Select
                           value={row.fromClassroomId}
@@ -595,7 +595,7 @@ export default function KenaikanKelasPage() {
 
                   {importMode === "excel" ? (
                     <div
-                      className="space-y-3 rounded-lg border p-4"
+                      className="space-y-3 rounded-sm border p-4"
                       key="import-excel"
                     >
                       <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
@@ -639,7 +639,7 @@ export default function KenaikanKelasPage() {
                     </div>
                   ) : (
                     <div
-                      className="space-y-3 rounded-lg border p-4"
+                      className="space-y-3 rounded-sm border p-4"
                       key="import-manual"
                     >
                       <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
@@ -705,7 +705,7 @@ export default function KenaikanKelasPage() {
                   )}
 
                   {importMode === "manual" && importRows.length > 0 ? (
-                    <div className="overflow-hidden rounded-lg border">
+                    <div className="overflow-hidden rounded-sm border">
                       <Table>
                         <TableHeader>
                           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -849,7 +849,7 @@ function PreviewTable({
   rows: Array<{ from: string; to: string; count: number }>
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-sm border">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -890,7 +890,7 @@ function PreviewTable({
 
 function ImportPreview({ rows }: { rows: ImportRow[] }) {
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-sm border">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1327,7 +1327,7 @@ function FixMappingTab({
 
           {fixRows.length > 0 && (
             <>
-              <div className="max-h-64 overflow-auto rounded-md border">
+              <div className="max-h-64 overflow-auto rounded-sm border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1433,7 +1433,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent.split(" ").find((item) => item.startsWith("text-")) ?? ""
             )}
           >

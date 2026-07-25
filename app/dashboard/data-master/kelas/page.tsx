@@ -639,7 +639,7 @@ export default function DataKelasPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -817,7 +817,7 @@ export default function DataKelasPage() {
             </DialogHeader>
             <div className="grid gap-4">
               {formError ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                   {formError}
                 </div>
               ) : null}
@@ -920,7 +920,7 @@ export default function DataKelasPage() {
             const female = classStudents.filter((s) => s.gender === "P").length
             return (
               <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg border bg-muted/30 px-3 py-3 text-center">
+                <div className="rounded-sm border bg-muted/30 px-3 py-3 text-center">
                   <div className="text-2xl font-bold tabular-nums">
                     {male}
                   </div>
@@ -928,7 +928,7 @@ export default function DataKelasPage() {
                     Laki-laki
                   </div>
                 </div>
-                <div className="rounded-lg border bg-muted/30 px-3 py-3 text-center">
+                <div className="rounded-sm border bg-muted/30 px-3 py-3 text-center">
                   <div className="text-2xl font-bold tabular-nums">
                     {female}
                   </div>
@@ -936,7 +936,7 @@ export default function DataKelasPage() {
                     Perempuan
                   </div>
                 </div>
-                <div className="rounded-lg border bg-muted/30 px-3 py-3 text-center">
+                <div className="rounded-sm border bg-muted/30 px-3 py-3 text-center">
                   <div className="text-2xl font-bold tabular-nums">
                     {classStudents.length}
                   </div>
@@ -945,7 +945,7 @@ export default function DataKelasPage() {
               </div>
             )
           })()}
-          <ScrollArea className="max-h-[55svh] rounded-lg border">
+          <ScrollArea className="max-h-[55svh] rounded-sm border">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-popover">
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1199,7 +1199,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""

@@ -270,7 +270,7 @@ export default function AlumniPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -422,7 +422,7 @@ export default function AlumniPage() {
                                     {student.classHistory.map((entry, i) => (
                                       <div
                                         key={i}
-                                        className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm"
+                                        className="flex items-center gap-2 rounded-sm border bg-card px-3 py-2 text-sm shadow-sm"
                                       >
                                         <span className="font-medium">
                                           {entry.academicYear}
@@ -650,7 +650,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""

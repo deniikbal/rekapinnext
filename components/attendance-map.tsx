@@ -52,7 +52,7 @@ export function AttendanceMap({
       center={[latitude, longitude]}
       zoom={15}
       scrollWheelZoom
-      className="h-[360px] w-full rounded-lg"
+      className="h-[360px] w-full rounded-sm"
     >
       <LayersControl position="topright">
         <LayersControl.BaseLayer checked name="Peta modern">

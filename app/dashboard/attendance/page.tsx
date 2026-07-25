@@ -741,7 +741,7 @@ export default function AttendancePage() {
             </CardHeader>
             <CardContent className="space-y-2.5 px-3 pb-3">
               {missingClassrooms.length === 0 ? (
-                <div className="flex min-h-24 items-center justify-center rounded-lg border bg-muted/40 p-3 text-center">
+                <div className="flex min-h-24 items-center justify-center rounded-sm border bg-muted/40 p-3 text-center">
                   <div className="space-y-2">
                     <CheckCircle2Icon className="mx-auto size-8 text-primary" />
                     <p className="font-medium">Semua kelas sudah absen</p>
@@ -752,7 +752,7 @@ export default function AttendancePage() {
                 </div>
               ) : (
                 <>
-                  <div className="space-y-1.5 rounded-lg border bg-muted/30 p-2.5">
+                  <div className="space-y-1.5 rounded-sm border bg-muted/30 p-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="destructive" className="tabular-nums">
                         {missingClassroomSummary.totalMissingStudents} siswa
@@ -793,7 +793,7 @@ export default function AttendancePage() {
                           key={item.classroom}
                           type="button"
                           className={cn(
-                            "box-border w-full min-w-0 max-w-full space-y-1.5 rounded-lg border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
+                            "box-border w-full min-w-0 max-w-full space-y-1.5 rounded-sm border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
                             isActive &&
                               "border-primary bg-primary/5 shadow-[inset_0_0_0_1px] shadow-primary"
                           )}
@@ -866,7 +866,7 @@ export default function AttendancePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 px-3 pb-3">
-              <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
+              <div className="flex items-center justify-between rounded-sm border bg-muted/30 px-3 py-2">
                 <div className="space-y-0.5">
                   <p className="text-xs font-medium">Mode Test</p>
                   <p className="text-[10px] text-muted-foreground">
@@ -1062,10 +1062,10 @@ export default function AttendancePage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="relative overflow-hidden rounded-lg border">
+            <div className="relative overflow-hidden rounded-sm border">
               {syncing ? (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-sm">
-                  <div className="flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm shadow-sm">
+                  <div className="flex items-center gap-2 rounded-sm border bg-card px-4 py-2 text-sm shadow-sm">
                     <Loader2Icon className="size-4 animate-spin text-primary" />
                     Memuat rekap tanggal terpilih...
                   </div>
@@ -1357,7 +1357,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-7 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-7 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""
@@ -1421,7 +1421,7 @@ function StatPill({
       variant="outline"
       aria-pressed={active}
       className={cn(
-        "h-auto flex-col gap-1 rounded-lg border-2 bg-card p-3 text-center hover:bg-muted/60",
+        "h-auto flex-col gap-1 rounded-sm border-2 bg-card p-3 text-center hover:bg-muted/60",
         active && "bg-muted ring-2 ring-ring/30"
       )}
       style={borderColor ? { borderColor } : undefined}
@@ -1578,7 +1578,7 @@ function RowActions({
               {row.name}, {row.classroom} — {row.latitude}, {row.longitude}
             </DialogDescription>
           </DialogHeader>
-          <div className="overflow-hidden rounded-lg border">
+          <div className="overflow-hidden rounded-sm border">
             <iframe
               src={
                 "https://www.google.com/maps?q=" +
@@ -1785,7 +1785,7 @@ function BulkAttendanceDialog({
             </Select>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 rounded-sm border bg-card p-3">
           <span className="text-sm text-muted-foreground">Pilih cepat:</span>
           {(["Hadir", "Sakit", "Izin", "Alfa"] as AttendanceStatus[]).map(
             (item) => (
@@ -1802,7 +1802,7 @@ function BulkAttendanceDialog({
             )
           )}
         </div>
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
+        <div className="min-h-0 flex-1 overflow-auto rounded-sm border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -1920,7 +1920,7 @@ function SettingsDialog() {
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-2">
-          <div className="flex min-h-56 items-center justify-center rounded-lg border bg-muted/40 text-center">
+          <div className="flex min-h-56 items-center justify-center rounded-sm border bg-muted/40 text-center">
             <div className="space-y-2 px-6">
               <MapPinIcon className="mx-auto size-8 text-muted-foreground" />
               <p className="font-medium">
@@ -1946,7 +1946,7 @@ function SettingsDialog() {
               <Input id="radius" type="number" defaultValue="100" />
             </div>
           </div>
-          <div className="flex items-center justify-between rounded-lg border p-4">
+          <div className="flex items-center justify-between rounded-sm border p-4">
             <div>
               <Label>Validasi GPS aktif</Label>
               <p className="text-sm text-muted-foreground">
@@ -1989,9 +1989,9 @@ function ReportDialog() {
             grup WhatsApp terkait.
           </DialogDescription>
         </DialogHeader>
-        <div className="rounded-lg border bg-card p-4">
+        <div className="rounded-sm border bg-card p-4">
           <div className="flex items-start gap-3">
-            <div className="rounded-lg bg-secondary p-2 text-secondary-foreground">
+            <div className="rounded-sm bg-secondary p-2 text-secondary-foreground">
               <TriangleAlertIcon className="size-5" />
             </div>
             <div>

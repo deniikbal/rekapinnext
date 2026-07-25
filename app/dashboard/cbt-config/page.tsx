@@ -275,7 +275,7 @@ export default function CbtConfigPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <code className="block rounded-lg border bg-muted px-3 py-2 text-sm break-all">
+              <code className="block rounded-sm border bg-muted px-3 py-2 text-sm break-all">
                 /api/cbt-config?code=KODEUJIAN
               </code>
             </CardContent>
@@ -302,7 +302,7 @@ export default function CbtConfigPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-xl border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -507,7 +507,7 @@ export default function CbtConfigPage() {
               />
             </div>
             {formError ? (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <p className="rounded-sm border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                 {formError}
               </p>
             ) : null}

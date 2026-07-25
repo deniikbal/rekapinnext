@@ -319,14 +319,14 @@ export default function StudentRootPage() {
             />
             <div className="space-y-3 px-6 pb-6">
               {error ? (
-                <Alert variant="destructive" className="rounded-2xl">
+                <Alert variant="destructive" className="rounded-sm">
                   <AlertTitle>Terjadi kendala</AlertTitle>
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               ) : null}
 
               {message ? (
-                <Alert className="rounded-2xl border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Alert className="rounded-sm border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2Icon className="size-4" />
                   <AlertTitle>Berhasil</AlertTitle>
                   <AlertDescription>{message}</AlertDescription>
@@ -356,7 +356,7 @@ function LoginView({
       {/* Top Header: School logo + status clock */}
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
+          <div className="flex size-7 items-center justify-center rounded-sm bg-primary/10 border border-primary/20">
             <Image
               src="/logo.png"
               alt=""
@@ -374,7 +374,7 @@ function LoginView({
 
       {/* Brand Hero */}
       <section className="px-6 pt-4 pb-2 text-center">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20 shadow-xs">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-sm bg-primary/10 border border-primary/20 shadow-xs">
           <Image
             src="/logo.png"
             alt=""
@@ -402,7 +402,7 @@ function LoginView({
 
       {/* Login Card */}
       <div className="px-6 my-auto">
-        <form onSubmit={onSubmit} className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs space-y-4">
+        <form onSubmit={onSubmit} className="rounded-sm border border-border/60 bg-card p-5 shadow-xs space-y-4">
           <div className="space-y-2">
             <label
               htmlFor="student-nis"
@@ -421,7 +421,7 @@ function LoginView({
                 value={nis}
                 onChange={(event) => onNisChange(event.target.value)}
                 autoComplete="username"
-                className="h-11 rounded-xl border-border/70 bg-background/50 pl-10 pr-4 text-sm font-medium shadow-xs placeholder:text-muted-foreground/70 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+                className="h-11 rounded-sm border-border/70 bg-background/50 pl-10 pr-4 text-sm font-medium shadow-xs placeholder:text-muted-foreground/70 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
                 required
               />
             </div>
@@ -429,7 +429,7 @@ function LoginView({
 
           <Button
             type="submit"
-            className="h-11 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary/90 active:scale-[0.99] transition-all"
+            className="h-11 w-full rounded-sm bg-primary text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary/90 active:scale-[0.99] transition-all"
             disabled={isLoading}
           >
             {isLoading ? (
@@ -674,13 +674,13 @@ function HomeTab({
     banner.error || banner.message ? (
       <div className="space-y-3 px-5">
         {banner.error ? (
-          <Alert variant="destructive" className="rounded-2xl">
+          <Alert variant="destructive" className="rounded-sm">
             <AlertTitle>Terjadi kendala</AlertTitle>
             <AlertDescription>{banner.error}</AlertDescription>
           </Alert>
         ) : null}
         {banner.message ? (
-          <Alert className="rounded-2xl border-attendance-present/30 bg-attendance-present/5 text-attendance-present">
+          <Alert className="rounded-sm border-attendance-present/30 bg-attendance-present/5 text-attendance-present">
             <CheckCircle2Icon className="size-4" />
             <AlertTitle>Berhasil</AlertTitle>
             <AlertDescription className="text-attendance-present/80">
@@ -799,7 +799,7 @@ function GreetingHeader({
           <p className="text-[11px] font-medium text-muted-foreground">
             Selamat datang
           </p>
-          <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold rounded-md">
+          <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-semibold rounded-sm">
             {portal.student.classroom}
           </Badge>
         </div>
@@ -859,7 +859,7 @@ function HeroStatusCard({
   const PillIcon = pill.icon
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary/95 to-primary/85 p-5 text-primary-foreground shadow-lg shadow-primary/20 border border-primary-foreground/10">
+    <div className="relative overflow-hidden rounded-sm bg-gradient-to-br from-primary via-primary/95 to-primary/85 p-5 text-primary-foreground shadow-lg shadow-primary/20 border border-primary-foreground/10">
       {/* Decorative ambient blurred shapes */}
       <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-white/10 blur-2xl" />
       <div className="pointer-events-none absolute -right-6 -bottom-10 size-36 rounded-full bg-black/10 blur-xl" />
@@ -882,8 +882,8 @@ function HeroStatusCard({
         </div>
 
         {/* Hero status headline */}
-        <div className="mt-4 flex items-center gap-3.5 rounded-xl bg-white/10 p-3.5 backdrop-blur-md border border-white/10">
-          <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", pill.badgeBg)}>
+        <div className="mt-4 flex items-center gap-3.5 rounded-sm bg-white/10 p-3.5 backdrop-blur-md border border-white/10">
+          <div className={cn("flex size-11 shrink-0 items-center justify-center rounded-sm", pill.badgeBg)}>
             <PillIcon className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -980,7 +980,7 @@ function MonthStatsGrid({
           <button
             type="button"
             onClick={() => setSelectedMonth(addMonths(selectedMonth, -1))}
-            className="flex size-7 items-center justify-center rounded-lg border border-border/50 bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            className="flex size-7 items-center justify-center rounded-sm border border-border/50 bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
             <ChevronLeftIcon className="size-4" />
           </button>
@@ -988,7 +988,7 @@ function MonthStatsGrid({
             type="button"
             onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
             disabled={!canGoNext}
-            className="flex size-7 items-center justify-center rounded-lg border border-border/50 bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
+            className="flex size-7 items-center justify-center rounded-sm border border-border/50 bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30"
           >
             <ChevronRightIcon className="size-4" />
           </button>
@@ -1000,9 +1000,9 @@ function MonthStatsGrid({
           ? Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="animate-pulse rounded-2xl border border-border/50 bg-card p-3.5 shadow-xs"
+                className="animate-pulse rounded-sm border border-border/50 bg-card p-3.5 shadow-xs"
               >
-                <div className="size-8 rounded-lg bg-muted" />
+                <div className="size-8 rounded-sm bg-muted" />
                 <div className="mt-3 h-7 w-12 rounded bg-muted" />
                 <div className="mt-2 h-3 w-16 rounded bg-muted" />
               </div>
@@ -1014,12 +1014,12 @@ function MonthStatsGrid({
               return (
                 <div
                   key={item.key}
-                  className="rounded-2xl border border-border/50 bg-card p-3.5 shadow-xs transition-all hover:border-border"
+                  className="rounded-sm border border-border/50 bg-card p-3.5 shadow-xs transition-all hover:border-border"
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={cn(
-                        "flex size-8 items-center justify-center rounded-xl",
+                        "flex size-8 items-center justify-center rounded-sm",
                         tone.iconBg
                       )}
                     >
@@ -1047,9 +1047,9 @@ function MonthStatsGrid({
 
 function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
   return (
-    <section className="rounded-2xl border border-border/50 bg-card p-4 shadow-xs space-y-3">
+    <section className="rounded-sm border border-border/50 bg-card p-4 shadow-xs space-y-3">
       <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary border border-primary/20">
           <Building2Icon className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
@@ -1062,7 +1062,7 @@ function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 border-t border-border/50 pt-3">
-        <div className="min-w-0 rounded-xl bg-muted/40 p-2.5 border border-border/40">
+        <div className="min-w-0 rounded-sm bg-muted/40 p-2.5 border border-border/40">
           <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Kelas
           </p>
@@ -1070,7 +1070,7 @@ function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
             {portal.student.classroom}
           </p>
         </div>
-        <div className="min-w-0 rounded-xl bg-muted/40 p-2.5 border border-border/40">
+        <div className="min-w-0 rounded-sm bg-muted/40 p-2.5 border border-border/40">
           <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             Wali Kelas
           </p>
@@ -1091,7 +1091,7 @@ function RecentActivityCard({
   onSeeAll: () => void
 }) {
   return (
-    <section className="rounded-2xl border border-border/50 bg-card shadow-xs overflow-hidden">
+    <section className="rounded-sm border border-border/50 bg-card shadow-xs overflow-hidden">
       <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/40">
         <div>
           <h3 className="text-xs font-bold tracking-tight text-foreground">
@@ -1136,7 +1136,7 @@ function RecentActivityCard({
               >
                 <div
                   className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                    "flex size-8 shrink-0 items-center justify-center rounded-sm",
                     tone.iconBg
                   )}
                 >
@@ -1220,8 +1220,8 @@ function AbsenMainCard({
   const radius = portal.settings?.radius
 
   return (
-    <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-xs space-y-4">
-      <div className="text-center bg-muted/30 p-4 rounded-xl border border-border/40">
+    <div className="rounded-sm border border-border/60 bg-card p-5 shadow-xs space-y-4">
+      <div className="text-center bg-muted/30 p-4 rounded-sm border border-border/40">
         <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
           Waktu Sekarang (WIB)
         </p>
@@ -1292,7 +1292,7 @@ function AbsenMainCard({
           onClick={onCheckIn}
           disabled={buttonState.disabled}
           className={cn(
-            "mt-4 h-12 w-full gap-2 rounded-xl text-sm font-semibold shadow-md transition-all active:scale-[0.99]",
+            "mt-4 h-12 w-full gap-2 rounded-sm text-sm font-semibold shadow-md transition-all active:scale-[0.99]",
             buttonState.disabled
               ? "bg-muted text-muted-foreground shadow-none hover:bg-muted"
               : "bg-primary text-primary-foreground shadow-primary/25 hover:bg-primary/90"
@@ -1346,8 +1346,8 @@ function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
       </div>
 
       {/* Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-card p-3 shadow-sm">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-foreground dark:text-primary">
+      <div className="flex items-start gap-3 rounded-sm border border-border/60 bg-card p-3 shadow-sm">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary/15 text-primary-foreground dark:text-primary">
           <SparklesIcon className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
@@ -1362,8 +1362,8 @@ function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
       </div>
 
       {/* School info */}
-      <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-card p-3 shadow-sm">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-foreground dark:text-primary">
+      <div className="flex items-start gap-3 rounded-sm border border-border/60 bg-card p-3 shadow-sm">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary/15 text-primary-foreground dark:text-primary">
           <Building2Icon className="size-4" />
         </div>
         <div className="min-w-0 flex-1">
@@ -1393,7 +1393,7 @@ function InfoRow({
 }) {
   return (
     <li className="flex items-center gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary-foreground dark:text-primary">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-primary/15 text-primary-foreground dark:text-primary">
         <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -1899,13 +1899,13 @@ function StudentHistoryTab({
           </div>
 
           {/* Month switcher */}
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-background/20 bg-background/10 p-1 backdrop-blur">
+          <div className="mt-4 flex items-center gap-2 rounded-sm border border-background/20 bg-background/10 p-1 backdrop-blur">
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={() => setSelectedMonth(addMonths(selectedMonth, -1))}
-              className="size-8 rounded-lg text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
+              className="size-8 rounded-sm text-primary-foreground hover:bg-background/20 hover:text-primary-foreground"
               aria-label="Bulan sebelumnya"
             >
               <ChevronLeftIcon className="size-4" />
@@ -1922,7 +1922,7 @@ function StudentHistoryTab({
               size="icon"
               onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
               disabled={!canGoNext}
-              className="size-8 rounded-lg text-primary-foreground hover:bg-background/20 hover:text-primary-foreground disabled:opacity-40"
+              className="size-8 rounded-sm text-primary-foreground hover:bg-background/20 hover:text-primary-foreground disabled:opacity-40"
               aria-label="Bulan berikutnya"
             >
               <ChevronRightIcon className="size-4" />
@@ -1946,7 +1946,7 @@ function StudentHistoryTab({
                   setFilter(isActive ? "semua" : (item.key as HistoryFilter))
                 }
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-2xl border bg-card p-2.5 shadow-sm transition",
+                  "flex flex-col items-center gap-1 rounded-sm border bg-card p-2.5 shadow-sm transition",
                   isActive
                     ? "border-primary/40 ring-2 ring-primary/20"
                     : "hover:-translate-y-0.5"
@@ -1954,7 +1954,7 @@ function StudentHistoryTab({
               >
                 <div
                   className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
+                    "flex size-7 items-center justify-center rounded-sm",
                     tone.iconBg
                   )}
                 >
@@ -1997,7 +1997,7 @@ function StudentHistoryTab({
         </div>
 
         {error ? (
-          <Alert variant="destructive" className="rounded-2xl">
+          <Alert variant="destructive" className="rounded-sm">
             <AlertTitle>Gagal memuat riwayat</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
@@ -2011,7 +2011,7 @@ function StudentHistoryTab({
             </p>
           </div>
         ) : filteredHistory.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border bg-card py-10 text-center shadow-sm">
+          <div className="flex flex-col items-center gap-2 rounded-sm border bg-card py-10 text-center shadow-sm">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <HistoryIcon className="size-5" />
             </div>
@@ -2033,9 +2033,9 @@ function StudentHistoryTab({
         )}
 
         {/* Legend */}
-        <section className="rounded-2xl border bg-card p-3 shadow-sm">
+        <section className="rounded-sm border bg-card p-3 shadow-sm">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-foreground dark:text-primary">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary-foreground dark:text-primary">
               <InfoIcon className="size-4" />
             </div>
             <div>
@@ -2069,10 +2069,10 @@ function HistoryCard({ entry }: { entry: StudentHistoryEntry }) {
   const Icon = meta.icon
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 shadow-sm">
+    <li className="flex items-center gap-3 rounded-sm border bg-card px-3 py-2.5 shadow-sm">
       <div
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl",
+          "flex size-10 shrink-0 items-center justify-center rounded-sm",
           tone.iconBg
         )}
       >
@@ -2273,9 +2273,9 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
       <div className="-mt-2 flex flex-col gap-3 px-5">
         {/* Breakdown cards */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl border bg-card p-3 shadow-lg shadow-foreground/5">
+          <div className="rounded-sm border bg-card p-3 shadow-lg shadow-foreground/5">
             <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+              <div className="flex size-8 items-center justify-center rounded-sm bg-destructive/10 text-destructive">
                 <XCircleIcon className="size-4" />
               </div>
               <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -2289,9 +2289,9 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
               {data?.violations.length ?? 0} kejadian
             </p>
           </div>
-          <div className="rounded-2xl border bg-card p-3 shadow-lg shadow-foreground/5">
+          <div className="rounded-sm border bg-card p-3 shadow-lg shadow-foreground/5">
             <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
+              <div className="flex size-8 items-center justify-center rounded-sm bg-attendance-present/10 text-attendance-present">
                 <CheckCircle2Icon className="size-4" />
               </div>
               <p className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
@@ -2340,7 +2340,7 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
             </p>
           </div>
         ) : filteredEntries.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border bg-card py-10 text-center shadow-sm">
+          <div className="flex flex-col items-center gap-2 rounded-sm border bg-card py-10 text-center shadow-sm">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <SparklesIcon className="size-5" />
             </div>
@@ -2436,10 +2436,10 @@ function PointEntryCard({
   const Icon = tone.icon
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 shadow-sm">
+    <li className="flex items-center gap-3 rounded-sm border bg-card px-3 py-2.5 shadow-sm">
       <div
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl",
+          "flex size-10 shrink-0 items-center justify-center rounded-sm",
           tone.iconBg
         )}
       >
@@ -2558,8 +2558,8 @@ function StudentProfileTab({
       <div className="-mt-3 flex flex-col gap-3 px-5">
         {/* Quick stats */}
         <section className="grid grid-cols-3 gap-2">
-          <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
-            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
+          <div className="rounded-sm border bg-card p-3 text-center shadow-lg shadow-foreground/5">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-sm bg-attendance-present/10 text-attendance-present">
               <CheckCircle2Icon className="size-4" />
             </div>
             <p className="mt-1.5 text-xl leading-none font-black text-attendance-present tabular-nums">
@@ -2569,8 +2569,8 @@ function StudentProfileTab({
               Kehadiran
             </p>
           </div>
-          <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
-            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary-foreground dark:text-primary">
+          <div className="rounded-sm border bg-card p-3 text-center shadow-lg shadow-foreground/5">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-sm bg-primary/10 text-primary-foreground dark:text-primary">
               <CalendarCheckIcon className="size-4" />
             </div>
             <p className="mt-1.5 text-xl leading-none font-black text-primary-foreground tabular-nums dark:text-primary">
@@ -2580,8 +2580,8 @@ function StudentProfileTab({
               Hari Hadir
             </p>
           </div>
-          <div className="rounded-2xl border bg-card p-3 text-center shadow-lg shadow-foreground/5">
-            <div className="mx-auto flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+          <div className="rounded-sm border bg-card p-3 text-center shadow-lg shadow-foreground/5">
+            <div className="mx-auto flex size-8 items-center justify-center rounded-sm bg-destructive/10 text-destructive">
               <XCircleIcon className="size-4" />
             </div>
             <p className="mt-1.5 text-xl leading-none font-black text-destructive tabular-nums">
@@ -2594,9 +2594,9 @@ function StudentProfileTab({
         </section>
 
         {/* Data diri card */}
-        <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
           <header className="flex items-center gap-2.5 border-b border-border/60 bg-muted/30 px-4 py-2.5">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary-foreground dark:text-primary">
+            <div className="flex size-7 items-center justify-center rounded-sm bg-primary/15 text-primary-foreground dark:text-primary">
               <UserIcon className="size-3.5" />
             </div>
             <h3 className="text-xs font-black tracking-tight">Data Diri</h3>
@@ -2634,7 +2634,7 @@ function StudentProfileTab({
         <button
           type="button"
           onClick={onLogout}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 text-sm font-black text-destructive shadow-sm transition hover:bg-destructive/10"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-sm border border-destructive/30 bg-destructive/5 text-sm font-black text-destructive shadow-sm transition hover:bg-destructive/10"
         >
           <LogOutIcon className="size-4" />
           Keluar Akun
@@ -2655,7 +2655,7 @@ function ProfileInfoRow({
 }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
         <Icon className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -2680,11 +2680,11 @@ function ProfileSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+    <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
       <header className="flex items-center gap-2.5 border-b border-border/60 px-3 py-2.5">
         <div
           className={cn(
-            "flex size-7 items-center justify-center rounded-md",
+            "flex size-7 items-center justify-center rounded-sm",
             iconClassName
           )}
         >
@@ -2957,14 +2957,14 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
                 value={selectedDate}
                 max={portal.today}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="h-10 w-full rounded-xl border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur placeholder:text-primary-foreground/60 focus:outline-none"
+                className="h-10 w-full rounded-sm border border-background/20 bg-background/15 pr-3 pl-9 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur placeholder:text-primary-foreground/60 focus:outline-none"
               />
             </div>
             <Button
               type="button"
               size="sm"
               className={cn(
-                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25",
+                "h-10 rounded-sm border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25",
                 selectedDate === portal.today && "bg-background/30"
               )}
               onClick={() => setSelectedDate(portal.today)}
@@ -2975,7 +2975,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
               type="button"
               size="sm"
               className={cn(
-                "h-10 rounded-xl border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25",
+                "h-10 rounded-sm border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-primary-foreground backdrop-blur hover:bg-background/25",
                 selectedDate === yesterday && "bg-background/30"
               )}
               onClick={() => setSelectedDate(yesterday)}
@@ -2988,7 +2988,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
 
       <div className="-mt-2 flex flex-col gap-3 px-5">
         {/* Stats overview */}
-        <section className="grid grid-cols-5 gap-1.5 rounded-2xl border bg-card p-2 shadow-lg shadow-foreground/5">
+        <section className="grid grid-cols-5 gap-1.5 rounded-sm border bg-card p-2 shadow-lg shadow-foreground/5">
           <CaptainStatChip
             label="Belum"
             count={stats.belum}
@@ -3020,7 +3020,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau NIS..."
-            className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20 focus:outline-none"
+            className="h-10 w-full rounded-sm border bg-card pr-3 pl-9 text-xs font-medium placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20 focus:outline-none"
           />
         </div>
 
@@ -3031,7 +3031,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 flex-1 rounded-xl border-attendance-present/30 bg-attendance-present/5 text-xs font-semibold text-attendance-present hover:bg-attendance-present/10 hover:text-attendance-present"
+              className="h-9 flex-1 rounded-sm border-attendance-present/30 bg-attendance-present/5 text-xs font-semibold text-attendance-present hover:bg-attendance-present/10 hover:text-attendance-present"
               onClick={markAllHadir}
             >
               <CheckCircle2Icon className="size-4" />
@@ -3042,7 +3042,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 rounded-xl px-3 text-xs font-semibold"
+                className="h-9 rounded-sm px-3 text-xs font-semibold"
                 onClick={clearAll}
               >
                 Reset
@@ -3060,7 +3060,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
             </p>
           </div>
         ) : filteredClassmates.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-2xl border bg-card py-10 text-center shadow-sm">
+          <div className="flex flex-col items-center gap-2 rounded-sm border bg-card py-10 text-center shadow-sm">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <UserRoundIcon className="size-5" />
             </div>
@@ -3096,7 +3096,7 @@ function CaptainTab({ portal }: { portal: StudentPortal }) {
             type="button"
             onClick={submit}
             disabled={isSubmitting}
-            className="h-12 w-full rounded-2xl bg-primary text-sm font-black text-primary-foreground shadow-xl shadow-primary/40 hover:bg-primary/90"
+            className="h-12 w-full rounded-sm bg-primary text-sm font-black text-primary-foreground shadow-xl shadow-primary/40 hover:bg-primary/90"
           >
             {isSubmitting ? (
               <>
@@ -3136,7 +3136,7 @@ function CaptainStatChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 transition",
+        "flex flex-col items-center gap-0.5 rounded-sm px-1 py-2 transition",
         active ? tone + " shadow-sm" : "hover:bg-muted/50"
       )}
     >
@@ -3187,7 +3187,7 @@ function CaptainStudentCard({
   return (
     <li
       className={cn(
-        "overflow-hidden rounded-2xl border bg-card shadow-sm transition",
+        "overflow-hidden rounded-sm border bg-card shadow-sm transition",
         isChanged || isNew ? "border-primary/40 ring-2 ring-primary/10" : ""
       )}
     >
@@ -3233,7 +3233,7 @@ function CaptainStudentCard({
               type="button"
               onClick={() => onSetStatus(opt.value)}
               className={cn(
-                "flex h-8 items-center justify-center gap-1 rounded-lg text-[11px] font-semibold transition",
+                "flex h-8 items-center justify-center gap-1 rounded-sm text-[11px] font-semibold transition",
                 isActive
                   ? opt.activeTone + " shadow-md"
                   : "bg-background text-muted-foreground hover:bg-background/80"

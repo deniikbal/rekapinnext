@@ -598,7 +598,7 @@ function DashboardSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href={isKurikulum ? KURIKULUM_DEFAULT_HREF : "/dashboard"}>
-                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-background ring-1 ring-border">
+                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-sm bg-background ring-1 ring-border">
                   <Image
                     src="/logo.png"
                     alt="Logo sekolah"

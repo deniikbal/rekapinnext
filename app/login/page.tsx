@@ -59,14 +59,14 @@ export default function LoginPage() {
       <div className="pointer-events-none absolute bottom-5 left-1/2 h-28 w-[min(860px,calc(100%-2rem))] -translate-x-1/2 rounded-full bg-primary/25 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 left-1/2 h-32 w-[min(760px,calc(100%-3rem))] -translate-x-1/2 bg-[radial-gradient(circle_at_center,var(--primary)_1.5px,transparent_2px)] [background-size:18px_18px] opacity-30" />
 
-      <Card className="relative z-10 grid w-full max-w-4xl gap-0 overflow-hidden rounded-xl border bg-card p-0 shadow-sm md:min-h-[430px] md:grid-cols-[0.85fr_1.4fr]">
+      <Card className="relative z-10 grid w-full max-w-4xl gap-0 overflow-hidden rounded-sm border bg-card p-0 shadow-sm md:min-h-[430px] md:grid-cols-[0.85fr_1.4fr]">
         <aside className="relative hidden overflow-hidden border-r bg-primary/10 md:flex md:flex-col md:justify-between">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,var(--primary)_1px,transparent_1.5px)] [background-size:14px_14px] opacity-30" />
           <div className="absolute inset-0 bg-gradient-to-b from-card/35 via-card/75 to-card" />
 
           <div className="relative flex flex-col gap-6 p-6">
             <div className="flex items-center gap-3">
-              <div className="relative size-12 overflow-hidden rounded-lg bg-background ring-1 ring-border">
+              <div className="relative size-12 overflow-hidden rounded-sm bg-background ring-1 ring-border">
                 <Image
                   src="/logo.png"
                   alt="Logo REKAPIN"
@@ -114,7 +114,7 @@ export default function LoginPage() {
             <div className="pointer-events-none absolute inset-x-3 bottom-0 h-16 rounded-full bg-primary/25 blur-2xl" />
             <div className="pointer-events-none absolute right-4 bottom-6 size-32 rounded-full bg-accent/60 blur-3xl" />
             <div className="pointer-events-none absolute bottom-10 -left-8 size-24 rounded-full bg-primary/20 blur-2xl" />
-            <div className="relative flex items-center justify-between rounded-lg border bg-card/90 px-3 py-2.5 text-[11px] shadow-sm">
+            <div className="relative flex items-center justify-between rounded-sm border bg-card/90 px-3 py-2.5 text-[11px] shadow-sm">
               <span className="text-muted-foreground">Versi</span>
               <span className="font-semibold tracking-wide">2.0.0</span>
             </div>
@@ -139,7 +139,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {error ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <div className="rounded-sm border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {error}
                 </div>
               ) : null}

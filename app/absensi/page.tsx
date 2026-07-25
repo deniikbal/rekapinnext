@@ -411,7 +411,7 @@ export default function AbsensiPage() {
           </CardHeader>
           <CardContent>
             {missingClassrooms.length === 0 ? (
-              <div className="flex min-h-40 items-center justify-center rounded-lg border bg-muted/40 p-4 text-center">
+              <div className="flex min-h-40 items-center justify-center rounded-sm border bg-muted/40 p-4 text-center">
                 <div className="space-y-2">
                   <CheckCircle2Icon className="mx-auto size-8 text-primary" />
                   <p className="font-medium">Semua kelas sudah absen</p>
@@ -425,7 +425,7 @@ export default function AbsensiPage() {
                 {missingClassrooms.map((item) => (
                   <div
                     key={item.classroom}
-                    className="flex items-center justify-between gap-3 rounded-lg border bg-card p-3"
+                    className="flex items-center justify-between gap-3 rounded-sm border bg-card p-3"
                   >
                     <div>
                       <p className="font-medium">{item.classroom}</p>
@@ -565,10 +565,10 @@ export default function AbsensiPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="relative overflow-hidden rounded-lg border">
+          <div className="relative overflow-hidden rounded-sm border">
             {syncing ? (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-sm">
-                <div className="flex items-center gap-2 rounded-lg border bg-card px-4 py-2 text-sm shadow-sm">
+                <div className="flex items-center gap-2 rounded-sm border bg-card px-4 py-2 text-sm shadow-sm">
                   <Loader2Icon className="size-4 animate-spin text-primary" />
                   Memuat rekap tanggal terpilih...
                 </div>
@@ -792,7 +792,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""
@@ -883,7 +883,7 @@ function StatPill({
       variant="outline"
       aria-pressed={active}
       className={cn(
-        "h-auto flex-col gap-1 rounded-lg border-2 bg-card p-3 text-center hover:bg-muted/60",
+        "h-auto flex-col gap-1 rounded-sm border-2 bg-card p-3 text-center hover:bg-muted/60",
         active && "bg-muted ring-2 ring-ring/30"
       )}
       style={borderColor ? { borderColor } : undefined}

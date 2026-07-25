@@ -334,7 +334,7 @@ export default function TahunAjaranPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -503,7 +503,7 @@ export default function TahunAjaranPage() {
                 />
               </div>
             </div>
-            <div className="flex items-center justify-between rounded-lg border p-3">
+            <div className="flex items-center justify-between rounded-sm border p-3">
               <div className="space-y-0.5">
                 <Label htmlFor="is_active">Jadikan aktif</Label>
                 <p className="text-xs text-muted-foreground">
@@ -639,7 +639,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent.split(" ").find((item) => item.startsWith("text-")) ?? ""
             )}
           >

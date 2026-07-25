@@ -364,7 +364,7 @@ export default function WhatsAppSettingsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between rounded-lg border p-4">
+                  <div className="flex items-center justify-between rounded-sm border p-4">
                     <div className="space-y-1">
                       <Label>Status Otomasi</Label>
                       <p className="text-sm text-muted-foreground">
@@ -434,7 +434,7 @@ export default function WhatsAppSettingsPage() {
                     </Button>
                   </div>
 
-                  <div className="rounded-lg border bg-muted/30 p-4">
+                  <div className="rounded-sm border bg-muted/30 p-4">
                     <Label className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       Cron Job URL
                     </Label>
@@ -442,7 +442,7 @@ export default function WhatsAppSettingsPage() {
                       Gunakan URL ini di cron-job.org atau penjadwal lainnya.
                       Setel toggle otomasi di atas ke aktif agar cron berjalan.
                     </p>
-                    <code className="mt-2 block rounded-md bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
+                    <code className="mt-2 block rounded-sm bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
                       {typeof window !== "undefined"
                         ? `${window.location.origin}/api/cron/daily-report?key=rahasia123`
                         : "https://domainkamu.com/api/cron/daily-report?key=rahasia123"}
@@ -496,7 +496,7 @@ export default function WhatsAppSettingsPage() {
                     {paginatedGroups.map((group) => (
                       <div
                         key={group.jid}
-                        className="flex flex-col gap-3 rounded-lg border p-4 md:flex-row md:items-center md:justify-between"
+                        className="flex flex-col gap-3 rounded-sm border p-4 md:flex-row md:items-center md:justify-between"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2">
@@ -519,7 +519,7 @@ export default function WhatsAppSettingsPage() {
                     ))}
 
                     {groups.length === 0 ? (
-                      <div className="rounded-lg border border-dashed p-8 text-center">
+                      <div className="rounded-sm border border-dashed p-8 text-center">
                         <p className="font-medium">Daftar grup belum dimuat</p>
                         <p className="text-sm text-muted-foreground">
                           Klik tombol Muat Grup untuk mengambil daftar grup dari
@@ -529,7 +529,7 @@ export default function WhatsAppSettingsPage() {
                     ) : null}
 
                     {groups.length > 0 && filteredGroups.length === 0 ? (
-                      <div className="rounded-lg border border-dashed p-8 text-center">
+                      <div className="rounded-sm border border-dashed p-8 text-center">
                         <p className="font-medium">Grup tidak ditemukan</p>
                         <p className="text-sm text-muted-foreground">
                           Coba gunakan kata kunci pencarian lain.

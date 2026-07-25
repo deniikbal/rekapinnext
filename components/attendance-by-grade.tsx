@@ -126,7 +126,7 @@ export function AttendanceByGrade() {
         {loading ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {gradeOrder.map((grade) => (
-              <div key={grade} className="rounded-2xl border bg-card p-3">
+              <div key={grade} className="rounded-sm border bg-card p-3">
                 <Skeleton className="h-4 w-14" />
                 <Skeleton className="mt-3 h-8 w-20" />
                 <Skeleton className="mt-4 h-2 w-full" />
@@ -138,7 +138,7 @@ export function AttendanceByGrade() {
             ))}
           </div>
         ) : data.length === 0 ? (
-          <p className="rounded-2xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-sm border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
             Belum ada data kehadiran bulan ini.
           </p>
         ) : (
@@ -156,7 +156,7 @@ export function AttendanceByGrade() {
                       [grade.grade]: open,
                     }))
                   }
-                  className="flex min-w-0 flex-col rounded-2xl border bg-card p-3 shadow-sm"
+                  className="flex min-w-0 flex-col rounded-sm border bg-card p-3 shadow-sm"
                 >
                   <CollapsibleTrigger className="group flex w-full items-start justify-between gap-2 text-left">
                     <div className="min-w-0 flex-1">
@@ -183,14 +183,14 @@ export function AttendanceByGrade() {
                   <CollapsibleContent>
                     <div className="mt-4 flex flex-1 flex-col gap-2">
                       {grade.classes.length === 0 ? (
-                        <p className="rounded-xl bg-muted/40 px-3 py-4 text-center text-xs font-medium text-muted-foreground">
+                        <p className="rounded-sm bg-muted/40 px-3 py-4 text-center text-xs font-medium text-muted-foreground">
                           Belum ada kelas
                         </p>
                       ) : (
                         grade.classes.map((cls, index) => (
                           <div
                             key={cls.name}
-                            className="rounded-xl bg-muted/40 p-2"
+                            className="rounded-sm bg-muted/40 p-2"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs">
                               <div className="flex min-w-0 items-center gap-2">

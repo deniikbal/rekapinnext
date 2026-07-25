@@ -744,7 +744,7 @@ export default function DashboardPage() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {item.title}
                 </CardTitle>
-                <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                <div className="rounded-sm bg-primary/10 p-2 text-primary">
                   <item.icon className="size-4" />
                 </div>
               </CardHeader>
@@ -785,11 +785,11 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent>
               {isTrendLoading ? (
-                <div className="flex h-[300px] items-center justify-center rounded-xl border border-dashed bg-muted/30 text-sm font-medium text-muted-foreground">
+                <div className="flex h-[300px] items-center justify-center rounded-sm border border-dashed bg-muted/30 text-sm font-medium text-muted-foreground">
                   Memuat tren kehadiran...
                 </div>
               ) : attendanceData.length === 0 ? (
-                <div className="flex h-[300px] items-center justify-center rounded-xl border border-dashed bg-muted/30 text-center text-sm font-medium text-muted-foreground">
+                <div className="flex h-[300px] items-center justify-center rounded-sm border border-dashed bg-muted/30 text-center text-sm font-medium text-muted-foreground">
                   Belum ada data kehadiran minggu ini.
                 </div>
               ) : (
@@ -874,13 +874,13 @@ export default function DashboardPage() {
                   <Skeleton className="h-10 w-full" />
                 </div>
               ) : lateDailyData.length === 0 ? (
-                <div className="flex h-[260px] items-center justify-center rounded-xl border border-dashed bg-muted/30 text-center text-sm font-medium text-muted-foreground">
+                <div className="flex h-[260px] items-center justify-center rounded-sm border border-dashed bg-muted/30 text-center text-sm font-medium text-muted-foreground">
                   Belum ada pelanggaran terlambat bulan ini.
                 </div>
               ) : (
                 <div className="space-y-5">
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border bg-muted/30 p-3">
+                    <div className="rounded-sm border bg-muted/30 p-3">
                       <p className="text-[10px] font-black tracking-wide text-muted-foreground uppercase">
                         Total Pelanggaran
                       </p>
@@ -888,7 +888,7 @@ export default function DashboardPage() {
                         {formatNumber(totalLateViolations)}x
                       </p>
                     </div>
-                    <div className="rounded-xl border bg-muted/30 p-3">
+                    <div className="rounded-sm border bg-muted/30 p-3">
                       <p className="text-[10px] font-black tracking-wide text-muted-foreground uppercase">
                         Siswa Terlambat
                       </p>
@@ -959,7 +959,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
               ) : lateClassrooms.length === 0 ? (
-                <div className="flex min-h-36 items-center justify-center rounded-xl border border-dashed bg-muted/30 text-center text-sm text-muted-foreground">
+                <div className="flex min-h-36 items-center justify-center rounded-sm border border-dashed bg-muted/30 text-center text-sm text-muted-foreground">
                   Belum ada data keterlambatan bulan ini.
                 </div>
               ) : (
@@ -967,7 +967,7 @@ export default function DashboardPage() {
                   {lateClassrooms.map((item, index) => (
                     <div
                       key={item.classroomId}
-                      className="flex items-center gap-3 rounded-xl border bg-card p-2.5 shadow-sm"
+                      className="flex items-center gap-3 rounded-sm border bg-card p-2.5 shadow-sm"
                     >
                       <Badge
                         variant="secondary"
@@ -1014,7 +1014,7 @@ export default function DashboardPage() {
                   {lateYear}.
                 </DialogDescription>
               </DialogHeader>
-              <div className="min-h-0 overflow-y-auto rounded-xl border">
+              <div className="min-h-0 overflow-y-auto rounded-sm border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1054,7 +1054,7 @@ export default function DashboardPage() {
                   {lateYear}.
                 </DialogDescription>
               </DialogHeader>
-              <div className="min-h-0 overflow-y-auto rounded-xl border">
+              <div className="min-h-0 overflow-y-auto rounded-sm border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -1112,7 +1112,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
               ) : !topPointData?.data.length ? (
-                <div className="flex min-h-36 items-center justify-center rounded-xl border border-dashed bg-muted/30 text-center text-sm text-muted-foreground">
+                <div className="flex min-h-36 items-center justify-center rounded-sm border border-dashed bg-muted/30 text-center text-sm text-muted-foreground">
                   Belum ada data poin siswa.
                 </div>
               ) : (
@@ -1121,7 +1121,7 @@ export default function DashboardPage() {
                     {topPointData.data.map((item, index) => (
                       <div
                         key={item.id}
-                        className="flex items-center gap-3 rounded-xl border bg-card p-2.5 shadow-sm"
+                        className="flex items-center gap-3 rounded-sm border bg-card p-2.5 shadow-sm"
                       >
                         <Badge
                           variant="secondary"
@@ -1223,7 +1223,7 @@ export default function DashboardPage() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/30 p-3">
+              <div className="flex items-center justify-between gap-3 rounded-sm border bg-muted/30 p-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">
                     {selectedTopPointStudent?.classroom || "-"} · NIS{" "}
@@ -1256,7 +1256,7 @@ export default function DashboardPage() {
                 </Button>
               </div>
 
-              <div className="min-h-0 overflow-y-auto rounded-xl border">
+              <div className="min-h-0 overflow-y-auto rounded-sm border">
                 <Table>
                   <TableHeader className="sticky top-0 z-10 bg-background">
                     <TableRow>

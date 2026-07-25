@@ -34,7 +34,7 @@ const AttendanceMap = dynamic(
   () => import("@/components/attendance-map").then((mod) => mod.AttendanceMap),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[360px] w-full rounded-lg" />,
+    loading: () => <Skeleton className="h-[360px] w-full rounded-sm" />,
   }
 )
 
@@ -344,7 +344,7 @@ export default function AttendanceSettingsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="flex items-center justify-between rounded-sm border p-4">
                   <div className="space-y-1">
                     <Label>Aktifkan GPS</Label>
                     <p className="text-sm text-muted-foreground">
@@ -375,7 +375,7 @@ export default function AttendanceSettingsPage() {
                     }
                   />
                 </div>
-                <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="flex items-center justify-between rounded-sm border p-4">
                   <div className="space-y-1">
                     <Label className="flex items-center gap-2">
                       <CalendarOffIcon className="size-4" />

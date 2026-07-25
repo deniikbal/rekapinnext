@@ -277,7 +277,7 @@ function DateRangeInputs({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2 py-1">
+      <div className="flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-1">
         <CalendarDaysIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <input
           type="date"
@@ -316,11 +316,11 @@ function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-muted/20 py-14 text-center",
+        "flex flex-col items-center gap-3 rounded-sm border border-dashed border-border bg-muted/20 py-14 text-center",
         className
       )}
     >
-      <div className="flex size-12 items-center justify-center rounded-2xl bg-muted">
+      <div className="flex size-12 items-center justify-center rounded-sm bg-muted">
         <Icon className="size-6 text-muted-foreground" />
       </div>
       <div className="space-y-1 px-4">
@@ -343,7 +343,7 @@ function LoadingBlocks({
   return (
     <div className="space-y-2">
       {Array.from({ length: count }).map((_, i) => (
-        <Skeleton key={i} className={cn("w-full rounded-xl", height)} />
+        <Skeleton key={i} className={cn("w-full rounded-sm", height)} />
       ))}
     </div>
   )
@@ -843,7 +843,7 @@ export default function RekapGuruPage() {
           key={p.key}
           size="sm"
           variant={activePreset === p.key ? "default" : "outline"}
-          className="h-8 rounded-lg text-xs font-medium"
+          className="h-8 rounded-sm text-xs font-medium"
           onClick={() => setPreset(p.key)}
         >
           {p.label}
@@ -860,7 +860,7 @@ export default function RekapGuruPage() {
           {/* Header */}
           <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 ring-1 ring-primary/15">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-primary/10 ring-1 ring-primary/15">
                 <GraduationCapIcon className="size-5 text-primary" />
               </div>
               <div className="space-y-1.5">
@@ -937,7 +937,7 @@ export default function RekapGuruPage() {
           <Card size="sm" className="shadow-sm">
             <CardContent className="flex flex-col gap-3 px-4 py-1 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-muted">
+                <div className="flex size-8 items-center justify-center rounded-sm bg-muted">
                   <SchoolIcon className="size-4 text-muted-foreground" />
                 </div>
                 <div className="w-full min-w-[11rem] sm:w-48">
@@ -989,7 +989,7 @@ export default function RekapGuruPage() {
                   <CardContent className="flex flex-col gap-2 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="flex size-6 items-center justify-center rounded-lg bg-emerald-500/15 text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                        <span className="flex size-6 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-black text-emerald-600 dark:text-emerald-400">
                           {scheduleSummary.filledClassrooms.length}/{scheduleSummary.totalClassrooms}
                         </span>
                         <span className="font-bold text-foreground">
@@ -1022,7 +1022,7 @@ export default function RekapGuruPage() {
                         {scheduleSummary.emptyClassrooms.map((c) => (
                           <Badge
                             key={c.id}
-                            className="bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-bold px-2 py-0.5 hover:bg-amber-500/20 rounded-md"
+                            className="bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-bold px-2 py-0.5 hover:bg-amber-500/20 rounded-sm"
                           >
                             {c.name}
                           </Badge>
@@ -1069,7 +1069,7 @@ export default function RekapGuruPage() {
                       description={`Jadwal guru belum diatur untuk hari ${DAYS[scheduleDay]}${selectedClassroom !== "all" ? ` di kelas ${classroomLabel}` : ""}.`}
                     />
                   ) : (
-                    <div className="divide-y divide-border/60 rounded-xl border bg-card shadow-2xs overflow-hidden">
+                    <div className="divide-y divide-border/60 rounded-sm border bg-card shadow-2xs overflow-hidden">
                       {schedules.map((cls) => (
                         <div
                           key={cls.id}
@@ -1082,7 +1082,7 @@ export default function RekapGuruPage() {
                             </span>
                             <Badge
                               variant="secondary"
-                              className="rounded-md text-[10px] font-bold px-1.5 py-0"
+                              className="rounded-sm text-[10px] font-bold px-1.5 py-0"
                             >
                               {cls.entries.length} guru
                             </Badge>
@@ -1093,7 +1093,7 @@ export default function RekapGuruPage() {
                             {cls.entries.map((e) => (
                               <div
                                 key={e.id}
-                                className="group flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1 text-xs hover:border-primary/40 hover:bg-muted/60 transition-all"
+                                className="group flex items-center gap-2 rounded-sm border bg-muted/30 px-2.5 py-1 text-xs hover:border-primary/40 hover:bg-muted/60 transition-all"
                               >
                                 <Avatar className="size-5 shrink-0">
                                   <AvatarFallback className="bg-primary/10 text-[9px] font-extrabold text-primary">
@@ -1219,7 +1219,7 @@ export default function RekapGuruPage() {
                           dari {formatNumber(grandTotal)} rekam data
                         </p>
                       </div>
-                      <div className="rounded-xl bg-attendance-present/10 p-2.5">
+                      <div className="rounded-sm bg-attendance-present/10 p-2.5">
                         <CheckCircle2Icon className="size-4 text-attendance-present" />
                       </div>
                     </div>
@@ -1306,7 +1306,7 @@ export default function RekapGuruPage() {
                               {pct}% dari total rekap
                             </p>
                           </div>
-                          <div className={cn("rounded-xl p-2.5", cfg.bg)}>
+                          <div className={cn("rounded-sm p-2.5", cfg.bg)}>
                             <Icon className={cn("size-4", cfg.color)} />
                           </div>
                         </div>
@@ -1479,7 +1479,7 @@ export default function RekapGuruPage() {
                                       <TableCell className="pl-4">
                                         <Badge
                                           variant="outline"
-                                          className="rounded-md font-medium"
+                                          className="rounded-sm font-medium"
                                         >
                                           {e.classroom_name}
                                         </Badge>
@@ -1596,7 +1596,7 @@ export default function RekapGuruPage() {
               {isLoading ? (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {[1, 2, 3, 4, 5, 6].map((i) => (
-                    <Skeleton key={i} className="h-36 w-full rounded-xl" />
+                    <Skeleton key={i} className="h-36 w-full rounded-sm" />
                   ))}
                 </div>
               ) : filteredTeachers.length === 0 ? (
@@ -1675,7 +1675,7 @@ export default function RekapGuruPage() {
                                     <div
                                       key={key}
                                       className={cn(
-                                        "flex flex-col items-center rounded-xl p-2 text-center transition-all",
+                                        "flex flex-col items-center rounded-sm p-2 text-center transition-all",
                                         cfg.bg
                                       )}
                                     >
@@ -1871,7 +1871,7 @@ export default function RekapGuruPage() {
                                         <TooltipTrigger asChild>
                                           <div
                                             className={cn(
-                                              "mx-auto size-7 cursor-default rounded-md transition-all",
+                                              "mx-auto size-7 cursor-default rounded-sm transition-all",
                                               cfg
                                                 ? cfg.solid
                                                 : "bg-muted/60 ring-1 ring-border",

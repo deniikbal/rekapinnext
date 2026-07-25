@@ -279,7 +279,7 @@ export default function CategoriesPage() {
 
                 <div className="grid gap-4 py-4">
                   {formError ? (
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+                    <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
                       {formError}
                     </div>
                   ) : null}

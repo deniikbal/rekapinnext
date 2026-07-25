@@ -407,7 +407,7 @@ export default function BkReportsPage() {
             </div>
           </CardHeader>
           <CardContent className="min-h-0 flex-1 overflow-auto">
-            <div className="overflow-x-auto rounded-lg border">
+            <div className="overflow-x-auto rounded-sm border">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-muted/40 backdrop-blur">
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -673,7 +673,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""
@@ -874,7 +874,7 @@ function BkReportFormDialog({
                   onChange={(event) => setStudentQuery(event.target.value)}
                   placeholder="Cari nama siswa..."
                 />
-                <div className="max-h-64 overflow-auto rounded-lg border">
+                <div className="max-h-64 overflow-auto rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -1171,7 +1171,7 @@ function EditBkReportDialog({
                   onChange={(event) => setStudentQuery(event.target.value)}
                   placeholder="Cari nama siswa..."
                 />
-                <div className="max-h-64 overflow-auto rounded-lg border">
+                <div className="max-h-64 overflow-auto rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow>

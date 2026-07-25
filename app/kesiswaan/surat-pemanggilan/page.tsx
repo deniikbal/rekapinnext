@@ -252,7 +252,7 @@ export default function SuratPemanggilanPage() {
                 <p className="mt-2 text-sm text-muted-foreground">Mencari...</p>
               )}
               {showResults && searchResults.length > 0 && (
-                <div className="absolute top-full z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-popover shadow-md">
+                <div className="absolute top-full z-50 mt-1 max-h-60 w-full overflow-auto rounded-sm border bg-popover shadow-md">
                   {searchResults.map((s) => (
                     <button
                       key={s.id}

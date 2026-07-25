@@ -562,7 +562,7 @@ export function PiketMobile({
                   <MoreVerticalIcon className="size-4.5" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5 shadow-xl">
+              <DropdownMenuContent align="end" className="w-56 rounded-sm p-1.5 shadow-xl">
                 <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
                   Kirim Rekap WhatsApp
                 </DropdownMenuLabel>
@@ -574,9 +574,9 @@ export function PiketMobile({
                     setPinError("")
                     setIsPinDialogOpen(true)
                   }}
-                  className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold"
+                  className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold"
                 >
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                  <div className="flex size-7 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600">
                     <SendIcon className="size-3.5" />
                   </div>
                   <span>Kirim ke Grup WA</span>
@@ -589,9 +589,9 @@ export function PiketMobile({
                     setPinError("")
                     setIsPinDialogOpen(true)
                   }}
-                  className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold"
+                  className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold"
                 >
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600">
+                  <div className="flex size-7 items-center justify-center rounded-sm bg-blue-500/10 text-blue-600">
                     {isSendingToWalikelas ? (
                       <Loader2Icon className="size-3.5 animate-spin" />
                     ) : (
@@ -625,7 +625,7 @@ export function PiketMobile({
 
             {/* Quick Stat Pill */}
             <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/15 px-3 py-2 text-center backdrop-blur-md shadow-xs">
+              <div className="flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/15 px-3 py-2 text-center backdrop-blur-md shadow-xs">
                 <span className="text-2xl font-black leading-none tabular-nums text-white">
                   {todayRecap.length}
                 </span>
@@ -640,7 +640,7 @@ export function PiketMobile({
         {/* Tab Selector when embedded */}
         {embedded && (
           <div className="px-5 pt-3">
-            <div className="flex rounded-2xl bg-muted/60 p-1">
+            <div className="flex rounded-sm bg-muted/60 p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -648,7 +648,7 @@ export function PiketMobile({
                   setSelectedStudent(null)
                 }}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition-all",
+                  "flex flex-1 items-center justify-center gap-2 rounded-sm py-2 text-xs font-bold transition-all",
                   activeTab === "home"
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -661,7 +661,7 @@ export function PiketMobile({
                 type="button"
                 onClick={() => setActiveTab("rekap")}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition-all",
+                  "flex flex-1 items-center justify-center gap-2 rounded-sm py-2 text-xs font-bold transition-all",
                   activeTab === "rekap"
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -690,7 +690,7 @@ export function PiketMobile({
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Cari nama atau NIS siswa..."
                         autoFocus={!embedded}
-                        className="h-11 w-full rounded-2xl border border-border/80 bg-card pr-9 pl-10 text-xs font-semibold shadow-xs transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                        className="h-11 w-full rounded-sm border border-border/80 bg-card pr-9 pl-10 text-xs font-semibold shadow-xs transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                       />
                       {search ? (
                         <button
@@ -712,7 +712,7 @@ export function PiketMobile({
                             e.target.value === "all" ? "all" : Number(e.target.value)
                           )
                         }
-                        className="h-11 max-w-[130px] appearance-none rounded-2xl border border-border/80 bg-card pr-7 pl-3 text-xs font-bold shadow-xs transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                        className="h-11 max-w-[130px] appearance-none rounded-sm border border-border/80 bg-card pr-7 pl-3 text-xs font-bold shadow-xs transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                       >
                         <option value="all">Semua Kelas</option>
                         {classrooms.map((c) => (
@@ -745,9 +745,9 @@ export function PiketMobile({
                                 setSelectedStudent(s)
                                 setSearch("")
                               }}
-                              className="group flex w-full items-center gap-3 rounded-2xl border border-border/60 bg-card p-3 text-left shadow-xs transition hover:border-primary/50 hover:bg-accent/40 hover:shadow-md active:scale-[0.98]"
+                              className="group flex w-full items-center gap-3 rounded-sm border border-border/60 bg-card p-3 text-left shadow-xs transition hover:border-primary/50 hover:bg-accent/40 hover:shadow-md active:scale-[0.98]"
                             >
-                              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xs font-extrabold text-primary transition-transform group-hover:scale-105">
+                              <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-xs font-extrabold text-primary transition-transform group-hover:scale-105">
                                 {s.name
                                   .split(" ")
                                   .slice(0, 2)
@@ -760,7 +760,7 @@ export function PiketMobile({
                                   {s.name}
                                 </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                  <Badge className="rounded-md bg-muted px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
+                                  <Badge className="rounded-sm bg-muted px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
                                     {s.classroom_id
                                       ? classroomMap.get(s.classroom_id)
                                       : "Tanpa Kelas"}
@@ -769,12 +769,12 @@ export function PiketMobile({
                                     NIS: {s.nis || "-"}
                                   </span>
                                   {showStats && (s.late_count ?? 0) > 0 && (
-                                    <Badge className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
+                                    <Badge className="rounded-sm bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
                                       {s.late_count}x Terlambat
                                     </Badge>
                                   )}
                                   {showStats && (s.total_points ?? 0) > 0 && (
-                                    <Badge className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
+                                    <Badge className="rounded-sm bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
                                       {s.total_points} Poin
                                     </Badge>
                                   )}
@@ -788,7 +788,7 @@ export function PiketMobile({
                     </div>
                   ) : search.length >= 2 ? (
                     <div className="flex flex-col items-center gap-2 py-10 text-center">
-                      <div className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+                      <div className="flex size-12 items-center justify-center rounded-sm bg-muted text-muted-foreground">
                         <SearchIcon className="size-5" />
                       </div>
                       <p className="text-xs font-extrabold">Siswa tidak ditemukan</p>
@@ -797,8 +797,8 @@ export function PiketMobile({
                       </p>
                     </div>
                   ) : selectedClassroomId === "all" ? (
-                    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/80 bg-card/50 px-4 py-8 text-center">
-                      <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border/80 bg-card/50 px-4 py-8 text-center">
+                      <div className="flex size-12 items-center justify-center rounded-sm bg-primary/10 text-primary">
                         <SearchIcon className="size-5" />
                       </div>
                       <div>
@@ -820,10 +820,10 @@ export function PiketMobile({
                 /* Selected Student Form UI */
                 <div className="flex flex-col gap-4">
                   {/* Selected Student Card */}
-                  <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-card p-4 shadow-md ring-2 ring-primary/10">
+                  <div className="relative overflow-hidden rounded-sm border border-primary/30 bg-card p-4 shadow-md ring-2 ring-primary/10">
                     <div className="pointer-events-none absolute -top-8 -right-8 size-28 rounded-full bg-primary/5" />
                     <div className="relative flex items-center gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-xs">
+                      <div className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground shadow-xs">
                         <span className="text-sm font-black">
                           {selectedStudent.name
                             .split(" ")
@@ -838,7 +838,7 @@ export function PiketMobile({
                           {selectedStudent.name}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <Badge className="rounded-md bg-primary/15 text-primary border border-primary/20 px-1.5 py-0.5 text-[9px] font-extrabold">
+                          <Badge className="rounded-sm bg-primary/15 text-primary border border-primary/20 px-1.5 py-0.5 text-[9px] font-extrabold">
                             {selectedStudent.classroom_id
                               ? classroomMap.get(selectedStudent.classroom_id)
                               : "Tanpa Kelas"}
@@ -848,10 +848,10 @@ export function PiketMobile({
                           </span>
                           {showStats && (
                             <>
-                              <Badge className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
+                              <Badge className="rounded-sm bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
                                 {selectedStudent.late_count ?? 0}x Terlambat
                               </Badge>
-                              <Badge className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
+                              <Badge className="rounded-sm bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0.5 text-[9px] font-extrabold">
                                 {selectedStudent.total_points ?? 0} Poin Total
                               </Badge>
                             </>
@@ -908,13 +908,13 @@ export function PiketMobile({
                           disabled={isPending !== null}
                           onClick={() => handleLogViolation(type.id)}
                           className={cn(
-                            "group flex items-center gap-3.5 rounded-2xl border border-border/70 bg-card p-3.5 text-left shadow-xs transition hover:shadow-md active:scale-[0.98] disabled:opacity-50",
+                            "group flex items-center gap-3.5 rounded-sm border border-border/70 bg-card p-3.5 text-left shadow-xs transition hover:shadow-md active:scale-[0.98] disabled:opacity-50",
                             style.border
                           )}
                         >
                           <div
                             className={cn(
-                              "flex size-11 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-110",
+                              "flex size-11 shrink-0 items-center justify-center rounded-sm transition-transform group-hover:scale-110",
                               style.iconBg
                             )}
                           >
@@ -1010,13 +1010,13 @@ export function PiketMobile({
                         }
                       }}
                       className={cn(
-                        "flex flex-col items-center gap-1 rounded-2xl border border-border/70 bg-card p-3 text-center shadow-xs transition active:scale-[0.98]",
+                        "flex flex-col items-center gap-1 rounded-sm border border-border/70 bg-card p-3 text-center shadow-xs transition active:scale-[0.98]",
                         isActive ? style.activeBorder : "hover:border-border hover:shadow-md"
                       )}
                     >
                       <div
                         className={cn(
-                          "flex size-8 items-center justify-center rounded-xl",
+                          "flex size-8 items-center justify-center rounded-sm",
                           style.iconBg
                         )}
                       >
@@ -1040,8 +1040,8 @@ export function PiketMobile({
 
               {/* Grouped List by Class */}
               {Object.keys(groupedRecap).length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border/70 bg-card/50 py-12 text-center">
-                  <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+                <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed border-border/70 bg-card/50 py-12 text-center">
+                  <div className="flex size-14 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600">
                     <CheckCircle2Icon className="size-6" />
                   </div>
                   <p className="text-xs font-extrabold">Tidak Ada Pelanggaran</p>
@@ -1069,7 +1069,7 @@ export function PiketMobile({
                   {Object.entries(groupedRecap).map(([className, entries]) => (
                     <div
                       key={className}
-                      className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition hover:border-border"
+                      className="overflow-hidden rounded-sm border border-border/70 bg-card shadow-xs transition hover:border-border"
                     >
                       <button
                         type="button"
@@ -1116,12 +1116,12 @@ export function PiketMobile({
                                       return (
                                         <>
                                           {lateCount > 0 && (
-                                            <Badge className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0 text-[9px] font-bold">
+                                            <Badge className="rounded-sm bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 px-1.5 py-0 text-[9px] font-bold">
                                               {lateCount}x Terlambat
                                             </Badge>
                                           )}
                                           {totalPoints > 0 && (
-                                            <Badge className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0 text-[9px] font-bold">
+                                            <Badge className="rounded-sm bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/30 px-1.5 py-0 text-[9px] font-bold">
                                               {totalPoints} Poin
                                             </Badge>
                                           )}
@@ -1145,7 +1145,7 @@ export function PiketMobile({
                                   })
                                 }
                                 aria-label={`Hapus ${v.student_name}`}
-                                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-600"
+                                className="flex size-7 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-600"
                               >
                                 <Trash2Icon className="size-3.5" />
                               </button>
@@ -1203,7 +1203,7 @@ export function PiketMobile({
           open={!!deleteConfirm}
           onOpenChange={(open) => !open && setDeleteConfirm(null)}
         >
-          <AlertDialogContent className="max-w-[340px] rounded-2xl">
+          <AlertDialogContent className="max-w-[340px] rounded-sm">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-base font-extrabold">
                 Batalkan Catatan
@@ -1214,12 +1214,12 @@ export function PiketMobile({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="gap-2 sm:gap-0">
-              <AlertDialogCancel className="h-9 rounded-xl text-xs font-bold">
+              <AlertDialogCancel className="h-9 rounded-sm text-xs font-bold">
                 Batal
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleDelete}
-                className="h-9 rounded-xl bg-destructive text-xs font-bold text-destructive-foreground hover:bg-destructive/90"
+                className="h-9 rounded-sm bg-destructive text-xs font-bold text-destructive-foreground hover:bg-destructive/90"
               >
                 Hapus Catatan
               </AlertDialogAction>
@@ -1229,9 +1229,9 @@ export function PiketMobile({
 
         {/* PIN Verification Dialog */}
         <Dialog open={isPinDialogOpen} onOpenChange={setIsPinDialogOpen}>
-          <DialogContent className="max-w-[320px] rounded-2xl p-5">
+          <DialogContent className="max-w-[320px] rounded-sm p-5">
             <DialogHeader className="items-center text-center">
-              <div className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <div className="flex size-11 items-center justify-center rounded-sm bg-primary/10 text-primary">
                 <LockIcon className="size-5" />
               </div>
               <DialogTitle className="mt-2 text-base font-extrabold">
@@ -1277,14 +1277,14 @@ export function PiketMobile({
                     setPinError("")
                     setPinPendingAction(null)
                   }}
-                  className="h-10 flex-1 rounded-xl text-xs font-bold"
+                  className="h-10 flex-1 rounded-sm text-xs font-bold"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={!pinInput}
-                  className="h-10 flex-1 rounded-xl text-xs font-bold"
+                  className="h-10 flex-1 rounded-sm text-xs font-bold"
                 >
                   Verifikasi
                 </Button>
@@ -1295,7 +1295,7 @@ export function PiketMobile({
 
         {/* WA Groups Selector Dialog */}
         <Dialog open={isWADialogOpen} onOpenChange={setIsWADialogOpen}>
-          <DialogContent className="max-w-[360px] rounded-2xl p-5">
+          <DialogContent className="max-w-[360px] rounded-sm p-5">
             <DialogHeader>
               <DialogTitle className="text-base font-extrabold">
                 Pilih Grup WhatsApp
@@ -1320,9 +1320,9 @@ export function PiketMobile({
                       type="button"
                       disabled={isSendingWA}
                       onClick={() => handleSendWA(group.jid)}
-                      className="flex w-full items-center gap-3 rounded-xl border border-border/70 p-3 text-left transition hover:bg-accent active:scale-[0.98] disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-sm border border-border/70 p-3 text-left transition hover:bg-accent active:scale-[0.98] disabled:opacity-50"
                     >
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                      <div className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600">
                         <SendIcon className="size-4" />
                       </div>
                       <p className="min-w-0 flex-1 truncate text-xs font-bold text-foreground">

@@ -119,14 +119,14 @@ export function BarcodeScannerDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="relative overflow-hidden rounded-3xl border bg-muted">
+        <div className="relative overflow-hidden rounded-sm border bg-muted">
           <video
             ref={videoRef}
             className="aspect-[3/4] w-full object-cover"
             muted
             playsInline
           />
-          <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-primary" />
+          <div className="pointer-events-none absolute inset-8 rounded-sm border-2 border-primary" />
           <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 bg-primary shadow-[0_0_18px_var(--primary)]" />
         </div>
 

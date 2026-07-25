@@ -459,7 +459,7 @@ export default function ViolationTypesPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -613,7 +613,7 @@ export default function ViolationTypesPage() {
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
               {formError ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive sm:col-span-2">
+                <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive sm:col-span-2">
                   {formError}
                 </div>
               ) : null}
@@ -898,7 +898,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""

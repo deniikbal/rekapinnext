@@ -1409,7 +1409,7 @@ export default function DataSiswaPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="overflow-hidden rounded-lg border">
+                <div className="overflow-hidden rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1824,7 +1824,7 @@ export default function DataSiswaPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="overflow-hidden rounded-lg border">
+                <div className="overflow-hidden rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -2119,7 +2119,7 @@ export default function DataSiswaPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               {formError ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive sm:col-span-2">
+                <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive sm:col-span-2">
                   {formError}
                 </div>
               ) : null}
@@ -2533,7 +2533,7 @@ export default function DataSiswaPage() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto] md:items-end">
+            <div className="grid gap-3 rounded-sm border p-4 md:grid-cols-[1fr_auto] md:items-end">
               <div className="space-y-2">
                 <Label htmlFor="import-file">File Excel</Label>
                 <Input
@@ -2633,7 +2633,7 @@ export default function DataSiswaPage() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto] md:items-end">
+            <div className="grid gap-3 rounded-sm border p-4 md:grid-cols-[1fr_auto] md:items-end">
               <div className="space-y-2">
                 <Label htmlFor="nisn-import-file">File Excel</Label>
                 <Input
@@ -2667,7 +2667,7 @@ export default function DataSiswaPage() {
               siswa. Baris pertama (header) akan dilewati.
             </p>
 
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -2783,7 +2783,7 @@ export default function DataSiswaPage() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="grid gap-3 rounded-lg border p-4 md:grid-cols-[1fr_auto] md:items-end">
+            <div className="grid gap-3 rounded-sm border p-4 md:grid-cols-[1fr_auto] md:items-end">
               <div className="space-y-2">
                 <Label htmlFor="nis-import-file">File Excel</Label>
                 <Input
@@ -2817,7 +2817,7 @@ export default function DataSiswaPage() {
               mencocokkan siswa. Baris pertama (header) akan dilewati.
             </p>
 
-            <div className="overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-sm border">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -2924,7 +2924,7 @@ function ImportPreview({
   totalRows: number
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-sm border">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -3129,7 +3129,7 @@ function StatCard({
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-lg bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
+              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
               accent
                 .split(" ")
                 .find((className) => className.startsWith("text-")) ?? ""

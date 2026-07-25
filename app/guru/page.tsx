@@ -213,7 +213,7 @@ export default function GuruPage() {
           </div>
 
           <section className="px-6 pt-8 pb-4 text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10">
+            <div className="mx-auto flex size-14 items-center justify-center rounded-sm bg-primary/10">
               <Image
                 src="/logo.png"
                 alt=""
@@ -260,7 +260,7 @@ export default function GuruPage() {
                   inputMode="numeric"
                   autoComplete="username"
                   placeholder="Masukkan NIP"
-                  className="h-12 rounded-2xl border-border bg-card pr-4 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-primary/30"
+                  className="h-12 rounded-sm border-border bg-card pr-4 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-primary/30"
                   required
                 />
               </div>
@@ -273,7 +273,7 @@ export default function GuruPage() {
               id="guru-login-btn"
               type="submit"
               disabled={isLoggingIn}
-              className="h-12 w-full rounded-2xl bg-primary text-base font-bold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90"
+              className="h-12 w-full rounded-sm bg-primary text-base font-bold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90"
             >
               {isLoggingIn ? (
                 <span className="flex items-center gap-2">
@@ -571,7 +571,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
             </div>
 
             <div className="mt-5 flex flex-col items-center gap-2 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl backdrop-blur bg-background/15">
+              <div className="flex size-14 items-center justify-center rounded-sm backdrop-blur bg-background/15">
                 <PillIcon className="size-7" />
               </div>
               <h2 className="text-xl font-black tracking-tight">
@@ -598,7 +598,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
 
       {/* Date bar — glassmorphism */}
       <div className="px-5">
-        <div className="flex items-center gap-2 rounded-xl border border-background/20 bg-background/10 p-1 backdrop-blur">
+        <div className="flex items-center gap-2 rounded-sm border border-background/20 bg-background/10 p-1 backdrop-blur">
           <div className="relative flex-1">
             <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 opacity-70" />
             <input
@@ -606,14 +606,14 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               value={date}
               max={getJakartaDate()}
               onChange={(e) => setDate(e.target.value)}
-              className="h-10 w-full rounded-lg border border-background/20 bg-background/15 pl-9 text-xs font-bold text-foreground [color-scheme:light] focus:outline-none"
+              className="h-10 w-full rounded-sm border border-background/20 bg-background/15 pl-9 text-xs font-bold text-foreground [color-scheme:light] focus:outline-none"
             />
           </div>
           <Button
             type="button"
             size="sm"
             className={cn(
-              "h-10 rounded-lg border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-foreground hover:bg-background/25",
+              "h-10 rounded-sm border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-foreground hover:bg-background/25",
               date === getJakartaDate() && "bg-background/30"
             )}
             onClick={() => setDate(getJakartaDate())}
@@ -636,7 +636,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                 type="button"
                 onClick={() => setFilter(isActive ? "all" : k)}
                 className={cn(
-                  "rounded-xl border bg-card p-3 shadow-sm text-left transition",
+                  "rounded-sm border bg-card p-3 shadow-sm text-left transition",
                   isActive
                     ? "border-primary/40 ring-2 ring-primary/20"
                     : "hover:-translate-y-0.5"
@@ -644,7 +644,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               >
                 <div
                   className={cn(
-                    "flex size-8 items-center justify-center rounded-lg",
+                    "flex size-8 items-center justify-center rounded-sm",
                     cfg.bg
                   )}
                 >
@@ -667,11 +667,11 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
             type="button"
             onClick={() => setFilter(filter === "belum" ? "all" : "belum")}
             className={cn(
-              "flex items-center gap-2 rounded-xl border bg-card p-2.5 shadow-sm transition",
+              "flex items-center gap-2 rounded-sm border bg-card p-2.5 shadow-sm transition",
               filter === "belum" && "border-primary/40 ring-2 ring-primary/20"
             )}
           >
-            <div className="flex size-7 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <div className="flex size-7 items-center justify-center rounded-sm bg-muted text-muted-foreground">
               <ClockIcon className="size-3.5" />
             </div>
             <p className="text-xs font-bold">
@@ -721,7 +721,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               return (
                 <li
                   key={s.id}
-                  className="rounded-2xl border bg-card p-3 shadow-sm"
+                  className="rounded-sm border bg-card p-3 shadow-sm"
                 >
                   <div className="flex items-center gap-2.5">
                     <div
@@ -770,7 +770,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                             disabled={actionLoading === s.id}
                             onClick={() => markStatus(s.id, status)}
                             className={cn(
-                              "flex h-8 items-center justify-center rounded-lg text-[10px] font-black uppercase transition",
+                              "flex h-8 items-center justify-center rounded-sm text-[10px] font-black uppercase transition",
                               isActive
                                 ? sCfg.solid + " shadow-md"
                                 : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -943,13 +943,13 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
           </div>
 
           {/* Presets + date range */}
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-background/20 bg-background/10 p-1 backdrop-blur">
+          <div className="mt-4 flex items-center gap-2 rounded-sm border border-background/20 bg-background/10 p-1 backdrop-blur">
             {(["today", "week", "month"] as const).map((p) => (
               <Button
                 key={p}
                 size="sm"
                 className={cn(
-                  "h-8 flex-1 rounded-lg text-[10px] font-semibold text-primary-foreground hover:bg-background/20",
+                  "h-8 flex-1 rounded-sm text-[10px] font-semibold text-primary-foreground hover:bg-background/20",
                   startDate === (p === "today" ? today : p === "week" ? (() => { const d = new Date(today + "T00:00:00+07:00"); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10) })() : firstOfMonth)
                     ? "bg-background/20"
                     : "bg-transparent"
@@ -971,7 +971,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               value={startDate}
               max={endDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-9 flex-1 rounded-lg border border-background/20 bg-background/10 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
+              className="h-9 flex-1 rounded-sm border border-background/20 bg-background/10 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
             />
             <span className="text-xs font-bold opacity-70">—</span>
             <input
@@ -980,7 +980,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               min={startDate}
               max={today}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-9 flex-1 rounded-lg border border-background/20 bg-background/10 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
+              className="h-9 flex-1 rounded-sm border border-background/20 bg-background/10 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
             />
           </div>
         </div>
@@ -995,7 +995,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
               <div
                 key={k}
                 className={cn(
-                  "rounded-2xl border bg-card p-2.5 text-center shadow-sm"
+                  "rounded-sm border bg-card p-2.5 text-center shadow-sm"
                 )}
               >
                 <p
@@ -1032,7 +1032,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
             {data.map((s) => (
               <li
                 key={s.id}
-                className="rounded-2xl border bg-card p-3 shadow-sm"
+                className="rounded-sm border bg-card p-3 shadow-sm"
               >
                 <div className="flex items-center gap-2.5">
                   <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-black text-muted-foreground">
@@ -1078,7 +1078,7 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
                     return (
                       <div
                         key={k}
-                        className={cn("rounded-lg p-1.5 text-center", cfg.bg)}
+                        className={cn("rounded-sm p-1.5 text-center", cfg.bg)}
                       >
                         <p
                           className={cn(
@@ -1197,9 +1197,9 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
       <div className="flex flex-col gap-3 px-5">
         {/* Totals */}
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl border bg-card p-3 shadow-sm">
+          <div className="rounded-sm border bg-card p-3 shadow-sm">
             <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+              <div className="flex size-8 items-center justify-center rounded-sm bg-destructive/10 text-destructive">
                 <XCircleIcon className="size-4" />
               </div>
               <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
@@ -1210,9 +1210,9 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
               {totals.violation}
             </p>
           </div>
-          <div className="rounded-2xl border bg-card p-3 shadow-sm">
+          <div className="rounded-sm border bg-card p-3 shadow-sm">
             <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-lg bg-attendance-present/10 text-attendance-present">
+              <div className="flex size-8 items-center justify-center rounded-sm bg-attendance-present/10 text-attendance-present">
                 <TrophyIcon className="size-4" />
               </div>
               <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
@@ -1240,7 +1240,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                 <button
                   type="button"
                   onClick={() => openDetail(s)}
-                  className="flex w-full items-center gap-3 rounded-2xl border bg-card px-3 py-2.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
+                  className="flex w-full items-center gap-3 rounded-sm border bg-card px-3 py-2.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
                 >
                   <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary-foreground dark:text-primary">
                     {s.name
@@ -1295,7 +1295,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                 {/* Violations */}
                 <div>
                   <div className="mb-2 flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-destructive/10 text-destructive">
+                    <div className="flex size-6 items-center justify-center rounded-sm bg-destructive/10 text-destructive">
                       <XCircleIcon className="size-3.5" />
                     </div>
                     <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
@@ -1307,7 +1307,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                       {detail.violations.map((v) => (
                         <li
                           key={v.id}
-                          className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-sm"
+                          className="flex items-center gap-3 rounded-sm border bg-card px-3 py-2 shadow-sm"
                         >
                           <AlertCircleIcon className="size-4 shrink-0 text-destructive" />
                           <div className="min-w-0 flex-1">
@@ -1325,7 +1325,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="rounded-xl border border-dashed bg-muted/30 py-3 text-center text-[11px] font-bold text-muted-foreground">
+                    <p className="rounded-sm border border-dashed bg-muted/30 py-3 text-center text-[11px] font-bold text-muted-foreground">
                       Tidak ada pelanggaran
                     </p>
                   )}
@@ -1334,7 +1334,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                 {/* Rewards */}
                 <div>
                   <div className="mb-2 flex items-center gap-2">
-                    <div className="flex size-6 items-center justify-center rounded-md bg-attendance-present/10 text-attendance-present">
+                    <div className="flex size-6 items-center justify-center rounded-sm bg-attendance-present/10 text-attendance-present">
                       <TrophyIcon className="size-3.5" />
                     </div>
                     <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
@@ -1346,7 +1346,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                       {detail.rewards.map((r) => (
                         <li
                           key={r.id}
-                          className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2 shadow-sm"
+                          className="flex items-center gap-3 rounded-sm border bg-card px-3 py-2 shadow-sm"
                         >
                           <TrophyIcon className="size-4 shrink-0 text-attendance-present" />
                           <div className="min-w-0 flex-1">
@@ -1364,7 +1364,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="rounded-xl border border-dashed bg-muted/30 py-3 text-center text-[11px] font-bold text-muted-foreground">
+                    <p className="rounded-sm border border-dashed bg-muted/30 py-3 text-center text-[11px] font-bold text-muted-foreground">
                       Tidak ada reward
                     </p>
                   )}
@@ -1551,7 +1551,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
           <Button
             type="button"
             onClick={openCreateForm}
-            className="mt-4 h-10 w-full rounded-2xl bg-background text-primary hover:bg-background/90"
+            className="mt-4 h-10 w-full rounded-sm bg-background text-primary hover:bg-background/90"
           >
             <PlusIcon className="size-4" />
             Tambah Kode CBT
@@ -1565,7 +1565,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
             <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
           </div>
         ) : configs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed bg-card p-6 text-center shadow-sm">
+          <div className="rounded-sm border border-dashed bg-card p-6 text-center shadow-sm">
             <KeyRoundIcon className="mx-auto size-8 text-muted-foreground" />
             <p className="mt-2 text-sm font-black">Belum ada kode CBT</p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -1579,10 +1579,10 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
               return (
                 <li
                   key={config.id}
-                  className="rounded-2xl border bg-card p-3 shadow-sm"
+                  className="rounded-sm border bg-card p-3 shadow-sm"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary-foreground dark:text-primary">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary-foreground dark:text-primary">
                       <KeyRoundIcon className="size-5" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -1610,7 +1610,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="h-9 rounded-xl text-[11px] font-black"
+                      className="h-9 rounded-sm text-[11px] font-black"
                       onClick={() =>
                         setVisibleSecrets((current) => ({
                           ...current,
@@ -1628,7 +1628,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="h-9 rounded-xl text-[11px] font-black"
+                      className="h-9 rounded-sm text-[11px] font-black"
                       onClick={() => navigator.clipboard.writeText(config.code)}
                     >
                       Salin
@@ -1637,7 +1637,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="h-9 rounded-xl text-[11px] font-black"
+                      className="h-9 rounded-sm text-[11px] font-black"
                       onClick={() => openEditForm(config)}
                     >
                       <EditIcon className="size-3.5" />
@@ -1646,7 +1646,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="h-9 rounded-xl text-[11px] font-black text-destructive"
+                      className="h-9 rounded-sm text-[11px] font-black text-destructive"
                       onClick={() => setDeletingConfig(config)}
                     >
                       <Trash2Icon className="size-3.5" />
@@ -1660,7 +1660,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
       </div>
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="max-w-[380px] rounded-3xl">
+        <DialogContent className="max-w-[380px] rounded-sm">
           <DialogHeader>
             <DialogTitle>
               {editingConfig ? "Ubah Kode CBT" : "Tambah Kode CBT"}
@@ -1736,7 +1736,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
               />
             </div>
             {formError ? (
-              <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-bold text-destructive">
+              <p className="rounded-sm border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-bold text-destructive">
                 {formError}
               </p>
             ) : null}
@@ -1763,7 +1763,7 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
         open={!!deletingConfig}
         onOpenChange={(open) => !open && setDeletingConfig(null)}
       >
-        <AlertDialogContent className="max-w-[380px] rounded-3xl">
+        <AlertDialogContent className="max-w-[380px] rounded-sm">
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus kode CBT?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1841,9 +1841,9 @@ function TeacherProfileTab({
       </div>
 
       <div className="flex flex-col gap-3 px-5">
-        <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
           <header className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-3 py-2">
-            <div className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary-foreground dark:text-primary">
+            <div className="flex size-7 items-center justify-center rounded-sm bg-primary/10 text-primary-foreground dark:text-primary">
               <UserIcon className="size-3.5" />
             </div>
             <h3 className="text-xs font-black tracking-tight">Data Guru</h3>
@@ -1875,7 +1875,7 @@ function TeacherProfileTab({
         <button
           type="button"
           onClick={onLogout}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-destructive/30 bg-destructive/5 text-sm font-black text-destructive shadow-sm transition hover:bg-destructive/10"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-sm border border-destructive/30 bg-destructive/5 text-sm font-black text-destructive shadow-sm transition hover:bg-destructive/10"
         >
           <LogOutIcon className="size-4" />
           Keluar

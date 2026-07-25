@@ -527,7 +527,7 @@ export function SekretarisTab({
 
       <div className="-mt-2 flex flex-col gap-4 px-5">
         {/* ═══ PANEL ATAS: Atur Jadwal ═══ */}
-        <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
           <div className="border-b border-border/60 bg-muted/30 px-4 py-2.5">
             <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
               Atur Jadwal Mengajar
@@ -542,7 +542,7 @@ export function SekretarisTab({
                 type="button"
                 onClick={() => goToDay(day)}
                 className={cn(
-                  "flex flex-1 items-center justify-center rounded-lg py-1.5 text-[10px] font-black tracking-wide transition",
+                  "flex flex-1 items-center justify-center rounded-sm py-1.5 text-[10px] font-black tracking-wide transition",
                   activeDay === day
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -564,7 +564,7 @@ export function SekretarisTab({
                 <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
               </div>
             ) : daySchedule.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-muted/30 py-6 text-center">
+              <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed bg-muted/30 py-6 text-center">
                 <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                   <UserRoundIcon className="size-5" />
                 </div>
@@ -588,7 +588,7 @@ export function SekretarisTab({
                   return (
                     <li
                       key={entry.id}
-                      className="flex items-center gap-2.5 rounded-xl border bg-card px-3 py-2 shadow-sm"
+                      className="flex items-center gap-2.5 rounded-sm border bg-card px-3 py-2 shadow-sm"
                     >
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-black text-primary-foreground dark:text-primary">
                         {initial}
@@ -608,7 +608,7 @@ export function SekretarisTab({
                           type="button"
                           onClick={() => moveUp(entry)}
                           disabled={daySchedule.indexOf(entry) === 0}
-                          className="flex size-6 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
+                          className="flex size-6 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
                           aria-label="Naikkan urutan"
                         >
                           <ArrowUpIcon className="size-3" />
@@ -617,7 +617,7 @@ export function SekretarisTab({
                           type="button"
                           onClick={() => moveDown(entry)}
                           disabled={daySchedule.indexOf(entry) === daySchedule.length - 1}
-                          className="flex size-6 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
+                          className="flex size-6 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
                           aria-label="Turunkan urutan"
                         >
                           <ArrowDownIcon className="size-3" />
@@ -626,7 +626,7 @@ export function SekretarisTab({
                       <button
                         type="button"
                         onClick={() => openEdit(entry)}
-                        className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
+                        className="flex size-7 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
                         aria-label="Edit jadwal"
                       >
                         <PenLineIcon className="size-3.5" />
@@ -634,7 +634,7 @@ export function SekretarisTab({
                       <button
                         type="button"
                         onClick={() => removeTeacher(entry.id)}
-                        className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                        className="flex size-7 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                         aria-label="Hapus guru"
                       >
                         <Trash2Icon className="size-3.5" />
@@ -650,7 +650,7 @@ export function SekretarisTab({
               variant="outline"
               size="sm"
               onClick={openAddTeacher}
-              className="mt-2 h-9 w-full gap-1.5 rounded-xl text-[11px] font-black"
+              className="mt-2 h-9 w-full gap-1.5 rounded-sm text-[11px] font-black"
             >
               <PlusIcon className="size-3.5" />
               Tambah Guru
@@ -659,7 +659,7 @@ export function SekretarisTab({
         </section>
 
         {/* ═══ PANEL BAWAH: Isi Rekap ═══ */}
-        <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
           <div className="border-b border-border/60 bg-muted/30 px-4 py-2.5">
             <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
               Isi Rekap Harian
@@ -678,7 +678,7 @@ export function SekretarisTab({
                   type="date"
                   value={attendanceDate}
                   onChange={(e) => setAttendanceDate(e.target.value)}
-                  className="h-10 w-full rounded-xl border bg-card pr-3 pl-9 text-xs font-bold focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                  className="h-10 w-full rounded-sm border bg-card pr-3 pl-9 text-xs font-bold focus:ring-2 focus:ring-primary/20 focus:outline-none"
                 />
               </div>
               <Button
@@ -686,7 +686,7 @@ export function SekretarisTab({
                 size="sm"
                 variant="outline"
                 className={cn(
-                  "h-10 rounded-xl text-[11px] font-black",
+                  "h-10 rounded-sm text-[11px] font-black",
                   attendanceDate === portal.today &&
                     "border-primary bg-primary/5 text-primary"
                 )}
@@ -699,7 +699,7 @@ export function SekretarisTab({
                 size="sm"
                 variant="outline"
                 className={cn(
-                  "h-10 rounded-xl text-[11px] font-black",
+                  "h-10 rounded-sm text-[11px] font-black",
                   attendanceDate === yesterday &&
                     "border-primary bg-primary/5 text-primary"
                 )}
@@ -716,7 +716,7 @@ export function SekretarisTab({
                   <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
                 </div>
               ) : sortedAttendanceRows.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-muted/30 py-6 text-center">
+                <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed bg-muted/30 py-6 text-center">
                   <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <BookOpenIcon className="size-5" />
                   </div>
@@ -741,10 +741,10 @@ export function SekretarisTab({
                     return (
                       <li
                         key={row.teacher_id}
-                        className="rounded-xl border bg-card p-3 shadow-sm"
+                        className="rounded-sm border bg-card p-3 shadow-sm"
                       >
                         <div className="flex items-center gap-2.5">
-                          <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-black tabular-nums text-muted-foreground">
+                          <div className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted text-[10px] font-black tabular-nums text-muted-foreground">
                             {index + 1}
                           </div>
                           <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary">
@@ -800,7 +800,7 @@ export function SekretarisTab({
                                     setStatus(row.teacher_id, status)
                                   }
                                   className={cn(
-                                    "flex h-8 items-center justify-center rounded-lg text-[10px] font-black uppercase transition disabled:opacity-50",
+                                    "flex h-8 items-center justify-center rounded-sm text-[10px] font-black uppercase transition disabled:opacity-50",
                                     isActive
                                       ? status === "hadir"
                                         ? "bg-attendance-present text-attendance-present-foreground shadow-sm"
@@ -833,7 +833,7 @@ export function SekretarisTab({
                 type="button"
                 onClick={submitAttendance}
                 disabled={isSubmitting}
-                className="mt-3 h-11 w-full gap-2 rounded-xl bg-primary text-sm font-black text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90"
+                className="mt-3 h-11 w-full gap-2 rounded-sm bg-primary text-sm font-black text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>
@@ -860,7 +860,7 @@ export function SekretarisTab({
           setIsAddTeacherOpen(open)
         }}
       >
-        <DialogContent className="max-w-[360px] rounded-2xl">
+        <DialogContent className="max-w-[360px] rounded-sm">
           <DialogHeader>
             <DialogTitle className="text-base font-black tracking-tight">
               Tambah Guru - {dayNames[activeDay]}
@@ -872,7 +872,7 @@ export function SekretarisTab({
               value={newSubject}
               onChange={(e) => setNewSubject(e.target.value)}
               placeholder="Mata Pelajaran (wajib, cth: Kimia)"
-              className="h-10 rounded-xl text-xs font-medium"
+              className="h-10 rounded-sm text-xs font-medium"
               maxLength={100}
               disabled={isAddingTeacher}
             />
@@ -897,7 +897,7 @@ export function SekretarisTab({
                 value={teacherSearch}
                 onChange={(e) => setTeacherSearch(e.target.value)}
                 placeholder="Cari nama guru..."
-                className="h-10 rounded-xl pl-9 text-xs font-medium"
+                className="h-10 rounded-sm pl-9 text-xs font-medium"
                 disabled={isAddingTeacher}
               />
             </div>
@@ -933,7 +933,7 @@ export function SekretarisTab({
                         type="button"
                         disabled={isAddingTeacher}
                         onClick={() => addTeacher(t.id)}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                        className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left transition hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                       >
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-black text-primary">
                           {initial}
@@ -965,7 +965,7 @@ export function SekretarisTab({
           if (!open) setEditEntry(null)
         }}
       >
-        <DialogContent className="max-w-[360px] rounded-2xl">
+        <DialogContent className="max-w-[360px] rounded-sm">
           <DialogHeader>
             <DialogTitle className="text-base font-black tracking-tight">
               Edit Jadwal
@@ -977,7 +977,7 @@ export function SekretarisTab({
               value={editSubject}
               onChange={(e) => setEditSubject(e.target.value)}
               placeholder="Mata Pelajaran"
-              className="h-10 rounded-xl text-xs font-medium"
+              className="h-10 rounded-sm text-xs font-medium"
               maxLength={100}
               disabled={isEditing}
             />
@@ -990,7 +990,7 @@ export function SekretarisTab({
                 value={editTeacherSearch}
                 onChange={(e) => setEditTeacherSearch(e.target.value)}
                 placeholder="Cari nama guru..."
-                className="h-10 rounded-xl pl-9 text-xs font-medium"
+                className="h-10 rounded-sm pl-9 text-xs font-medium"
                 disabled={isEditing}
               />
             </div>
@@ -1018,7 +1018,7 @@ export function SekretarisTab({
                         disabled={isEditing}
                         onClick={() => setEditTeacherId(t.id)}
                         className={cn(
-                          "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition disabled:pointer-events-none disabled:opacity-50",
+                          "flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left transition disabled:pointer-events-none disabled:opacity-50",
                           isSelected
                             ? "bg-primary/10 ring-1 ring-primary/20"
                             : "hover:bg-muted"
@@ -1057,7 +1057,7 @@ export function SekretarisTab({
                 setEditEntry(null)
               }}
               disabled={isEditing}
-              className="flex-1 rounded-xl text-xs font-black"
+              className="flex-1 rounded-sm text-xs font-black"
             >
               Batal
             </Button>
@@ -1065,7 +1065,7 @@ export function SekretarisTab({
               type="button"
               onClick={saveEdit}
               disabled={isEditing}
-              className="flex-1 rounded-xl text-xs font-black"
+              className="flex-1 rounded-sm text-xs font-black"
             >
               {isEditing ? (
                 <>

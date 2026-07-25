@@ -873,7 +873,7 @@ function ClickableStatusBadge({
           type="button"
           disabled={saving}
           className={cn(
-            "inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-xs font-bold tabular-nums transition-opacity hover:ring-2 hover:ring-offset-1 disabled:cursor-wait disabled:opacity-50",
+            "inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-xs font-bold tabular-nums transition-opacity hover:ring-2 hover:ring-offset-1 disabled:cursor-wait disabled:opacity-50",
             cfg.className
           )}
         >
@@ -889,7 +889,7 @@ function ClickableStatusBadge({
                 key={s}
                 type="button"
                 className={cn(
-                  "inline-flex size-7 items-center justify-center rounded-md text-xs font-bold tabular-nums transition-colors",
+                  "inline-flex size-7 items-center justify-center rounded-sm text-xs font-bold tabular-nums transition-colors",
                   sCfg.className,
                   status === s && "ring-2 ring-offset-1"
                 )}

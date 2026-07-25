@@ -23,18 +23,12 @@ function ensureOrganizationRoleColumn() {
   ensureOrganizationRoleColumnPromise ??= pool
     .query(
       `ALTER TABLE students
-       ADD COLUMN IF NOT EXISTS organization_role text DEFAULT 'none';
-
-       UPDATE students
-       SET organization_role = 'sekretaris'
-       WHERE is_chief = true
-         AND (organization_role IS NULL OR organization_role = 'none');
-
-       UPDATE students
-       SET organization_role = 'sekretaris'
-       WHERE organization_role = 'class_captain'`
+       ADD COLUMN IF NOT EXISTS organization_role text DEFAULT 'none';`
     )
     .then(() => undefined)
+    .catch((err) => {
+      console.warn("ensureOrganizationRoleColumn warning:", err?.message || err)
+    })
 
   return ensureOrganizationRoleColumnPromise
 }
@@ -44,19 +38,12 @@ let ensureIsOsisColumnPromise: Promise<void> | null = null
 function ensureIsOsisColumn() {
   ensureIsOsisColumnPromise ??= pool
     .query(
-      `ALTER TABLE students ADD COLUMN IF NOT EXISTS is_osis boolean DEFAULT false;
-
-       UPDATE students
-       SET is_osis = true
-       WHERE organization_role = 'osis'
-         AND is_osis IS DISTINCT FROM true;
-
-       UPDATE students
-       SET is_osis = true
-       WHERE organization_role = 'osis,sekretaris'
-         AND is_osis IS DISTINCT FROM true;`
+      `ALTER TABLE students ADD COLUMN IF NOT EXISTS is_osis boolean DEFAULT false;`
     )
     .then(() => undefined)
+    .catch((err) => {
+      console.warn("ensureIsOsisColumn warning:", err?.message || err)
+    })
 
   return ensureIsOsisColumnPromise
 }
@@ -70,15 +57,54 @@ function normalizeOrganizationRole(value: unknown, isChief: boolean) {
 
 export async function GET(request: NextRequest) {
   try {
-    await ensureOrganizationRoleColumn()
-    await ensureIsOsisColumn()
+    void ensureOrganizationRoleColumn()
+    void ensureIsOsisColumn()
 
     const showDeleted = request.nextUrl.searchParams.get("deleted") === "true"
 
     const result = await pool.query(
       showDeleted
-        ? `SELECT ${studentSelect} FROM students WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC`
-        : `SELECT ${studentSelect} FROM students WHERE deleted_at IS NULL AND status = 'aktif' ORDER BY created_at DESC`
+        ? `SELECT s.id, s.name, s.nis, s.nisn, s.email, s.classroom_id, s.gender,
+             s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
+             s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob,
+             0::int AS late_count,
+             0::int AS total_points
+           FROM students s
+           WHERE s.deleted_at IS NOT NULL
+           ORDER BY s.deleted_at DESC`
+        : `WITH violation_points AS (
+             SELECT v.student_id, COALESCE(SUM(COALESCE(v.points, vt.points)), 0)::int AS total
+             FROM violations v
+             JOIN violation_types vt ON vt.id = v.violation_type_id AND vt.deleted_at IS NULL
+             WHERE v.deleted_at IS NULL
+             GROUP BY v.student_id
+           ),
+           reward_points AS (
+             SELECT r.student_id, COALESCE(SUM(COALESCE(r.points, rt.points)), 0)::int AS total
+             FROM rewards r
+             JOIN reward_types rt ON rt.id = r.reward_type_id AND rt.deleted_at IS NULL
+             WHERE r.deleted_at IS NULL
+             GROUP BY r.student_id
+           ),
+           late_counts AS (
+             SELECT v.student_id, COUNT(*)::int AS total_late
+             FROM violations v
+             JOIN violation_types vt ON vt.id = v.violation_type_id AND vt.deleted_at IS NULL
+             WHERE v.deleted_at IS NULL
+               AND (v.violation_type_id = 1 OR lower(vt.name) LIKE '%terlambat%')
+             GROUP BY v.student_id
+           )
+           SELECT s.id, s.name, s.nis, s.nisn, s.email, s.classroom_id, s.gender,
+                s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
+                s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob,
+                COALESCE(late_counts.total_late, 0)::int AS late_count,
+                (COALESCE(vp.total, 0) - COALESCE(rp.total, 0))::int AS total_points
+           FROM students s
+           LEFT JOIN late_counts ON late_counts.student_id = s.id
+           LEFT JOIN violation_points vp ON vp.student_id = s.id
+           LEFT JOIN reward_points rp ON rp.student_id = s.id
+           WHERE s.deleted_at IS NULL AND s.status = 'aktif'
+           ORDER BY s.created_at DESC`
     )
 
     return NextResponse.json(result.rows)

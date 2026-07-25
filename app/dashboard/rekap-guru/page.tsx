@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState, type ComponentType } from "react"
 import {
+  AlertTriangleIcon,
   ArrowDownRightIcon,
   ArrowUpRightIcon,
   BookOpenIcon,
@@ -658,6 +659,12 @@ export default function RekapGuruPage() {
           entries: c.schedule[scheduleDay] || [],
         }))
         .filter((c) => c.entries.length > 0)
+        .sort((a, b) =>
+          a.name.localeCompare(b.name, "id", {
+            numeric: true,
+            sensitivity: "base",
+          })
+        )
     }
     if (sData.schedule) {
       const id = Number(selectedClassroom)
@@ -676,6 +683,38 @@ export default function RekapGuruPage() {
     () => schedules.reduce((s, c) => s + c.entries.length, 0),
     [schedules]
   )
+
+  const scheduleSummary = useMemo(() => {
+    if (!sData || !sData.all || !sData.classrooms) {
+      return {
+        totalClassrooms: classrooms.length,
+        filledClassrooms: [] as ClassroomOption[],
+        emptyClassrooms: [] as ClassroomOption[],
+      }
+    }
+
+    const filled: ClassroomOption[] = []
+    const empty: ClassroomOption[] = []
+
+    const sorted = [...classrooms].sort((a, b) =>
+      a.name.localeCompare(b.name, "id", { numeric: true, sensitivity: "base" })
+    )
+
+    for (const c of sorted) {
+      const entries = sData.classrooms[c.id]?.schedule[scheduleDay] || []
+      if (entries.length > 0) {
+        filled.push(c)
+      } else {
+        empty.push(c)
+      }
+    }
+
+    return {
+      totalClassrooms: classrooms.length,
+      filledClassrooms: filled,
+      emptyClassrooms: empty,
+    }
+  }, [sData, scheduleDay, classrooms])
 
   // ── Actions ──
   function setPreset(p: "today" | "week" | "month") {
@@ -944,6 +983,55 @@ export default function RekapGuruPage() {
           {/* ═══ JADWAL TAB ═══ */}
           {activeTab === "jadwal" && (
             <div className="flex flex-col gap-4">
+              {/* Compact Status Summary Bar Pembuatan Jadwal Kelas */}
+              {!sLoading && sData && sData.all && selectedClassroom === "all" && (
+                <Card className="border-border/80 shadow-2xs">
+                  <CardContent className="flex flex-col gap-2 p-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex size-6 items-center justify-center rounded-lg bg-emerald-500/15 text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                          {scheduleSummary.filledClassrooms.length}/{scheduleSummary.totalClassrooms}
+                        </span>
+                        <span className="font-bold text-foreground">
+                          Kelengkapan Jadwal Hari {DAYS[scheduleDay]}
+                        </span>
+                        <Badge className="bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold text-[10px] px-2 py-0">
+                          {scheduleSummary.totalClassrooms > 0
+                            ? Math.round((scheduleSummary.filledClassrooms.length / scheduleSummary.totalClassrooms) * 100)
+                            : 0}% Terisi
+                        </Badge>
+                      </div>
+
+                      {scheduleSummary.emptyClassrooms.length > 0 ? (
+                        <span className="font-bold text-amber-600 dark:text-amber-400">
+                          {scheduleSummary.emptyClassrooms.length} Kelas Belum Mengisi
+                        </span>
+                      ) : (
+                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                          Semua Kelas Terisi
+                        </span>
+                      )}
+                    </div>
+
+                    {/* High-density inline list for missing classes */}
+                    {scheduleSummary.emptyClassrooms.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/60">
+                        <span className="text-[11px] font-extrabold tracking-wider uppercase text-muted-foreground mr-1">
+                          Belum Mengisi:
+                        </span>
+                        {scheduleSummary.emptyClassrooms.map((c) => (
+                          <Badge
+                            key={c.id}
+                            className="bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-bold px-2 py-0.5 hover:bg-amber-500/20 rounded-md"
+                          >
+                            {c.name}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
               <Card size="sm">
                 <CardHeader className="border-b pb-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -981,56 +1069,63 @@ export default function RekapGuruPage() {
                       description={`Jadwal guru belum diatur untuk hari ${DAYS[scheduleDay]}${selectedClassroom !== "all" ? ` di kelas ${classroomLabel}` : ""}.`}
                     />
                   ) : (
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="divide-y divide-border/60 rounded-xl border bg-card shadow-2xs overflow-hidden">
                       {schedules.map((cls) => (
-                        <Card key={cls.id} size="sm" className="bg-muted/20">
-                          <CardHeader className="pb-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <CardTitle className="text-sm">
-                                {cls.name}
-                              </CardTitle>
-                              <Badge
-                                variant="secondary"
-                                className="rounded-full"
+                        <div
+                          key={cls.id}
+                          className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between hover:bg-muted/20 transition-colors"
+                        >
+                          {/* Nama Kelas */}
+                          <div className="flex items-center gap-2 sm:w-36 shrink-0">
+                            <span className="font-extrabold text-sm text-foreground">
+                              {cls.name}
+                            </span>
+                            <Badge
+                              variant="secondary"
+                              className="rounded-md text-[10px] font-bold px-1.5 py-0"
+                            >
+                              {cls.entries.length} guru
+                            </Badge>
+                          </div>
+
+                          {/* Chips Guru & Mapel */}
+                          <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                            {cls.entries.map((e) => (
+                              <div
+                                key={e.id}
+                                className="group flex items-center gap-2 rounded-lg border bg-muted/30 px-2.5 py-1 text-xs hover:border-primary/40 hover:bg-muted/60 transition-all"
                               >
-                                {cls.entries.length} guru
-                              </Badge>
-                            </div>
-                          </CardHeader>
-                          <CardContent className="pt-0">
-                            <div className="divide-y divide-border/60">
-                              {cls.entries.map((e) => (
-                                <div
-                                  key={e.id}
-                                  className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0"
-                                >
-                                  <Avatar size="sm">
-                                    <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
-                                      {initials(e.teacher_name)}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-medium">
-                                      {e.teacher_name}
-                                    </p>
-                                    <p className="truncate text-xs text-muted-foreground">
-                                      {e.subject || "Mapel belum diisi"}
-                                    </p>
-                                  </div>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
-                                    onClick={() => handleDeleteSchedule(e.id)}
-                                    aria-label={`Hapus jadwal ${e.teacher_name}`}
+                                <Avatar className="size-5 shrink-0">
+                                  <AvatarFallback className="bg-primary/10 text-[9px] font-extrabold text-primary">
+                                    {initials(e.teacher_name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="flex items-center gap-1 min-w-0">
+                                  <span
+                                    className="font-semibold text-foreground truncate max-w-[130px]"
+                                    title={e.teacher_name}
                                   >
-                                    <Trash2Icon className="size-3.5" />
-                                  </Button>
+                                    {e.teacher_name}
+                                  </span>
+                                  <span
+                                    className="text-[11px] text-muted-foreground truncate max-w-[110px]"
+                                    title={e.subject || "Mapel belum diisi"}
+                                  >
+                                    ({e.subject || "Mapel -"})
+                                  </span>
                                 </div>
-                              ))}
-                            </div>
-                          </CardContent>
-                        </Card>
+                                <button
+                                  onClick={() => handleDeleteSchedule(e.id)}
+                                  className="opacity-50 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity ml-1 p-0.5 rounded hover:bg-destructive/10"
+                                  title={`Hapus jadwal ${e.teacher_name}`}
+                                  aria-label={`Hapus jadwal ${e.teacher_name}`}
+                                >
+                                  <Trash2Icon className="size-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}
@@ -1550,70 +1645,90 @@ export default function RekapGuruPage() {
                           </Badge>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2">
-                          {(
-                            [
-                              ["hadir", ts.hadir],
-                              ["tugas", ts.tugas],
-                              ["tidak_hadir", ts.tidak_hadir],
-                            ] as const
-                          ).map(([key, val]) => {
-                            const cfg = STATUS[key]
-                            const Icon = cfg.icon
-                            return (
-                              <div
-                                key={key}
-                                className={cn(
-                                  "rounded-lg px-2 py-2 text-center",
-                                  cfg.bg
-                                )}
-                              >
-                                <Icon
-                                  className={cn("mx-auto size-3.5", cfg.color)}
-                                />
-                                <p
-                                  className={cn(
-                                    "mt-1 text-sm font-semibold tabular-nums",
-                                    cfg.color
-                                  )}
-                                >
-                                  {formatNumber(val)}
-                                </p>
-                                <p className="text-[10px] text-muted-foreground">
-                                  {"shortLabel" in cfg
-                                    ? cfg.shortLabel
-                                    : cfg.label}
-                                </p>
-                              </div>
-                            )
-                          })}
-                        </div>
+                        {(() => {
+                          const pctHadir =
+                            ts.total > 0
+                              ? Math.round((ts.hadir / ts.total) * 100)
+                              : 0
+                          const pctTugas =
+                            ts.total > 0
+                              ? Math.round((ts.tugas / ts.total) * 100)
+                              : 0
+                          const pctTidakHadir =
+                            ts.total > 0
+                              ? Math.round((ts.tidak_hadir / ts.total) * 100)
+                              : 0
 
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span className="text-muted-foreground">
-                              Tingkat hadir
-                            </span>
-                            <span
-                              className={cn("font-semibold", rateTone(ts.rate))}
-                            >
-                              {ts.rate}%
-                            </span>
-                          </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                            <div
-                              className={cn(
-                                "h-full rounded-full transition-all",
-                                ts.rate >= 90
-                                  ? "bg-attendance-present"
-                                  : ts.rate >= 70
-                                    ? "bg-primary"
-                                    : "bg-destructive"
-                              )}
-                              style={{ width: `${ts.rate}%` }}
-                            />
-                          </div>
-                        </div>
+                          return (
+                            <>
+                              <div className="grid grid-cols-3 gap-2">
+                                {(
+                                  [
+                                    ["hadir", ts.hadir, pctHadir],
+                                    ["tugas", ts.tugas, pctTugas],
+                                    ["tidak_hadir", ts.tidak_hadir, pctTidakHadir],
+                                  ] as const
+                                ).map(([key, val, pct]) => {
+                                  const cfg = STATUS[key]
+                                  const Icon = cfg.icon
+                                  return (
+                                    <div
+                                      key={key}
+                                      className={cn(
+                                        "flex flex-col items-center rounded-xl p-2 text-center transition-all",
+                                        cfg.bg
+                                      )}
+                                    >
+                                      <Icon
+                                        className={cn("size-3.5", cfg.color)}
+                                      />
+                                      <p
+                                        className={cn(
+                                          "mt-1 text-sm font-extrabold tabular-nums",
+                                          cfg.color
+                                        )}
+                                      >
+                                        {pct}%
+                                      </p>
+                                      <p className="text-[10px] font-semibold text-muted-foreground">
+                                        {formatNumber(val)}{" "}
+                                        {"shortLabel" in cfg
+                                          ? cfg.shortLabel
+                                          : cfg.label}
+                                      </p>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between text-[10px] font-medium text-muted-foreground">
+                                  <span>Proporsi Kehadiran</span>
+                                  <span className="font-bold tabular-nums text-foreground">
+                                    Hadir {pctHadir}% · Tugas {pctTugas}% · Tdk Hadir {pctTidakHadir}%
+                                  </span>
+                                </div>
+                                <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                                  <div
+                                    className="bg-attendance-present transition-all"
+                                    style={{ width: `${pctHadir}%` }}
+                                    title={`Hadir: ${pctHadir}%`}
+                                  />
+                                  <div
+                                    className="bg-attendance-sick transition-all"
+                                    style={{ width: `${pctTugas}%` }}
+                                    title={`Tugas: ${pctTugas}%`}
+                                  />
+                                  <div
+                                    className="bg-destructive transition-all"
+                                    style={{ width: `${pctTidakHadir}%` }}
+                                    title={`Tidak Hadir: ${pctTidakHadir}%`}
+                                  />
+                                </div>
+                              </div>
+                            </>
+                          )
+                        })()}
                       </CardContent>
                     </Card>
                   ))}

@@ -436,16 +436,32 @@ export default function WhatsAppSettingsPage() {
 
                   <div className="rounded-sm border bg-muted/30 p-4">
                     <Label className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      Cron Job URL
+                      Cron Job URL — Laporan Harian
                     </Label>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Gunakan URL ini di cron-job.org atau penjadwal lainnya.
-                      Setel toggle otomasi di atas ke aktif agar cron berjalan.
+                      Kirim rekap absensi ke setiap wali kelas otomatis setiap
+                      hari. Setel di cron-job.org dengan jadwal harian.
                     </p>
                     <code className="mt-2 block rounded-sm bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
                       {typeof window !== "undefined"
                         ? `${window.location.origin}/api/cron/daily-report?key=rahasia123`
                         : "https://domainkamu.com/api/cron/daily-report?key=rahasia123"}
+                    </code>
+                  </div>
+
+                  <div className="rounded-sm border bg-muted/30 p-4">
+                    <Label className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      Cron Job URL — Pengingat Absensi
+                    </Label>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Kirim pengingat ke grup jika ada kelas yang belum absen,
+                      dijalankan setiap jam. Otomatis berhenti jika semua kelas
+                      sudah absen.
+                    </p>
+                    <code className="mt-2 block rounded-sm bg-background px-3 py-2 font-mono text-xs break-all text-foreground">
+                      {typeof window !== "undefined"
+                        ? `${window.location.origin}/api/cron/remind-missing?key=rahasia123`
+                        : "https://domainkamu.com/api/cron/remind-missing?key=rahasia123"}
                     </code>
                   </div>
                 </CardContent>

@@ -149,4 +149,68 @@ curl "https://nama-domain.com/api/cron/daily-report?key=rahasia123"
 
 ---
 
+---
+
+## ⏰ Cronjob Pengingat Kelas Belum Absen
+
+Selain laporan harian, ada cronjob **pengingat otomatis** yang berjalan setiap jam untuk mengecek kelas yang belum menginput presensi.
+
+### Endpoint
+
+| Item | Detail |
+|------|--------|
+| **Title** | `Pengingat Absensi (Setiap Jam)` |
+| **URL** | `https://nama-domain.com/api/cron/remind-missing?key=rahasia123` |
+| **Execution schedule** | **Every hour** at minute `0` |
+| **Time zone** | **Asia/Jakarta (UTC+7)** |
+
+### Cara Kerja
+
+1. Cronjob dipanggil **setiap jam**
+2. Sistem mengecek kelas mana yang **belum lengkap** presensinya untuk hari ini
+3. Jika ada kelas yang belum absen → kirim pengingat ke grup WhatsApp tujuan
+4. Jika **semua kelas sudah absen** → tidak ada pesan dikirim (otomatis berhenti)
+
+### Target Pengiriman
+
+Pesan dikirim ke (prioritas):
+1. **Environment variable** `CRON_REMIND_GROUP` (jika diisi)
+2. **Nomor Target Test** dari pengaturan WhatsApp
+3. Grup bawaan aplikasi
+
+### Test Manual
+
+Via browser:
+```
+https://nama-domain.com/api/cron/remind-missing?key=rahasia123
+```
+
+Via curl:
+```bash
+curl "https://nama-domain.com/api/cron/remind-missing?key=rahasia123"
+```
+
+### Response jika ada kelas belum absen:
+```json
+{
+  "success": true,
+  "date": "2026-07-06",
+  "total_missing_classes": 3,
+  "total_missing_students": 15
+}
+```
+
+### Response jika semua sudah absen:
+```json
+{
+  "success": true,
+  "date": "2026-07-06",
+  "total_missing_classes": 0,
+  "total_missing_students": 0,
+  "message": "Semua kelas sudah absen, tidak ada pengingat dikirim"
+}
+```
+
+---
+
 > **Catatan:** Dokumen ini dibuat pada 6 Juli 2026. Setting cronjob bisa dilakukan kapan saja setelah liburan selesai dan aplikasi sudah di-deploy. 😊

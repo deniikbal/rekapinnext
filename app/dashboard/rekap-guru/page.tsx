@@ -2,24 +2,26 @@
 
 import { Fragment, useMemo, useState, type ComponentType } from "react"
 import {
-  AlertTriangleIcon,
   ArrowDownRightIcon,
+  ArrowUpDownIcon,
   ArrowUpRightIcon,
   BookOpenIcon,
   CalendarCheckIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
   DownloadIcon,
-  FilterIcon,
   GitCompareArrowsIcon,
   GraduationCapIcon,
   Grid3x3Icon,
   HistoryIcon,
   Loader2Icon,
+  MedalIcon,
   SchoolIcon,
   SearchIcon,
   SendIcon,
   Trash2Icon,
+  TrendingDownIcon,
+  TrendingUpIcon,
   UsersIcon,
   XCircleIcon,
 } from "lucide-react"
@@ -36,7 +38,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -45,6 +46,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -169,6 +179,8 @@ type StatusKey = keyof typeof STATUS
 
 const STATUS_PRIORITY: StatusKey[] = ["tidak_hadir", "tugas", "hadir"]
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+
 const TAB_ITEMS = [
   { value: "jadwal", label: "Jadwal", icon: CalendarDaysIcon },
   { value: "rekap", label: "Rekap", icon: HistoryIcon },
@@ -216,6 +228,18 @@ function formatDateShort(dateStr: string) {
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("id-ID").format(value)
+}
+
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+  return range
 }
 
 function initials(name: string) {
@@ -277,14 +301,14 @@ function DateRangeInputs({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1.5 rounded-sm border border-border bg-background px-2 py-1">
+      <div className="flex h-8 items-center gap-1.5 rounded-sm border border-border bg-background px-2">
         <CalendarDaysIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <input
           type="date"
           value={startDate}
           max={endDate}
           onChange={(e) => onStartChange(e.target.value)}
-          className="h-7 w-[8.5rem] bg-transparent text-xs font-medium outline-none"
+          className="h-full w-[8.5rem] bg-transparent text-xs font-medium outline-none"
           aria-label="Tanggal mulai"
         />
         <span className="text-xs text-muted-foreground">s/d</span>
@@ -294,7 +318,7 @@ function DateRangeInputs({
           min={startDate}
           max={today}
           onChange={(e) => onEndChange(e.target.value)}
-          className="h-7 w-[8.5rem] bg-transparent text-xs font-medium outline-none"
+          className="h-full w-[8.5rem] bg-transparent text-xs font-medium outline-none"
           aria-label="Tanggal akhir"
         />
       </div>
@@ -363,6 +387,14 @@ export default function RekapGuruPage() {
   const [statusFilter, setStatusFilter] = useState<StatusKey | "all">("all")
   const [showComparison, setShowComparison] = useState(false)
   const [sendingReminder, setSendingReminder] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  const [guruSort, setGuruSort] = useState<"rate-asc" | "rate-desc" | "name" | "absen">("rate-asc")
+  const [guruPerfFilter, setGuruPerfFilter] = useState<"all" | "baik" | "cukup" | "perlu">("all")
+  const [guruPage, setGuruPage] = useState(1)
+  const [guruPageSize, setGuruPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const qc = useQueryClient()
@@ -552,15 +584,77 @@ export default function RekapGuruPage() {
     }))
   }, [data, search, statusFilter])
 
-  const filteredEntryCount = useMemo(
+  const flatEntries = useMemo(() => {
+    return filtered.flatMap((dg) =>
+      dg.classrooms.flatMap((c) =>
+        c.entries.map((e) => ({
+          ...e,
+          date: dg.date,
+          classroom_name: c.classroom_name,
+        }))
+      )
+    )
+  }, [filtered])
+
+  const filteredEntryCount = flatEntries.length
+  const totalPages = Math.max(1, Math.ceil(filteredEntryCount / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const pageRange = buildPageRange(safePage, totalPages)
+  const paginatedEntries = useMemo(
     () =>
-      filtered.reduce(
-        (sum, dg) =>
-          sum + dg.classrooms.reduce((s, c) => s + c.entries.length, 0),
-        0
-      ),
-    [filtered]
+      flatEntries.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [flatEntries, safePage, pageSize]
   )
+  const paginationFrom =
+    filteredEntryCount === 0 ? 0 : (safePage - 1) * pageSize + 1
+  const paginationTo = Math.min(safePage * pageSize, filteredEntryCount)
+
+  const paginatedGroups = useMemo(() => {
+    const groups: {
+      date: string
+      entries: (TeacherEntry & { classroom_name: string })[]
+    }[] = []
+    for (const entry of paginatedEntries) {
+      const key = String(entry.date).slice(0, 10)
+      const last = groups[groups.length - 1]
+      if (last && String(last.date).slice(0, 10) === key) {
+        last.entries.push(entry)
+      } else {
+        groups.push({ date: entry.date, entries: [entry] })
+      }
+    }
+    return groups
+  }, [paginatedEntries])
+
+  function handleRekapSearchChange(value: string) {
+    setSearch(value)
+    setPage(1)
+  }
+
+  function handleRekapStatusFilter(next: StatusKey | "all") {
+    setStatusFilter(next)
+    setPage(1)
+  }
+
+  function handlePageSizeChange(value: string | null) {
+    if (!value) return
+    setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setPage(1)
+  }
+
+  function handleRekapPreset(p: "today" | "week" | "month") {
+    setPage(1)
+    setPreset(p)
+  }
+
+  function handleRekapDateChange(
+    kind: "start" | "end",
+    value: string
+  ) {
+    setPage(1)
+    if (kind === "start") setStartDate(value)
+    else setEndDate(value)
+  }
 
   // ── Derived: teacher stats ──
   const teacherStats = useMemo((): TeacherStat[] => {
@@ -600,9 +694,125 @@ export default function RekapGuruPage() {
 
   const filteredTeachers = useMemo(() => {
     const q = search.toLowerCase().trim()
-    if (!q) return teacherStats
-    return teacherStats.filter((t) => t.teacher_name.toLowerCase().includes(q))
-  }, [teacherStats, search])
+    let list = teacherStats
+    if (q) {
+      list = list.filter((t) => t.teacher_name.toLowerCase().includes(q))
+    }
+    if (guruPerfFilter === "baik") list = list.filter((t) => t.rate >= 90)
+    else if (guruPerfFilter === "cukup")
+      list = list.filter((t) => t.rate >= 70 && t.rate < 90)
+    else if (guruPerfFilter === "perlu") list = list.filter((t) => t.rate < 70)
+
+    const sorted = [...list]
+    if (guruSort === "rate-asc") {
+      sorted.sort((a, b) => a.rate - b.rate || b.tidak_hadir - a.tidak_hadir)
+    } else if (guruSort === "rate-desc") {
+      sorted.sort((a, b) => b.rate - a.rate || a.tidak_hadir - b.tidak_hadir)
+    } else if (guruSort === "absen") {
+      sorted.sort(
+        (a, b) =>
+          b.tidak_hadir - a.tidak_hadir || a.rate - b.rate || a.teacher_name.localeCompare(b.teacher_name, "id")
+      )
+    } else {
+      sorted.sort((a, b) => a.teacher_name.localeCompare(b.teacher_name, "id"))
+    }
+    return sorted
+  }, [teacherStats, search, guruSort, guruPerfFilter])
+
+  const guruTotalPages = Math.max(
+    1,
+    Math.ceil(filteredTeachers.length / guruPageSize)
+  )
+  const guruSafePage = Math.min(guruPage, guruTotalPages)
+  const guruPageRange = buildPageRange(guruSafePage, guruTotalPages)
+  const paginatedTeachers = useMemo(
+    () =>
+      filteredTeachers.slice(
+        (guruSafePage - 1) * guruPageSize,
+        guruSafePage * guruPageSize
+      ),
+    [filteredTeachers, guruSafePage, guruPageSize]
+  )
+  const guruPaginationFrom =
+    filteredTeachers.length === 0
+      ? 0
+      : (guruSafePage - 1) * guruPageSize + 1
+  const guruPaginationTo = Math.min(
+    guruSafePage * guruPageSize,
+    filteredTeachers.length
+  )
+
+  function handleGuruSearchChange(value: string) {
+    setSearch(value)
+    setGuruPage(1)
+  }
+
+  function handleGuruSortChange(
+    value: "rate-asc" | "rate-desc" | "name" | "absen"
+  ) {
+    setGuruSort(value)
+    setGuruPage(1)
+  }
+
+  function handleGuruPerfFilter(
+    next: "all" | "baik" | "cukup" | "perlu"
+  ) {
+    setGuruPerfFilter(next)
+    setGuruPage(1)
+  }
+
+  function handleGuruPageSizeChange(value: string | null) {
+    if (!value) return
+    setGuruPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
+    setGuruPage(1)
+  }
+
+  function handleGuruPreset(p: "today" | "week" | "month") {
+    setGuruPage(1)
+    setPreset(p)
+  }
+
+  function handleGuruDateChange(kind: "start" | "end", value: string) {
+    setGuruPage(1)
+    if (kind === "start") setStartDate(value)
+    else setEndDate(value)
+  }
+
+  const guruEvalSummary = useMemo(() => {
+    const total = teacherStats.length
+    if (total === 0) {
+      return {
+        total: 0,
+        avgRate: 0,
+        baik: 0,
+        cukup: 0,
+        perlu: 0,
+        totalAbsen: 0,
+        top: null as TeacherStat | null,
+        bottom: null as TeacherStat | null,
+      }
+    }
+    const baik = teacherStats.filter((t) => t.rate >= 90).length
+    const cukup = teacherStats.filter((t) => t.rate >= 70 && t.rate < 90).length
+    const perlu = teacherStats.filter((t) => t.rate < 70).length
+    const avgRate = Math.round(
+      teacherStats.reduce((s, t) => s + t.rate, 0) / total
+    )
+    const totalAbsen = teacherStats.reduce((s, t) => s + t.tidak_hadir, 0)
+    const byRate = [...teacherStats].sort(
+      (a, b) => b.rate - a.rate || a.tidak_hadir - b.tidak_hadir
+    )
+    return {
+      total,
+      avgRate,
+      baik,
+      cukup,
+      perlu,
+      totalAbsen,
+      top: byRate[0] ?? null,
+      bottom: byRate[byRate.length - 1] ?? null,
+    }
+  }, [teacherStats])
 
   const teacherCount = teacherStats.length
   const dayCount = data?.dates.length ?? 0
@@ -856,42 +1066,35 @@ export default function RekapGuruPage() {
   return (
     <DashboardShell>
       <TooltipProvider>
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-          {/* Header */}
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 md:px-6 lg:px-8">
+          {/* ── Header row ── */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-primary/10 ring-1 ring-primary/15">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10">
                 <GraduationCapIcon className="size-5 text-primary" />
               </div>
-              <div className="space-y-1.5">
+              <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+                  <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
                     Rekap Kehadiran Guru
                   </h1>
-                  <Badge
-                    variant="secondary"
-                    className="rounded-full font-medium"
-                  >
+                  <span className="rounded-sm border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                     {classroomLabel}
-                  </Badge>
+                  </span>
                 </div>
-                <p className="max-w-2xl text-sm text-muted-foreground">
-                  Pantau jadwal mengajar, rekap harian dari sekretaris kelas,
-                  serta pola kehadiran guru dalam satu tampilan.
-                </p>
                 {activeTab !== "jadwal" && (
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
                       <CalendarCheckIcon className="size-3.5" />
                       {formatDateShort(startDate)} – {formatDateShort(endDate)}
                     </span>
                     {!isLoading && grandTotal > 0 && (
                       <>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
+                        <span className="inline-flex items-center gap-1">
                           <UsersIcon className="size-3.5" />
                           {formatNumber(teacherCount)} guru
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
+                        <span className="inline-flex items-center gap-1">
                           <HistoryIcon className="size-3.5" />
                           {formatNumber(grandTotal)} rekam ·{" "}
                           {formatNumber(dayCount)} hari
@@ -902,23 +1105,22 @@ export default function RekapGuruPage() {
                 )}
               </div>
             </div>
-
             {(activeTab === "rekap" || activeTab === "guru") && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-9 gap-1.5"
+                  className="h-8 gap-1.5 text-xs"
                   onClick={handleExport}
                   disabled={!data || isLoading}
                 >
                   <DownloadIcon className="size-3.5" />
-                  Export Excel
+                  Export
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-9 gap-1.5"
+                  className="h-8 gap-1.5 text-xs"
                   onClick={handleSendReminder}
                   disabled={sendingReminder}
                 >
@@ -931,896 +1133,1026 @@ export default function RekapGuruPage() {
                 </Button>
               </div>
             )}
-          </section>
+          </div>
 
-          {/* Toolbar: classroom + tabs */}
-          <Card size="sm" className="shadow-sm">
-            <CardContent className="flex flex-col gap-3 px-4 py-1 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex size-8 items-center justify-center rounded-sm bg-muted">
-                  <SchoolIcon className="size-4 text-muted-foreground" />
-                </div>
-                <div className="w-full min-w-[11rem] sm:w-48">
-                  <Select
-                    value={selectedClassroom}
-                    onValueChange={setSelectedClassroom}
-                  >
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue placeholder="Semua kelas" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Semua kelas</SelectItem>
-                      {classrooms.map((c) => (
-                        <SelectItem key={c.id} value={String(c.id)}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+          {/* ── Toolbar: classroom + tabs ── */}
+          <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <SchoolIcon className="size-4 shrink-0 text-muted-foreground" />
+              <div className="w-full min-w-[11rem] sm:w-44">
+                <Select
+                  value={selectedClassroom}
+                  onValueChange={setSelectedClassroom}
+                >
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Semua kelas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Semua kelas</SelectItem>
+                    {classrooms.map((c) => (
+                      <SelectItem key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="h-auto w-full flex-wrap justify-start gap-0.5 sm:w-auto">
-                  {TAB_ITEMS.map((tab) => {
-                    const Icon = tab.icon
-                    return (
-                      <TabsTrigger
-                        key={tab.value}
-                        value={tab.value}
-                        className="gap-1.5 px-3 text-xs sm:text-sm"
-                      >
-                        <Icon className="size-3.5" />
-                        {tab.label}
-                      </TabsTrigger>
-                    )
-                  })}
-                </TabsList>
-              </Tabs>
-            </CardContent>
-          </Card>
+            </div>
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="h-8 gap-0.5">
+                {TAB_ITEMS.map((tab) => {
+                  const Icon = tab.icon
+                  return (
+                    <TabsTrigger
+                      key={tab.value}
+                      value={tab.value}
+                      className="gap-1.5 px-2.5 text-xs"
+                    >
+                      <Icon className="size-3.5" />
+                      {tab.label}
+                    </TabsTrigger>
+                  )
+                })}
+              </TabsList>
+            </Tabs>
+          </div>
 
           {/* ═══ JADWAL TAB ═══ */}
           {activeTab === "jadwal" && (
-            <div className="flex flex-col gap-4">
-              {/* Compact Status Summary Bar Pembuatan Jadwal Kelas */}
+            <section className="flex flex-col gap-4">
+              {/* Progress ringkasan */}
               {!sLoading && sData && sData.all && selectedClassroom === "all" && (
-                <Card className="border-border/80 shadow-2xs">
-                  <CardContent className="flex flex-col gap-2 p-3 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="flex size-6 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-black text-emerald-600 dark:text-emerald-400">
-                          {scheduleSummary.filledClassrooms.length}/{scheduleSummary.totalClassrooms}
-                        </span>
-                        <span className="font-bold text-foreground">
-                          Kelengkapan Jadwal Hari {DAYS[scheduleDay]}
-                        </span>
-                        <Badge className="bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold text-[10px] px-2 py-0">
-                          {scheduleSummary.totalClassrooms > 0
-                            ? Math.round((scheduleSummary.filledClassrooms.length / scheduleSummary.totalClassrooms) * 100)
-                            : 0}% Terisi
-                        </Badge>
-                      </div>
-
-                      {scheduleSummary.emptyClassrooms.length > 0 ? (
-                        <span className="font-bold text-amber-600 dark:text-amber-400">
-                          {scheduleSummary.emptyClassrooms.length} Kelas Belum Mengisi
-                        </span>
-                      ) : (
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                          Semua Kelas Terisi
-                        </span>
-                      )}
+                <div className="rounded-sm border bg-card px-3 py-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex size-6 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        {scheduleSummary.filledClassrooms.length}/{scheduleSummary.totalClassrooms}
+                      </span>
+                      <span className="font-medium text-foreground">
+                        Kelengkapan Jadwal {DAYS[scheduleDay]}
+                      </span>
+                      <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        {scheduleSummary.totalClassrooms > 0
+                          ? Math.round((scheduleSummary.filledClassrooms.length / scheduleSummary.totalClassrooms) * 100)
+                          : 0}%
+                      </span>
                     </div>
-
-                    {/* High-density inline list for missing classes */}
-                    {scheduleSummary.emptyClassrooms.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/60">
-                        <span className="text-[11px] font-extrabold tracking-wider uppercase text-muted-foreground mr-1">
-                          Belum Mengisi:
-                        </span>
-                        {scheduleSummary.emptyClassrooms.map((c) => (
-                          <Badge
-                            key={c.id}
-                            className="bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] font-bold px-2 py-0.5 hover:bg-amber-500/20 rounded-sm"
-                          >
-                            {c.name}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-              <Card size="sm">
-                <CardHeader className="border-b pb-3">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <CardTitle>Jadwal Mengajar</CardTitle>
-                      <CardDescription>
-                        Jadwal guru per hari kerja
-                        {scheduleTeacherCount > 0
-                          ? ` · ${formatNumber(scheduleTeacherCount)} entri`
-                          : ""}
-                      </CardDescription>
-                    </div>
-                    <div className="flex w-full gap-1 sm:w-auto">
-                      {[1, 2, 3, 4, 5].map((day) => (
-                        <Button
-                          key={day}
-                          variant={scheduleDay === day ? "default" : "outline"}
-                          size="sm"
-                          className="h-9 flex-1 text-xs font-medium sm:min-w-16 sm:flex-none"
-                          onClick={() => setScheduleDay(day)}
-                        >
-                          {DAYS[day]}
-                        </Button>
-                      ))}
-                    </div>
+                    <span className={cn(
+                      "font-medium",
+                      scheduleSummary.emptyClassrooms.length > 0
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    )}>
+                      {scheduleSummary.emptyClassrooms.length > 0
+                        ? `${scheduleSummary.emptyClassrooms.length} kelas belum isi`
+                        : "Semua kelas terisi"}
+                    </span>
                   </div>
-                </CardHeader>
-                <CardContent className="pt-4">
-                  {sLoading ? (
-                    <LoadingBlocks count={3} height="h-16" />
-                  ) : schedules.length === 0 ? (
-                    <EmptyState
-                      icon={CalendarDaysIcon}
-                      title="Belum ada jadwal"
-                      description={`Jadwal guru belum diatur untuk hari ${DAYS[scheduleDay]}${selectedClassroom !== "all" ? ` di kelas ${classroomLabel}` : ""}.`}
-                    />
-                  ) : (
-                    <div className="divide-y divide-border/60 rounded-sm border bg-card shadow-2xs overflow-hidden">
-                      {schedules.map((cls) => (
-                        <div
-                          key={cls.id}
-                          className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between hover:bg-muted/20 transition-colors"
-                        >
-                          {/* Nama Kelas */}
-                          <div className="flex items-center gap-2 sm:w-36 shrink-0">
-                            <span className="font-extrabold text-sm text-foreground">
-                              {cls.name}
-                            </span>
-                            <Badge
-                              variant="secondary"
-                              className="rounded-sm text-[10px] font-bold px-1.5 py-0"
-                            >
-                              {cls.entries.length} guru
-                            </Badge>
-                          </div>
-
-                          {/* Chips Guru & Mapel */}
-                          <div className="flex flex-wrap items-center gap-1.5 flex-1">
-                            {cls.entries.map((e) => (
-                              <div
-                                key={e.id}
-                                className="group flex items-center gap-2 rounded-sm border bg-muted/30 px-2.5 py-1 text-xs hover:border-primary/40 hover:bg-muted/60 transition-all"
-                              >
-                                <Avatar className="size-5 shrink-0">
-                                  <AvatarFallback className="bg-primary/10 text-[9px] font-extrabold text-primary">
-                                    {initials(e.teacher_name)}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <div className="flex items-center gap-1 min-w-0">
-                                  <span
-                                    className="font-semibold text-foreground truncate max-w-[130px]"
-                                    title={e.teacher_name}
-                                  >
-                                    {e.teacher_name}
-                                  </span>
-                                  <span
-                                    className="text-[11px] text-muted-foreground truncate max-w-[110px]"
-                                    title={e.subject || "Mapel belum diisi"}
-                                  >
-                                    ({e.subject || "Mapel -"})
-                                  </span>
-                                </div>
-                                <button
-                                  onClick={() => handleDeleteSchedule(e.id)}
-                                  className="opacity-50 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity ml-1 p-0.5 rounded hover:bg-destructive/10"
-                                  title={`Hapus jadwal ${e.teacher_name}`}
-                                  aria-label={`Hapus jadwal ${e.teacher_name}`}
-                                >
-                                  <Trash2Icon className="size-3" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+                  {scheduleSummary.emptyClassrooms.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1 border-t pt-2 text-[11px]">
+                      <span className="font-medium text-muted-foreground">Belum isi:</span>
+                      {scheduleSummary.emptyClassrooms.map((c) => (
+                        <span key={c.id} className="rounded-sm bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">{c.name}</span>
                       ))}
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              )}
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">Jadwal Mengajar</h2>
+                  {scheduleTeacherCount > 0 && (
+                    <span className="text-xs text-muted-foreground">{formatNumber(scheduleTeacherCount)} entri</span>
+                  )}
+                </div>
+                <div className="mb-3 flex gap-1">
+                  {[1, 2, 3, 4, 5].map((day) => (
+                    <Button
+                      key={day}
+                      variant={scheduleDay === day ? "default" : "outline"}
+                      size="sm"
+                      className="h-7 flex-1 text-[11px] font-medium sm:flex-none sm:px-3"
+                      onClick={() => setScheduleDay(day)}
+                    >
+                      {DAYS[day]}
+                    </Button>
+                  ))}
+                </div>
+                {sLoading ? (
+                  <LoadingBlocks count={3} height="h-12" />
+                ) : schedules.length === 0 ? (
+                  <EmptyState
+                    icon={CalendarDaysIcon}
+                    title="Belum ada jadwal"
+                    description={`Jadwal guru belum diatur untuk hari ${DAYS[scheduleDay]}${selectedClassroom !== "all" ? ` di kelas ${classroomLabel}` : ""}.`}
+                  />
+                ) : (
+                  <div className="divide-y rounded-sm border">
+                    {schedules.map((cls) => (
+                      <div key={cls.id} className="px-3 py-2.5 hover:bg-muted/30">
+                        <div className="mb-2 flex items-center gap-2">
+                          <span className="text-sm font-semibold">{cls.name}</span>
+                          <span className="rounded-sm bg-muted px-1.5 py-0 text-[10px] font-medium text-muted-foreground">
+                            {cls.entries.length} guru
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {cls.entries.map((e) => (
+                            <div
+                              key={e.id}
+                              className="group flex items-center gap-1.5 rounded-sm border bg-muted/20 px-2 py-1 text-xs"
+                            >
+                              <span className="font-medium">{e.teacher_name}</span>
+                              <span className="text-muted-foreground">
+                                {e.subject ? `(${e.subject})` : "(—)"}
+                              </span>
+                              <button
+                                onClick={() => handleDeleteSchedule(e.id)}
+                                className="ml-0.5 rounded-sm p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
+                                title={`Hapus jadwal ${e.teacher_name}`}
+                              >
+                                <Trash2Icon className="size-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
           {/* ═══ REKAP TAB ═══ */}
           {activeTab === "rekap" && (
-            <div className="flex flex-col gap-4">
-              {/* Filters */}
-              <Card size="sm">
-                <CardContent className="flex flex-col gap-3 px-4 py-1">
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      {datePresets}
-                      <DateRangeInputs
-                        startDate={startDate}
-                        endDate={endDate}
-                        today={today}
-                        onStartChange={setStartDate}
-                        onEndChange={setEndDate}
-                      />
+            <section className="flex flex-col gap-4">
+              <Card size="sm" className="border-0 bg-muted/40 ring-border/50">
+                <CardHeader className="border-b border-border/50">
+                  <CardTitle>Filter Rekap</CardTitle>
+                  <CardDescription>
+                    Atur rentang tanggal, pencarian, dan status kehadiran.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Periode
+                      </span>
+                      <Select
+                        value={activePreset ?? "custom"}
+                        onValueChange={(v) => {
+                          if (v === "today" || v === "week" || v === "month") {
+                            handleRekapPreset(v)
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-[140px] bg-background text-xs">
+                          <SelectValue placeholder="Pilih periode" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="today">Hari Ini</SelectItem>
+                          <SelectItem value="week">7 Hari</SelectItem>
+                          <SelectItem value="month">Bulan Ini</SelectItem>
+                          <SelectItem value="custom" disabled>
+                            Kustom
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-                        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <DateRangeInputs
+                      startDate={startDate}
+                      endDate={endDate}
+                      today={today}
+                      onStartChange={(v) => handleRekapDateChange("start", v)}
+                      onEndChange={(v) => handleRekapDateChange("end", v)}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Cari
+                      </span>
+                      <div className="relative">
+                        <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                         <Input
                           placeholder="Cari guru atau kelas..."
                           value={search}
-                          onChange={(e) => setSearch(e.target.value)}
-                          className="h-9 pl-8 text-sm"
+                          onChange={(e) => handleRekapSearchChange(e.target.value)}
+                          className="h-8 w-full bg-background pl-8 text-xs sm:w-52"
                         />
                       </div>
-                      <Button
-                        variant={showComparison ? "default" : "outline"}
-                        size="sm"
-                        className="h-9 gap-1.5"
-                        onClick={() => setShowComparison(!showComparison)}
-                      >
-                        <GitCompareArrowsIcon className="size-3.5" />
-                        Bandingkan
-                      </Button>
                     </div>
+                    <Button
+                      variant={showComparison ? "default" : "outline"}
+                      size="sm"
+                      className="h-8 gap-1 bg-background text-xs"
+                      onClick={() => setShowComparison(!showComparison)}
+                    >
+                      <GitCompareArrowsIcon className="size-3.5" />
+                      Bandingkan
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* KPI summary */}
+              {/* KPI cards = status filter */}
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                <Card className="relative overflow-hidden">
-                  <CardContent className="flex flex-col gap-3 px-4 pt-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground">
-                          Tingkat Kehadiran
-                        </p>
-                        {isLoading ? (
-                          <Skeleton className="mt-2 h-8 w-16" />
-                        ) : (
-                          <div className="mt-1 flex items-baseline gap-2">
-                            <p
-                              className={cn(
-                                "text-3xl font-semibold tracking-tight tabular-nums",
-                                rateTone(attendanceRate)
-                              )}
-                            >
-                              {attendanceRate}%
-                            </p>
-                            {showComparison && rateDiff !== 0 && (
-                              <span
-                                className={cn(
-                                  "inline-flex items-center gap-0.5 text-xs font-semibold",
-                                  rateDiff > 0
-                                    ? "text-attendance-present"
-                                    : "text-destructive"
-                                )}
-                              >
-                                {rateDiff > 0 ? (
-                                  <ArrowUpRightIcon className="size-3.5" />
-                                ) : (
-                                  <ArrowDownRightIcon className="size-3.5" />
-                                )}
-                                {Math.abs(rateDiff)}pp
-                              </span>
-                            )}
-                          </div>
-                        )}
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          dari {formatNumber(grandTotal)} rekam data
-                        </p>
-                      </div>
-                      <div className="rounded-sm bg-attendance-present/10 p-2.5">
-                        <CheckCircle2Icon className="size-4 text-attendance-present" />
-                      </div>
+                <button
+                  type="button"
+                  onClick={() => handleRekapStatusFilter("all")}
+                  className={cn(
+                    "rounded-sm border bg-card px-3 py-3 text-left transition-colors",
+                    statusFilter === "all"
+                      ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
+                      : "hover:bg-muted/30"
+                  )}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-muted-foreground">Tingkat Kehadiran</p>
+                      {isLoading ? (
+                        <Skeleton className="mt-1 h-7 w-14" />
+                      ) : (
+                        <div className="mt-0.5 flex items-baseline gap-1.5">
+                          <span className={cn("text-2xl font-semibold tabular-nums leading-tight", rateTone(attendanceRate))}>
+                            {attendanceRate}%
+                          </span>
+                          {showComparison && rateDiff !== 0 && (
+                            <span className={cn("inline-flex items-center gap-0.5 text-[11px] font-medium", rateDiff > 0 ? "text-attendance-present" : "text-destructive")}>
+                              {rateDiff > 0 ? <ArrowUpRightIcon className="size-3" /> : <ArrowDownRightIcon className="size-3" />}
+                              {Math.abs(rateDiff)}pp
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{formatNumber(grandTotal)} rekam · semua</p>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-attendance-present transition-all"
-                        style={{ width: `${attendanceRate}%` }}
-                      />
+                    <div className="flex shrink-0 items-center justify-center rounded-sm bg-attendance-present/10 p-2">
+                      <CheckCircle2Icon className="size-4 text-attendance-present" />
                     </div>
-                    {grandTotal > 0 && (
-                      <div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="bg-attendance-present transition-all"
-                          style={{
-                            width: `${(totals.hadir / grandTotal) * 100}%`,
-                          }}
-                        />
-                        <div
-                          className="bg-primary/70 transition-all"
-                          style={{
-                            width: `${(totals.tugas / grandTotal) * 100}%`,
-                          }}
-                        />
-                        <div
-                          className="bg-destructive/70 transition-all"
-                          style={{
-                            width: `${(totals.tidak_hadir / grandTotal) * 100}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-attendance-present transition-all" style={{ width: `${attendanceRate}%` }} />
+                  </div>
+                </button>
 
-                {(
-                  Object.entries(STATUS) as [
-                    StatusKey,
-                    (typeof STATUS)[StatusKey],
-                  ][]
-                ).map(([key, cfg]) => {
+                {(Object.entries(STATUS) as [StatusKey, (typeof STATUS)[StatusKey]][]).map(([key, cfg]) => {
                   const Icon = cfg.icon
                   const val = totals[key]
                   const prevVal = prevTotals[key]
                   const diff = showComparison ? val - prevVal : 0
-                  const isImprovement =
-                    key === "tidak_hadir" ? diff < 0 : diff > 0
-                  const pct =
-                    grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0
+                  const isImprovement = key === "tidak_hadir" ? diff < 0 : diff > 0
+                  const pct = grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0
+                  const active = statusFilter === key
                   return (
-                    <Card key={key} className="relative overflow-hidden">
-                      <CardContent className="flex flex-col gap-3 px-4 pt-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-xs font-medium text-muted-foreground">
-                              {cfg.label}
-                            </p>
-                            {isLoading ? (
-                              <Skeleton className="mt-2 h-8 w-12" />
-                            ) : (
-                              <div className="mt-1 flex items-baseline gap-2">
-                                <p className="text-3xl font-semibold tracking-tight tabular-nums">
-                                  {formatNumber(val)}
-                                </p>
-                                {showComparison && diff !== 0 && (
-                                  <span
-                                    className={cn(
-                                      "inline-flex items-center gap-0.5 text-xs font-semibold",
-                                      isImprovement
-                                        ? "text-attendance-present"
-                                        : "text-destructive"
-                                    )}
-                                  >
-                                    {diff > 0 ? (
-                                      <ArrowUpRightIcon className="size-3.5" />
-                                    ) : (
-                                      <ArrowDownRightIcon className="size-3.5" />
-                                    )}
-                                    {formatNumber(Math.abs(diff))}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {pct}% dari total rekap
-                            </p>
-                          </div>
-                          <div className={cn("rounded-sm p-2.5", cfg.bg)}>
-                            <Icon className={cn("size-4", cfg.color)} />
-                          </div>
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => handleRekapStatusFilter(active ? "all" : key)}
+                      className={cn(
+                        "rounded-sm border bg-card px-3 py-3 text-left transition-colors",
+                        active
+                          ? cn("ring-1", cfg.ring, cfg.bg)
+                          : "hover:bg-muted/30"
+                      )}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-muted-foreground">{cfg.label}</p>
+                          {isLoading ? (
+                            <Skeleton className="mt-1 h-7 w-12" />
+                          ) : (
+                            <div className="mt-0.5 flex items-baseline gap-1.5">
+                              <span className={cn("text-2xl font-semibold tabular-nums leading-tight", active && cfg.color)}>
+                                {formatNumber(val)}
+                              </span>
+                              {showComparison && diff !== 0 && (
+                                <span className={cn("inline-flex items-center gap-0.5 text-[11px] font-medium", isImprovement ? "text-attendance-present" : "text-destructive")}>
+                                  {diff > 0 ? <ArrowUpRightIcon className="size-3" /> : <ArrowDownRightIcon className="size-3" />}
+                                  {formatNumber(Math.abs(diff))}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">{pct}% · klik filter</p>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-all",
-                              cfg.solid
-                            )}
-                            style={{ width: `${pct}%` }}
-                          />
+                        <div className={cn("flex shrink-0 items-center justify-center rounded-sm p-2", cfg.bg)}>
+                          <Icon className={cn("size-4", cfg.color)} />
                         </div>
-                      </CardContent>
-                    </Card>
+                      </div>
+                      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                        <div className={cn("h-full rounded-full transition-all", cfg.solid)} style={{ width: `${pct}%` }} />
+                      </div>
+                    </button>
                   )
                 })}
               </div>
 
-              {/* Status filter + table */}
-              <Card>
-                <CardHeader className="border-b pb-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <CardTitle>Detail Rekap</CardTitle>
-                      <CardDescription>
-                        {isLoading
-                          ? "Memuat data rekap..."
-                          : filtered.length === 0
-                            ? "Tidak ada data untuk filter saat ini"
-                            : `${formatNumber(filteredEntryCount)} entri · ${formatNumber(filtered.length)} hari`}
-                      </CardDescription>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="mr-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <FilterIcon className="size-3.5" />
-                        Status
-                      </span>
-                      <Button
-                        variant={statusFilter === "all" ? "default" : "outline"}
-                        size="sm"
-                        className="h-8 rounded-full px-3 text-xs"
-                        onClick={() => setStatusFilter("all")}
-                      >
-                        Semua
-                      </Button>
-                      {(
-                        Object.entries(STATUS) as [
-                          StatusKey,
-                          (typeof STATUS)[StatusKey],
-                        ][]
-                      ).map(([key, cfg]) => {
-                        const Icon = cfg.icon
-                        const active = statusFilter === key
-                        return (
-                          <Button
-                            key={key}
-                            variant={active ? "default" : "outline"}
-                            size="sm"
-                            className={cn(
-                              "h-8 gap-1 rounded-full px-3 text-xs",
-                              !active && cfg.color
-                            )}
-                            onClick={() =>
-                              setStatusFilter(
-                                statusFilter === key ? "all" : key
-                              )
-                            }
-                          >
-                            <Icon className="size-3.5" />
-                            {"shortLabel" in cfg ? cfg.shortLabel : cfg.label}
-                            {!isLoading && (
-                              <span
-                                className={cn(
-                                  "ml-0.5 rounded-full px-1.5 py-0 text-[10px] font-semibold",
-                                  active
-                                    ? "bg-primary-foreground/15 text-primary-foreground"
-                                    : "bg-muted text-muted-foreground"
-                                )}
-                              >
-                                {formatNumber(totals[key])}
-                              </span>
-                            )}
-                          </Button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="px-0 pb-0">
-                  {isLoading ? (
-                    <div className="px-4 pb-4">
-                      <LoadingBlocks count={5} height="h-11" />
-                    </div>
-                  ) : !data || filtered.length === 0 ? (
-                    <div className="px-4 pb-4">
-                      <EmptyState
-                        icon={CalendarCheckIcon}
-                        title="Belum ada data rekap"
-                        description={
-                          search || statusFilter !== "all"
-                            ? "Tidak ada hasil yang cocok dengan pencarian atau filter status."
-                            : "Belum ada rekap kehadiran guru pada rentang tanggal ini."
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto">
+              {/* Detail table */}
+              <div>
+                <div className="mb-3">
+                  <h2 className="text-sm font-semibold">Detail Rekap</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {isLoading
+                      ? "Memuat..."
+                      : filteredEntryCount === 0
+                        ? "Tidak ada data"
+                        : `${formatNumber(filteredEntryCount)} entri · ${formatNumber(filtered.length)} hari · halaman ${safePage}/${totalPages}`}
+                  </p>
+                </div>
+
+                {isLoading ? (
+                  <LoadingBlocks count={5} height="h-10" />
+                ) : !data || filteredEntryCount === 0 ? (
+                  <EmptyState
+                    icon={CalendarCheckIcon}
+                    title="Belum ada data rekap"
+                    description={search || statusFilter !== "all" ? "Tidak ada hasil yang cocok." : "Belum ada rekap kehadiran pada rentang tanggal ini."}
+                  />
+                ) : (
+                  <>
+                    <div className="overflow-x-auto rounded-sm border">
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
-                            <TableHead className="w-[72px] pl-4">
-                              Kelas
-                            </TableHead>
+                            <TableHead className="w-[80px] pl-3">Kelas</TableHead>
                             <TableHead>Guru</TableHead>
-                            <TableHead className="hidden w-[140px] lg:table-cell">
-                              Mapel
-                            </TableHead>
-                            <TableHead className="w-[120px]">Status</TableHead>
-                            <TableHead className="hidden w-[140px] md:table-cell">
-                              Diisi oleh
-                            </TableHead>
-                            <TableHead className="w-12 pr-4" />
+                            <TableHead className="hidden w-[130px] lg:table-cell">Mapel</TableHead>
+                            <TableHead className="w-[110px]">Status</TableHead>
+                            <TableHead className="hidden w-[130px] md:table-cell">Diisi</TableHead>
+                            <TableHead className="w-10 pr-3" />
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {filtered.map((dg) => {
-                            const entryCount = dg.classrooms.reduce(
-                              (s, c) => s + c.entries.length,
-                              0
-                            )
-                            const flat = dg.classrooms.flatMap((c) =>
-                              c.entries.map((e) => ({
-                                ...e,
-                                classroom_name: c.classroom_name,
-                              }))
-                            )
-
-                            return (
-                              <Fragment key={String(dg.date).slice(0, 10)}>
-                                <TableRow className="border-t bg-muted/40 hover:bg-muted/40">
-                                  <TableCell
-                                    colSpan={6}
-                                    className="py-2.5 pl-4"
-                                  >
-                                    <div className="flex flex-wrap items-center gap-2">
-                                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                                        <CalendarDaysIcon className="size-3.5 text-primary" />
-                                        {formatDate(dg.date)}
+                          {paginatedGroups.map((group) => (
+                            <Fragment key={String(group.date).slice(0, 10)}>
+                              <TableRow className="border-t bg-muted/40 hover:bg-muted/40">
+                                <TableCell colSpan={6} className="py-2 pl-3">
+                                  <div className="flex items-center gap-2">
+                                    <CalendarDaysIcon className="size-3.5 text-muted-foreground" />
+                                    <span className="text-xs font-semibold">{formatDate(group.date)}</span>
+                                    <span className="rounded-sm bg-muted px-1.5 py-0 text-[10px] text-muted-foreground">
+                                      {group.entries.length} entri
+                                    </span>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                              {group.entries.map((e) => {
+                                const cfg = STATUS[e.status as keyof typeof STATUS] ?? STATUS.tidak_hadir
+                                const Icon = cfg.icon
+                                return (
+                                  <TableRow key={e.attendance_id} className="group">
+                                    <TableCell className="pl-3">
+                                      <span className="rounded-sm border px-1.5 py-0.5 text-[11px] font-medium">{e.classroom_name}</span>
+                                    </TableCell>
+                                    <TableCell>
+                                      <div className="flex items-center gap-2">
+                                        <Avatar size="sm">
+                                          <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">{initials(e.teacher_name)}</AvatarFallback>
+                                        </Avatar>
+                                        <span className="text-sm font-medium">{e.teacher_name}</span>
+                                      </div>
+                                    </TableCell>
+                                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">{e.subject?.trim() || "—"}</TableCell>
+                                    <TableCell>
+                                      <span className={cn("inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-medium", cfg.bg, cfg.color)}>
+                                        <Icon className="size-3" />
+                                        {cfg.label}
                                       </span>
-                                      <Badge
-                                        variant="secondary"
-                                        className="rounded-full text-[10px]"
+                                    </TableCell>
+                                    <TableCell className="hidden text-xs text-muted-foreground md:table-cell">{e.filled_by_name || "—"}</TableCell>
+                                    <TableCell className="pr-3">
+                                      <button
+                                        className="flex size-7 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
+                                        onClick={() => setPendingDelete({ attendance_id: e.attendance_id, teacher_name: e.teacher_name, classroom_name: e.classroom_name })}
+                                        title={`Hapus rekap ${e.teacher_name}`}
                                       >
-                                        {dg.classrooms.length} kelas ·{" "}
-                                        {entryCount} rekap
-                                      </Badge>
-                                    </div>
-                                  </TableCell>
-                                </TableRow>
-                                {flat.map((e) => {
-                                  const cfg =
-                                    STATUS[e.status as keyof typeof STATUS] ??
-                                    STATUS.tidak_hadir
-                                  const Icon = cfg.icon
-                                  return (
-                                    <TableRow
-                                      key={e.attendance_id}
-                                      className="group"
-                                    >
-                                      <TableCell className="pl-4">
-                                        <Badge
-                                          variant="outline"
-                                          className="rounded-sm font-medium"
-                                        >
-                                          {e.classroom_name}
-                                        </Badge>
-                                      </TableCell>
-                                      <TableCell>
-                                        <div className="flex items-center gap-2.5">
-                                          <Avatar size="sm">
-                                            <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
-                                              {initials(e.teacher_name)}
-                                            </AvatarFallback>
-                                          </Avatar>
-                                          <span className="text-sm font-medium">
-                                            {e.teacher_name}
-                                          </span>
-                                        </div>
-                                      </TableCell>
-                                      <TableCell className="hidden text-sm text-muted-foreground lg:table-cell">
-                                        {e.subject?.trim() || "—"}
-                                      </TableCell>
-                                      <TableCell>
-                                        <Badge
-                                          className={cn(
-                                            "gap-1 rounded-full border-0 px-2.5 py-0.5 text-[11px] font-semibold",
-                                            cfg.bg,
-                                            cfg.color
-                                          )}
-                                        >
-                                          <Icon className="size-3" />
-                                          {cfg.label}
-                                        </Badge>
-                                      </TableCell>
-                                      <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                                        {e.filled_by_name || "—"}
-                                      </TableCell>
-                                      <TableCell className="pr-4">
-                                        <Button
-                                          variant="ghost"
-                                          size="icon"
-                                          className="size-8 text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100 hover:text-destructive"
-                                          onClick={() =>
-                                            setPendingDelete({
-                                              attendance_id: e.attendance_id,
-                                              teacher_name: e.teacher_name,
-                                              classroom_name: e.classroom_name,
-                                            })
-                                          }
-                                          aria-label={`Hapus rekap ${e.teacher_name}`}
-                                        >
-                                          <Trash2Icon className="size-3.5" />
-                                        </Button>
-                                      </TableCell>
-                                    </TableRow>
-                                  )
-                                })}
-                              </Fragment>
-                            )
-                          })}
+                                        <Trash2Icon className="size-3.5" />
+                                      </button>
+                                    </TableCell>
+                                  </TableRow>
+                                )
+                              })}
+                            </Fragment>
+                          ))}
                         </TableBody>
                       </Table>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+                    <div className="mt-3 flex flex-col items-center justify-between gap-3 md:flex-row">
+                      <div className="flex flex-col items-center gap-3 sm:flex-row">
+                        <p className="text-sm text-muted-foreground">
+                          Menampilkan{" "}
+                          <span className="font-medium text-foreground">{paginationFrom}</span>
+                          –
+                          <span className="font-medium text-foreground">{paginationTo}</span> dari{" "}
+                          <span className="font-medium text-foreground">{formatNumber(filteredEntryCount)}</span> entri
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">Per halaman</span>
+                          <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+                            <SelectTrigger className="h-8 w-[80px]">
+                              <span>{pageSize}</span>
+                            </SelectTrigger>
+                            <SelectContent align="end">
+                              {PAGE_SIZE_OPTIONS.map((option) => (
+                                <SelectItem key={option} value={String(option)}>
+                                  {option}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      {totalPages > 1 && (
+                        <Pagination className="mx-0 w-auto">
+                          <PaginationContent>
+                            <PaginationItem>
+                              <PaginationPrevious
+                                href="#"
+                                text="Sebelumnya"
+                                className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  setPage((p) => Math.max(1, p - 1))
+                                }}
+                              />
+                            </PaginationItem>
+                            {pageRange.map((p, index) =>
+                              p === "..." ? (
+                                <PaginationItem key={`ellipsis-${index}`}>
+                                  <PaginationEllipsis />
+                                </PaginationItem>
+                              ) : (
+                                <PaginationItem key={p}>
+                                  <PaginationLink
+                                    href="#"
+                                    isActive={p === safePage}
+                                    onClick={(e) => {
+                                      e.preventDefault()
+                                      setPage(p)
+                                    }}
+                                  >
+                                    {p}
+                                  </PaginationLink>
+                                </PaginationItem>
+                              )
+                            )}
+                            <PaginationItem>
+                              <PaginationNext
+                                href="#"
+                                text="Berikutnya"
+                                className={safePage === totalPages ? "pointer-events-none opacity-50" : undefined}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  setPage((p) => Math.min(totalPages, p + 1))
+                                }}
+                              />
+                            </PaginationItem>
+                          </PaginationContent>
+                        </Pagination>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </section>
           )}
 
           {/* ═══ PER GURU TAB ═══ */}
           {activeTab === "guru" && (
-            <div className="flex flex-col gap-4">
-              <Card size="sm">
-                <CardContent className="flex flex-col gap-3 px-4 py-1 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    {datePresets}
+            <section className="flex flex-col gap-4">
+              <Card size="sm" className="border-0 bg-muted/40 ring-border/50">
+                <CardHeader className="border-b border-border/50">
+                  <CardTitle>Evaluasi Kehadiran Guru</CardTitle>
+                  <CardDescription>
+                    Bandingkan performa kehadiran per guru untuk bahan evaluasi.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Periode
+                      </span>
+                      <Select
+                        value={activePreset ?? "custom"}
+                        onValueChange={(v) => {
+                          if (v === "today" || v === "week" || v === "month") {
+                            handleGuruPreset(v)
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-[140px] bg-background text-xs">
+                          <SelectValue placeholder="Pilih periode" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="today">Hari Ini</SelectItem>
+                          <SelectItem value="week">7 Hari</SelectItem>
+                          <SelectItem value="month">Bulan Ini</SelectItem>
+                          <SelectItem value="custom" disabled>
+                            Kustom
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <DateRangeInputs
                       startDate={startDate}
                       endDate={endDate}
                       today={today}
-                      onStartChange={setStartDate}
-                      onEndChange={setEndDate}
+                      onStartChange={(v) => handleGuruDateChange("start", v)}
+                      onEndChange={(v) => handleGuruDateChange("end", v)}
                     />
                   </div>
-                  <div className="relative w-full sm:w-56">
-                    <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      placeholder="Cari nama guru..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="h-9 pl-8 text-sm"
-                    />
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Urutkan
+                      </span>
+                      <Select
+                        value={guruSort}
+                        onValueChange={(v) =>
+                          handleGuruSortChange(
+                            (v as "rate-asc" | "rate-desc" | "name" | "absen") ||
+                              "rate-asc"
+                          )
+                        }
+                      >
+                        <SelectTrigger className="h-8 w-[180px] bg-background text-xs">
+                          <SelectValue placeholder="Urutkan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="rate-asc">Kehadiran terendah</SelectItem>
+                          <SelectItem value="rate-desc">Kehadiran tertinggi</SelectItem>
+                          <SelectItem value="absen">Paling sering absen</SelectItem>
+                          <SelectItem value="name">Nama A–Z</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-muted-foreground">
+                        Cari
+                      </span>
+                      <div className="relative">
+                        <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          placeholder="Cari nama guru..."
+                          value={search}
+                          onChange={(e) => handleGuruSearchChange(e.target.value)}
+                          className="h-8 w-full bg-background pl-8 text-xs sm:w-52"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
 
-              {!isLoading && filteredTeachers.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <Badge variant="secondary" className="rounded-full">
-                    {formatNumber(filteredTeachers.length)} guru
-                  </Badge>
-                  <span>
-                    Rata-rata kehadiran{" "}
-                    <span className="font-semibold text-foreground">
-                      {filteredTeachers.length
-                        ? Math.round(
-                            filteredTeachers.reduce((s, t) => s + t.rate, 0) /
-                              filteredTeachers.length
-                          )
-                        : 0}
-                      %
-                    </span>
-                  </span>
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <button
+                  type="button"
+                  onClick={() => handleGuruPerfFilter("all")}
+                  className={cn(
+                    "rounded-sm border bg-card px-3 py-3 text-left transition-colors",
+                    guruPerfFilter === "all"
+                      ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20"
+                      : "hover:bg-muted/30"
+                  )}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        Rata-rata Kehadiran
+                      </p>
+                      {isLoading ? (
+                        <Skeleton className="mt-1 h-7 w-14" />
+                      ) : (
+                        <p className={cn("mt-0.5 text-2xl font-semibold tabular-nums leading-tight", rateTone(guruEvalSummary.avgRate))}>
+                          {guruEvalSummary.avgRate}%
+                        </p>
+                      )}
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {formatNumber(guruEvalSummary.total)} guru dievaluasi
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center justify-center rounded-sm bg-primary/10 p-2">
+                      <UsersIcon className="size-4 text-primary" />
+                    </div>
+                  </div>
+                </button>
+
+                {(
+                  [
+                    {
+                      key: "baik" as const,
+                      label: "Baik (≥90%)",
+                      value: guruEvalSummary.baik,
+                      icon: TrendingUpIcon,
+                      color: "text-attendance-present",
+                      bg: "bg-attendance-present/10",
+                      ring: "ring-attendance-present/30",
+                    },
+                    {
+                      key: "cukup" as const,
+                      label: "Cukup (70–89%)",
+                      value: guruEvalSummary.cukup,
+                      icon: ArrowUpDownIcon,
+                      color: "text-primary",
+                      bg: "bg-primary/10",
+                      ring: "ring-primary/30",
+                    },
+                    {
+                      key: "perlu" as const,
+                      label: "Perlu perhatian (<70%)",
+                      value: guruEvalSummary.perlu,
+                      icon: TrendingDownIcon,
+                      color: "text-destructive",
+                      bg: "bg-destructive/10",
+                      ring: "ring-destructive/30",
+                    },
+                  ]
+                ).map((item) => {
+                  const Icon = item.icon
+                  const active = guruPerfFilter === item.key
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() =>
+                        handleGuruPerfFilter(active ? "all" : item.key)
+                      }
+                      className={cn(
+                        "rounded-sm border bg-card px-3 py-3 text-left transition-colors",
+                        active
+                          ? cn("ring-1", item.ring, item.bg)
+                          : "hover:bg-muted/30"
+                      )}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            {item.label}
+                          </p>
+                          {isLoading ? (
+                            <Skeleton className="mt-1 h-7 w-10" />
+                          ) : (
+                            <p className={cn("mt-0.5 text-2xl font-semibold tabular-nums leading-tight", active && item.color)}>
+                              {formatNumber(item.value)}
+                            </p>
+                          )}
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {guruEvalSummary.total > 0
+                              ? `${Math.round((item.value / guruEvalSummary.total) * 100)}% guru · klik filter`
+                              : "klik filter"}
+                          </p>
+                        </div>
+                        <div className={cn("flex shrink-0 items-center justify-center rounded-sm p-2", item.bg)}>
+                          <Icon className={cn("size-4", item.color)} />
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {!isLoading && guruEvalSummary.total > 0 && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="rounded-sm border bg-card px-3 py-3">
+                    <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                      <MedalIcon className="size-3.5 text-attendance-present" />
+                      Kehadiran terbaik
+                    </div>
+                    {guruEvalSummary.top ? (
+                      <div className="flex items-center gap-3">
+                        <Avatar className="size-9">
+                          <AvatarFallback className="bg-attendance-present/15 text-[10px] font-semibold text-attendance-present">
+                            {initials(guruEvalSummary.top.teacher_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">
+                            {guruEvalSummary.top.teacher_name}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {formatNumber(guruEvalSummary.top.hadir)} hadir ·{" "}
+                            {formatNumber(guruEvalSummary.top.tidak_hadir)} absen ·{" "}
+                            {formatNumber(guruEvalSummary.top.total)} rekam
+                          </p>
+                        </div>
+                        <span className="rounded-sm bg-attendance-present/15 px-2 py-0.5 text-sm font-semibold tabular-nums text-attendance-present">
+                          {guruEvalSummary.top.rate}%
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="rounded-sm border bg-card px-3 py-3">
+                    <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                      <TrendingDownIcon className="size-3.5 text-destructive" />
+                      Perlu perhatian
+                    </div>
+                    {guruEvalSummary.bottom ? (
+                      <div className="flex items-center gap-3">
+                        <Avatar className="size-9">
+                          <AvatarFallback className="bg-destructive/10 text-[10px] font-semibold text-destructive">
+                            {initials(guruEvalSummary.bottom.teacher_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">
+                            {guruEvalSummary.bottom.teacher_name}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            {formatNumber(guruEvalSummary.bottom.hadir)} hadir ·{" "}
+                            {formatNumber(guruEvalSummary.bottom.tidak_hadir)} absen ·{" "}
+                            {formatNumber(guruEvalSummary.bottom.total)} rekam
+                          </p>
+                        </div>
+                        <span className="rounded-sm bg-destructive/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-destructive">
+                          {guruEvalSummary.bottom.rate}%
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               )}
 
-              {isLoading ? (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {[1, 2, 3, 4, 5, 6].map((i) => (
-                    <Skeleton key={i} className="h-36 w-full rounded-sm" />
-                  ))}
+              <div>
+                <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold">Peringkat Evaluasi</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {isLoading
+                        ? "Memuat..."
+                        : filteredTeachers.length === 0
+                          ? "Tidak ada data"
+                          : `${formatNumber(filteredTeachers.length)} guru · total absen ${formatNumber(guruEvalSummary.totalAbsen)} · halaman ${guruSafePage}/${guruTotalPages}`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="size-2 rounded-sm bg-attendance-present" /> Baik ≥90%
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="size-2 rounded-sm bg-primary/70" /> Cukup 70–89%
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="size-2 rounded-sm bg-destructive/70" /> Perlu &lt;70%
+                    </span>
+                  </div>
                 </div>
-              ) : filteredTeachers.length === 0 ? (
-                <EmptyState
-                  icon={UsersIcon}
-                  title="Belum ada data guru"
-                  description={
-                    search
-                      ? "Tidak ada guru yang cocok dengan pencarian."
-                      : "Belum ada rekap kehadiran pada rentang tanggal ini."
-                  }
-                />
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredTeachers.map((ts) => (
-                    <Card
-                      key={ts.teacher_id}
-                      className="transition-shadow hover:shadow-md"
-                    >
-                      <CardContent className="flex flex-col gap-4 px-4 pt-1">
-                        <div className="flex items-start gap-3">
-                          <Avatar className="size-11">
-                            <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
-                              {initials(ts.teacher_name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                              {ts.teacher_name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {formatNumber(ts.total)} rekam data
-                            </p>
-                          </div>
-                          <Badge
-                            className={cn(
-                              "rounded-full border-0 font-semibold tabular-nums",
-                              ts.rate >= 90
-                                ? "bg-attendance-present/15 text-attendance-present"
-                                : ts.rate >= 70
-                                  ? "bg-primary/10 text-primary"
-                                  : "bg-destructive/10 text-destructive"
-                            )}
-                          >
-                            {ts.rate}%
-                          </Badge>
-                        </div>
 
-                        {(() => {
+                {isLoading ? (
+                  <LoadingBlocks count={6} height="h-12" />
+                ) : filteredTeachers.length === 0 ? (
+                  <EmptyState
+                    icon={UsersIcon}
+                    title="Belum ada data guru"
+                    description={
+                      search || guruPerfFilter !== "all"
+                        ? "Tidak ada guru yang cocok dengan filter."
+                        : "Belum ada rekap kehadiran pada rentang tanggal ini."
+                    }
+                  />
+                ) : (
+                  <>
+                  <div className="overflow-x-auto rounded-sm border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="hover:bg-transparent">
+                          <TableHead className="w-12 pl-3 text-center">#</TableHead>
+                          <TableHead>Guru</TableHead>
+                          <TableHead className="w-[100px] text-center">Kehadiran</TableHead>
+                          <TableHead className="hidden w-[80px] text-center sm:table-cell">Hadir</TableHead>
+                          <TableHead className="hidden w-[80px] text-center sm:table-cell">Tugas</TableHead>
+                          <TableHead className="hidden w-[80px] text-center sm:table-cell">Absen</TableHead>
+                          <TableHead className="hidden min-w-[160px] md:table-cell">Komposisi</TableHead>
+                          <TableHead className="w-[100px] pr-3 text-center">Kategori</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedTeachers.map((ts, idx) => {
+                          const rank = (guruSafePage - 1) * guruPageSize + idx + 1
                           const pctHadir =
-                            ts.total > 0
-                              ? Math.round((ts.hadir / ts.total) * 100)
-                              : 0
+                            ts.total > 0 ? Math.round((ts.hadir / ts.total) * 100) : 0
                           const pctTugas =
-                            ts.total > 0
-                              ? Math.round((ts.tugas / ts.total) * 100)
-                              : 0
-                          const pctTidakHadir =
+                            ts.total > 0 ? Math.round((ts.tugas / ts.total) * 100) : 0
+                          const pctTidak =
                             ts.total > 0
                               ? Math.round((ts.tidak_hadir / ts.total) * 100)
                               : 0
-
+                          const category =
+                            ts.rate >= 90
+                              ? { label: "Baik", color: "text-attendance-present", bg: "bg-attendance-present/15" }
+                              : ts.rate >= 70
+                                ? { label: "Cukup", color: "text-primary", bg: "bg-primary/10" }
+                                : { label: "Perlu", color: "text-destructive", bg: "bg-destructive/10" }
                           return (
-                            <>
-                              <div className="grid grid-cols-3 gap-2">
-                                {(
-                                  [
-                                    ["hadir", ts.hadir, pctHadir],
-                                    ["tugas", ts.tugas, pctTugas],
-                                    ["tidak_hadir", ts.tidak_hadir, pctTidakHadir],
-                                  ] as const
-                                ).map(([key, val, pct]) => {
-                                  const cfg = STATUS[key]
-                                  const Icon = cfg.icon
-                                  return (
-                                    <div
-                                      key={key}
-                                      className={cn(
-                                        "flex flex-col items-center rounded-sm p-2 text-center transition-all",
-                                        cfg.bg
-                                      )}
-                                    >
-                                      <Icon
-                                        className={cn("size-3.5", cfg.color)}
-                                      />
-                                      <p
-                                        className={cn(
-                                          "mt-1 text-sm font-extrabold tabular-nums",
-                                          cfg.color
-                                        )}
-                                      >
-                                        {pct}%
-                                      </p>
-                                      <p className="text-[10px] font-semibold text-muted-foreground">
-                                        {formatNumber(val)}{" "}
-                                        {"shortLabel" in cfg
-                                          ? cfg.shortLabel
-                                          : cfg.label}
-                                      </p>
-                                    </div>
-                                  )
-                                })}
-                              </div>
-
-                              <div className="space-y-1.5">
-                                <div className="flex items-center justify-between text-[10px] font-medium text-muted-foreground">
-                                  <span>Proporsi Kehadiran</span>
-                                  <span className="font-bold tabular-nums text-foreground">
-                                    Hadir {pctHadir}% · Tugas {pctTugas}% · Tdk Hadir {pctTidakHadir}%
-                                  </span>
+                            <TableRow key={ts.teacher_id} className="group">
+                              <TableCell className="pl-3 text-center text-xs tabular-nums text-muted-foreground">
+                                {rank}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2.5">
+                                  <Avatar size="sm">
+                                    <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
+                                      {initials(ts.teacher_name)}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-medium">
+                                      {ts.teacher_name}
+                                    </p>
+                                    <p className="text-[11px] text-muted-foreground">
+                                      {formatNumber(ts.total)} rekam
+                                    </p>
+                                  </div>
                                 </div>
-                                <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <span
+                                  className={cn(
+                                    "inline-flex min-w-12 justify-center rounded-sm px-2 py-0.5 text-sm font-semibold tabular-nums",
+                                    category.bg,
+                                    category.color
+                                  )}
+                                >
+                                  {ts.rate}%
+                                </span>
+                              </TableCell>
+                              <TableCell className="hidden text-center text-sm tabular-nums sm:table-cell">
+                                {formatNumber(ts.hadir)}
+                              </TableCell>
+                              <TableCell className="hidden text-center text-sm tabular-nums sm:table-cell">
+                                {formatNumber(ts.tugas)}
+                              </TableCell>
+                              <TableCell className="hidden text-center text-sm tabular-nums sm:table-cell">
+                                <span className={ts.tidak_hadir > 0 ? "font-semibold text-destructive" : ""}>
+                                  {formatNumber(ts.tidak_hadir)}
+                                </span>
+                              </TableCell>
+                              <TableCell className="hidden md:table-cell">
+                                <div className="flex h-2 overflow-hidden rounded-sm bg-muted">
                                   <div
                                     className="bg-attendance-present transition-all"
                                     style={{ width: `${pctHadir}%` }}
-                                    title={`Hadir: ${pctHadir}%`}
+                                    title={`Hadir ${pctHadir}%`}
                                   />
                                   <div
-                                    className="bg-attendance-sick transition-all"
+                                    className="bg-primary/70 transition-all"
                                     style={{ width: `${pctTugas}%` }}
-                                    title={`Tugas: ${pctTugas}%`}
+                                    title={`Tugas ${pctTugas}%`}
                                   />
                                   <div
-                                    className="bg-destructive transition-all"
-                                    style={{ width: `${pctTidakHadir}%` }}
-                                    title={`Tidak Hadir: ${pctTidakHadir}%`}
+                                    className="bg-destructive/70 transition-all"
+                                    style={{ width: `${pctTidak}%` }}
+                                    title={`Absen ${pctTidak}%`}
                                   />
                                 </div>
-                              </div>
-                            </>
+                                <p className="mt-1 text-[10px] text-muted-foreground">
+                                  {pctHadir}% · {pctTugas}% · {pctTidak}%
+                                </p>
+                              </TableCell>
+                              <TableCell className="pr-3 text-center">
+                                <span
+                                  className={cn(
+                                    "inline-flex rounded-sm px-2 py-0.5 text-[11px] font-medium",
+                                    category.bg,
+                                    category.color
+                                  )}
+                                >
+                                  {category.label}
+                                </span>
+                              </TableCell>
+                            </TableRow>
                           )
-                        })()}
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <div className="mt-3 flex flex-col items-center justify-between gap-3 md:flex-row">
+                    <div className="flex flex-col items-center gap-3 sm:flex-row">
+                      <p className="text-sm text-muted-foreground">
+                        Menampilkan{" "}
+                        <span className="font-medium text-foreground">{guruPaginationFrom}</span>
+                        –
+                        <span className="font-medium text-foreground">{guruPaginationTo}</span> dari{" "}
+                        <span className="font-medium text-foreground">{formatNumber(filteredTeachers.length)}</span> guru
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">Per halaman</span>
+                        <Select value={String(guruPageSize)} onValueChange={handleGuruPageSizeChange}>
+                          <SelectTrigger className="h-8 w-[80px]">
+                            <span>{guruPageSize}</span>
+                          </SelectTrigger>
+                          <SelectContent align="end">
+                            {PAGE_SIZE_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={String(option)}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    {guruTotalPages > 1 && (
+                      <Pagination className="mx-0 w-auto">
+                        <PaginationContent>
+                          <PaginationItem>
+                            <PaginationPrevious
+                              href="#"
+                              text="Sebelumnya"
+                              className={guruSafePage === 1 ? "pointer-events-none opacity-50" : undefined}
+                              onClick={(e) => {
+                                e.preventDefault()
+                                setGuruPage((p) => Math.max(1, p - 1))
+                              }}
+                            />
+                          </PaginationItem>
+                          {guruPageRange.map((p, index) =>
+                            p === "..." ? (
+                              <PaginationItem key={`guru-ellipsis-${index}`}>
+                                <PaginationEllipsis />
+                              </PaginationItem>
+                            ) : (
+                              <PaginationItem key={p}>
+                                <PaginationLink
+                                  href="#"
+                                  isActive={p === guruSafePage}
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    setGuruPage(p)
+                                  }}
+                                >
+                                  {p}
+                                </PaginationLink>
+                              </PaginationItem>
+                            )
+                          )}
+                          <PaginationItem>
+                            <PaginationNext
+                              href="#"
+                              text="Berikutnya"
+                              className={guruSafePage === guruTotalPages ? "pointer-events-none opacity-50" : undefined}
+                              onClick={(e) => {
+                                e.preventDefault()
+                                setGuruPage((p) => Math.min(guruTotalPages, p + 1))
+                              }}
+                            />
+                          </PaginationItem>
+                        </PaginationContent>
+                      </Pagination>
+                    )}
+                  </div>
+                  </>
+                )}
+              </div>
+            </section>
           )}
 
           {/* ═══ HEATMAP TAB ═══ */}
           {activeTab === "heatmap" && (
-            <div className="flex flex-col gap-4">
-              <Card size="sm">
-                <CardContent className="flex flex-col gap-3 px-4 py-1 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    {datePresets}
-                    <DateRangeInputs
-                      startDate={startDate}
-                      endDate={endDate}
-                      today={today}
-                      onStartChange={setStartDate}
-                      onEndChange={setEndDate}
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Hover sel untuk rincian multi-kelas
-                  </p>
-                </CardContent>
-              </Card>
+            <section className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  {datePresets}
+                  <DateRangeInputs startDate={startDate} endDate={endDate} today={today} onStartChange={setStartDate} onEndChange={setEndDate} />
+                </div>
+                <span className="text-[11px] text-muted-foreground">Hover sel untuk detail</span>
+              </div>
 
               {isLoading ? (
-                <LoadingBlocks count={4} height="h-16" />
+                <LoadingBlocks count={4} height="h-12" />
               ) : heatmapData.dates.length === 0 ? (
-                <EmptyState
-                  icon={Grid3x3Icon}
-                  title="Belum ada data heatmap"
-                  description="Belum ada rekap kehadiran pada rentang tanggal ini untuk divisualisasikan."
-                />
+                <EmptyState icon={Grid3x3Icon} title="Belum ada data heatmap" description="Belum ada rekap kehadiran pada rentang tanggal ini." />
               ) : (
-                <Card>
-                  <CardHeader className="border-b pb-4">
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                      <div>
-                        <CardTitle>Peta Kehadiran</CardTitle>
-                        <CardDescription>
-                          {formatNumber(heatmapData.teachers.size)} guru ·{" "}
-                          {formatNumber(heatmapData.dates.length)} hari.
-                          Multi-kelas ditandai ring; prioritas warna: Tidak
-                          Hadir → Tugas → Hadir.
-                        </CardDescription>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs">
-                        {(
-                          [
-                            ["hadir", "Hadir"],
-                            ["tugas", "Tugas"],
-                            ["tidak_hadir", "Tidak Hadir"],
-                          ] as const
-                        ).map(([key, label]) => (
-                          <span
-                            key={key}
-                            className="inline-flex items-center gap-1.5 font-medium"
-                          >
-                            <span
-                              className={cn(
-                                "inline-block size-3 rounded-sm",
-                                STATUS[key].solid
-                              )}
-                            />
-                            {label}
-                          </span>
-                        ))}
-                        <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
-                          <span className="inline-block size-3 rounded-sm bg-muted ring-1 ring-border" />
-                          Kosong
-                        </span>
-                      </div>
+                <div className="rounded-sm border bg-card">
+                  {/* Legend + info */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="font-medium text-foreground">Peta Kehadiran</span>
+                      <span className="text-muted-foreground">{formatNumber(heatmapData.teachers.size)} guru · {formatNumber(heatmapData.dates.length)} hari</span>
                     </div>
-                  </CardHeader>
-                  <CardContent className="overflow-x-auto px-0 pb-0">
+                    <div className="flex flex-wrap items-center gap-2.5 text-[11px]">
+                      {([["hadir", "Hadir"], ["tugas", "Tugas"], ["tidak_hadir", "Tdk Hadir"]] as const).map(([key, label]) => (
+                        <span key={key} className="inline-flex items-center gap-1.5 font-medium">
+                          <span className={cn("inline-block size-2.5 rounded-sm", STATUS[key].solid)} />
+                          {label}
+                        </span>
+                      ))}
+                      <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                        <span className="inline-block size-2.5 rounded-sm bg-muted ring-1 ring-border" />
+                        Kosong
+                      </span>
+                    </div>
+                  </div>
+                  {/* Matrix */}
+                  <div className="overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="sticky left-0 z-10 w-[200px] min-w-[200px] bg-card pl-4">
-                            Guru
-                          </TableHead>
+                          <TableHead className="sticky left-0 z-10 w-[180px] min-w-[180px] bg-card pl-3">Guru</TableHead>
                           {heatmapData.dates.map((d) => (
-                            <TableHead
-                              key={d}
-                              className="w-10 min-w-10 px-1 text-center text-[10px] font-medium text-muted-foreground"
-                            >
-                              {formatDateShort(d)}
-                            </TableHead>
+                            <TableHead key={d} className="w-8 min-w-8 px-0.5 text-center text-[10px] font-medium text-muted-foreground">{formatDateShort(d)}</TableHead>
                           ))}
                         </TableRow>
                       </TableHeader>
@@ -1832,61 +2164,30 @@ export default function RekapGuruPage() {
                             return na.localeCompare(nb, "id")
                           })
                           .map(([tid, dateMap]) => {
-                            const teacherName =
-                              heatmapData.names.get(tid) || tid
+                            const teacherName = heatmapData.names.get(tid) || tid
                             return (
                               <TableRow key={tid}>
-                                <TableCell className="sticky left-0 z-10 bg-card pl-4">
-                                  <div className="flex items-center gap-2.5">
+                                <TableCell className="sticky left-0 z-10 bg-card pl-3">
+                                  <div className="flex items-center gap-2">
                                     <Avatar size="sm">
-                                      <AvatarFallback className="bg-primary/10 text-[10px] font-semibold text-primary">
-                                        {initials(teacherName)}
-                                      </AvatarFallback>
+                                      <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">{initials(teacherName)}</AvatarFallback>
                                     </Avatar>
-                                    <span className="truncate text-sm font-medium">
-                                      {teacherName}
-                                    </span>
+                                    <span className="truncate text-xs font-medium">{teacherName}</span>
                                   </div>
                                 </TableCell>
                                 {heatmapData.dates.map((d) => {
                                   const counts = dateMap.get(d)
-                                  const dominant = counts
-                                    ? dominantStatus(counts)
-                                    : null
+                                  const dominant = counts ? dominantStatus(counts) : null
                                   const cfg = dominant ? STATUS[dominant] : null
-                                  const multi =
-                                    counts &&
-                                    [
-                                      counts.hadir,
-                                      counts.tugas,
-                                      counts.tidak_hadir,
-                                    ].filter((n) => n > 0).length > 1
+                                  const multi = counts && [counts.hadir, counts.tugas, counts.tidak_hadir].filter((n) => n > 0).length > 1
                                   const tip = `${teacherName} · ${formatDateShort(d)}: ${counts ? countsTitle(counts) : "Belum ada data"}`
                                   return (
-                                    <TableCell
-                                      key={d}
-                                      className="px-1 py-1.5 text-center"
-                                    >
+                                    <TableCell key={d} className="px-0.5 py-1 text-center">
                                       <Tooltip>
                                         <TooltipTrigger asChild>
-                                          <div
-                                            className={cn(
-                                              "mx-auto size-7 cursor-default rounded-sm transition-all",
-                                              cfg
-                                                ? cfg.solid
-                                                : "bg-muted/60 ring-1 ring-border",
-                                              multi &&
-                                                "ring-2 ring-foreground/25 ring-offset-1 ring-offset-card"
-                                            )}
-                                            aria-label={tip}
-                                          />
+                                          <div className={cn("mx-auto size-6 cursor-default rounded-sm transition-all", cfg ? cfg.solid : "bg-muted/60 ring-1 ring-border", multi && "ring-2 ring-foreground/25 ring-offset-1 ring-offset-card")} aria-label={tip} />
                                         </TooltipTrigger>
-                                        <TooltipContent
-                                          side="top"
-                                          className="text-xs"
-                                        >
-                                          {tip}
-                                        </TooltipContent>
+                                        <TooltipContent side="top" className="text-xs">{tip}</TooltipContent>
                                       </Tooltip>
                                     </TableCell>
                                   )
@@ -1896,10 +2197,10 @@ export default function RekapGuruPage() {
                           })}
                       </TableBody>
                     </Table>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
-            </div>
+            </section>
           )}
         </main>
       </TooltipProvider>

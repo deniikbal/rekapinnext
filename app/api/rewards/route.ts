@@ -164,6 +164,7 @@ export async function PUT(request: NextRequest) {
         SET
           student_id = $1,
           reward_type_id = $2,
+          points = (SELECT points FROM reward_types WHERE id = $2),
           date = $3::date,
           updated_at = timezone('Asia/Jakarta', now())
         WHERE id = $4 AND deleted_at IS NULL

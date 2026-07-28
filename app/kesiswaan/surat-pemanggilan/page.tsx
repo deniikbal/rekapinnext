@@ -13,8 +13,29 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 import { generateSuratPemanggilan, type SuratPemanggilanData } from "@/lib/surat-pemanggilan-pdf"
+
+const BK_GURU = [
+  { nama: "Muhammad Heru Haerudin, S.Pd", nip: "198404192022211010" },
+  { nama: "Nisha Hanifatul Fauziah, S.Pd", nip: "199708112020122017" },
+  { nama: "Andi Candra Irawan, S.Pd", nip: "198610282019031007" },
+]
+
+function getBkByClass(className: string) {
+  const prefix = className.split(/[\s-]/)[0]
+  if (prefix === "X") return BK_GURU[2]
+  if (prefix === "XI") return BK_GURU[1]
+  if (prefix === "XII") return BK_GURU[0]
+  return null
+}
 
 function getBulan(tanggal: Date): string {
   const bulan = [
@@ -57,17 +78,21 @@ type StudentResult = {
 
 export default function SuratPemanggilanPage() {
   const today = new Date()
+  const tomorrow = new Date(today)
+  tomorrow.setDate(today.getDate() + 1)
   const [autoLoading, setAutoLoading] = useState(false)
   const [form, setForm] = useState({
     tanggalSurat: getTodayFormatted(),
     nomor: "...../PK.03.03/SMAN-Btrg/2026",
     nama: "",
     kelas: "",
-    hariTanggal: getHariTanggalFormatted(today),
+    hariTanggal: getHariTanggalFormatted(tomorrow),
     waktu: "08.00 WIB s.d. selesai",
     tempat: "Kampus SMA Negeri 1 Bantarujeg",
     wakasek: "Drs. M. Cucu Ansorulloh, M.Pd",
     nipWakasek: "197008152014101001",
+    guruBk: "",
+    nipGuruBk: "",
   })
 
   const [searchQuery, setSearchQuery] = useState("")
@@ -84,10 +109,14 @@ export default function SuratPemanggilanPage() {
   const selectStudent = useCallback(
     (student: StudentResult) => {
       const titleName = toTitleCase(student.name)
+      const kelas = student.classroom_name ?? ""
+      const bk = getBkByClass(kelas)
       setForm((prev) => ({
         ...prev,
         nama: titleName,
-        kelas: student.classroom_name ?? "",
+        kelas,
+        guruBk: bk?.nama ?? "",
+        nipGuruBk: bk?.nip ?? "",
       }))
       setSearchQuery(titleName)
       setShowResults(false)
@@ -173,6 +202,8 @@ export default function SuratPemanggilanPage() {
         tempat: form.tempat,
         wakasek: form.wakasek,
         nipWakasek: form.nipWakasek,
+        guruBk: form.guruBk,
+        nipGuruBk: form.nipGuruBk,
       }
 
       const arrayBuffer = await generateSuratPemanggilan(data)
@@ -391,9 +422,9 @@ export default function SuratPemanggilanPage() {
 
         <Card>
           <CardHeader className="border-b">
-            <CardTitle>Pejabat</CardTitle>
+            <CardTitle>Pejabat Penandatangan</CardTitle>
             <CardDescription>
-              Data Wakasek Kesiswaan yang menandatangani surat.
+              Data Wakasek Kesiswaan dan Guru BK yang menandatangani surat.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2">
@@ -411,6 +442,39 @@ export default function SuratPemanggilanPage() {
                 id="nipWakasek"
                 value={form.nipWakasek}
                 onChange={(e) => update("nipWakasek", e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="guruBk">Guru BK</Label>
+              <Select
+                value={form.guruBk}
+                onValueChange={(value) => {
+                  const selected = BK_GURU.find((g) => g.nama === value)
+                  setForm((prev) => ({
+                    ...prev,
+                    guruBk: selected?.nama || "",
+                    nipGuruBk: selected?.nip || "",
+                  }))
+                }}
+              >
+                <SelectTrigger id="guruBk">
+                  <SelectValue placeholder="Pilih Guru BK" />
+                </SelectTrigger>
+                <SelectContent>
+                  {BK_GURU.map((g) => (
+                    <SelectItem key={g.nip} value={g.nama}>
+                      {g.nama}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="nipGuruBk">NIP Guru BK</Label>
+              <Input
+                id="nipGuruBk"
+                value={form.nipGuruBk}
+                readOnly
               />
             </div>
           </CardContent>

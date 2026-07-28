@@ -788,7 +788,11 @@ export default function ReportsPage() {
                                 className="h-auto p-0 font-semibold"
                                 onClick={() => loadViolationDetails(item)}
                               >
-                                {item.total_points}
+                                {(() => {
+                                  const net = item.reward_points - item.violation_points
+                                  const sign = net >= 0 ? "+" : ""
+                                  return `${sign}${net}`
+                                })()}
                               </Button>
                             </TableCell>
                             <TableCell className="text-right">

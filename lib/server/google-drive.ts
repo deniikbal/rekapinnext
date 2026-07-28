@@ -104,3 +104,20 @@ export async function uploadToDrive(
 export async function getDriveDownloadUrl(fileId: string): Promise<string> {
   return `https://drive.google.com/uc?export=download&id=${fileId}`
 }
+
+export async function deleteFromDrive(fileId: string): Promise<void> {
+  const accessToken = await getAccessToken()
+
+  const response = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${fileId}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }
+  )
+
+  if (!response.ok && response.status !== 404) {
+    const body = await response.text()
+    throw new Error(`Gagal menghapus file dari Google Drive: ${body}`)
+  }
+}

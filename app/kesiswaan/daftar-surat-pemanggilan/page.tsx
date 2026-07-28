@@ -6,7 +6,9 @@ import {
   FileSearchIcon,
   Loader2Icon,
   SearchIcon,
+  Trash2Icon,
 } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -39,6 +41,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 type SuratPemanggilanRecord = {
   id: number
@@ -69,6 +81,8 @@ export default function DaftarSuratPemanggilanPage() {
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [totalItems, setTotalItems] = useState(0)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<SuratPemanggilanRecord | null>(null)
 
   async function loadData(
     page = currentPage,
@@ -123,6 +137,28 @@ export default function DaftarSuratPemanggilanPage() {
   const startItem = totalItems === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
   const endItem = Math.min(safeCurrentPage * pageSize, totalItems)
   const hasActiveFilter = search.trim() !== ""
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      const res = await fetch(
+        `/api/surat-pemanggilan?id=${deleteTarget.id}`,
+        { method: "DELETE" }
+      )
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || "Gagal menghapus")
+      }
+      toast.success("Surat berhasil dihapus")
+      setDeleteTarget(null)
+      void loadData()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus surat")
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const summary = useMemo(
     () => ({
@@ -263,16 +299,26 @@ export default function DaftarSuratPemanggilanPage() {
                         {record.surat_number}
                       </TableCell>
                       <TableCell className="text-center">
-                        <a
-                          href={`https://drive.google.com/uc?export=download&id=${record.drive_file_id}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <Button variant="ghost" size="icon-sm">
-                            <DownloadIcon className="size-4" />
-                            <span className="sr-only">Download</span>
+                        <div className="flex items-center justify-center gap-1">
+                          <a
+                            href={`https://drive.google.com/uc?export=download&id=${record.drive_file_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <Button variant="ghost" size="icon-sm">
+                              <DownloadIcon className="size-4" />
+                              <span className="sr-only">Download</span>
+                            </Button>
+                          </a>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setDeleteTarget(record)}
+                          >
+                            <Trash2Icon className="size-4 text-destructive" />
+                            <span className="sr-only">Hapus</span>
                           </Button>
-                        </a>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -379,6 +425,46 @@ export default function DaftarSuratPemanggilanPage() {
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Surat Pemanggilan</AlertDialogTitle>
+            <AlertDialogDescription>
+              Yakin ingin menghapus surat pemanggilan atas nama{" "}
+              <span className="font-medium text-foreground">
+                {deleteTarget?.student_name}
+              </span>
+              ? Data akan dihapus dari database dan file PDF akan dihapus dari
+              Google Drive. Tindakan ini tidak dapat dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault()
+                void handleDelete()
+              }}
+            >
+              {deleting ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Menghapus...
+                </>
+              ) : (
+                "Hapus"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   )
 }

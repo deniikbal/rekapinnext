@@ -268,7 +268,9 @@ export async function generateViolationPDF(
     (total, reward) => total + Number(reward.points || 0),
     0
   )
-  const total = Math.max(0, violationTotal - rewardTotal)
+  const rawTotal = rewardTotal - violationTotal
+  const sign = rawTotal >= 0 ? "+" : ""
+  const totalLabel = `${sign}${rawTotal}`
 
   doc.setFont("times", "bold")
   doc.text("RINGKASAN POIN", PDF_CONSTANTS.MARGINS.LEFT, y)
@@ -276,13 +278,13 @@ export async function generateViolationPDF(
   doc.setFont("times", "normal")
   doc.setFontSize(11)
   doc.text(
-    `Pelanggaran: ${violationTotal} poin  |  Penghargaan: ${rewardTotal} poin  |  Total: ${total} poin`,
+    `Pelanggaran: ${violationTotal} poin  |  Penghargaan: ${rewardTotal} poin  |  Total: ${totalLabel} poin`,
     PDF_CONSTANTS.MARGINS.LEFT,
     y
   )
   y += 7
 
-  const fullText = `Berdasarkan rekap pelanggaran dan penghargaan total poin akhir siswa ${student.name} adalah : ${total}`
+  const fullText = `Berdasarkan rekap pelanggaran dan penghargaan total poin akhir siswa ${student.name} adalah : ${totalLabel}`
   doc.text(
     doc.splitTextToSize(fullText, size.width - 40),
     PDF_CONSTANTS.MARGINS.LEFT,

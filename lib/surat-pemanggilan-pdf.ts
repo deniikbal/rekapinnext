@@ -12,6 +12,8 @@ export type SuratPemanggilanData = {
   tempat: string
   wakasek: string
   nipWakasek: string
+  guruBk?: string
+  nipGuruBk?: string
 }
 
 async function loadKopImage(src: string) {
@@ -211,7 +213,7 @@ export async function generateSuratPemanggilan(
 
   y += 10
 
-  doc.text(`Bantarujeg, ${data.tanggalSurat}`, 140, y)
+  doc.text(`Bantarujeg, ${data.tanggalSurat}`, 125, y)
 
   y += lineHeight
 
@@ -220,21 +222,21 @@ export async function generateSuratPemanggilan(
   y += lineHeight
 
   doc.text("Wakasek. Kesiswaan,", 35, y)
-  doc.text("Guru BK,", 140, y)
+  doc.text("Guru BK,", 125, y)
 
   y += 40
 
   doc.setFont("times", "bold")
 
   doc.text(data.wakasek, 35, y)
-  doc.text("................................", 140, y)
+  doc.text(data.guruBk || "................................", 125, y)
 
   doc.setFont("times", "normal")
 
   y += lineHeight
 
   doc.text(`NIP ${data.nipWakasek}`, 35, y)
-  doc.text("NIP", 140, y)
+  doc.text(data.nipGuruBk ? `NIP ${data.nipGuruBk}` : "NIP", 125, y)
 
   return doc.output("arraybuffer")
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { getCurrentActor, writeActivityLog } from "@/lib/server/activity-log"
-import { uploadToDrive } from "@/lib/server/google-drive"
+import { deleteFromDrive, uploadToDrive } from "@/lib/server/google-drive"
 
 async function ensureTable() {
   await pool.query(`
@@ -179,6 +179,83 @@ export async function POST(request: NextRequest) {
     console.error("Error creating surat pemanggilan:", error)
     return NextResponse.json(
       { error: "Gagal membuat surat pemanggilan" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    await ensureTable()
+
+    const actor = await getCurrentActor(pool, request)
+    const role = actor.role?.toLowerCase()
+    const allowed = role === "admin" || role === "kesiswaan" || role === "guru_bk"
+
+    if (!allowed) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const id = Number(searchParams.get("id"))
+
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json(
+        { error: "ID surat tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const existing = await pool.query(
+      `SELECT id, student_name, drive_file_id
+       FROM surat_pemanggilan
+       WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+
+    if (!existing.rowCount) {
+      return NextResponse.json(
+        { error: "Surat tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    const record = existing.rows[0]
+
+    if (record.drive_file_id) {
+      try {
+        await deleteFromDrive(record.drive_file_id)
+      } catch (driveErr) {
+        console.error("Gagal hapus dari Drive:", driveErr)
+      }
+    }
+
+    await pool.query(
+      `UPDATE surat_pemanggilan
+       SET deleted_at = timezone('Asia/Jakarta', now()), updated_at = timezone('Asia/Jakarta', now())
+       WHERE id = $1`,
+      [id]
+    )
+
+    await writeActivityLog({
+      pool,
+      request,
+      action: "delete",
+      entity: "surat_pemanggilan",
+      entityId: id,
+      description: `Menghapus surat pemanggilan untuk ${record.student_name}`,
+    })
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error deleting surat pemanggilan:", error)
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Gagal menghapus surat pemanggilan",
+      },
       { status: 500 }
     )
   }

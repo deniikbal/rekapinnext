@@ -164,6 +164,7 @@ export default function AttendancePage() {
   const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
   const [sendingDailyReport, setSendingDailyReport] = useState(false)
   const [sendingReminder, setSendingReminder] = useState(false)
+  const [sendingMissingNotification, setSendingMissingNotification] = useState(false)
   const [testMode, setTestMode] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
@@ -525,6 +526,45 @@ export default function AttendancePage() {
       toast.error("Terjadi kesalahan saat mengirim pengingat")
     } finally {
       setSendingReminder(false)
+    }
+  }
+
+  const sendMissingNotification = async () => {
+    setSendingMissingNotification(true)
+
+    try {
+      const response = await fetch("/api/attendance/notify-missing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, test_mode: testMode }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengirim daftar siswa belum absen")
+        if (data.skipped?.length) {
+          data.skipped.forEach(
+            (item: { classroom: string; reason: string }) => {
+              toast.error(`${item.classroom}: ${item.reason}`)
+            }
+          )
+        }
+        return
+      }
+
+      const totalSent = data.sent?.length || 0
+      const totalSkipped = data.skipped?.length || 0
+      const modeLabel = testMode ? " (Mode Test)" : ""
+      toast.success(
+        `Notifikasi siswa belum absen${modeLabel} terkirim ke ${totalSent} kelas${
+          totalSkipped ? `, ${totalSkipped} kelas dilewati` : ""
+        }`
+      )
+    } catch (error) {
+      console.error("Error sending missing notification:", error)
+      toast.error("Terjadi kesalahan saat mengirim notifikasi siswa belum absen")
+    } finally {
+      setSendingMissingNotification(false)
     }
   }
 
@@ -910,6 +950,22 @@ export default function AttendancePage() {
                 {sendingDailyReport
                   ? "Mengirim laporan..."
                   : "Kirim Laporan Harian"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                disabled={sendingMissingNotification || stats.missing === 0}
+                onClick={sendMissingNotification}
+              >
+                {sendingMissingNotification ? (
+                  <Loader2Icon className="size-3.5 animate-spin" />
+                ) : (
+                  <TriangleAlertIcon className="size-3.5" />
+                )}
+                {sendingMissingNotification
+                  ? "Mengirim daftar..."
+                  : "Kirim Daftar Siswa Belum Absen"}
               </Button>
               <Button
                 variant="outline"

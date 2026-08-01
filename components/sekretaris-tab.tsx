@@ -7,6 +7,7 @@ import {
   BookOpenIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
+  ChevronLeftIcon,
   Loader2Icon,
   PenLineIcon,
   PlusIcon,
@@ -16,7 +17,6 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -78,6 +78,7 @@ function dedupeAttendanceRows(rows: AttendanceRow[]): AttendanceRow[] {
 
 export function SekretarisTab({
   portal,
+  onBack,
 }: {
   portal: {
     student: {
@@ -88,6 +89,7 @@ export function SekretarisTab({
     }
     today: string
   }
+  onBack: () => void
 }) {
   const classroomId = portal.student.classroom_id
   const [activeDay, setActiveDay] = useState(getCurrentDayOfWeek())
@@ -505,128 +507,137 @@ export function SekretarisTab({
   }, [portal.today])
 
   return (
-    <div className="flex flex-col gap-4 pb-24">
-      {/* Hero header */}
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
-        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
-        <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
+    <div className="flex flex-col gap-6 px-6 pt-4 pb-24">
+      {/* Header */}
+      <header>
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Kembali ke beranda"
+            className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChevronLeftIcon className="size-4" />
+          </button>
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+            Sekretaris · {portal.student.classroom}
+          </p>
+          <span className="size-9" aria-hidden="true" />
+        </div>
 
-        <div className="relative">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 text-[10px] font-black tracking-tight shadow-sm backdrop-blur">
-            <BookOpenIcon className="size-3.5" />
-            {portal.student.classroom}
+        <div className="mt-5 flex items-end justify-between gap-3 border-b border-border/80 pb-4">
+          <div>
+            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+              Rekap Kegiatan Guru
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+              Kelola jadwal & rekap
+            </h1>
           </div>
-          <h1 className="text-xl font-black tracking-tight">
-            Rekap Kegiatan Guru
-          </h1>
-          <p className="mt-0.5 text-xs font-semibold opacity-90">
-            Kelola jadwal dan isi rekap harian
+          <p className="max-w-[45%] text-right text-xs font-medium leading-relaxed text-muted-foreground">
+            Atur jadwal mengajar dan isi rekap harian guru
           </p>
         </div>
-      </div>
+      </header>
 
-      <div className="-mt-2 flex flex-col gap-4 px-5">
-        {/* ═══ PANEL ATAS: Atur Jadwal ═══ */}
-        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
-          <div className="border-b border-border/60 bg-muted/30 px-4 py-2.5">
-            <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
+      {/* ═══ PANEL ATAS: Atur Jadwal ═══ */}
+      <section>
+        <div className="flex items-center justify-between border-b border-border/80 pb-3">
+          <div>
+            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
               Atur Jadwal Mengajar
             </p>
-          </div>
-
-          {/* Day selector */}
-          <div className="flex gap-1.5 px-4 pt-3">
-            {[1, 2, 3, 4, 5].map((day) => (
-              <button
-                key={day}
-                type="button"
-                onClick={() => goToDay(day)}
-                className={cn(
-                  "flex flex-1 items-center justify-center rounded-sm py-1.5 text-[10px] font-black tracking-wide transition",
-                  activeDay === day
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80"
-                )}
-              >
-                {dayNames[day].slice(0, 3)}
-              </button>
-            ))}
-          </div>
-
-          {/* Teacher list for selected day */}
-          <div className="px-4 pt-3 pb-4">
-            <p className="mb-2 text-[11px] font-bold text-muted-foreground">
+            <p className="mt-0.5 text-sm font-bold text-foreground">
               Guru hari {dayNames[activeDay]}
             </p>
+          </div>
+        </div>
 
-            {isLoadingSchedule ? (
-              <div className="flex items-center justify-center py-6">
-                <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
-              </div>
-            ) : daySchedule.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed bg-muted/30 py-6 text-center">
-                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <UserRoundIcon className="size-5" />
-                </div>
-                <p className="text-xs font-bold text-muted-foreground">
-                  Belum ada jadwal
-                </p>
-                <p className="max-w-48 text-[10px] font-medium text-muted-foreground">
-                  Tambah guru yang mengajar di hari {dayNames[activeDay]}
-                </p>
-              </div>
-            ) : (
-              <ul className="flex flex-col gap-1.5">
-                {daySchedule.map((entry) => {
-                  const initial = entry.teacher_name
-                    .split(" ")
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join("")
-                    .toUpperCase()
+        {/* Day selector */}
+        <div className="mt-4 flex items-center gap-1 border-b border-border/80">
+          {[1, 2, 3, 4, 5].map((day) => (
+            <button
+              key={day}
+              type="button"
+              onClick={() => goToDay(day)}
+              className={cn(
+                "flex flex-1 items-center justify-center border-b-2 px-1 pb-2.5 pt-1 text-[11px] font-semibold transition-colors",
+                activeDay === day
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {dayNames[day].slice(0, 3)}
+            </button>
+          ))}
+        </div>
 
-                  return (
-                    <li
-                      key={entry.id}
-                      className="flex items-center gap-2.5 rounded-sm border bg-card px-3 py-2 shadow-sm"
-                    >
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-black text-primary-foreground dark:text-primary">
-                        {initial}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold">
-                          {entry.teacher_name}
+        {/* Teacher list for selected day */}
+        <div className="pt-2">
+          {isLoadingSchedule ? (
+            <div className="flex items-center justify-center py-8">
+              <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : daySchedule.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-8 text-center">
+              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <UserRoundIcon className="size-5" />
+              </div>
+              <p className="text-xs font-bold text-muted-foreground">
+                Belum ada jadwal
+              </p>
+              <p className="max-w-48 text-[10px] font-medium text-muted-foreground">
+                Tambah guru yang mengajar di hari {dayNames[activeDay]}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {daySchedule.map((entry) => {
+                const initial = entry.teacher_name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((w) => w[0])
+                  .join("")
+                  .toUpperCase()
+
+                return (
+                  <li key={entry.id} className="flex items-center gap-3 py-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                      {initial}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {entry.teacher_name}
+                      </p>
+                      {entry.subject ? (
+                        <p className="truncate text-[11px] font-medium text-muted-foreground">
+                          {entry.subject}
                         </p>
-                        {entry.subject ? (
-                          <p className="truncate text-[10px] font-medium text-muted-foreground">
-                            {entry.subject}
-                          </p>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => moveUp(entry)}
-                          disabled={daySchedule.indexOf(entry) === 0}
-                          className="flex size-6 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
-                          aria-label="Naikkan urutan"
-                        >
-                          <ArrowUpIcon className="size-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => moveDown(entry)}
-                          disabled={daySchedule.indexOf(entry) === daySchedule.length - 1}
-                          className="flex size-6 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:pointer-events-none disabled:opacity-20"
-                          aria-label="Turunkan urutan"
-                        >
-                          <ArrowDownIcon className="size-3" />
-                        </button>
-                      </div>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => moveUp(entry)}
+                        disabled={daySchedule.indexOf(entry) === 0}
+                        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-20"
+                        aria-label="Naikkan urutan"
+                      >
+                        <ArrowUpIcon className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveDown(entry)}
+                        disabled={daySchedule.indexOf(entry) === daySchedule.length - 1}
+                        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-20"
+                        aria-label="Turunkan urutan"
+                      >
+                        <ArrowDownIcon className="size-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEdit(entry)}
-                        className="flex size-7 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-primary/10 hover:text-primary"
+                        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
                         aria-label="Edit jadwal"
                       >
                         <PenLineIcon className="size-3.5" />
@@ -634,223 +645,222 @@ export function SekretarisTab({
                       <button
                         type="button"
                         onClick={() => removeTeacher(entry.id)}
-                        className="flex size-7 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                        className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                         aria-label="Hapus guru"
                       >
                         <Trash2Icon className="size-3.5" />
                       </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={openAddTeacher}
+            className="mt-3 h-10 w-full gap-1.5 rounded-lg border-border/60 text-xs font-semibold text-foreground hover:bg-muted"
+          >
+            <PlusIcon className="size-3.5" />
+            Tambah Guru
+          </Button>
+        </div>
+      </section>
+
+      {/* ═══ PANEL BAWAH: Isi Rekap ═══ */}
+      <section>
+        <div className="border-b border-border/80 pb-3">
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+            Isi Rekap Harian
+          </p>
+          <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+            Tiap guru hanya satu status per hari (Hadir / Tugas / Tdk Hadir).
+          </p>
+        </div>
+
+        <div className="pt-4">
+          {/* Date picker */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="date"
+                value={attendanceDate}
+                onChange={(e) => setAttendanceDate(e.target.value)}
+                className="h-11 w-full rounded-lg border border-border/60 bg-card pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+              />
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={cn(
+                "h-11 rounded-lg border-border/60 px-3 text-xs font-semibold",
+                attendanceDate === portal.today
+                  ? "border-primary/40 text-primary hover:bg-primary/5"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setAttendanceDate(portal.today)}
+            >
+              Hari ini
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className={cn(
+                "h-11 rounded-lg border-border/60 px-3 text-xs font-semibold",
+                attendanceDate === yesterday
+                  ? "border-primary/40 text-primary hover:bg-primary/5"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setAttendanceDate(yesterday)}
+            >
+              Kemarin
+            </Button>
+          </div>
+
+          {/* Teacher attendance rows */}
+          <div className="mt-2">
+            {isLoadingAttendance ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : sortedAttendanceRows.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 py-8 text-center">
+                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <BookOpenIcon className="size-5" />
+                </div>
+                <p className="text-xs font-bold text-muted-foreground">
+                  Tidak ada jadwal
+                </p>
+                <p className="max-w-48 text-[10px] font-medium text-muted-foreground">
+                  Atur jadwal guru di panel atas untuk hari yang sesuai
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border/70">
+                {sortedAttendanceRows.map((row, index) => {
+                  const currentStatus = statusMap[row.teacher_id]
+                  const initial = row.teacher_name
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()
+
+                  return (
+                    <li key={row.teacher_id} className="py-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-bold tabular-nums text-muted-foreground">
+                          {index + 1}
+                        </div>
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                          {initial}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-foreground">
+                            {row.teacher_name}
+                          </p>
+                          {row.subject ? (
+                            <p className="truncate text-[11px] font-medium text-muted-foreground">
+                              {row.subject}
+                            </p>
+                          ) : null}
+                        </div>
+                        {currentStatus ? (
+                          <span
+                            className={cn(
+                              "shrink-0 text-[11px] font-bold tracking-wide uppercase",
+                              currentStatus === "hadir" &&
+                                "text-attendance-present",
+                              currentStatus === "tugas" &&
+                                "text-primary",
+                              currentStatus === "tidak_hadir" &&
+                                "text-destructive"
+                            )}
+                          >
+                            {currentStatus === "hadir"
+                              ? "Hadir"
+                              : currentStatus === "tugas"
+                                ? "Tugas"
+                                : "Tdk Hadir"}
+                          </span>
+                        ) : null}
+                      </div>
+                      {/* Exclusive status: only one active button per teacher */}
+                      <div
+                        className="mt-2.5 grid grid-cols-3 gap-1.5"
+                        role="radiogroup"
+                        aria-label={`Status ${row.teacher_name}`}
+                      >
+                        {(["hadir", "tugas", "tidak_hadir"] as const).map(
+                          (status) => {
+                            const isActive = currentStatus === status
+                            return (
+                              <button
+                                key={status}
+                                type="button"
+                                role="radio"
+                                aria-checked={isActive}
+                                disabled={isSubmitting}
+                                onClick={() =>
+                                  setStatus(row.teacher_id, status)
+                                }
+                                className={cn(
+                                  "flex h-9 items-center justify-center rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-50",
+                                  isActive
+                                    ? status === "hadir"
+                                      ? "bg-attendance-present text-attendance-present-foreground"
+                                      : status === "tugas"
+                                        ? "bg-primary text-primary-foreground"
+                                        : "bg-destructive text-destructive-foreground"
+                                    : "bg-muted/60 text-muted-foreground hover:bg-muted"
+                                )}
+                              >
+                                {status === "hadir"
+                                  ? "Hadir"
+                                  : status === "tugas"
+                                    ? "Tugas"
+                                    : "Tdk Hadir"}
+                              </button>
+                            )
+                          }
+                        )}
+                      </div>
                     </li>
                   )
                 })}
               </ul>
             )}
+          </div>
 
+          {/* Submit button */}
+          {markedCount > 0 && !isLoadingAttendance ? (
             <Button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={openAddTeacher}
-              className="mt-2 h-9 w-full gap-1.5 rounded-sm text-[11px] font-black"
+              onClick={submitAttendance}
+              disabled={isSubmitting}
+              className="mt-4 h-12 w-full gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-none transition-all hover:bg-primary/90 active:scale-[0.99]"
             >
-              <PlusIcon className="size-3.5" />
-              Tambah Guru
-            </Button>
-          </div>
-        </section>
-
-        {/* ═══ PANEL BAWAH: Isi Rekap ═══ */}
-        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
-          <div className="border-b border-border/60 bg-muted/30 px-4 py-2.5">
-            <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
-              Isi Rekap Harian
-            </p>
-            <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-              Tiap guru hanya satu status per hari (Hadir / Tugas / Tdk Hadir).
-            </p>
-          </div>
-
-          <div className="px-4 pt-3 pb-4">
-            {/* Date picker */}
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="date"
-                  value={attendanceDate}
-                  onChange={(e) => setAttendanceDate(e.target.value)}
-                  className="h-10 w-full rounded-sm border bg-card pr-3 pl-9 text-xs font-bold focus:ring-2 focus:ring-primary/20 focus:outline-none"
-                />
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className={cn(
-                  "h-10 rounded-sm text-[11px] font-black",
-                  attendanceDate === portal.today &&
-                    "border-primary bg-primary/5 text-primary"
-                )}
-                onClick={() => setAttendanceDate(portal.today)}
-              >
-                Hari ini
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className={cn(
-                  "h-10 rounded-sm text-[11px] font-black",
-                  attendanceDate === yesterday &&
-                    "border-primary bg-primary/5 text-primary"
-                )}
-                onClick={() => setAttendanceDate(yesterday)}
-              >
-                Kemarin
-              </Button>
-            </div>
-
-            {/* Teacher attendance rows */}
-            <div className="mt-3">
-              {isLoadingAttendance ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
-                </div>
-              ) : sortedAttendanceRows.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed bg-muted/30 py-6 text-center">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                    <BookOpenIcon className="size-5" />
-                  </div>
-                  <p className="text-xs font-bold text-muted-foreground">
-                    Tidak ada jadwal
-                  </p>
-                  <p className="max-w-48 text-[10px] font-medium text-muted-foreground">
-                    Atur jadwal guru di panel atas untuk hari yang sesuai
-                  </p>
-                </div>
+              {isSubmitting ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Menyimpan...
+                </>
               ) : (
-                <ul className="flex flex-col gap-2">
-                  {sortedAttendanceRows.map((row, index) => {
-                    const currentStatus = statusMap[row.teacher_id]
-                    const initial = row.teacher_name
-                      .split(" ")
-                      .slice(0, 2)
-                      .map((w) => w[0])
-                      .join("")
-                      .toUpperCase()
-
-                    return (
-                      <li
-                        key={row.teacher_id}
-                        className="rounded-sm border bg-card p-3 shadow-sm"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <div className="flex size-6 shrink-0 items-center justify-center rounded-sm bg-muted text-[10px] font-black tabular-nums text-muted-foreground">
-                            {index + 1}
-                          </div>
-                          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary">
-                            {initial}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold">
-                              {row.teacher_name}
-                            </p>
-                            {row.subject ? (
-                              <p className="truncate text-[10px] font-medium text-muted-foreground">
-                                {row.subject}
-                              </p>
-                            ) : null}
-                          </div>
-                          {currentStatus ? (
-                            <Badge
-                              className={cn(
-                                "rounded-full px-2 py-0.5 text-[10px] font-black uppercase",
-                                currentStatus === "hadir" &&
-                                  "bg-attendance-present/10 text-attendance-present",
-                                currentStatus === "tugas" &&
-                                  "bg-primary/10 text-primary",
-                                currentStatus === "tidak_hadir" &&
-                                  "bg-destructive/10 text-destructive"
-                              )}
-                            >
-                              {currentStatus === "hadir"
-                                ? "Hadir"
-                                : currentStatus === "tugas"
-                                  ? "Tugas"
-                                  : "Tdk Hadir"}
-                            </Badge>
-                          ) : null}
-                        </div>
-                        {/* Exclusive status: only one active button per teacher */}
-                        <div
-                          className="mt-2 grid grid-cols-3 gap-1.5"
-                          role="radiogroup"
-                          aria-label={`Status ${row.teacher_name}`}
-                        >
-                          {(["hadir", "tugas", "tidak_hadir"] as const).map(
-                            (status) => {
-                              const isActive = currentStatus === status
-                              return (
-                                <button
-                                  key={status}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={isActive}
-                                  disabled={isSubmitting}
-                                  onClick={() =>
-                                    setStatus(row.teacher_id, status)
-                                  }
-                                  className={cn(
-                                    "flex h-8 items-center justify-center rounded-sm text-[10px] font-black uppercase transition disabled:opacity-50",
-                                    isActive
-                                      ? status === "hadir"
-                                        ? "bg-attendance-present text-attendance-present-foreground shadow-sm"
-                                        : status === "tugas"
-                                          ? "bg-primary text-primary-foreground shadow-sm"
-                                          : "text-destructive-foreground bg-destructive shadow-sm"
-                                      : "bg-muted text-muted-foreground hover:bg-muted/80"
-                                  )}
-                                >
-                                  {status === "hadir"
-                                    ? "Hadir"
-                                    : status === "tugas"
-                                      ? "Tugas"
-                                      : "Tdk Hadir"}
-                                </button>
-                              )
-                            }
-                          )}
-                        </div>
-                      </li>
-                    )
-                  })}
-                </ul>
+                <>
+                  <CheckCircle2Icon className="size-4" />
+                  Simpan {markedCount} Perubahan
+                </>
               )}
-            </div>
-
-            {/* Submit button */}
-            {markedCount > 0 && !isLoadingAttendance ? (
-              <Button
-                type="button"
-                onClick={submitAttendance}
-                disabled={isSubmitting}
-                className="mt-3 h-11 w-full gap-2 rounded-sm bg-primary text-sm font-black text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2Icon className="size-4 animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2Icon className="size-4" />
-                    Simpan {markedCount} Perubahan
-                  </>
-                )}
-              </Button>
-            ) : null}
-          </div>
-        </section>
-      </div>
+            </Button>
+          ) : null}
+        </div>
+      </section>
 
       {/* Add Teacher Dialog */}
       <Dialog
@@ -860,7 +870,7 @@ export function SekretarisTab({
           setIsAddTeacherOpen(open)
         }}
       >
-        <DialogContent className="max-w-[360px] rounded-sm">
+        <DialogContent className="max-w-[360px] rounded-lg">
           <DialogHeader>
             <DialogTitle className="text-base font-black tracking-tight">
               Tambah Guru - {dayNames[activeDay]}
@@ -872,7 +882,7 @@ export function SekretarisTab({
               value={newSubject}
               onChange={(e) => setNewSubject(e.target.value)}
               placeholder="Mata Pelajaran (wajib, cth: Kimia)"
-              className="h-10 rounded-sm text-xs font-medium"
+              className="h-10 rounded-lg text-xs font-medium"
               maxLength={100}
               disabled={isAddingTeacher}
             />
@@ -897,7 +907,7 @@ export function SekretarisTab({
                 value={teacherSearch}
                 onChange={(e) => setTeacherSearch(e.target.value)}
                 placeholder="Cari nama guru..."
-                className="h-10 rounded-sm pl-9 text-xs font-medium"
+                className="h-10 rounded-lg pl-9 text-xs font-medium"
                 disabled={isAddingTeacher}
               />
             </div>
@@ -933,7 +943,7 @@ export function SekretarisTab({
                         type="button"
                         disabled={isAddingTeacher}
                         onClick={() => addTeacher(t.id)}
-                        className="flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left transition hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                       >
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-black text-primary">
                           {initial}
@@ -965,7 +975,7 @@ export function SekretarisTab({
           if (!open) setEditEntry(null)
         }}
       >
-        <DialogContent className="max-w-[360px] rounded-sm">
+        <DialogContent className="max-w-[360px] rounded-lg">
           <DialogHeader>
             <DialogTitle className="text-base font-black tracking-tight">
               Edit Jadwal
@@ -977,7 +987,7 @@ export function SekretarisTab({
               value={editSubject}
               onChange={(e) => setEditSubject(e.target.value)}
               placeholder="Mata Pelajaran"
-              className="h-10 rounded-sm text-xs font-medium"
+              className="h-10 rounded-lg text-xs font-medium"
               maxLength={100}
               disabled={isEditing}
             />
@@ -990,7 +1000,7 @@ export function SekretarisTab({
                 value={editTeacherSearch}
                 onChange={(e) => setEditTeacherSearch(e.target.value)}
                 placeholder="Cari nama guru..."
-                className="h-10 rounded-sm pl-9 text-xs font-medium"
+                className="h-10 rounded-lg pl-9 text-xs font-medium"
                 disabled={isEditing}
               />
             </div>
@@ -1018,7 +1028,7 @@ export function SekretarisTab({
                         disabled={isEditing}
                         onClick={() => setEditTeacherId(t.id)}
                         className={cn(
-                          "flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left transition disabled:pointer-events-none disabled:opacity-50",
+                          "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition disabled:pointer-events-none disabled:opacity-50",
                           isSelected
                             ? "bg-primary/10 ring-1 ring-primary/20"
                             : "hover:bg-muted"
@@ -1057,7 +1067,7 @@ export function SekretarisTab({
                 setEditEntry(null)
               }}
               disabled={isEditing}
-              className="flex-1 rounded-sm text-xs font-black"
+              className="flex-1 rounded-lg text-xs font-black"
             >
               Batal
             </Button>
@@ -1065,7 +1075,7 @@ export function SekretarisTab({
               type="button"
               onClick={saveEdit}
               disabled={isEditing}
-              className="flex-1 rounded-sm text-xs font-black"
+              className="flex-1 rounded-lg text-xs font-black"
             >
               {isEditing ? (
                 <>

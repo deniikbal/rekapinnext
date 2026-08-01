@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
+import { getDayOfWeekFromDate } from "@/lib/utils"
 
 const dayLabels = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]
 
@@ -57,10 +58,9 @@ export async function GET() {
 
     const data = result.rows.map((row) => {
       const total = Number(row.total_students)
-      const date = new Date(`${row.date}T00:00:00+07:00`)
 
       return {
-        day: dayLabels[date.getDay()],
+        day: dayLabels[getDayOfWeekFromDate(row.date) % 7],
         date: row.date,
         hadir: toPercentage(Number(row.hadir), total),
         izin: toPercentage(Number(row.izin), total),

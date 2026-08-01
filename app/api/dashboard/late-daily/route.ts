@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
+import { getDayOfWeekFromDate } from "@/lib/utils"
 
 const lateViolationTypeId = 1
 const dayLabels = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"]
@@ -56,11 +57,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       result.rows.map((row) => {
-        const date = new Date(`${row.date}T00:00:00+07:00`)
-
         return {
           date: row.date,
-          day: dayLabels[date.getDay()],
+          day: dayLabels[getDayOfWeekFromDate(row.date) % 7],
           lateCount: Number(row.late_count),
           studentsCount: Number(row.students_count),
           details: row.details.map((detail) => ({

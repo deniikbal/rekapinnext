@@ -298,6 +298,16 @@ type SuratPerjanjianStudent = {
 
 export default function DashboardPage() {
   const now = new Date()
+  const jakartaParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(now)
+    .split("-")
+    .map(Number)
+  const nowInJakarta = new Date(jakartaParts[0], jakartaParts[1] - 1, jakartaParts[2])
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
     null
   )
@@ -316,8 +326,8 @@ export default function DashboardPage() {
   const [selectedLateDay, setSelectedLateDay] = useState<LateDaily | null>(null)
   const [selectedLateClassroom, setSelectedLateClassroom] =
     useState<LateClassroom | null>(null)
-  const [lateMonth, setLateMonth] = useState(now.getMonth() + 1)
-  const [lateYear] = useState(now.getFullYear())
+  const [lateMonth, setLateMonth] = useState(nowInJakarta.getMonth() + 1)
+  const [lateYear] = useState(nowInJakarta.getFullYear())
   const [isStatsLoading, setIsStatsLoading] = useState(true)
   const [isTrendLoading, setIsTrendLoading] = useState(true)
   const [isLateDailyLoading, setIsLateDailyLoading] = useState(true)
@@ -351,13 +361,13 @@ export default function DashboardPage() {
     wakasek: "Drs. M. Cucu Ansorulloh, M.Pd",
     nipWakasek: "197008152014101001",
     tempatTanggal: "Bantarujeg",
-    tanggalPerjanjian: pad(now.getDate()),
-    bulanPerjanjian: String(now.getMonth() + 1),
-    tahunPerjanjian: String(now.getFullYear()),
-    tanggalMulai: pad(now.getDate()),
-    bulanMulai: String(now.getMonth() + 1),
-    tahunMulai: String(now.getFullYear()),
-    tanggalPembuatan: `${pad(now.getDate())} ${getBulan(now)} ${now.getFullYear()}`,
+    tanggalPerjanjian: pad(nowInJakarta.getDate()),
+    bulanPerjanjian: String(nowInJakarta.getMonth() + 1),
+    tahunPerjanjian: String(nowInJakarta.getFullYear()),
+    tanggalMulai: pad(nowInJakarta.getDate()),
+    bulanMulai: String(nowInJakarta.getMonth() + 1),
+    tahunMulai: String(nowInJakarta.getFullYear()),
+    tanggalPembuatan: `${pad(nowInJakarta.getDate())} ${getBulan(nowInJakarta)} ${nowInJakarta.getFullYear()}`,
   })
 
   const updateSuratForm = useCallback(
@@ -464,8 +474,17 @@ export default function DashboardPage() {
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Gagal memuat data siswa")
 
-      const now = new Date()
-      const tglMulai = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const jakartaNow = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
+        .format(new Date())
+        .split("-")
+        .map(Number)
+      const nowInJakarta = new Date(jakartaNow[0], jakartaNow[1] - 1, jakartaNow[2])
+      const tglMulai = new Date(nowInJakarta)
       const tglSelesai = new Date(tglMulai)
       tglSelesai.setMonth(tglSelesai.getMonth() + 2)
 
@@ -495,15 +514,15 @@ export default function DashboardPage() {
       }
 
       await generateSuratPerjanjianBatch(students, {
-        hari: getHari(now),
-        tanggal: pad(now.getDate()),
-        bulan: getBulan(now),
-        tahun: String(now.getFullYear()),
+        hari: getHari(nowInJakarta),
+        tanggal: pad(nowInJakarta.getDate()),
+        bulan: getBulan(nowInJakarta),
+        tahun: String(nowInJakarta.getFullYear()),
         batasPoin: 10,
         masaBerlakuBulan: 2,
         tanggalMulai: `${pad(tglMulai.getDate())} ${getBulan(tglMulai)} ${tglMulai.getFullYear()}`,
         tanggalSelesai: `${pad(tglSelesai.getDate())} ${getBulan(tglSelesai)} ${tglSelesai.getFullYear()}`,
-        tanggalPembuatan: `${pad(now.getDate())} ${getBulan(now)} ${now.getFullYear()}`,
+        tanggalPembuatan: `${pad(nowInJakarta.getDate())} ${getBulan(nowInJakarta)} ${nowInJakarta.getFullYear()}`,
         kepalaSekolah: "Ading Rochendy, S.Pd., M.Pd",
         nipKepalaSekolah: "19710929 199512 1 002",
         orangTua: "",

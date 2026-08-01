@@ -1,9 +1,10 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { ChevronDownIcon } from "lucide-react"
+import { ChevronDownIcon, DownloadIcon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -19,6 +20,7 @@ import {
 import { NativeSelect } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
+import { exportGradeAttendanceToExcel } from "@/lib/excel-utils"
 import { cn } from "@/lib/utils"
 
 const gradeOrder = ["X", "XI", "XII"] as const
@@ -56,11 +58,21 @@ export function AttendanceByGrade() {
   const [year] = useState(now.getFullYear())
   const [data, setData] = useState<GradeAttendance[]>([])
   const [loading, setLoading] = useState(true)
+  const [exporting, setExporting] = useState(false)
   const [openGrades, setOpenGrades] = useState<Record<string, boolean>>({
     X: false,
     XI: false,
     XII: false,
   })
+
+  async function handleExport() {
+    setExporting(true)
+    try {
+      await exportGradeAttendanceToExcel(data, month, year)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -99,6 +111,13 @@ export function AttendanceByGrade() {
     })
   }, [data])
 
+  const top5Classes = useMemo(() => {
+    return data
+      .flatMap((item) => item.classes)
+      .sort((a, b) => b.percentage - a.percentage)
+      .slice(0, 5)
+  }, [data])
+
   return (
     <Card>
       <CardHeader>
@@ -109,17 +128,28 @@ export function AttendanceByGrade() {
               Ringkasan kehadiran kelas X, XI, dan XII per bulan.
             </CardDescription>
           </div>
-          <NativeSelect
-            value={month}
-            onChange={(e) => setMonth(Number(e.target.value))}
-            className="w-full sm:w-auto"
-          >
-            {months.map((name, i) => (
-              <option key={i} value={i + 1}>
-                {name}
-              </option>
-            ))}
-          </NativeSelect>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <NativeSelect
+              value={month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+              className="flex-1 sm:w-auto"
+            >
+              {months.map((name, i) => (
+                <option key={i} value={i + 1}>
+                  {name}
+                </option>
+              ))}
+            </NativeSelect>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleExport}
+              disabled={loading || exporting || data.length === 0}
+              title="Export ke Excel"
+            >
+              <DownloadIcon className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -142,6 +172,38 @@ export function AttendanceByGrade() {
             Belum ada data kehadiran bulan ini.
           </p>
         ) : (
+          <div className="flex flex-col gap-6">
+            {/* Top 5 Kelas Terbaik */}
+            <div className="rounded-sm border bg-card p-3 shadow-sm">
+              <p className="mb-3 text-sm font-bold">5 Kelas Terbaik</p>
+              <div className="flex flex-col gap-2">
+                {top5Classes.map((cls, index) => (
+                  <div key={cls.name} className="rounded-sm bg-muted/40 p-2">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            "size-5 shrink-0 justify-center rounded-full p-0 text-[10px]",
+                            rankBadgeClassNames[index] ??
+                              "bg-muted text-muted-foreground hover:bg-muted"
+                          )}
+                        >
+                          {index + 1}
+                        </Badge>
+                        <span className="truncate font-bold">{cls.name}</span>
+                      </div>
+                      <span className="shrink-0 font-black text-muted-foreground tabular-nums">
+                        {cls.percentage.toFixed(2)}%
+                      </span>
+                    </div>
+                    <Progress value={cls.percentage} className="mt-2" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Grid Per Angkatan */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {grades.map((grade) => {
               const isOpen = openGrades[grade.grade] ?? false
@@ -221,6 +283,7 @@ export function AttendanceByGrade() {
                 </Collapsible>
               )
             })}
+          </div>
           </div>
         )}
       </CardContent>

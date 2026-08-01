@@ -2,6 +2,12 @@ import type ExcelJS from "exceljs"
 import { eachDayOfInterval, format, parseISO } from "date-fns"
 import { saveAs } from "file-saver"
 
+export interface GradeAttendanceExport {
+  grade: string
+  percentage: number
+  classes: { name: string; percentage: number }[]
+}
+
 export interface AttendanceRecord {
   id: string
   name: string
@@ -205,4 +211,221 @@ export const exportAttendanceToExcel = async (
     blob,
     `Laporan_Absensi_${getSafeFilename(options.dateRangeDisplay)}.xlsx`
   )
+}
+
+export const exportGradeAttendanceToExcel = async (
+  data: GradeAttendanceExport[],
+  month: number,
+  year: number
+) => {
+  const { default: ExcelJSRuntime } = await import("exceljs")
+  const workbook = new ExcelJSRuntime.Workbook()
+  workbook.creator = "SIGAP"
+  workbook.lastModifiedBy = "SIGAP"
+  workbook.created = new Date()
+  workbook.modified = new Date()
+
+  const monthNames = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+  ]
+  const periodeLabel = `${monthNames[month - 1]} ${year}`
+
+  const worksheet = workbook.addWorksheet("Kehadiran Per Angkatan")
+
+  // Title
+  worksheet.mergeCells("A1:D1")
+  const titleCell = worksheet.getCell("A1")
+  titleCell.value = "REKAP KEHADIRAN PER ANGKATAN"
+  titleCell.font = { size: 14, bold: true }
+  titleCell.alignment = { horizontal: "center" }
+
+  // Period
+  worksheet.mergeCells("A2:D2")
+  const periodeCell = worksheet.getCell("A2")
+  periodeCell.value = `PERIODE : ${periodeLabel}`
+  periodeCell.font = { bold: true }
+  periodeCell.alignment = { horizontal: "center" }
+
+  // Spacer row
+  worksheet.getRow(3).height = 6
+
+  const gradeOrder = ["X", "XI", "XII"]
+  const sortedData = gradeOrder.map(
+    (g) => data.find((d) => d.grade.toUpperCase() === g) ?? { grade: g, percentage: 0, classes: [] }
+  )
+
+  // --- Top 5 Kelas Terbaik ---
+  const top5 = sortedData
+    .flatMap((item) => item.classes)
+    .sort((a, b) => b.percentage - a.percentage)
+    .slice(0, 5)
+
+  worksheet.mergeCells("A4:D4")
+  const top5HeaderCell = worksheet.getCell("A4")
+  top5HeaderCell.value = "5 KELAS TERBAIK"
+  top5HeaderCell.font = { bold: true, size: 11 }
+  top5HeaderCell.alignment = { horizontal: "left" }
+  top5HeaderCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+  top5HeaderCell.border = {
+    top: { style: "thin" },
+    bottom: { style: "thin" },
+    left: { style: "thin" },
+    right: { style: "thin" },
+  }
+
+  const top5ColHeaderRow = worksheet.getRow(5)
+  ;["No", "Nama Kelas", "Persentase Kehadiran"].forEach((header, colIndex) => {
+    const cell = top5ColHeaderRow.getCell(colIndex + 1)
+    cell.value = header
+    cell.font = { bold: true }
+    cell.alignment = { horizontal: "center" }
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }
+    cell.border = {
+      top: { style: "thin" },
+      bottom: { style: "thin" },
+      left: { style: "thin" },
+      right: { style: "thin" },
+    }
+  })
+
+  top5.forEach((cls, index) => {
+    const row = worksheet.getRow(6 + index)
+    ;[index + 1, cls.name, `${cls.percentage.toFixed(2)}%`].forEach((val, colIndex) => {
+      const cell = row.getCell(colIndex + 1)
+      cell.value = val
+      cell.alignment = { horizontal: colIndex === 0 ? "center" : "left" }
+      cell.border = {
+        top: { style: "thin" },
+        bottom: { style: "thin" },
+        left: { style: "thin" },
+        right: { style: "thin" },
+      }
+    })
+  })
+
+  // Spacer row setelah top 5
+  // top5 rows: 6..(6+top5.length-1), spacer: 6+top5.length
+  const afterTop5Spacer = 6 + top5.length
+  worksheet.getRow(afterTop5Spacer).height = 10
+
+  // --- Grade summary table ---
+  const gradeSummaryStart = afterTop5Spacer + 1
+  const gradeSummaryHeaderRow = worksheet.getRow(gradeSummaryStart)
+  ;["No", "Angkatan", "Rata-rata Kehadiran"].forEach((header, colIndex) => {
+    const cell = gradeSummaryHeaderRow.getCell(colIndex + 1)
+    cell.value = header
+    cell.font = { bold: true }
+    cell.alignment = { horizontal: "center" }
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+    cell.border = {
+      top: { style: "thin" },
+      bottom: { style: "thin" },
+      left: { style: "thin" },
+      right: { style: "thin" },
+    }
+  })
+
+  sortedData.forEach((item, rowIndex) => {
+    const row = worksheet.getRow(gradeSummaryStart + 1 + rowIndex)
+    ;[rowIndex + 1, `Kelas ${item.grade}`, `${item.percentage.toFixed(2)}%`].forEach((val, colIndex) => {
+      const cell = row.getCell(colIndex + 1)
+      cell.value = val
+      cell.alignment = { horizontal: colIndex === 0 ? "center" : "left" }
+      cell.border = {
+        top: { style: "thin" },
+        bottom: { style: "thin" },
+        left: { style: "thin" },
+        right: { style: "thin" },
+      }
+    })
+  })
+
+  // Spacer row setelah grade summary
+  const afterGradeSummarySpacer = gradeSummaryStart + 1 + sortedData.length
+  worksheet.getRow(afterGradeSummarySpacer).height = 10
+
+  // --- Breakdown per kelas ---
+  let currentRow = afterGradeSummarySpacer + 1
+
+  for (const gradeItem of sortedData) {
+    // Section header angkatan
+    worksheet.mergeCells(currentRow, 1, currentRow, 3)
+    const sectionCell = worksheet.getCell(currentRow, 1)
+    sectionCell.value = `Kelas ${gradeItem.grade}`
+    sectionCell.font = { bold: true, size: 11 }
+    sectionCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+    sectionCell.alignment = { horizontal: "left" }
+    sectionCell.border = {
+      top: { style: "thin" },
+      bottom: { style: "thin" },
+      left: { style: "thin" },
+      right: { style: "thin" },
+    }
+    currentRow++
+
+    // Column headers
+    const classHeaderRow = worksheet.getRow(currentRow)
+    const classHeaders = ["No", "Nama Kelas", "Persentase Kehadiran"]
+    classHeaders.forEach((header, colIndex) => {
+      const cell = classHeaderRow.getCell(colIndex + 1)
+      cell.value = header
+      cell.font = { bold: true }
+      cell.alignment = { horizontal: "center" }
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }
+      cell.border = {
+        top: { style: "thin" },
+        bottom: { style: "thin" },
+        left: { style: "thin" },
+        right: { style: "thin" },
+      }
+    })
+    currentRow++
+
+    if (gradeItem.classes.length === 0) {
+      worksheet.mergeCells(currentRow, 1, currentRow, 3)
+      const emptyCell = worksheet.getCell(currentRow, 1)
+      emptyCell.value = "Tidak ada data"
+      emptyCell.alignment = { horizontal: "center" }
+      emptyCell.font = { italic: true, color: { argb: "FF94A3B8" } }
+      emptyCell.border = {
+        top: { style: "thin" },
+        bottom: { style: "thin" },
+        left: { style: "thin" },
+        right: { style: "thin" },
+      }
+      currentRow++
+    } else {
+      gradeItem.classes.forEach((cls, index) => {
+        const row = worksheet.getRow(currentRow)
+        const values = [index + 1, cls.name, `${cls.percentage.toFixed(2)}%`]
+        values.forEach((val, colIndex) => {
+          const cell = row.getCell(colIndex + 1)
+          cell.value = val
+          cell.alignment = { horizontal: colIndex === 0 ? "center" : "left" }
+          cell.border = {
+            top: { style: "thin" },
+            bottom: { style: "thin" },
+            left: { style: "thin" },
+            right: { style: "thin" },
+          }
+        })
+        currentRow++
+      })
+    }
+
+    // Spacer between grades
+    currentRow++
+  }
+
+  // Column widths
+  worksheet.getColumn(1).width = 6
+  worksheet.getColumn(2).width = 25
+  worksheet.getColumn(3).width = 22
+
+  const buffer = await workbook.xlsx.writeBuffer()
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  })
+  saveAs(blob, `Kehadiran_Per_Angkatan_${monthNames[month - 1]}_${year}.xlsx`)
 }

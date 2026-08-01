@@ -361,30 +361,14 @@ export default function StudentRootPage() {
             }}
           />
         ) : (
-          <>
-            <LoginView
-              nis={nis}
-              isLoading={isLoading}
-              onNisChange={setNis}
-              onSubmit={handleSubmit}
-            />
-            <div className="space-y-3 px-6 pb-6">
-              {error ? (
-                <Alert variant="destructive" className="rounded-sm">
-                  <AlertTitle>Terjadi kendala</AlertTitle>
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              ) : null}
-
-              {message ? (
-                <Alert className="rounded-sm border-attendance-present/30 bg-attendance-present/10 text-attendance-present">
-                  <CheckCircle2Icon className="size-4" />
-                  <AlertTitle>Berhasil</AlertTitle>
-                  <AlertDescription>{message}</AlertDescription>
-                </Alert>
-              ) : null}
-            </div>
-          </>
+          <LoginView
+            nis={nis}
+            isLoading={isLoading}
+            error={error}
+            message={message}
+            onNisChange={setNis}
+            onSubmit={handleSubmit}
+          />
         )}
       </div>
     </main>
@@ -394,11 +378,15 @@ export default function StudentRootPage() {
 function LoginView({
   nis,
   isLoading,
+  error,
+  message,
   onNisChange,
   onSubmit,
 }: {
   nis: string
   isLoading: boolean
+  error: string
+  message: string
   onNisChange: (value: string) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
@@ -406,16 +394,16 @@ function LoginView({
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Top Header: School logo + status clock */}
       <div className="flex items-center justify-between px-6 pt-6 pb-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Image
             src="/logo.png"
             alt="Logo sekolah"
             width={24}
             height={24}
-            className="size-6 object-contain"
+            className="size-6 shrink-0 object-contain"
           />
-          <span className="text-xs font-semibold tracking-tight text-muted-foreground">
-            {SCHOOL_INFO.name}
+          <span className="truncate text-[11px] font-semibold tracking-tight text-muted-foreground">
+            {SCHOOL_INFO.name} · Portal Siswa
           </span>
         </div>
         <LoginClock />
@@ -426,8 +414,8 @@ function LoginView({
         <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">
           Absensi · Informasi · Profil
         </p>
-        <h1 className="mt-3 text-[2.5rem] leading-[1.05] font-bold tracking-tight text-foreground">
-          {SCHOOL_INFO.name.replace(" ", "\u00a0")}
+        <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-foreground text-balance">
+          {SCHOOL_INFO.name}
         </h1>
         <p className="mt-3 max-w-[85%] text-sm leading-relaxed text-muted-foreground">
           Portal digital untuk absensi GPS dan informasi siswa — cepat, akurat,
@@ -453,6 +441,35 @@ function LoginView({
           >
             NISN Siswa
           </label>
+          {error ? (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3"
+            >
+              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-destructive">
+                  Terjadi kendala
+                </p>
+                <p className="text-xs leading-relaxed text-destructive/80">
+                  {error}
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {message ? (
+            <div
+              role="status"
+              className="flex items-start gap-3 rounded-lg border border-attendance-present/30 bg-attendance-present/5 px-4 py-3"
+            >
+              <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-attendance-present" />
+              <p className="text-xs leading-relaxed font-medium text-attendance-present">
+                {message}
+              </p>
+            </div>
+          ) : null}
+
           <div className="relative">
             <UserRoundIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -647,7 +664,12 @@ function AttendanceView({
         />
       ) : null}
 
-      {activeTab === "notifikasi" ? <PointsDetailTab portal={portal} /> : null}
+      {activeTab === "notifikasi" ? (
+        <PointsDetailTab
+          portal={portal}
+          onBack={() => setActiveTab("home")}
+        />
+      ) : null}
 
       {activeTab === "kelas" && portal.student.is_chief ? (
         <CaptainTab
@@ -1177,15 +1199,11 @@ function RecentActivityCard({
       </header>
 
       {entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-          <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <HistoryIcon className="size-4" />
-          </div>
-          <p className="text-xs font-bold text-foreground">Belum ada riwayat</p>
-          <p className="max-w-56 text-[11px] font-medium text-muted-foreground">
-            Absensi pertamamu akan muncul di sini setelah melakukan presensi datang.
-          </p>
-        </div>
+        <EditorialEmptyState
+          icon={HistoryIcon}
+          title="Belum ada riwayat"
+          description="Absensi pertamamu akan muncul di sini setelah melakukan presensi datang."
+        />
       ) : (
         <ul className="divide-y divide-border/70">
           {entries.map((entry) => {
@@ -2104,26 +2122,17 @@ function StudentHistoryTab({
       ) : null}
 
       {isLoading ? (
-        <div className="flex flex-col items-center gap-2 py-12">
-          <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
-          <p className="text-xs font-medium text-muted-foreground">
-            Memuat riwayat…
-          </p>
-        </div>
+        <SkeletonRows rows={4} />
       ) : filteredHistory.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-10 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <HistoryIcon className="size-5" />
-          </div>
-          <p className="text-sm font-bold text-foreground">
-            {filter === "semua" ? "Belum ada riwayat" : `Tidak ada ${filter}`}
-          </p>
-          <p className="max-w-60 text-xs font-medium text-muted-foreground">
-            {filter === "semua"
+        <EditorialEmptyState
+          icon={HistoryIcon}
+          title={filter === "semua" ? "Belum ada riwayat" : `Tidak ada ${filter}`}
+          description={
+            filter === "semua"
               ? `Tidak ada absensi yang tercatat pada ${formatMonthLabel(selectedMonth)}.`
-              : "Coba pilih filter lain."}
-          </p>
-        </div>
+              : "Coba pilih filter lain."
+          }
+        />
       ) : (
         <ul className="divide-y divide-border/70 border-y border-border/80">
           {filteredHistory.map((entry) => (
@@ -2219,7 +2228,13 @@ type PointsDetail = {
 }
 type PointFilter = "semua" | "pelanggaran" | "reward"
 
-function PointsDetailTab({ portal }: { portal: StudentPortal }) {
+function PointsDetailTab({
+  portal,
+  onBack,
+}: {
+  portal: StudentPortal
+  onBack: () => void
+}) {
   const [data, setData] = useState<PointsDetail | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [filter, setFilter] = useState<PointFilter>("semua")
@@ -2309,7 +2324,14 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
       {/* Header */}
       <header>
         <div className="flex items-center justify-between">
-          <span className="size-9" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Kembali ke beranda"
+            className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChevronLeftIcon className="size-4" />
+          </button>
           <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
             Detail Poin
           </p>
@@ -2383,32 +2405,26 @@ function PointsDetailTab({ portal }: { portal: StudentPortal }) {
 
       {/* Entries list */}
       {isLoading ? (
-        <div className="flex flex-col items-center gap-2 py-12">
-          <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
-          <p className="text-xs font-medium text-muted-foreground">
-            Memuat data poin…
-          </p>
-        </div>
+        <SkeletonRows rows={4} />
       ) : filteredEntries.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-10 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <SparklesIcon className="size-5" />
-          </div>
-          <p className="text-sm font-bold text-foreground">
-            {filter === "pelanggaran"
+        <EditorialEmptyState
+          icon={SparklesIcon}
+          title={
+            filter === "pelanggaran"
               ? "Tidak ada pelanggaran"
               : filter === "reward"
                 ? "Belum ada reward"
-                : "Belum ada data"}
-          </p>
-          <p className="max-w-56 text-xs font-medium text-muted-foreground">
-            {filter === "pelanggaran"
+                : "Belum ada data"
+          }
+          description={
+            filter === "pelanggaran"
               ? "Pertahankan ya, jangan sampai ada pelanggaran."
               : filter === "reward"
                 ? "Terus berprestasi untuk dapat reward!"
-                : "Riwayat poin akan muncul di sini."}
-          </p>
-        </div>
+                : "Riwayat poin akan muncul di sini."
+          }
+          tone={filter === "pelanggaran" ? "destructive" : "muted"}
+        />
       ) : (
         <ul className="divide-y divide-border/70 border-y border-border/80">
           {filteredEntries.map((entry) => (
@@ -3098,28 +3114,19 @@ function CaptainTab({
 
       {/* Classmate list */}
       {isLoading ? (
-        <div className="flex flex-col items-center gap-2 py-12">
-          <div className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
-          <p className="text-xs font-medium text-muted-foreground">
-            Memuat data kelas…
-          </p>
-        </div>
+        <SkeletonRows rows={4} />
       ) : filteredClassmates.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 py-10 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-            <UserRoundIcon className="size-5" />
-          </div>
-          <p className="text-sm font-bold text-foreground">
-            {search || filter !== "semua"
-              ? "Tidak ada siswa"
-              : "Belum ada data kelas"}
-          </p>
-          <p className="max-w-60 text-xs font-medium text-muted-foreground">
-            {search || filter !== "semua"
+        <EditorialEmptyState
+          icon={UserRoundIcon}
+          title={
+            search || filter !== "semua" ? "Tidak ada siswa" : "Belum ada data kelas"
+          }
+          description={
+            search || filter !== "semua"
               ? "Coba ubah kata kunci atau filter."
-              : "Data teman sekelas belum tersedia."}
-          </p>
-        </div>
+              : "Data teman sekelas belum tersedia."
+          }
+        />
       ) : (
         <ul className="divide-y divide-border/70 border-y border-border/80">
           {filteredClassmates.map((c) => (
@@ -3337,6 +3344,67 @@ function StudentBottomNav({
         })}
       </div>
     </nav>
+  )
+}
+
+// === Reusable editorial empty/loading states ===
+
+function EditorialEmptyState({
+  icon: Icon,
+  title,
+  description,
+  tone = "muted",
+}: {
+  icon: typeof HistoryIcon
+  title: string
+  description: string
+  tone?: "muted" | "present" | "sick" | "permission" | "destructive"
+}) {
+  const toneClass =
+    tone === "muted"
+      ? "bg-muted text-muted-foreground"
+      : tone === "destructive"
+        ? "bg-destructive/10 text-destructive"
+        : tone === "present"
+          ? "bg-attendance-present/10 text-attendance-present"
+          : tone === "sick"
+            ? "bg-attendance-sick/10 text-attendance-sick"
+            : "bg-attendance-permission/10 text-attendance-permission"
+
+  return (
+    <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-12 text-center">
+      <div
+        className={cn(
+          "flex size-11 items-center justify-center rounded-full",
+          toneClass
+        )}
+      >
+        <Icon className="size-5" />
+      </div>
+      <div>
+        <p className="text-sm font-bold text-foreground">{title}</p>
+        <p className="mt-1 max-w-60 text-xs font-medium leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function SkeletonRows({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-4 py-6">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex animate-pulse items-center gap-3">
+          <div className="size-9 shrink-0 rounded-full bg-muted" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-1/2 rounded bg-muted" />
+            <div className="h-3 w-1/3 rounded bg-muted" />
+          </div>
+          <div className="h-4 w-12 rounded bg-muted" />
+        </div>
+      ))}
+    </div>
   )
 }
 

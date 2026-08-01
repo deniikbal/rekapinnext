@@ -76,6 +76,47 @@ function dedupeAttendanceRows(rows: AttendanceRow[]): AttendanceRow[] {
   return Array.from(map.values())
 }
 
+function EditorialEmptyState({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: typeof UserRoundIcon
+  title: string
+  description: string
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+      <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <Icon className="size-5" />
+      </div>
+      <div>
+        <p className="text-sm font-bold text-foreground">{title}</p>
+        <p className="mt-1 max-w-52 text-xs font-medium leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function SkeletonRows({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-4 py-6">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex animate-pulse items-center gap-3">
+          <div className="size-9 shrink-0 rounded-full bg-muted" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-1/2 rounded bg-muted" />
+            <div className="h-3 w-1/3 rounded bg-muted" />
+          </div>
+          <div className="h-4 w-12 rounded bg-muted" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function SekretarisTab({
   portal,
   onBack,
@@ -575,21 +616,13 @@ export function SekretarisTab({
         {/* Teacher list for selected day */}
         <div className="pt-2">
           {isLoadingSchedule ? (
-            <div className="flex items-center justify-center py-8">
-              <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
-            </div>
+            <SkeletonRows rows={2} />
           ) : daySchedule.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-8 text-center">
-              <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                <UserRoundIcon className="size-5" />
-              </div>
-              <p className="text-xs font-bold text-muted-foreground">
-                Belum ada jadwal
-              </p>
-              <p className="max-w-48 text-[10px] font-medium text-muted-foreground">
-                Tambah guru yang mengajar di hari {dayNames[activeDay]}
-              </p>
-            </div>
+            <EditorialEmptyState
+              icon={UserRoundIcon}
+              title="Belum ada jadwal"
+              description={`Tambah guru yang mengajar di hari ${dayNames[activeDay]}`}
+            />
           ) : (
             <ul className="divide-y divide-border/70">
               {daySchedule.map((entry) => {
@@ -726,21 +759,13 @@ export function SekretarisTab({
           {/* Teacher attendance rows */}
           <div className="mt-2">
             {isLoadingAttendance ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
-              </div>
+              <SkeletonRows rows={3} />
             ) : sortedAttendanceRows.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-8 text-center">
-                <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                  <BookOpenIcon className="size-5" />
-                </div>
-                <p className="text-xs font-bold text-muted-foreground">
-                  Tidak ada jadwal
-                </p>
-                <p className="max-w-48 text-[10px] font-medium text-muted-foreground">
-                  Atur jadwal guru di panel atas untuk hari yang sesuai
-                </p>
-              </div>
+              <EditorialEmptyState
+                icon={BookOpenIcon}
+                title="Tidak ada jadwal"
+                description="Atur jadwal guru di panel atas untuk hari yang sesuai"
+              />
             ) : (
               <ul className="divide-y divide-border/70">
                 {sortedAttendanceRows.map((row, index) => {

@@ -5,6 +5,8 @@ import Image from "next/image"
 import Link from "next/link"
 import {
   AlertCircleIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
   BellIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
@@ -23,6 +25,7 @@ import {
   MailIcon,
   PlusIcon,
   RefreshCwIcon,
+  SearchIcon,
   SparklesIcon,
   Trash2Icon,
   TrophyIcon,
@@ -196,8 +199,8 @@ export default function GuruPage() {
 
   if (!session) {
     return (
-      <main className="guru-page min-h-svh bg-background font-sans text-foreground sm:py-8 sm:px-4">
-        <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background overflow-hidden sm:min-h-[850px] sm:max-h-[920px] sm:rounded-[2.5rem] sm:border sm:border-border/60 sm:shadow-2xl sm:shadow-foreground/10">
+      <main className="guru-page min-h-svh bg-background font-sans text-foreground sm:px-4 sm:py-8">
+        <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col overflow-hidden bg-background sm:max-h-[920px] sm:min-h-[850px] sm:rounded-[2.5rem] sm:border sm:border-border/60 sm:shadow-2xl sm:shadow-foreground/10">
           {/* Header: logo + jam */}
           <div className="flex items-center justify-between px-6 pt-6 pb-2">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -216,8 +219,8 @@ export default function GuruPage() {
           </div>
 
           {/* Editorial Hero */}
-          <section className="relative flex flex-col px-6 pb-8 pt-4">
-            <div className="relative -mx-6 flex-1 min-h-[220px]">
+          <section className="relative flex flex-col px-6 pt-4 pb-8">
+            <div className="relative -mx-6 min-h-[220px] flex-1">
               <Image
                 src="/img/login-guru.webp"
                 alt="Ilustrasi guru melakukan absensi"
@@ -233,7 +236,7 @@ export default function GuruPage() {
               <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">
                 Absensi · Rekap · Poin
               </p>
-              <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-foreground text-balance">
+              <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-balance text-foreground">
                 {SCHOOL_INFO.name}
               </h1>
               <p className="mt-3 max-w-[85%] text-sm leading-relaxed text-muted-foreground">
@@ -273,7 +276,7 @@ export default function GuruPage() {
                   inputMode="numeric"
                   autoComplete="username"
                   placeholder="Masukkan NIP"
-                  className="h-13 rounded-lg border-border/70 bg-background pl-10 pr-4 text-base font-medium shadow-none placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
+                  className="h-13 rounded-lg border-border/70 bg-background pr-4 pl-10 text-base font-medium shadow-none placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
                   required
                 />
               </div>
@@ -383,29 +386,31 @@ function TeacherPortal({
             )
               .filter((tab) => tab.key !== "cbt")
               .map((tab) => {
-              const Icon = tab.icon
-              const isActive = activeTab === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={cn(
-                    "flex flex-col items-center gap-1 px-3 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95",
-                    isActive && "font-semibold text-primary"
-                  )}
-                  aria-pressed={isActive}
-                >
-                  <span className="relative flex flex-col items-center gap-1">
-                    {isActive ? (
-                      <span className="absolute -top-1.5 h-0.5 w-6 rounded-full bg-primary" />
-                    ) : null}
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="leading-none tracking-tight">{tab.label}</span>
-                </button>
-              )
-            })}
+                const Icon = tab.icon
+                const isActive = activeTab === tab.key
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveTab(tab.key)}
+                    className={cn(
+                      "flex flex-col items-center gap-1 px-3 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95",
+                      isActive && "font-semibold text-primary"
+                    )}
+                    aria-pressed={isActive}
+                  >
+                    <span className="relative flex flex-col items-center gap-1">
+                      {isActive ? (
+                        <span className="absolute -top-1.5 h-0.5 w-6 rounded-full bg-primary" />
+                      ) : null}
+                      <Icon className="size-4" />
+                    </span>
+                    <span className="leading-none tracking-tight">
+                      {tab.label}
+                    </span>
+                  </button>
+                )
+              })}
           </div>
         </nav>
       </div>
@@ -420,6 +425,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
   const [actionLoading, setActionLoading] = useState<number | null>(null)
   const [date, setDate] = useState(getJakartaDate)
   const [filter, setFilter] = useState<Status | "belum" | "all">("all")
+  const [query, setQuery] = useState("")
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -490,8 +496,19 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
   const filteredStudents = useMemo(() => {
     if (filter === "all") return students
     if (filter === "belum") return students.filter((s) => !s.status)
-    return students.filter((s) => s.status?.toLowerCase() === filter)
-  }, [students, filter])
+    let list = students.filter((s) => s.status?.toLowerCase() === filter)
+    const q = query.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          String(s.nis ?? "")
+            .toLowerCase()
+            .includes(q)
+      )
+    }
+    return list
+  }, [students, filter, query])
 
   const initials = session.name
     .split(" ")
@@ -499,6 +516,15 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
     .map((w) => w[0])
     .join("")
     .toUpperCase()
+
+  const homeSegments =
+    stats.total > 0
+      ? (["hadir", "sakit", "izin", "alfa"] as const).map((k) => ({
+          key: k,
+          color: statusBarColor(k),
+          width: (stats[k] / stats.total) * 100,
+        }))
+      : []
 
   const { hour, minute, second } = useMemo(() => splitClock(now), [now])
 
@@ -509,8 +535,6 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
       ? { label: `${progress}% sudah absen`, icon: CheckCircle2Icon }
       : { label: "Belum ada absensi", icon: ClockIcon }
 
-  const PillIcon = statusPill.icon
-
   const statusIcons: Record<Status, typeof CheckCircle2Icon> = {
     hadir: CheckCircle2Icon,
     sakit: HeartPulseIcon,
@@ -519,7 +543,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
   }
 
   return (
-    <div className="flex flex-col gap-7 px-6 pt-4 pb-6">
+    <div className="flex flex-col gap-6 px-6 pt-4 pb-6">
       {/* GreetingHeader */}
       <header className="flex items-center gap-3 pt-3 pb-1">
         <button
@@ -557,85 +581,84 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
         </Button>
       </header>
 
-      {/* HeroStatusCard */}
-      <section>
-        <div className="flex items-end justify-between border-b border-border/80 pb-4">
-          <div>
-            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-              Hari ini
+      {/* Hero: live state + progress ring */}
+      <section className="overflow-hidden rounded-3xl border border-border/70 bg-card">
+        <div className="flex items-start justify-between gap-4 border-b border-border/70 p-4 pb-3.5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              Absensi · {formatShortDate(date)}
             </p>
-            <p className="mt-1 text-sm font-semibold text-foreground">
-              {formatShortDate(date)}
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-attendance-present" />
+              <h1 className="text-2xl leading-none font-black tracking-tight text-foreground">
+                {statusPill.label}
+              </h1>
+            </div>
+            <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
+              {stats.total - stats.belum} dari {stats.total} siswa tercatat
             </p>
           </div>
-          <p className="text-2xl leading-none font-black tracking-tight text-foreground tabular-nums">
-            {hour}
-            <span className="mx-0.5 text-muted-foreground">:</span>
-            {minute}
-            <span className="mx-0.5 text-muted-foreground">:</span>
-            {second}
-            <span className="ml-2 text-[11px] font-semibold text-muted-foreground">
-              WIB
-            </span>
-          </p>
+          <div className="relative flex size-16 shrink-0 items-center justify-center">
+            <div className="absolute inset-0">
+              <svg viewBox="0 0 40 40" className="size-full -rotate-90">
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="17"
+                  fill="none"
+                  strokeWidth="4"
+                  className="stroke-border/70"
+                />
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="17"
+                  fill="none"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                  className="stroke-primary transition-all duration-500"
+                  strokeDasharray={`${(progress / 100) * 106.8} 106.8`}
+                />
+              </svg>
+            </div>
+            <div className="relative text-center">
+              <p className="text-sm leading-none font-black tracking-tight text-foreground tabular-nums">
+                {progress}%
+              </p>
+              <p className="mt-0.5 text-[9px] font-semibold text-muted-foreground uppercase">
+                tercatat
+              </p>
+            </div>
+          </div>
         </div>
-
-        <div className="flex items-center gap-4 pt-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <PillIcon className="size-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-              Status Kelas
-            </p>
-            <h2 className="mt-0.5 text-base font-bold tracking-tight text-foreground">
-              {statusPill.label}
-            </h2>
-          </div>
-          {stats.total > 0 ? (
-            <span className="shrink-0 rounded-sm bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground tabular-nums">
-              {stats.total - stats.belum}/{stats.total} siswa
-            </span>
-          ) : null}
-        </div>
-
-        {progress > 0 ? (
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
+        <div className="flex h-2.5 w-full">
+          {homeSegments.map((seg) => (
             <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${progress}%` }}
+              key={seg.key}
+              className="h-full transition-all"
+              style={{ width: `${seg.width}%`, backgroundColor: seg.color }}
             />
-          </div>
-        ) : null}
+          ))}
+        </div>
       </section>
 
-      {/* Date bar */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
-          <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="date"
-            value={date}
-            max={getJakartaDate()}
-            onChange={(e) => setDate(e.target.value)}
-            className="h-11 w-full rounded-lg border border-border/60 bg-card pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-          />
+      {/* Live clock */}
+      <section className="flex items-center justify-between rounded-2xl border border-border/70 bg-card px-4 py-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+          <span className="size-1.5 animate-pulse rounded-full bg-attendance-present" />
+          Waktu Jakarta
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className={cn(
-            "h-11 rounded-lg border-border/60 px-3 text-xs font-semibold",
-            date === getJakartaDate()
-              ? "border-primary/40 text-primary hover:bg-primary/5"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-          onClick={() => setDate(getJakartaDate())}
-        >
-          Hari ini
-        </Button>
-      </div>
+        <p className="text-lg leading-none font-black tracking-tight text-foreground tabular-nums">
+          {hour}
+          <span className="mx-0.5 text-muted-foreground">:</span>
+          {minute}
+          <span className="mx-0.5 text-muted-foreground">:</span>
+          {second}
+          <span className="ml-1.5 text-[10px] font-bold text-muted-foreground">
+            WIB
+          </span>
+        </p>
+      </section>
 
       {/* Stats strip */}
       <section className="grid grid-cols-4 divide-x divide-border/70 border-b border-border/80">
@@ -647,7 +670,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               key={k}
               type="button"
               onClick={() => setFilter(isActive ? "all" : k)}
-              className="px-2 py-4 text-center"
+              className={cn("px-2 py-4 text-center", isActive && "bg-muted/40")}
             >
               <p
                 className={cn(
@@ -670,32 +693,79 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
         })}
       </section>
 
+      {/* Date bar + search */}
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="date"
+              value={date}
+              max={getJakartaDate()}
+              onChange={(e) => setDate(e.target.value)}
+              className="h-11 w-full rounded-xl border border-border/60 bg-card pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(
+              "h-11 rounded-xl border-border/60 px-3 text-xs font-semibold",
+              date === getJakartaDate()
+                ? "border-primary/40 text-primary hover:bg-primary/5"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+            onClick={() => setDate(getJakartaDate())}
+          >
+            Hari ini
+          </Button>
+        </div>
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nama / NIS"
+            className="h-11 w-full rounded-xl border border-border/70 bg-card pr-3 pl-9 text-xs font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+          />
+        </div>
+      </section>
+
       {/* Belum absen chip */}
       {stats.belum > 0 ? (
         <button
           type="button"
           onClick={() => setFilter(filter === "belum" ? "all" : "belum")}
           className={cn(
-            "flex items-center gap-2 text-xs font-semibold",
-            filter === "belum" ? "text-primary" : "text-muted-foreground"
+            "flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition-colors",
+            filter === "belum"
+              ? "border-foreground bg-foreground text-background"
+              : "border-dashed border-border/80 bg-card/50 hover:bg-muted/40"
           )}
         >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <ClockIcon className="size-3.5" />
+          <span className="flex items-center gap-2 text-xs font-bold">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+              <ClockIcon className="size-3.5" />
+            </span>
+            Belum absen
           </span>
-          Belum absen
-          <span className="font-black tabular-nums">{stats.belum}</span>
+          <span className="text-sm font-black tabular-nums">{stats.belum}</span>
         </button>
       ) : null}
 
-      {filter !== "all" ? (
+      {filter !== "all" || query ? (
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-            Filter: {filter} · {filteredStudents.length} siswa
+            {filteredStudents.length} siswa · {filter}
           </p>
           <button
             type="button"
-            onClick={() => setFilter("all")}
+            onClick={() => {
+              setFilter("all")
+              setQuery("")
+            }}
             className="text-[11px] font-semibold text-primary hover:underline"
           >
             Reset
@@ -703,7 +773,6 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
         </div>
       ) : null}
 
-      {/* Student list */}
       {isLoading ? (
         <div className="flex flex-col items-center gap-2 py-12">
           <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
@@ -718,7 +787,6 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
         </div>
       ) : (
         <div>
-          {/* Hint */}
           <div className="mb-3 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
             <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px]">
               <HandIcon className="size-2.5" />
@@ -756,9 +824,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                       </p>
                       <p className="truncate text-[11px] font-medium text-muted-foreground">
                         {s.nis}
-                        {s.attendance_time
-                          ? ` · ${s.attendance_time} WIB`
-                          : ""}
+                        {s.attendance_time ? ` · ${s.attendance_time} WIB` : ""}
                       </p>
                     </div>
                     {cfg ? (
@@ -820,6 +886,20 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
 }
 
 // ─── REKAP TAB (with date range) ─────────────────────────
+const isPerfect = (s: {
+  hadir: number
+  sakit: number
+  izin: number
+  alfa: number
+}) => s.alfa === 0 && s.izin === 0 && s.sakit === 0
+
+const hasRemark = (s: {
+  hadir: number
+  sakit: number
+  izin: number
+  alfa: number
+}) => s.izin > 0 || s.sakit > 0
+
 function TeacherRekapTab({ session }: { session: TeacherSession }) {
   const today = getJakartaDate()
   const firstOfMonth = today.slice(0, 8) + "01"
@@ -852,15 +932,17 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
         const json = res.ok ? await res.json() : { classrooms: [] }
         if (!cancelled) {
           const students =
-            json.classrooms?.[0]?.students?.map((s: Record<string, unknown>) => ({
-              id: s.student_id as number,
-              name: s.student_name as string,
-              nis: (s.nis as string) ?? "",
-              hadir: s.hadir as number,
-              sakit: s.sakit as number,
-              izin: s.izin as number,
-              alfa: s.alfa as number,
-            })) ?? []
+            json.classrooms?.[0]?.students?.map(
+              (s: Record<string, unknown>) => ({
+                id: s.student_id as number,
+                name: s.student_name as string,
+                nis: (s.nis as string) ?? "",
+                hadir: s.hadir as number,
+                sakit: s.sakit as number,
+                izin: s.izin as number,
+                alfa: s.alfa as number,
+              })
+            ) ?? []
           setData(students)
         }
       } finally {
@@ -906,6 +988,70 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
         ? ClockIcon
         : XCircleIcon
 
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<"all" | "perfect" | "izin" | "alfa">(
+    "all"
+  )
+  const [sortOrder, setSortOrder] = useState<"best" | "worst" | "name">("best")
+
+  const counts = useMemo(() => {
+    return {
+      perfect: data.filter(isPerfect).length,
+      izin: data.filter(hasRemark).length,
+      alfa: data.filter((s) => s.alfa > 0).length,
+    }
+  }, [data])
+
+  const filtered = useMemo(() => {
+    let list = data
+    if (filter === "perfect") list = list.filter(isPerfect)
+    else if (filter === "izin") list = list.filter(hasRemark)
+    else if (filter === "alfa") list = list.filter((s) => s.alfa > 0)
+
+    const q = query.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          String(s.nis ?? "")
+            .toLowerCase()
+            .includes(q)
+      )
+    }
+
+    const sorted = [...list]
+    if (sortOrder === "best") {
+      sorted.sort((a, b) => {
+        const ap = a.hadir + a.sakit + a.izin + a.alfa
+        const bp = b.hadir + b.sakit + b.izin + b.alfa
+        const ar = ap > 0 ? (a.hadir / ap) * 100 : 0
+        const br = bp > 0 ? (b.hadir / bp) * 100 : 0
+        return br - ar || ap - bp
+      })
+    } else if (sortOrder === "worst") {
+      sorted.sort((a, b) => {
+        const ap = a.hadir + a.sakit + a.izin + a.alfa
+        const bp = b.hadir + b.sakit + b.izin + b.alfa
+        const ar = ap > 0 ? (a.hadir / ap) * 100 : 0
+        const br = bp > 0 ? (b.hadir / bp) * 100 : 0
+        return ar - br
+      })
+    } else {
+      sorted.sort((a, b) => a.name.localeCompare(b.name))
+    }
+    return sorted
+  }, [data, filter, query, sortOrder])
+
+  const statusSegments =
+    totalDays > 0
+      ? (["hadir", "sakit", "izin", "alfa"] as const).map((k) => ({
+          key: k,
+          cfg: statusConfig[k],
+          color: statusBarColor(k),
+          width: ((totals[k] as number) / totalDays) * 100,
+        }))
+      : []
+
   function setPreset(preset: "today" | "week" | "month") {
     const now = new Date(today + "T00:00:00+07:00")
     if (preset === "today") {
@@ -939,85 +1085,236 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
             <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
               Kehadiran {session.classroom_name || "Kelas"}
             </p>
-            <p className="mt-1 text-5xl leading-none font-black tracking-tight text-foreground tabular-nums">
-              {attendanceRate}%
-            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+              {formatShortDate(startDate)} — {formatShortDate(endDate)}
+            </h1>
           </div>
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-            <StreakIcon className="size-4" />
-            {streakLabel}
-          </p>
-        </div>
-
-        {/* Presets + date range */}
-        <div className="mt-4 flex items-center gap-1 border-b border-border/80">
-          {(["today", "week", "month"] as const).map((p) => (
-            <Button
-              key={p}
-              size="sm"
-              variant="ghost"
-              className={cn(
-                "h-9 flex-1 rounded-none border-b-2 text-[11px] font-semibold",
-                startDate === (p === "today" ? today : p === "week" ? (() => { const d = new Date(today + "T00:00:00+07:00"); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10) })() : firstOfMonth)
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
-              onClick={() => setPreset(p)}
-            >
-              {p === "today"
-                ? "Hari Ini"
-                : p === "week"
-                  ? "7 Hari"
-                  : "Bulan Ini"}
-            </Button>
-          ))}
-        </div>
-
-        <div className="mt-3 flex items-center gap-2">
-          <input
-            type="date"
-            value={startDate}
-            max={endDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="h-10 flex-1 rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-          />
-          <span className="text-xs font-semibold text-muted-foreground">—</span>
-          <input
-            type="date"
-            value={endDate}
-            min={startDate}
-            max={today}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="h-10 flex-1 rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
-          />
+          <span className="shrink-0 rounded-full border border-border/70 bg-card px-2.5 py-1 text-[10px] font-semibold text-muted-foreground tabular-nums">
+            {data.length} siswa
+          </span>
         </div>
       </header>
 
-      {/* Totals */}
-      <section className="grid grid-cols-4 divide-x divide-border/70 border-b border-border/80">
-        {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
-          const cfg = statusConfig[k]
-          return (
-            <div key={k} className="px-2 py-4 text-center">
-              <p
+      {/* Hero summary */}
+      <section className="overflow-hidden rounded-3xl border border-border/70 bg-card">
+        <div className="flex items-start justify-between gap-4 border-b border-border/70 p-4 pb-3.5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              Tingkat Kehadiran
+            </p>
+            <p className="mt-1.5 text-4xl leading-none font-black tracking-tight text-foreground tabular-nums">
+              {attendanceRate}%
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1 pt-1">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+              <StreakIcon className="size-4 text-muted-foreground" />
+              {streakLabel}
+            </p>
+            <p className="text-[10px] font-semibold text-muted-foreground tabular-nums">
+              {totalDays} catatan dari {data.length} siswa
+            </p>
+          </div>
+        </div>
+
+        {/* Status composition */}
+        <div className="flex h-2.5 w-full">
+          {statusSegments.map((seg) => (
+            <div
+              key={seg.key}
+              className="h-full transition-all"
+              style={{
+                width: `${seg.width}%`,
+                backgroundColor: seg.color,
+              }}
+              title={seg.cfg.label}
+            />
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-2 px-4 py-3">
+          {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
+            const cfg = statusConfig[k]
+            return (
+              <div key={k} className="flex flex-col items-start gap-0.5">
+                <span
+                  className={cn(
+                    "text-lg leading-none font-black tabular-nums",
+                    cfg.text
+                  )}
+                >
+                  {totals[k]}
+                </span>
+                <span
+                  className={cn("text-[9px] font-semibold uppercase", cfg.text)}
+                >
+                  {cfg.label}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Date control */}
+      <section className="rounded-3xl border border-border/70 bg-card p-3">
+        <div className="grid grid-cols-3 gap-1.5">
+          {(["today", "week", "month"] as const).map((p) => {
+            const isActive =
+              startDate ===
+              (p === "today"
+                ? today
+                : p === "week"
+                  ? (() => {
+                      const d = new Date(today + "T00:00:00+07:00")
+                      d.setDate(d.getDate() - 6)
+                      return d.toISOString().slice(0, 10)
+                    })()
+                  : firstOfMonth)
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPreset(p)}
                 className={cn(
-                  "text-2xl leading-none font-black tracking-tight tabular-nums",
-                  cfg.text
+                  "h-9 rounded-xl text-[11px] font-bold transition-colors active:scale-[0.98]",
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-background text-muted-foreground hover:bg-muted"
                 )}
               >
-                {totals[k]}
-              </p>
-              <p
+                {p === "today"
+                  ? "Hari Ini"
+                  : p === "week"
+                    ? "7 Hari"
+                    : "Bulan Ini"}
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <div className="relative flex-1">
+            <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="date"
+              value={startDate}
+              max={endDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="h-10 w-full rounded-xl border border-border/60 bg-background pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            />
+          </div>
+          <span className="text-xs font-semibold text-muted-foreground">—</span>
+          <div className="relative flex-1">
+            <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="date"
+              value={endDate}
+              min={startDate}
+              max={today}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="h-10 w-full rounded-xl border border-border/60 bg-background pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Insight chips */}
+      <section className="grid grid-cols-3 gap-2">
+        {(
+          [
+            {
+              key: "perfect",
+              label: "Sempurna",
+              value: counts.perfect,
+              cls: "text-attendance-present",
+            },
+            {
+              key: "izin",
+              label: "Izin/Sakit",
+              value: counts.izin,
+              cls: "text-primary",
+            },
+            {
+              key: "alfa",
+              label: "Pernah Alfa",
+              value: counts.alfa,
+              cls: "text-destructive",
+            },
+          ] as const
+        ).map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => setFilter(filter === c.key ? "all" : c.key)}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-2xl border px-3 py-2.5 text-left transition-colors active:scale-[0.98]",
+              filter === c.key
+                ? "border-foreground bg-foreground text-background"
+                : "border-border/70 bg-card hover:bg-muted/40"
+            )}
+          >
+            <span
+              className={cn(
+                "text-xl leading-none font-black tabular-nums",
+                filter === c.key ? "text-background" : c.cls
+              )}
+            >
+              {c.value}
+            </span>
+            <span
+              className={cn(
+                "text-[10px] font-semibold tracking-wide uppercase",
+                filter === c.key
+                  ? "text-background/70"
+                  : "text-muted-foreground"
+              )}
+            >
+              {c.label}
+            </span>
+          </button>
+        ))}
+      </section>
+
+      {/* Search + sort */}
+      <section className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nama / NIS"
+            className="h-10 w-full rounded-xl border border-border/70 bg-card pr-3 pl-9 text-xs font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+          />
+        </div>
+        <div className="flex shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card">
+          {(
+            [
+              { key: "best", label: "Rutin", icon: ArrowUpIcon },
+              { key: "worst", label: "Alfa", icon: ArrowDownIcon },
+              { key: "name", label: "Nama", icon: null },
+            ] as const
+          ).map((s) => {
+            const Icon = s.icon
+            const isActive = sortOrder === s.key
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setSortOrder(s.key)}
+                aria-pressed={isActive}
                 className={cn(
-                  "mt-1 text-[10px] font-semibold tracking-wide uppercase",
-                  cfg.text
+                  "flex h-10 items-center gap-1 px-2.5 text-[10px] font-bold tracking-wide uppercase transition-colors",
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted"
                 )}
               >
-                {cfg.label}
-              </p>
-            </div>
-          )
-        })}
+                {Icon ? <Icon className="size-3.5" /> : null}
+                {s.label}
+              </button>
+            )
+          })}
+        </div>
       </section>
 
       {isLoading ? (
@@ -1031,84 +1328,142 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
           </div>
           <p className="text-sm font-bold text-foreground">Belum ada data</p>
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <SearchIcon className="size-5" />
+          </div>
+          <p className="text-sm font-bold text-foreground">Tidak ada siswa</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("")
+              setFilter("all")
+            }}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Reset filter
+          </button>
+        </div>
       ) : (
         <ul className="divide-y divide-border/70 border-y border-border/80">
-          {data.map((s) => (
-            <li key={s.id} className="py-3">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-                  {s.name
-                    .split(" ")
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join("")
-                    .toUpperCase()}
+          {filtered.map((s, i) => {
+            const psum = s.hadir + s.sakit + s.izin + s.alfa
+            const pct = psum > 0 ? (s.hadir / psum) * 100 : 0
+            const tone =
+              pct >= 90
+                ? "text-attendance-present"
+                : pct >= 75
+                  ? "text-primary"
+                  : pct >= 50
+                    ? "text-attendance-sick"
+                    : "text-destructive"
+            return (
+              <li key={s.id} className="py-3">
+                <div className="flex items-center gap-3">
+                  <span className="w-5 shrink-0 text-center text-[11px] font-black text-muted-foreground tabular-nums">
+                    {sortOrder === "name" ? "·" : i + 1}
+                  </span>
+                  <div
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                      tone.replace("text-", "bg-") + "/10 " + tone
+                    )}
+                  >
+                    {s.name
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {s.name}
+                    </p>
+                    <p className="truncate text-[11px] font-medium text-muted-foreground">
+                      NIS {s.nis}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-xl px-2.5 py-1.5 text-sm font-black tabular-nums",
+                      tone.replace("text-", "bg-") + "/10 " + tone
+                    )}
+                  >
+                    {pct.toFixed(2)}%
+                  </span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {s.name}
-                  </p>
-                  <p className="truncate text-[11px] font-medium text-muted-foreground">
-                    NIS {s.nis}
-                  </p>
+                <div className="mt-2.5 flex h-1.5 w-full gap-0.5 overflow-hidden">
+                  {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
+                    return (
+                      <div
+                        key={k}
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${barWidth(s, k, psum)}%`,
+                          backgroundColor: statusBarColor(k),
+                        }}
+                      />
+                    )
+                  })}
                 </div>
-                {(() => {
-                  const total = s.hadir + s.sakit + s.izin + s.alfa
-                  const pct = total > 0 ? (s.hadir / total) * 100 : 0
-                  const tone =
-                    pct >= 90
-                      ? "text-attendance-present"
-                      : pct >= 75
-                        ? "text-primary"
-                        : pct >= 50
-                          ? "text-attendance-sick"
-                          : "text-destructive"
-                  return (
-                    <span
-                      className={cn(
-                        "shrink-0 text-xs font-bold tabular-nums",
-                        tone
-                      )}
-                    >
-                      {pct.toFixed(2)}%
-                    </span>
-                  )
-                })()}
-              </div>
-              <div className="mt-2.5 grid grid-cols-4 gap-1.5">
-                {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
-                  const cfg = statusConfig[k]
-                  return (
-                    <div
-                      key={k}
-                      className={cn("rounded-lg px-2 py-2 text-center", cfg.bg)}
-                    >
-                      <p
+                <div className="mt-2 grid grid-cols-4 gap-1">
+                  {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
+                    const cfg = statusConfig[k]
+                    return (
+                      <div
+                        key={k}
                         className={cn(
-                          "text-[10px] font-semibold uppercase",
-                          cfg.text
+                          "flex items-center justify-between rounded-lg px-2 py-1",
+                          cfg.bg
                         )}
                       >
-                        {cfg.short}
-                      </p>
-                      <p
-                        className={cn(
-                          "mt-0.5 text-sm font-bold tabular-nums",
-                          cfg.text
-                        )}
-                      >
-                        {s[k]}
-                      </p>
-                    </div>
-                  )
-                })}
-              </div>
-            </li>
-          ))}
+                        <span
+                          className={cn(
+                            "text-[10px] font-semibold uppercase",
+                            cfg.text
+                          )}
+                        >
+                          {cfg.short}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-xs font-bold tabular-nums",
+                            cfg.text
+                          )}
+                        >
+                          {s[k]}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>
   )
+}
+
+function barWidth(
+  s: { hadir: number; sakit: number; izin: number; alfa: number },
+  k: "hadir" | "sakit" | "izin" | "alfa",
+  total: number
+) {
+  return total > 0 ? (s[k] / total) * 100 : 0
+}
+
+function statusBarColor(k: "hadir" | "sakit" | "izin" | "alfa") {
+  const map = {
+    hadir: "var(--attendance-present)",
+    sakit: "var(--attendance-sick)",
+    izin: "var(--attendance-permission)",
+    alfa: "var(--destructive)",
+  } as const
+  return map[k]
 }
 
 // ─── POIN TAB (with detail drawer) ───────────────────────
@@ -1147,10 +1502,55 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
       (acc, s) => ({
         violation: acc.violation + s.violation_points,
         reward: acc.reward + s.reward_points,
+        total: acc.total + s.total_points,
       }),
-      { violation: 0, reward: 0 }
+      { violation: 0, reward: 0, total: 0 }
     )
   }, [data])
+
+  const counts = useMemo(() => {
+    return {
+      pos: data.filter((s) => s.total_points > 0).length,
+      neg: data.filter((s) => s.total_points < 0).length,
+      zero: data.filter((s) => s.total_points === 0).length,
+    }
+  }, [data])
+
+  const activity = totals.violation + totals.reward
+  const rewardShare = activity > 0 ? (totals.reward / activity) * 100 : 0
+  const violationShare = activity > 0 ? 100 - rewardShare : 0
+
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<"all" | "pos" | "neg" | "zero">("all")
+  const [sortOrder, setSortOrder] = useState<"best" | "worst" | "name">("best")
+
+  const filtered = useMemo(() => {
+    let list = data
+    if (filter === "pos") list = list.filter((s) => s.total_points > 0)
+    else if (filter === "neg") list = list.filter((s) => s.total_points < 0)
+    else if (filter === "zero") list = list.filter((s) => s.total_points === 0)
+
+    const q = query.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (s) =>
+          s.name.toLowerCase().includes(q) ||
+          String(s.nis ?? "")
+            .toLowerCase()
+            .includes(q)
+      )
+    }
+
+    const sorted = [...list]
+    if (sortOrder === "best") {
+      sorted.sort((a, b) => b.total_points - a.total_points)
+    } else if (sortOrder === "worst") {
+      sorted.sort((a, b) => a.total_points - b.total_points)
+    } else {
+      sorted.sort((a, b) => a.name.localeCompare(b.name))
+    }
+    return sorted
+  }, [data, filter, query, sortOrder])
 
   async function openDetail(student: PointRow) {
     setDetailStudent(student)
@@ -1190,36 +1590,167 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
           <span className="size-9" aria-hidden="true" />
         </div>
 
-        <div className="mt-5 border-b border-border/80 pb-4">
-          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-            Pelanggaran & Reward
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-            {session.classroom_name || "Kelas"}
-          </h1>
-          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-            Tap siswa untuk lihat rincian
-          </p>
+        <div className="mt-5 flex items-end justify-between gap-3 border-b border-border/80 pb-4">
+          <div>
+            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+              Pelanggaran & Penghargaan
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+              {session.classroom_name || "Kelas"}
+            </h1>
+          </div>
+          <span className="shrink-0 rounded-full border border-border/70 bg-card px-2.5 py-1 text-[10px] font-semibold text-muted-foreground tabular-nums">
+            {data.length} siswa
+          </span>
         </div>
       </header>
 
-      {/* Totals */}
-      <section className="grid grid-cols-2 divide-x divide-border/70 border-b border-border/80">
-        <div className="px-2 py-4 text-center">
-          <p className="text-2xl leading-none font-black tracking-tight text-destructive tabular-nums">
-            {totals.violation}
-          </p>
-          <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-            Total Pelanggaran
-          </p>
+      {/* Hero summary */}
+      <section className="overflow-hidden rounded-3xl border border-border/70 bg-card">
+        <div className="flex items-start justify-between gap-4 border-b border-border/70 p-4 pb-3.5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+              Total Poin Kelas
+            </p>
+            <p
+              className={cn(
+                "mt-1.5 text-4xl leading-none font-black tracking-tight tabular-nums",
+                totals.total > 0
+                  ? "text-attendance-present"
+                  : totals.total < 0
+                    ? "text-destructive"
+                    : "text-foreground"
+              )}
+            >
+              {pointLabel(totals.total)}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1 pt-1 text-xs font-bold tabular-nums">
+            <span className="text-attendance-present">+{totals.reward}</span>
+            <span className="text-destructive">-{totals.violation}</span>
+          </div>
         </div>
-        <div className="px-2 py-4 text-center">
-          <p className="text-2xl leading-none font-black tracking-tight text-attendance-present tabular-nums">
-            {totals.reward}
-          </p>
-          <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-            Total Reward
-          </p>
+
+        {/* Ratio bar */}
+        <div className="flex h-2.5 w-full">
+          <div
+            className="h-full bg-attendance-present transition-all"
+            style={{ width: `${rewardShare}%` }}
+            title="Penghargaan"
+          />
+          <div
+            className="h-full bg-destructive transition-all"
+            style={{ width: `${violationShare}%` }}
+            title="Pelanggaran"
+          />
+        </div>
+        <div className="flex items-center justify-between px-4 py-3 text-[10px] font-semibold tracking-wide uppercase">
+          <span className="text-attendance-present">
+            Reward {rewardShare.toFixed(0)}%
+          </span>
+          <span className="text-destructive">
+            Pelanggaran {violationShare.toFixed(0)}%
+          </span>
+        </div>
+      </section>
+
+      {/* Insight chips */}
+      <section className="grid grid-cols-3 gap-2">
+        {(
+          [
+            {
+              key: "pos",
+              label: "Positif Net",
+              value: counts.pos,
+              cls: "text-attendance-present",
+            },
+            {
+              key: "neg",
+              label: "Negatif Net",
+              value: counts.neg,
+              cls: "text-destructive",
+            },
+            {
+              key: "zero",
+              label: "Nol Poin",
+              value: counts.zero,
+              cls: "text-foreground",
+            },
+          ] as const
+        ).map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => setFilter(filter === c.key ? "all" : c.key)}
+            className={cn(
+              "flex flex-col items-start gap-1 rounded-2xl border px-3 py-2.5 text-left transition-colors active:scale-[0.98]",
+              filter === c.key
+                ? "border-foreground bg-foreground text-background"
+                : "border-border/70 bg-card hover:bg-muted/40"
+            )}
+          >
+            <span
+              className={cn(
+                "text-xl leading-none font-black tabular-nums",
+                filter === c.key ? "text-background" : c.cls
+              )}
+            >
+              {c.value}
+            </span>
+            <span
+              className={cn(
+                "text-[10px] font-semibold tracking-wide uppercase",
+                filter === c.key
+                  ? "text-background/70"
+                  : "text-muted-foreground"
+              )}
+            >
+              {c.label}
+            </span>
+          </button>
+        ))}
+      </section>
+
+      {/* Search + sort */}
+      <section className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nama / NIS"
+            className="h-10 w-full rounded-xl border border-border/70 bg-card pr-3 pl-9 text-xs font-medium text-foreground placeholder:text-muted-foreground/60 focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+          />
+        </div>
+        <div className="flex shrink-0 overflow-hidden rounded-xl border border-border/70 bg-card">
+          {(
+            [
+              { key: "best", label: "Best", icon: ArrowUpIcon },
+              { key: "worst", label: "Worst", icon: ArrowDownIcon },
+              { key: "name", label: "Nama", icon: null },
+            ] as const
+          ).map((s) => {
+            const Icon = s.icon
+            const isActive = sortOrder === s.key
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setSortOrder(s.key)}
+                aria-pressed={isActive}
+                className={cn(
+                  "flex h-10 items-center gap-1 px-2.5 text-[10px] font-bold tracking-wide uppercase transition-colors",
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted"
+                )}
+              >
+                {Icon ? <Icon className="size-3.5" /> : null}
+                {s.label}
+              </button>
+            )
+          })}
         </div>
       </section>
 
@@ -1234,46 +1765,92 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
           </div>
           <p className="text-sm font-bold text-foreground">Belum ada data</p>
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <SearchIcon className="size-5" />
+          </div>
+          <p className="text-sm font-bold text-foreground">Tidak ada siswa</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("")
+              setFilter("all")
+            }}
+            className="text-xs font-semibold text-primary hover:underline"
+          >
+            Reset filter
+          </button>
+        </div>
       ) : (
         <ul className="divide-y divide-border/70 border-y border-border/80">
-          {data.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => openDetail(s)}
-                className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-muted/30 active:scale-[0.99]"
-              >
-                <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
-                  {s.name
-                    .split(" ")
-                    .slice(0, 2)
-                    .map((w) => w[0])
-                    .join("")
-                    .toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    {s.name}
-                  </p>
-                  <p className="truncate text-[11px] font-medium text-muted-foreground">
-                    NIS {s.nis}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2.5 shrink-0">
-                  {s.violation_points > 0 ? (
-                    <span className="text-xs font-bold tabular-nums text-destructive">
-                      -{s.violation_points}
-                    </span>
-                  ) : null}
-                  {s.reward_points > 0 ? (
-                    <span className="text-xs font-bold tabular-nums text-attendance-present">
-                      +{s.reward_points}
-                    </span>
-                  ) : null}
-                </div>
-              </button>
-            </li>
-          ))}
+          {filtered.map((s, i) => {
+            const total = s.total_points
+            const badge =
+              total > 0
+                ? "bg-attendance-present/10 text-attendance-present"
+                : total < 0
+                  ? "bg-destructive/10 text-destructive"
+                  : "bg-muted text-muted-foreground"
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => openDetail(s)}
+                  className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-muted/30 active:scale-[0.99]"
+                >
+                  <span className="w-5 shrink-0 text-center text-[11px] font-black text-muted-foreground tabular-nums">
+                    {sortOrder === "name" ? "·" : i + 1}
+                  </span>
+                  <div
+                    className={cn(
+                      "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                      total > 0
+                        ? "bg-attendance-present/10 text-attendance-present"
+                        : total < 0
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {s.name
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")
+                      .toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {s.name}
+                    </p>
+                    <div className="flex items-center gap-1.5 truncate">
+                      <p className="truncate text-[11px] font-medium text-muted-foreground">
+                        NIS {s.nis}
+                      </p>
+                      {s.violation_points > 0 ? (
+                        <span className="text-[10px] font-bold text-destructive tabular-nums">
+                          -{s.violation_points}
+                        </span>
+                      ) : null}
+                      {s.reward_points > 0 ? (
+                        <span className="text-[10px] font-bold text-attendance-present tabular-nums">
+                          +{s.reward_points}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-xl px-2.5 py-1.5 text-sm font-black tabular-nums",
+                      badge
+                    )}
+                  >
+                    {pointLabel(total)}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
 
@@ -1298,6 +1875,43 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
               </div>
             ) : (
               <>
+                {/* Total summary */}
+                <div className="grid grid-cols-3 divide-x divide-border/70 rounded-lg border border-border/70 bg-card">
+                  <div className="px-2 py-2.5 text-center">
+                    <p className="text-sm leading-none font-black text-destructive tabular-nums">
+                      -{detailStudent?.violation_points ?? 0}
+                    </p>
+                    <p className="mt-1 text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      Pelanggaran
+                    </p>
+                  </div>
+                  <div className="px-2 py-2.5 text-center">
+                    <p className="text-sm leading-none font-black text-attendance-present tabular-nums">
+                      +{detailStudent?.reward_points ?? 0}
+                    </p>
+                    <p className="mt-1 text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      Penghargaan
+                    </p>
+                  </div>
+                  <div className="px-2 py-2.5 text-center">
+                    <p
+                      className={cn(
+                        "text-sm leading-none font-black tabular-nums",
+                        (detailStudent?.total_points ?? 0) > 0
+                          ? "text-attendance-present"
+                          : (detailStudent?.total_points ?? 0) < 0
+                            ? "text-destructive"
+                            : "text-foreground"
+                      )}
+                    >
+                      {pointLabel(detailStudent?.total_points ?? 0)}
+                    </p>
+                    <p className="mt-1 text-[9px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      Total Poin
+                    </p>
+                  </div>
+                </div>
+
                 {/* Violations */}
                 <div>
                   <div className="mb-2 flex items-center gap-2">
@@ -1325,7 +1939,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                             </p>
                           </div>
                           <Badge className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-black text-destructive tabular-nums">
-                            +{v.points}
+                            -{v.points}
                           </Badge>
                         </li>
                       ))}
@@ -1344,7 +1958,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                       <TrophyIcon className="size-3.5" />
                     </div>
                     <p className="text-[11px] font-black tracking-wider text-muted-foreground uppercase">
-                      Reward ({detail?.rewards.length ?? 0})
+                      Penghargaan ({detail?.rewards.length ?? 0})
                     </p>
                   </div>
                   {detail?.rewards.length ? (
@@ -1364,7 +1978,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                             </p>
                           </div>
                           <Badge className="rounded-full bg-attendance-present/10 px-2 py-0.5 text-[10px] font-black text-attendance-present tabular-nums">
-                            -{r.points}
+                            +{r.points}
                           </Badge>
                         </li>
                       ))}
@@ -1905,6 +2519,10 @@ function TeacherProfileTab({
 }
 
 // ─── Helpers ─────────────────────────────────────────────
+function pointLabel(value: number) {
+  return value > 0 ? `+${value}` : `${value}`
+}
+
 function getJakartaDate() {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",

@@ -26,9 +26,11 @@ export async function GET(request: NextRequest) {
       ),
       pool.query(
         `
-          SELECT v.id, vt.name, COALESCE(v.points, vt.points) AS points, to_char((v.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date
+          SELECT v.id, vt.name, COALESCE(v.points, vt.points) AS points, to_char((v.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date,
+                 vt.level, cat.name AS category_name
           FROM violations v
           JOIN violation_types vt ON vt.id = v.violation_type_id AND vt.deleted_at IS NULL
+          LEFT JOIN categories cat ON cat.id = vt.category_id AND cat.deleted_at IS NULL
           WHERE v.deleted_at IS NULL AND v.student_id = $1
           ORDER BY v.date ASC, v.created_at ASC NULLS LAST
         `,
@@ -36,9 +38,11 @@ export async function GET(request: NextRequest) {
       ),
       pool.query(
         `
-          SELECT r.id, rt.name, COALESCE(r.points, rt.points) AS points, to_char((r.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date
+          SELECT r.id, rt.name, COALESCE(r.points, rt.points) AS points, to_char((r.date + interval '7 hours')::date, 'YYYY-MM-DD') AS date,
+                 cat.name AS category_name
           FROM rewards r
           JOIN reward_types rt ON rt.id = r.reward_type_id AND rt.deleted_at IS NULL
+          LEFT JOIN categories cat ON cat.id = rt.category_id AND cat.deleted_at IS NULL
           WHERE r.deleted_at IS NULL AND r.student_id = $1
           ORDER BY r.date ASC, r.created_at ASC NULLS LAST
         `,

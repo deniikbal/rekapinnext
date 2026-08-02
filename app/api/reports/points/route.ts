@@ -41,13 +41,15 @@ export async function GET(request: NextRequest) {
           c.name AS classroom,
           COALESCE(vp.total, 0)::int AS violation_points,
           COALESCE(rp.total, 0)::int AS reward_points,
-          (COALESCE(vp.total, 0) - COALESCE(rp.total, 0))::int AS total_points
+          -- Poin pelanggaran bernilai negatif, reward positif:
+          -- total = penjumlahan reward (+) dan pelanggaran (−)
+          (COALESCE(rp.total, 0) - COALESCE(vp.total, 0))::int AS total_points
         FROM students s
         LEFT JOIN classrooms c ON c.id = s.classroom_id AND c.deleted_at IS NULL
         LEFT JOIN violation_points vp ON vp.student_id = s.id
         LEFT JOIN reward_points rp ON rp.student_id = s.id
         WHERE ${conditions.join(" AND ")}
-        ORDER BY total_points DESC, s.name ASC
+        ORDER BY total_points ASC, violation_points DESC, s.name ASC
       `,
       values
     )

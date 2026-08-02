@@ -111,11 +111,12 @@ type AttendanceReport = {
   daily: Record<string, string>
 }
 
-type ViolationDetail = {
+type PointDetail = {
   id: string
   date: string
-  violation_name: string
+  name: string
   points: number
+  type: "pelanggaran" | "reward"
   level: string | null
   category_name: string | null
 }
@@ -152,9 +153,7 @@ export default function ReportsPage() {
   const [selectedStudent, setSelectedStudent] = useState<PointReport | null>(
     null
   )
-  const [violationDetails, setViolationDetails] = useState<ViolationDetail[]>(
-    []
-  )
+  const [pointDetails, setPointDetails] = useState<PointDetail[]>([])
   const [detailLoading, setDetailLoading] = useState(false)
   const [pdfLoadingStudentId, setPdfLoadingStudentId] = useState<string | null>(
     null
@@ -168,19 +167,60 @@ export default function ReportsPage() {
     setDetailLoading(true)
     try {
       const response = await fetch(
-        `/api/reports/violations?student_id=${student.id}`
+        `/api/reports/student-detail?student_id=${student.id}`
       )
       const data = await response.json()
 
       if (!response.ok) {
-        toast.error(data.error || "Gagal memuat detail pelanggaran")
+        toast.error(data.error || "Gagal memuat detail poin")
         return
       }
 
-      setViolationDetails(data)
+      const details: PointDetail[] = [
+        ...(data.violations ?? []).map(
+          (v: {
+            id: string
+            date: string
+            name: string
+            points: number
+            level: string | null
+            category_name?: string | null
+          }) => ({
+            id: `v-${v.id}`,
+            date: v.date,
+            name: v.name,
+            points: Math.abs(Number(v.points) || 0) * -1,
+            type: "pelanggaran" as const,
+            level: v.level ?? null,
+            category_name: v.category_name ?? null,
+          })
+        ),
+        ...(data.rewards ?? []).map(
+          (r: {
+            id: string
+            date: string
+            name: string
+            points: number
+            level?: string | null
+            category_name?: string | null
+          }) => ({
+            id: `r-${r.id}`,
+            date: r.date,
+            name: r.name,
+            points: Math.abs(Number(r.points) || 0),
+            type: "reward" as const,
+            level: r.level ?? null,
+            category_name: r.category_name ?? null,
+          })
+        ),
+      ].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      )
+
+      setPointDetails(details)
     } catch (error) {
-      console.error("Error loading violation details:", error)
-      toast.error("Terjadi kesalahan saat memuat detail pelanggaran")
+      console.error("Error loading point details:", error)
+      toast.error("Terjadi kesalahan saat memuat detail poin")
     } finally {
       setDetailLoading(false)
     }
@@ -500,8 +540,8 @@ export default function ReportsPage() {
           />
           <StatCard
             label="Pelanggaran"
-            value={pointSummary.violation}
-            description="Akumulasi poin pelanggaran"
+            value={-pointSummary.violation}
+            description="Akumulasi poin pelanggaran (negatif)"
             icon={FileTextIcon}
             accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
             ringClass="ring-teal-500/20"
@@ -773,26 +813,32 @@ export default function ReportsPage() {
                               </div>
                             </TableCell>
                             <TableCell>{item.classroom || "-"}</TableCell>
-                            <TableCell className="text-right">
-                              {item.violation_points}
+                            <TableCell className="text-right tabular-nums">
+                              <span className="font-medium text-destructive">
+                                −{Math.abs(Number(item.violation_points || 0))}
+                              </span>
                             </TableCell>
-                            <TableCell className="text-right">
-                              <span className="inline-flex items-center gap-1">
-                                <AwardIcon className="size-3.5 text-muted-foreground" />
-                                {item.reward_points}
+                            <TableCell className="text-right tabular-nums">
+                              <span className="inline-flex items-center gap-1 font-medium text-attendance-present">
+                                <AwardIcon className="size-3.5" />
+                                +{Math.abs(Number(item.reward_points || 0))}
                               </span>
                             </TableCell>
                             <TableCell className="text-right">
                               <Button
                                 variant="link"
-                                className="h-auto p-0 font-semibold"
+                                className={cn(
+                                  "h-auto p-0 font-semibold tabular-nums",
+                                  Number(item.total_points) < 0
+                                    ? "text-destructive"
+                                    : Number(item.total_points) > 0
+                                      ? "text-attendance-present"
+                                      : "text-muted-foreground"
+                                )}
                                 onClick={() => loadViolationDetails(item)}
                               >
-                                {(() => {
-                                  const net = item.reward_points - item.violation_points
-                                  const sign = net >= 0 ? "+" : ""
-                                  return `${sign}${net}`
-                                })()}
+                                {Number(item.total_points || 0) > 0 ? "+" : ""}
+                                {item.total_points}
                               </Button>
                             </TableCell>
                             <TableCell className="text-right">
@@ -848,25 +894,55 @@ export default function ReportsPage() {
           onOpenChange={(open) => {
             if (!open) {
               setSelectedStudent(null)
-              setViolationDetails([])
+              setPointDetails([])
             }
           }}
         >
           <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-3xl">
             <DialogHeader className="shrink-0">
-              <DialogTitle>Detail Pelanggaran</DialogTitle>
+              <DialogTitle>Detail Poin</DialogTitle>
               <DialogDescription>
-                Riwayat pelanggaran yang terjadi untuk {selectedStudent?.name}.
+                Riwayat pelanggaran dan penghargaan {selectedStudent?.name}.
               </DialogDescription>
             </DialogHeader>
+
+            {/* Ringkasan poin */}
+            <div className="grid shrink-0 grid-cols-3 divide-x divide-border/70 rounded-md border">
+              <div className="px-3 py-2.5 text-center">
+                <p className="text-base leading-none font-bold text-destructive tabular-nums">
+                  −{Math.abs(Number(selectedStudent?.violation_points || 0))}
+                </p>
+                <p className="mt-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Pelanggaran
+                </p>
+              </div>
+              <div className="px-3 py-2.5 text-center">
+                <p className="text-base leading-none font-bold text-attendance-present tabular-nums">
+                  +{Math.abs(Number(selectedStudent?.reward_points || 0))}
+                </p>
+                <p className="mt-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Penghargaan
+                </p>
+              </div>
+              <div className="px-3 py-2.5 text-center">
+                <p className="text-base leading-none font-bold tabular-nums">
+                  {Number(selectedStudent?.total_points || 0) > 0 ? "+" : ""}
+                  {selectedStudent?.total_points ?? 0}
+                </p>
+                <p className="mt-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Total
+                </p>
+              </div>
+            </div>
+
             <div className="min-h-0 overflow-auto rounded-sm border">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
                     <TableHead>Tanggal</TableHead>
-                    <TableHead>Pelanggaran</TableHead>
+                    <TableHead>Keterangan</TableHead>
+                    <TableHead>Jenis</TableHead>
                     <TableHead>Kategori</TableHead>
-                    <TableHead>Level</TableHead>
                     <TableHead className="text-right">Poin</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -880,19 +956,38 @@ export default function ReportsPage() {
                         <Loader2Icon className="mx-auto size-5 animate-spin" />
                       </TableCell>
                     </TableRow>
-                  ) : violationDetails.length ? (
-                    violationDetails.map((item) => (
+                  ) : pointDetails.length ? (
+                    pointDetails.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell className="whitespace-nowrap">
                           {formatDate(item.date)}
                         </TableCell>
                         <TableCell className="min-w-56 font-medium break-words whitespace-normal">
-                          {item.violation_name}
+                          {item.name}
+                        </TableCell>
+                        <TableCell>
+                          {item.type === "pelanggaran" ? (
+                            <Badge className="rounded-sm bg-destructive/10 text-destructive">
+                              Pelanggaran
+                            </Badge>
+                          ) : (
+                            <Badge className="rounded-sm bg-attendance-present/10 text-attendance-present">
+                              Penghargaan
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell>{item.category_name || "-"}</TableCell>
-                        <TableCell>{item.level || "-"}</TableCell>
-                        <TableCell className="text-right font-semibold">
-                          {item.points}
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          <span
+                            className={
+                              item.points < 0
+                                ? "text-destructive"
+                                : "text-attendance-present"
+                            }
+                          >
+                            {item.points > 0 ? "+" : "−"}
+                            {Math.abs(item.points)}
+                          </span>
                         </TableCell>
                       </TableRow>
                     ))
@@ -902,7 +997,8 @@ export default function ReportsPage() {
                         colSpan={5}
                         className="h-28 text-center text-muted-foreground"
                       >
-                        Tidak ada pelanggaran untuk siswa ini.
+                        Belum ada pelanggaran maupun penghargaan untuk siswa
+                        ini.
                       </TableCell>
                     </TableRow>
                   )}

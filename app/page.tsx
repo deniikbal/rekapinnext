@@ -2281,7 +2281,9 @@ function PointsDetailTab({
 
   const totalViolation = data?.violations.reduce((s, v) => s + v.points, 0) ?? 0
   const totalReward = data?.rewards.reduce((s, r) => s + r.points, 0) ?? 0
-  const totalPoints = totalViolation - totalReward
+  // Poin pelanggaran bernilai negatif, reward positif.
+  // Total = reward (+) + pelanggaran (−).
+  const totalPoints = totalReward + totalViolation * -1
 
   const combinedEntries = useMemo(() => {
     const items: {
@@ -2295,7 +2297,7 @@ function PointsDetailTab({
       items.push({
         id: `v-${v.id}`,
         name: v.name,
-        points: v.points,
+        points: v.points * -1,
         date: v.date,
         type: "pelanggaran",
       })
@@ -2320,18 +2322,18 @@ function PointsDetailTab({
     return combinedEntries.filter((e) => e.type === filter)
   }, [combinedEntries, filter])
 
-  // Visual tone for total score
+  // Visual tone: positif = baik (reward dominan), negatif = perlu perbaikan
   const scoreLabel =
     totalPoints > 0
-      ? "Perlu diperbaiki"
+      ? "Kerja bagus!"
       : totalPoints < 0
-        ? "Kerja bagus!"
+        ? "Perlu diperbaiki"
         : "Seimbang"
   const ScoreIcon =
     totalPoints > 0
-      ? TriangleAlertIcon
+      ? SparklesIcon
       : totalPoints < 0
-        ? SparklesIcon
+        ? TriangleAlertIcon
         : InfoIcon
 
   return (
@@ -2374,7 +2376,7 @@ function PointsDetailTab({
       <section className="grid grid-cols-2 divide-x divide-border/70 border-b border-border/80">
         <div className="px-2 py-4 text-center">
           <p className="text-2xl leading-none font-black tracking-tight text-destructive tabular-nums">
-            {totalViolation}
+            −{totalViolation}
           </p>
           <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
             Pelanggaran
@@ -2385,7 +2387,7 @@ function PointsDetailTab({
         </div>
         <div className="px-2 py-4 text-center">
           <p className="text-2xl leading-none font-black tracking-tight text-attendance-present tabular-nums">
-            {totalReward}
+            +{totalReward}
           </p>
           <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
             Reward
@@ -2503,13 +2505,13 @@ function PointEntryCard({
         icon: XCircleIcon,
         iconBg: "bg-destructive/10 text-destructive",
         value: "text-destructive",
-        sign: "+",
+        sign: "−",
       }
     : {
         icon: CheckCircle2Icon,
         iconBg: "bg-attendance-present/10 text-attendance-present",
         value: "text-attendance-present",
-        sign: "-",
+        sign: "+",
       }
   const Icon = tone.icon
 
@@ -2538,7 +2540,7 @@ function PointEntryCard({
         )}
       >
         {tone.sign}
-        {entry.points}
+        {Math.abs(entry.points)}
       </span>
     </li>
   )

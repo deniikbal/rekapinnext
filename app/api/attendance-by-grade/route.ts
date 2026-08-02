@@ -14,7 +14,8 @@ export async function GET(request: NextRequest) {
           c.id AS classroom_id,
           c.name AS classroom_name,
           COUNT(a.id) AS total_records,
-          COUNT(a.id) FILTER (WHERE lower(a.status) = 'hadir') AS hadir_count
+          COUNT(a.id) FILTER (WHERE lower(a.status) = 'hadir') AS hadir_count,
+          COUNT(a.id) FILTER (WHERE lower(a.status) = 'alfa') AS alfa_count
         FROM classrooms c
         JOIN students s ON s.classroom_id = c.id AND s.deleted_at IS NULL AND s.status = 'aktif'
         LEFT JOIN attendance a ON a.student_id = s.id
@@ -31,7 +32,10 @@ export async function GET(request: NextRequest) {
     // Group by grade prefix (X, XI, XII)
     const gradeMap: Record<
       string,
-      { percentage: number; classes: { name: string; percentage: number }[] }
+      {
+        percentage: number
+        classes: { name: string; percentage: number; alfa: number }[]
+      }
     > = {}
 
     for (const row of result.rows) {
@@ -39,13 +43,18 @@ export async function GET(request: NextRequest) {
       const grade = match ? match[1].toUpperCase() : "Lainnya"
       const total = Number(row.total_records)
       const hadir = Number(row.hadir_count)
+      const alfa = Number(row.alfa_count)
       const percentage =
         total > 0 ? Math.round((hadir / total) * 10000) / 100 : 0
 
       if (!gradeMap[grade]) {
         gradeMap[grade] = { percentage: 0, classes: [] }
       }
-      gradeMap[grade].classes.push({ name: row.classroom_name, percentage })
+      gradeMap[grade].classes.push({
+        name: row.classroom_name,
+        percentage,
+        alfa,
+      })
     }
 
     // Calculate grade-level percentage, sort descending

@@ -34,7 +34,7 @@ const rankBadgeClassNames = [
 type GradeAttendance = {
   grade: string
   percentage: number
-  classes: { name: string; percentage: number }[]
+  classes: { name: string; percentage: number; alfa?: number }[]
 }
 
 const months = [
@@ -204,86 +204,89 @@ export function AttendanceByGrade() {
             </div>
 
             {/* Grid Per Angkatan */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {grades.map((grade) => {
-              const isOpen = openGrades[grade.grade] ?? false
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              {grades.map((grade) => {
+                const isOpen = openGrades[grade.grade] ?? false
 
-              return (
-                <Collapsible
-                  key={grade.grade}
-                  open={isOpen}
-                  onOpenChange={(open) =>
-                    setOpenGrades((current) => ({
-                      ...current,
-                      [grade.grade]: open,
-                    }))
-                  }
-                  className="flex min-w-0 flex-col rounded-sm border bg-card p-3 shadow-sm"
-                >
-                  <CollapsibleTrigger className="group flex w-full items-start justify-between gap-2 text-left">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <Badge className="rounded-full bg-primary/10 px-2 py-0.5 text-primary-foreground hover:bg-primary/10 dark:text-primary">
-                          Kelas {grade.grade}
-                        </Badge>
-                        <span className="text-xs font-black text-muted-foreground tabular-nums">
-                          {grade.classes.length} kelas
-                        </span>
-                      </div>
-                      <p className="mt-3 text-3xl font-black tracking-tight text-primary tabular-nums">
-                        {grade.percentage.toFixed(2)}%
-                      </p>
-                      <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
-                        Rata-rata hadir
-                      </p>
-                    </div>
-                    <ChevronDownIcon className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-                  </CollapsibleTrigger>
-
-                  <Progress value={grade.percentage} className="mt-3 h-2" />
-
-                  <CollapsibleContent>
-                    <div className="mt-4 flex flex-1 flex-col gap-2">
-                      {grade.classes.length === 0 ? (
-                        <p className="rounded-sm bg-muted/40 px-3 py-4 text-center text-xs font-medium text-muted-foreground">
-                          Belum ada kelas
+                return (
+                  <Collapsible
+                    key={grade.grade}
+                    open={isOpen}
+                    onOpenChange={(open) =>
+                      setOpenGrades((current) => ({
+                        ...current,
+                        [grade.grade]: open,
+                      }))
+                    }
+                    className="flex min-w-0 flex-col rounded-sm border bg-card p-3 shadow-sm"
+                  >
+                    <CollapsibleTrigger className="group flex w-full items-start justify-between gap-2 text-left">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Badge className="rounded-full bg-primary/10 px-2 py-0.5 text-primary-foreground hover:bg-primary/10 dark:text-primary">
+                            Kelas {grade.grade}
+                          </Badge>
+                          <span className="text-xs font-black text-muted-foreground tabular-nums">
+                            {grade.classes.length} kelas
+                          </span>
+                        </div>
+                        <p className="mt-3 text-3xl font-black tracking-tight text-primary tabular-nums">
+                          {grade.percentage.toFixed(2)}%
                         </p>
-                      ) : (
-                        grade.classes.map((cls, index) => (
-                          <div
-                            key={cls.name}
-                            className="rounded-sm bg-muted/40 p-2"
-                          >
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <Badge
-                                  variant="secondary"
-                                  className={cn(
-                                    "size-5 shrink-0 justify-center rounded-full p-0 text-[10px]",
-                                    rankBadgeClassNames[index] ??
-                                      "bg-muted text-muted-foreground hover:bg-muted"
-                                  )}
-                                >
-                                  {index + 1}
-                                </Badge>
-                                <span className="truncate font-bold">
-                                  {cls.name}
+                        <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                          Rata-rata hadir
+                        </p>
+                      </div>
+                      <ChevronDownIcon className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+                    </CollapsibleTrigger>
+
+                    <Progress value={grade.percentage} className="mt-3 h-2" />
+
+                    <CollapsibleContent>
+                      <div className="mt-4 flex flex-1 flex-col gap-2">
+                        {grade.classes.length === 0 ? (
+                          <p className="rounded-sm bg-muted/40 px-3 py-4 text-center text-xs font-medium text-muted-foreground">
+                            Belum ada kelas
+                          </p>
+                        ) : (
+                          grade.classes.map((cls, index) => (
+                            <div
+                              key={cls.name}
+                              className="rounded-sm bg-muted/40 p-2"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <div className="flex min-w-0 items-center gap-2">
+                                  <Badge
+                                    variant="secondary"
+                                    className={cn(
+                                      "size-5 shrink-0 justify-center rounded-full p-0 text-[10px]",
+                                      rankBadgeClassNames[index] ??
+                                        "bg-muted text-muted-foreground hover:bg-muted"
+                                    )}
+                                  >
+                                    {index + 1}
+                                  </Badge>
+                                  <span className="truncate font-bold">
+                                    {cls.name}
+                                  </span>
+                                </div>
+                                <span className="shrink-0 font-black text-muted-foreground tabular-nums">
+                                  {cls.percentage.toFixed(2)}%
                                 </span>
                               </div>
-                              <span className="shrink-0 font-black text-muted-foreground tabular-nums">
-                                {cls.percentage.toFixed(2)}%
-                              </span>
+                              <Progress
+                                value={cls.percentage}
+                                className="mt-2"
+                              />
                             </div>
-                            <Progress value={cls.percentage} className="mt-2" />
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
-              )
-            })}
-          </div>
+                          ))
+                        )}
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
+                )
+              })}
+            </div>
           </div>
         )}
       </CardContent>

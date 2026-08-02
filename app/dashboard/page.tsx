@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner"
 
 import { AttendanceByGrade } from "@/components/attendance-by-grade"
+import { AttendanceAlfaTop } from "@/components/attendance-alfa-top"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -272,8 +273,18 @@ function pad(n: number): string {
 
 function getBulan(tanggal: Date): string {
   const bulan = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
   ]
   return bulan[tanggal.getMonth()]
 }
@@ -307,7 +318,11 @@ export default function DashboardPage() {
     .format(now)
     .split("-")
     .map(Number)
-  const nowInJakarta = new Date(jakartaParts[0], jakartaParts[1] - 1, jakartaParts[2])
+  const nowInJakarta = new Date(
+    jakartaParts[0],
+    jakartaParts[1] - 1,
+    jakartaParts[2]
+  )
   const [dashboardStats, setDashboardStats] = useState<DashboardStats | null>(
     null
   )
@@ -370,12 +385,9 @@ export default function DashboardPage() {
     tanggalPembuatan: `${pad(nowInJakarta.getDate())} ${getBulan(nowInJakarta)} ${nowInJakarta.getFullYear()}`,
   })
 
-  const updateSuratForm = useCallback(
-    (key: string, value: string | number) => {
-      setSuratForm((prev) => ({ ...prev, [key]: value }))
-    },
-    []
-  )
+  const updateSuratForm = useCallback((key: string, value: string | number) => {
+    setSuratForm((prev) => ({ ...prev, [key]: value }))
+  }, [])
 
   async function openSuratPerjanjian(student: TopPointStudent) {
     setSuratPerjanjianStudent(null)
@@ -483,7 +495,11 @@ export default function DashboardPage() {
         .format(new Date())
         .split("-")
         .map(Number)
-      const nowInJakarta = new Date(jakartaNow[0], jakartaNow[1] - 1, jakartaNow[2])
+      const nowInJakarta = new Date(
+        jakartaNow[0],
+        jakartaNow[1] - 1,
+        jakartaNow[2]
+      )
       const tglMulai = new Date(nowInJakarta)
       const tglSelesai = new Date(tglMulai)
       tglSelesai.setMonth(tglSelesai.getMonth() + 2)
@@ -945,8 +961,9 @@ export default function DashboardPage() {
           </Card>
         </section>
 
-        <section>
+        <section className="grid gap-4 xl:grid-cols-2">
           <AttendanceByGrade />
+          <AttendanceAlfaTop />
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
@@ -1378,9 +1395,7 @@ export default function DashboardPage() {
                       <Label>NIS</Label>
                       <Input
                         value={suratForm.nis}
-                        onChange={(e) =>
-                          updateSuratForm("nis", e.target.value)
-                        }
+                        onChange={(e) => updateSuratForm("nis", e.target.value)}
                       />
                     </div>
                     <div className="space-y-2">
@@ -1425,10 +1440,7 @@ export default function DashboardPage() {
                           max={31}
                           value={suratForm.tanggalPerjanjian}
                           onChange={(e) =>
-                            updateSuratForm(
-                              "tanggalPerjanjian",
-                              e.target.value
-                            )
+                            updateSuratForm("tanggalPerjanjian", e.target.value)
                           }
                         />
                       </div>
@@ -1445,8 +1457,18 @@ export default function DashboardPage() {
                           </SelectTrigger>
                           <SelectContent>
                             {[
-                              "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-                              "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+                              "Januari",
+                              "Februari",
+                              "Maret",
+                              "April",
+                              "Mei",
+                              "Juni",
+                              "Juli",
+                              "Agustus",
+                              "September",
+                              "Oktober",
+                              "November",
+                              "Desember",
                             ].map((b, i) => (
                               <SelectItem key={b} value={String(i + 1)}>
                                 {b}
@@ -1501,10 +1523,7 @@ export default function DashboardPage() {
                           type="number"
                           value={suratForm.batasPoin}
                           onChange={(e) =>
-                            updateSuratForm(
-                              "batasPoin",
-                              Number(e.target.value)
-                            )
+                            updateSuratForm("batasPoin", Number(e.target.value))
                           }
                         />
                       </div>
@@ -1557,8 +1576,18 @@ export default function DashboardPage() {
                           </SelectTrigger>
                           <SelectContent>
                             {[
-                              "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-                              "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+                              "Januari",
+                              "Februari",
+                              "Maret",
+                              "April",
+                              "Mei",
+                              "Juni",
+                              "Juli",
+                              "Agustus",
+                              "September",
+                              "Oktober",
+                              "November",
+                              "Desember",
                             ].map((b, i) => (
                               <SelectItem key={b} value={String(i + 1)}>
                                 {b}
@@ -1617,10 +1646,7 @@ export default function DashboardPage() {
                         <Input
                           value={suratForm.nipKepalaSekolah}
                           onChange={(e) =>
-                            updateSuratForm(
-                              "nipKepalaSekolah",
-                              e.target.value
-                            )
+                            updateSuratForm("nipKepalaSekolah", e.target.value)
                           }
                         />
                       </div>

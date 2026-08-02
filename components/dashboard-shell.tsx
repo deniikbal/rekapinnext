@@ -26,6 +26,7 @@ import {
   LogOutIcon,
   MessageCircleIcon,
   SearchIcon,
+  ShieldCheckIcon,
   TrophyIcon,
   SettingsIcon,
   UserCogIcon,
@@ -159,6 +160,11 @@ const bkNavigation = [
     title: "Daftar Surat Pemanggilan",
     href: "/dashboard/daftar-surat-pemanggilan",
     icon: FileTextIcon,
+  },
+  {
+    title: "Data Siswa Perjanjian",
+    href: "/dashboard/data-perjanjian",
+    icon: ShieldCheckIcon,
   },
 ]
 

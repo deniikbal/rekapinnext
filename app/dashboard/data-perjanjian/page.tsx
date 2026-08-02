@@ -1,0 +1,891 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  ArrowUpDownIcon,
+  FileSignatureIcon,
+  Loader2Icon,
+  PlusIcon,
+  SearchIcon,
+  ShieldAlertIcon,
+  UserRoundIcon,
+} from "lucide-react"
+import { toast } from "sonner"
+
+import { DashboardShell } from "@/components/dashboard-shell"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Progress } from "@/components/ui/progress"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { cn } from "@/lib/utils"
+
+type PerjanjianRecord = {
+  id: number
+  student_id: number
+  student_name: string
+  student_class: string
+  initial_points: number
+  max_points: number
+  start_date: string
+  end_date: string
+  notes: string | null
+  current_points: number
+  violation_points: number
+  reward_points: number
+  created_at: string
+}
+
+type StudentResult = {
+  id: number
+  name: string
+  nisn: string | null
+  nis: string | null
+  classroom_name: string | null
+  current_points: number
+}
+
+type FormState = {
+  id: number | null
+  student_id: number
+  student_name: string
+  student_class: string
+  initial_points: number
+  max_points: number
+  start_date: string
+  end_date: string
+  notes: string
+}
+
+type StatusKey = "aman" | "bahaya" | "selesai"
+type FilterKey = "semua" | StatusKey
+
+function toDateInput(value: string) {
+  return (value || "").slice(0, 10)
+}
+
+function addMonthsToInput(start: string, months: number) {
+  if (!start) return ""
+  const date = new Date(`${start}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return ""
+  date.setMonth(date.getMonth() + months)
+  return date.toISOString().slice(0, 10)
+}
+
+function isActivePerjanjian(record: PerjanjianRecord) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const end = new Date(`${toDateInput(record.end_date)}T00:00:00`)
+  return !Number.isNaN(end.getTime()) && end >= today
+}
+
+function daysLeft(record: PerjanjianRecord) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const end = new Date(`${toDateInput(record.end_date)}T00:00:00`)
+  if (Number.isNaN(end.getTime())) return null
+  return Math.ceil((end.getTime() - today.getTime()) / 86400000)
+}
+
+function statusOf(record: PerjanjianRecord) {
+  const active = isActivePerjanjian(record)
+  const gained = gainedPoints(record)
+  const max = Number(record.max_points ?? 10)
+
+  if (!active) {
+    return {
+      key: "selesai" as StatusKey,
+      label: "Selesai",
+      description: "Masa perjanjian berakhir",
+    }
+  }
+  if (gained > max) {
+    return {
+      key: "bahaya" as StatusKey,
+      label: "Tidak Aman",
+      description: `Melebihi batas ${max} poin`,
+    }
+  }
+  return {
+    key: "aman" as StatusKey,
+    label: "Aman",
+    description: `Dalam batas ${max} poin`,
+  }
+}
+
+function gainedPoints(record: PerjanjianRecord) {
+  return Math.max(
+    0,
+    Number(record.current_points ?? 0) - Number(record.initial_points ?? 0)
+  )
+}
+
+const statusMeta: Record<
+  StatusKey,
+  { label: string; dot: string; text: string; bar: string }
+> = {
+  aman: {
+    label: "Aman",
+    dot: "bg-attendance-present",
+    text: "text-attendance-present",
+    bar: "bg-attendance-present",
+  },
+  bahaya: {
+    label: "Tidak Aman",
+    dot: "bg-destructive",
+    text: "text-destructive",
+    bar: "bg-destructive",
+  },
+  selesai: {
+    label: "Selesai",
+    dot: "bg-muted-foreground/40",
+    text: "text-muted-foreground",
+    bar: "bg-muted-foreground/40",
+  },
+}
+
+const filterOptions: { key: FilterKey; label: string }[] = [
+  { key: "semua", label: "Semua" },
+  { key: "aman", label: "Aman" },
+  { key: "bahaya", label: "Tidak Aman" },
+  { key: "selesai", label: "Selesai" },
+]
+
+const emptyForm: FormState = {
+  id: null,
+  student_id: 0,
+  student_name: "",
+  student_class: "",
+  initial_points: 0,
+  max_points: 10,
+  start_date: new Date().toISOString().slice(0, 10),
+  end_date: addMonthsToInput(new Date().toISOString().slice(0, 10), 2),
+  notes: "",
+}
+
+export default function DataPerjanjianPage() {
+  const [records, setRecords] = useState<PerjanjianRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState("")
+  const [filter, setFilter] = useState<FilterKey>("semua")
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<PerjanjianRecord | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [form, setForm] = useState<FormState>(emptyForm)
+
+  const [studentSearch, setStudentSearch] = useState("")
+  const [studentResults, setStudentResults] = useState<StudentResult[]>([])
+  const [searchingStudent, setSearchingStudent] = useState(false)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  async function loadData(nextSearch = search) {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({ limit: "100" })
+      if (nextSearch) params.set("q", nextSearch)
+      const res = await fetch(`/api/surat-perjanjian?${params}`)
+      const json = await res.json()
+      if (res.ok) setRecords(json.data || [])
+      else toast.error(json.error || "Gagal memuat data")
+    } catch {
+      toast.error("Gagal memuat data")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadData(""), 0)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const id = setTimeout(() => void loadData(search), 300)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search])
+
+  const searchStudent = useCallback((q: string) => {
+    if (q.trim().length < 2) {
+      setStudentResults([])
+      return
+    }
+    setSearchingStudent(true)
+    fetch(`/api/surat-perjanjian/student?q=${encodeURIComponent(q)}`)
+      .then((r) => (r.ok ? r.json() : { students: [] }))
+      .then((data) => setStudentResults(data.students || []))
+      .catch(() => setStudentResults([]))
+      .finally(() => setSearchingStudent(false))
+  }, [])
+
+  function onStudentSearchChange(value: string) {
+    setStudentSearch(value)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => searchStudent(value), 300)
+  }
+
+  function openCreate() {
+    const today = new Date().toISOString().slice(0, 10)
+    setForm({
+      ...emptyForm,
+      start_date: today,
+      end_date: addMonthsToInput(today, 2),
+    })
+    setStudentSearch("")
+    setStudentResults([])
+    setDialogOpen(true)
+  }
+
+  function openEdit(record: PerjanjianRecord) {
+    setForm({
+      id: record.id,
+      student_id: record.student_id,
+      student_name: record.student_name,
+      student_class: record.student_class,
+      initial_points: record.initial_points,
+      max_points: record.max_points,
+      start_date: toDateInput(record.start_date),
+      end_date: toDateInput(record.end_date),
+      notes: record.notes || "",
+    })
+    setStudentSearch(record.student_name)
+    setStudentResults([])
+    setDialogOpen(true)
+  }
+
+  function selectStudent(student: StudentResult) {
+    const today = new Date().toISOString().slice(0, 10)
+    setForm((prev) => ({
+      ...prev,
+      student_id: student.id,
+      student_name: student.name,
+      student_class: student.classroom_name ?? "",
+      initial_points: student.current_points,
+      start_date: prev.start_date || today,
+      end_date: prev.end_date || addMonthsToInput(today, 2),
+    }))
+    setStudentSearch(student.name)
+    setStudentResults([])
+  }
+
+  async function saveForm() {
+    if (!form.student_name.trim() || !form.start_date || !form.end_date) {
+      toast.error("Lengkapi nama siswa dan tanggal perjanjian")
+      return
+    }
+    setSaving(true)
+    try {
+      const res = await fetch("/api/surat-perjanjian", {
+        method: form.id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan")
+      toast.success(form.id ? "Perjanjian diperbarui" : "Perjanjian ditambahkan")
+      setDialogOpen(false)
+      await loadData()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return
+    setDeleting(true)
+    try {
+      const res = await fetch(`/api/surat-perjanjian?id=${deleteTarget.id}`, {
+        method: "DELETE",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal menghapus")
+      toast.success("Perjanjian dihapus")
+      setDeleteTarget(null)
+      await loadData()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus")
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const summary = useMemo(
+    () =>
+      records.reduce(
+        (acc, r) => {
+          acc[statusOf(r).key]++
+          return acc
+        },
+        { aman: 0, bahaya: 0, selesai: 0 } as Record<StatusKey, number>
+      ),
+    [records]
+  )
+
+  const filteredRecords = useMemo(
+    () =>
+      filter === "semua"
+        ? records
+        : records.filter((r) => statusOf(r).key === filter),
+    [records, filter]
+  )
+
+  return (
+    <DashboardShell>
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-6 lg:px-8">
+        {/* Header */}
+        <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-[10px] font-semibold tracking-[0.22em] text-muted-foreground uppercase">
+              Kesiswaan · Pembinaan
+            </p>
+            <h1 className="text-xl font-bold tracking-tight text-balance md:text-2xl">
+              Data Siswa Perjanjian
+            </h1>
+            <p className="max-w-xl text-[13px] leading-snug text-muted-foreground">
+              Siswa dalam masa pembinaan — maksimal 10 poin selama 2 bulan masa
+              berlaku.
+            </p>
+          </div>
+          <Button onClick={openCreate} size="sm" className="shrink-0 gap-1.5">
+            <PlusIcon className="size-4" />
+            Tambah Perjanjian
+          </Button>
+        </section>
+
+        {loading ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-24">
+            <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Memuat data...</p>
+          </div>
+        ) : records.length === 0 ? (
+          <EmptyState
+            searching={Boolean(search)}
+            onCreate={openCreate}
+          />
+        ) : (
+          <>
+            {/* Status strip */}
+            <section aria-label="Ringkasan status">
+              <div className="flex h-1 w-full overflow-hidden rounded-full bg-muted">
+                {records.length > 0 ? (
+                  <>
+                    <div
+                      className="bg-attendance-present transition-all duration-500"
+                      style={{
+                        width: `${(summary.aman / records.length) * 100}%`,
+                      }}
+                    />
+                    <div
+                      className="bg-destructive transition-all duration-500"
+                      style={{
+                        width: `${(summary.bahaya / records.length) * 100}%`,
+                      }}
+                    />
+                    <div
+                      className="bg-muted-foreground/30 transition-all duration-500"
+                      style={{
+                        width: `${(summary.selesai / records.length) * 100}%`,
+                      }}
+                    />
+                  </>
+                ) : null}
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1.5">
+                <SummaryItem
+                  label="Total"
+                  value={records.length}
+                  active={filter === "semua"}
+                  onClick={() => setFilter("semua")}
+                />
+                {(["aman", "bahaya", "selesai"] as StatusKey[]).map((key) => (
+                  <SummaryItem
+                    key={key}
+                    label={statusMeta[key].label}
+                    value={summary[key]}
+                    dotClass={statusMeta[key].dot}
+                    valueClass={statusMeta[key].text}
+                    active={filter === key}
+                    onClick={() =>
+                      setFilter((prev) => (prev === key ? "semua" : key))
+                    }
+                  />
+                ))}
+              </div>
+            </section>
+
+            {/* Toolbar */}
+            <section className="flex flex-col gap-2 border-y border-border/70 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative sm:w-72">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari nama atau kelas..."
+                  className="h-8 border-transparent bg-muted/60 pl-8 text-sm shadow-none focus-visible:border-border focus-visible:bg-background"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground tabular-nums">
+                <span className="font-semibold text-foreground">
+                  {filteredRecords.length}
+                </span>{" "}
+                dari {records.length} perjanjian
+              </p>
+            </section>
+
+            {/* Daftar */}
+            {filteredRecords.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 py-16 text-center">
+                <p className="text-sm font-medium">
+                  Tidak ada perjanjian berstatus{" "}
+                  {statusMeta[filter as StatusKey]?.label.toLowerCase()}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setFilter("semua")}
+                  className="text-xs font-semibold text-primary underline-offset-2 hover:underline"
+                >
+                  Tampilkan semua
+                </button>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {filteredRecords.map((record) => (
+                  <PerjanjianRow
+                    key={record.id}
+                    record={record}
+                    onEdit={() => openEdit(record)}
+                    onDelete={() => setDeleteTarget(record)}
+                  />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Form Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {form.id ? "Edit Perjanjian" : "Tambah Perjanjian"}
+            </DialogTitle>
+            <DialogDescription>
+              Pilih siswa dan tentukan periode perjanjian (maks 10 poin selama
+              2 bulan).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Cari & pilih siswa</Label>
+              <div className="relative">
+                <UserRoundIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={studentSearch}
+                  onChange={(e) => onStudentSearchChange(e.target.value)}
+                  placeholder="Ketik nama siswa (min 2 huruf)"
+                  className="pl-9"
+                  disabled={Boolean(form.id)}
+                />
+              </div>
+              {form.id ? (
+                <p className="text-xs text-muted-foreground">
+                  {form.student_name} —{" "}
+                  {form.student_class || "kelas tidak diketahui"}
+                </p>
+              ) : searchingStudent ? (
+                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Loader2Icon className="size-3 animate-spin" /> Mencari...
+                </p>
+              ) : studentResults.length > 0 ? (
+                <ul className="max-h-44 divide-y divide-border/60 overflow-y-auto rounded-md border">
+                  {studentResults.map((student) => (
+                    <li key={student.id}>
+                      <button
+                        type="button"
+                        onClick={() => selectStudent(student)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">
+                            {student.name}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {student.classroom_name || "-"} · Poin{" "}
+                            {student.current_points}
+                          </span>
+                        </span>
+                        <PlusIcon className="size-4 shrink-0 text-muted-foreground" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : studentSearch.length >= 2 ? (
+                <p className="text-xs text-muted-foreground">
+                  Tidak ada siswa ditemukan.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="initial_points">Poin Awal</Label>
+                <Input
+                  id="initial_points"
+                  type="number"
+                  value={form.initial_points}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      initial_points: Number(e.target.value) || 0,
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="max_points">Batas Poin</Label>
+                <Input
+                  id="max_points"
+                  type="number"
+                  value={form.max_points}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      max_points: Number(e.target.value) || 10,
+                    }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="start_date">Tanggal Mulai</Label>
+                <Input
+                  id="start_date"
+                  type="date"
+                  value={form.start_date}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      start_date: e.target.value,
+                      end_date: addMonthsToInput(e.target.value, 2),
+                    }))
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="end_date">Tanggal Akhir</Label>
+                <Input
+                  id="end_date"
+                  type="date"
+                  value={form.end_date}
+                  min={form.start_date}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, end_date: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="notes">Catatan</Label>
+              <Input
+                id="notes"
+                value={form.notes}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, notes: e.target.value }))
+                }
+                placeholder="Catatan opsional"
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Batal
+            </Button>
+            <Button onClick={saveForm} disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" /> Menyimpan...
+                </>
+              ) : (
+                "Simpan"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirm */}
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus perjanjian?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Data perjanjian {deleteTarget?.student_name} akan dihapus.
+              Tindakan ini tidak dapat dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault()
+                void confirmDelete()
+              }}
+              disabled={deleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {deleting ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" /> Menghapus...
+                </>
+              ) : (
+                "Hapus"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </DashboardShell>
+  )
+}
+
+function SummaryItem({
+  label,
+  value,
+  dotClass,
+  valueClass,
+  active,
+  onClick,
+}: {
+  label: string
+  value: number
+  dotClass?: string
+  valueClass?: string
+  active?: boolean
+  onClick?: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "group flex items-baseline gap-1.5 rounded-md px-1.5 py-0.5 -mx-1.5 transition-colors",
+        "hover:bg-muted/70",
+        active && "bg-muted"
+      )}
+    >
+      {dotClass ? (
+        <span className={cn("size-1.5 self-center rounded-full", dotClass)} />
+      ) : null}
+      <span
+        className={cn(
+          "text-base font-bold tracking-tight tabular-nums",
+          valueClass
+        )}
+      >
+        {value.toLocaleString("id-ID")}
+      </span>
+      <span className="text-[11px] font-medium text-muted-foreground">
+        {label}
+      </span>
+    </button>
+  )
+}
+
+function PerjanjianRow({
+  record,
+  onEdit,
+  onDelete,
+}: {
+  record: PerjanjianRecord
+  onEdit: () => void
+  onDelete: () => void
+}) {
+  const status = statusOf(record)
+  const meta = statusMeta[status.key]
+  const gained = gainedPoints(record)
+  const max = Number(record.max_points ?? 10)
+  const ratio = max > 0 ? Math.min(gained / max, 1) : 0
+  const remaining = daysLeft(record)
+
+  return (
+    <li className="group rounded-lg border border-transparent border-b-border/70 transition-colors hover:border-border hover:bg-card focus-within:border-border">
+      <div className="flex flex-col gap-2 px-1 py-2.5 sm:flex-row sm:items-center sm:gap-6 sm:px-3">
+        {/* Identitas */}
+        <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="text-[13px] font-semibold tracking-tight whitespace-nowrap">
+            {record.student_name}
+          </p>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 text-[9px] font-bold tracking-wide uppercase",
+              meta.text
+            )}
+          >
+            <span className={cn("size-1.5 rounded-full", meta.dot)} />
+            {meta.label}
+          </span>
+          <span className="text-[11px] whitespace-nowrap text-muted-foreground">
+            · {record.student_class || "—"}
+          </span>
+        </div>
+
+        {/* Pemakaian poin */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              {record.initial_points} →{" "}
+              <span className="font-medium text-foreground">
+                {record.current_points ?? 0}
+              </span>
+            </p>
+            <p
+              className={cn(
+                "text-xs font-semibold tabular-nums",
+                gained > max ? "text-destructive" : "text-foreground"
+              )}
+            >
+              +{gained}
+              <span className="font-normal text-muted-foreground">
+                /{max}
+              </span>
+            </p>
+          </div>
+          <Progress
+            value={ratio * 100}
+            className="mt-1 h-1 bg-muted"
+            indicatorClassName={cn(
+              gained > max
+                ? "bg-destructive"
+                : ratio >= 0.7
+                  ? "bg-attendance-sick"
+                  : "bg-attendance-present"
+            )}
+          />
+        </div>
+
+        {/* Periode */}
+        <div className="flex shrink-0 items-center gap-2 sm:w-40 sm:flex-col sm:items-end sm:gap-0">
+          <p className="text-[11px] font-medium tabular-nums">
+            {formatDateID(record.start_date)} — {formatDateID(record.end_date)}
+          </p>
+          <p
+            className={cn(
+              "text-[10px] tabular-nums sm:mt-0.5",
+              remaining !== null && remaining <= 7 && remaining >= 0
+                ? "font-semibold text-attendance-sick"
+                : "text-muted-foreground"
+            )}
+          >
+            {remaining === null
+              ? "-"
+              : remaining < 0
+                ? `Berakhir ${Math.abs(remaining)} hari lalu`
+                : remaining === 0
+                  ? "Berakhir hari ini"
+                  : `${remaining} hari tersisa`}
+          </p>
+        </div>
+
+        {/* Aksi */}
+        <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs font-semibold"
+            onClick={onEdit}
+          >
+            Edit
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={onDelete}
+          >
+            Hapus
+          </Button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+function EmptyState({
+  searching,
+  onCreate,
+}: {
+  searching: boolean
+  onCreate: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-14 text-center">
+      <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        {searching ? (
+          <ArrowUpDownIcon className="size-5" />
+        ) : (
+          <FileSignatureIcon className="size-5" />
+        )}
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm font-semibold">
+          {searching
+            ? "Tidak ada hasil yang cocok"
+            : "Belum ada data perjanjian"}
+        </p>
+        <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
+          {searching
+            ? "Coba kata kunci lain — nama siswa atau kelas."
+            : "Tambahkan siswa yang sedang menjalani perjanjian pembinaan untuk mulai memantau poinnya."}
+        </p>
+      </div>
+      {!searching ? (
+        <Button size="sm" className="gap-2" onClick={onCreate}>
+          <PlusIcon className="size-4" />
+          Tambah Perjanjian
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function formatDateID(value: string) {
+  if (!value) return "-"
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date)
+}

@@ -410,26 +410,41 @@ function LoginView({
       </div>
 
       {/* Editorial Hero */}
-      <section className="flex flex-1 flex-col justify-end px-6 pb-8 pt-6">
-        <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">
-          Absensi · Informasi · Profil
-        </p>
-        <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-foreground text-balance">
-          {SCHOOL_INFO.name}
-        </h1>
-        <p className="mt-3 max-w-[85%] text-sm leading-relaxed text-muted-foreground">
-          Portal digital untuk absensi GPS dan informasi siswa — cepat, akurat,
-          satu NISN.
-        </p>
-        <span className="mt-5 text-xs font-medium text-muted-foreground">
-          {new Intl.DateTimeFormat("id-ID", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-            timeZone: "Asia/Jakarta",
-          }).format(new Date())}
-        </span>
+      <section className="relative flex flex-col px-6 pb-8 pt-4">
+        <div className="relative -mx-6 flex-1 min-h-[240px]">
+          <Image
+            src="/img/login-hero.webp"
+            alt="Ilustrasi siswa melakukan absensi"
+            fill
+            sizes="(max-width: 430px) 100vw, 430px"
+            className="object-contain object-bottom"
+            priority
+          />
+          {/* Fade agar menyatu dengan bagian bawah */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-card to-transparent" />
+        </div>
+
+        <div>
+          <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">
+            Absensi · Informasi · Profil
+          </p>
+          <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-foreground text-balance">
+            {SCHOOL_INFO.name}
+          </h1>
+          <p className="mt-3 max-w-[85%] text-sm leading-relaxed text-muted-foreground">
+            Portal digital untuk absensi GPS dan informasi siswa — cepat, akurat,
+            satu NISN.
+          </p>
+          <span className="mt-5 inline-block text-xs font-medium text-muted-foreground">
+            {new Intl.DateTimeFormat("id-ID", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "Asia/Jakarta",
+            }).format(new Date())}
+          </span>
+        </div>
       </section>
 
       {/* Bottom Form */}

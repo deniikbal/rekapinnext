@@ -13,6 +13,7 @@ import {
   SearchIcon,
   StarIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -249,19 +250,21 @@ function RewardFormDialog({
 }) {
   const [open, setOpen] = useState(false)
   const [date, setDate] = useState(getTodayDateInJakarta())
-  const [classroomId, setClassroomId] = useState("")
+  const [classroomId, setClassroomId] = useState<string>(allClassrooms)
   const [categoryId, setCategoryId] = useState(allCategories)
   const [rewardTypeId, setRewardTypeId] = useState("")
   const [studentQuery, setStudentQuery] = useState("")
   const [selectedStudents, setSelectedStudents] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
-  const sortedClassrooms = useMemo(
-    () =>
-      [...classrooms].sort((a, b) =>
-        a.name.localeCompare(b.name, "id", { numeric: true })
-      ),
-    [classrooms]
+  const selectedType = useMemo(
+    () => rewardTypes.find((item) => String(item.id) === rewardTypeId) || null,
+    [rewardTypeId, rewardTypes]
+  )
+
+  const studentMap = useMemo(
+    () => new Map(students.map((item) => [String(item.id), item])),
+    [students]
   )
 
   const filteredStudents = useMemo(
@@ -269,7 +272,8 @@ function RewardFormDialog({
       students
         .filter(
           (student) =>
-            classroomId && String(student.classroom_id || "") === classroomId
+            classroomId === allClassrooms ||
+            String(student.classroom_id || "") === classroomId
         )
         .filter((student) =>
           `${student.name} ${student.nis ?? ""}`
@@ -297,14 +301,33 @@ function RewardFormDialog({
   }
 
   const toggleAll = (checked: boolean) => {
-    setSelectedStudents(
-      checked ? filteredStudents.map((student) => String(student.id)) : []
-    )
+    setSelectedStudents((current) => {
+      const visibleIds = filteredStudents.map((student) => String(student.id))
+      if (checked) {
+        return Array.from(new Set([...current, ...visibleIds]))
+      }
+      return current.filter((id) => !visibleIds.includes(id))
+    })
+  }
+
+  const resetAndClose = () => {
+    setOpen(false)
+    setSelectedStudents([])
+    setRewardTypeId("")
+    setCategoryId(allCategories)
+    setClassroomId(allClassrooms)
+    setStudentQuery("")
+    setDate(getTodayDateInJakarta())
   }
 
   const save = async () => {
-    if (!classroomId) {
-      toast.error("Pilih kelas terlebih dahulu")
+    if (!rewardTypeId) {
+      toast.error("Pilih jenis penghargaan terlebih dahulu")
+      return
+    }
+
+    if (selectedStudents.length === 0) {
+      toast.error("Pilih minimal satu siswa")
       return
     }
 
@@ -331,11 +354,10 @@ function RewardFormDialog({
         return
       }
 
-      toast.success(`${data.inserted || 0} penghargaan berhasil dicatat`)
-      setOpen(false)
-      setSelectedStudents([])
-      setRewardTypeId("")
-      setCategoryId(allCategories)
+      toast.success(
+        `${data.inserted || 0} penghargaan "${selectedType?.name ?? ""}" berhasil dicatat`
+      )
+      resetAndClose()
       onSaved()
     } catch (error) {
       console.error("Error saving reward:", error)
@@ -346,7 +368,13 @@ function RewardFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) resetAndClose()
+        else setOpen(true)
+      }}
+    >
       <DialogTrigger asChild>
         <Button>
           <PlusIcon className="size-4" />
@@ -355,44 +383,83 @@ function RewardFormDialog({
       </DialogTrigger>
       <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Catat Penghargaan</DialogTitle>
+          <DialogTitle>Catat Penghargaan Massal</DialogTitle>
           <DialogDescription>
-            Alur input: pilih kelas, centang siswa, pilih kategori dan jenis
-            penghargaan, lalu pilih tanggal.
+            Alur input: pilih jenis penghargaan, lalu centang siswa penerima
+            (bisa lintas kelas), lalu tentukan tanggal.
           </DialogDescription>
         </DialogHeader>
-        <div className="shrink-0 space-y-2">
-          <Label>Kelas</Label>
-          <Select
-            value={classroomId}
-            onValueChange={(value) => {
-              setClassroomId(value)
-              setSelectedStudents([])
-              setStudentQuery("")
-            }}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Pilih kelas" />
-            </SelectTrigger>
-            <SelectContent>
-              {sortedClassrooms.map((item) => (
-                <SelectItem key={item.id} value={String(item.id)}>
-                  {item.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+
+        {/* Step 1: Jenis penghargaan */}
+        <div className="grid w-full shrink-0 grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Kategori Penghargaan</Label>
+            <Select
+              value={categoryId}
+              onValueChange={(value) => {
+                setCategoryId(value)
+                setRewardTypeId("")
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Semua Kategori" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={allCategories}>{allCategories}</SelectItem>
+                {categories.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Jenis Penghargaan</Label>
+            <Select value={rewardTypeId} onValueChange={setRewardTypeId}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Pilih Jenis Penghargaan" />
+              </SelectTrigger>
+              <SelectContent>
+                {filteredTypes.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name} · {item.points} poin
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        {classroomId ? (
+
+        {/* Step 2: Pilih siswa (aktif setelah jenis dipilih) */}
+        {rewardTypeId ? (
           <div className="grid min-h-0 flex-1 gap-3">
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={studentQuery}
-                onChange={(event) => setStudentQuery(event.target.value)}
-                placeholder="Cari nama siswa atau NIS..."
-                className="pl-9"
-              />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={studentQuery}
+                  onChange={(event) => setStudentQuery(event.target.value)}
+                  placeholder="Cari nama siswa atau NIS..."
+                  className="pl-9"
+                />
+              </div>
+              <Select
+                value={classroomId}
+                onValueChange={setClassroomId}
+              >
+                <SelectTrigger className="w-44">
+                  <SelectValue placeholder="Semua Kelas" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={allClassrooms}>Semua Kelas</SelectItem>
+                  {classrooms.map((item) => (
+                    <SelectItem key={item.id} value={String(item.id)}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="min-h-0 overflow-auto rounded-sm border">
               <Table>
@@ -459,46 +526,58 @@ function RewardFormDialog({
                 </TableBody>
               </Table>
             </div>
+
+            {/* Chips siswa terpilih — tetap terlihat walau ganti filter */}
+            {selectedStudents.length > 0 ? (
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Terpilih ({selectedStudents.length}):
+                </span>
+                {selectedStudents.slice(0, 8).map((id) => {
+                  const student = studentMap.get(id)
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => toggleStudent(id, false)}
+                      title="Klik untuk hapus"
+                      className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      {student?.name ?? `#${id}`}
+                      <XIcon className="size-3" />
+                    </button>
+                  )
+                })}
+                {selectedStudents.length > 8 ? (
+                  <span className="text-[11px] text-muted-foreground">
+                    +{selectedStudents.length - 8} lainnya
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setSelectedStudents([])}
+                  className="ml-1 text-[11px] font-semibold text-muted-foreground underline-offset-2 hover:text-destructive hover:underline"
+                >
+                  Bersihkan
+                </button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-        <div className="grid w-full shrink-0 gap-5">
-          <div className="space-y-2">
-            <Label>Kategori Penghargaan (Opsional)</Label>
-            <Select
-              value={categoryId}
-              onValueChange={(value) => {
-                setCategoryId(value)
-                setRewardTypeId("")
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Semua Kategori" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={allCategories}>{allCategories}</SelectItem>
-                {categories.map((item) => (
-                  <SelectItem key={item.id} value={String(item.id)}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        ) : (
+          <div className="grid flex-1 place-items-center rounded-sm border border-dashed py-12 text-center">
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">
+                Pilih jenis penghargaan terlebih dahulu
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Daftar siswa akan tampil setelah penghargaan dipilih.
+              </p>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label>Jenis Penghargaan</Label>
-            <Select value={rewardTypeId} onValueChange={setRewardTypeId}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Pilih Jenis Penghargaan" />
-              </SelectTrigger>
-              <SelectContent>
-                {filteredTypes.map((item) => (
-                  <SelectItem key={item.id} value={String(item.id)}>
-                    {item.name} · {item.points} poin
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        )}
+
+        {/* Step 3: Tanggal */}
+        <div className="grid w-full shrink-0 gap-3 sm:grid-cols-[180px_1fr] sm:items-end">
           <div className="space-y-2">
             <Label>Tanggal Perolehan</Label>
             <Input
@@ -507,16 +586,25 @@ function RewardFormDialog({
               onChange={(event) => setDate(event.target.value)}
             />
           </div>
+          {selectedType ? (
+            <p className="text-xs text-muted-foreground">
+              Setiap siswa akan menerima{" "}
+              <span className="font-semibold text-foreground">
+                +{selectedType.points} poin
+              </span>{" "}
+              dari &ldquo;{selectedType.name}&rdquo;.
+            </p>
+          ) : null}
         </div>
+
         <DialogFooter className="shrink-0">
-          <Button variant="outline" onClick={() => setOpen(false)}>
+          <Button variant="outline" onClick={resetAndClose}>
             Batal
           </Button>
           <Button
             onClick={save}
             disabled={
               saving ||
-              !classroomId ||
               !rewardTypeId ||
               selectedStudents.length === 0 ||
               !date

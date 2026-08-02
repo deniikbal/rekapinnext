@@ -13,6 +13,7 @@ import {
   EditIcon,
   EyeIcon,
   EyeOffIcon,
+  HandIcon,
   HeartPulseIcon,
   HistoryIcon,
   HomeIcon,
@@ -195,63 +196,75 @@ export default function GuruPage() {
 
   if (!session) {
     return (
-      <main className="guru-page min-h-svh bg-muted/40 font-sans text-foreground">
-        <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:border sm:shadow-2xl sm:shadow-foreground/10">
+      <main className="guru-page min-h-svh bg-background font-sans text-foreground sm:py-8 sm:px-4">
+        <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background overflow-hidden sm:min-h-[850px] sm:max-h-[920px] sm:rounded-[2.5rem] sm:border sm:border-border/60 sm:shadow-2xl sm:shadow-foreground/10">
           {/* Header: logo + jam */}
-          <div className="flex items-center justify-between px-5 pt-4 pb-3">
-            <span className="inline-flex items-center gap-2 text-xs font-black tracking-tight">
+          <div className="flex items-center justify-between px-6 pt-6 pb-2">
+            <div className="flex min-w-0 items-center gap-2.5">
               <Image
                 src="/logo.png"
                 alt=""
                 width={24}
                 height={24}
-                className="size-6"
+                className="size-6 shrink-0 object-contain"
               />
-              {SCHOOL_INFO.name}
-            </span>
+              <span className="truncate text-[11px] font-semibold tracking-tight text-muted-foreground">
+                {SCHOOL_INFO.name} · Portal Guru
+              </span>
+            </div>
             <LoginClock />
           </div>
 
-          <section className="px-6 pt-8 pb-4 text-center">
-            <div className="mx-auto flex size-14 items-center justify-center rounded-sm bg-primary/10">
+          {/* Editorial Hero */}
+          <section className="relative flex flex-col px-6 pb-8 pt-4">
+            <div className="relative -mx-6 flex-1 min-h-[220px]">
               <Image
-                src="/logo.png"
-                alt=""
-                width={36}
-                height={36}
-                className="size-9"
+                src="/img/login-guru.webp"
+                alt="Ilustrasi guru melakukan absensi"
+                fill
+                sizes="(max-width: 430px) 100vw, 430px"
+                className="object-contain object-bottom"
+                priority
               />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-card to-transparent" />
             </div>
-            <h1 className="mt-4 text-2xl font-black tracking-tight">
-              {SCHOOL_INFO.name}
-            </h1>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">
-              Kelola absensi kelas Anda
-            </p>
-            <p className="mt-4 text-xs font-medium text-muted-foreground">
-              {new Intl.DateTimeFormat("id-ID", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              }).format(new Date())}
-            </p>
+
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">
+                Absensi · Rekap · Poin
+              </p>
+              <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-foreground text-balance">
+                {SCHOOL_INFO.name}
+              </h1>
+              <p className="mt-3 max-w-[85%] text-sm leading-relaxed text-muted-foreground">
+                Portal untuk mengelola absensi kelas, rekap, dan poin siswa —
+                cepat dan akurat.
+              </p>
+              <span className="mt-5 inline-block text-xs font-medium text-muted-foreground">
+                {new Intl.DateTimeFormat("id-ID", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                }).format(new Date())}
+              </span>
+            </div>
           </section>
 
           {/* Form */}
           <form
             onSubmit={handleLogin}
-            className="flex flex-1 flex-col gap-4 px-6 pb-6"
+            className="flex flex-col gap-5 border-t bg-card px-6 pt-6 pb-7"
           >
             <div className="space-y-2">
               <label
                 htmlFor="nip-input"
-                className="text-sm font-bold text-muted-foreground"
+                className="block text-xs font-semibold tracking-wide text-foreground"
               >
-                NIP
+                NIP Guru
               </label>
               <div className="relative">
-                <UserRoundIcon className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted-foreground" />
+                <UserRoundIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="nip-input"
                   aria-label="Masukkan NIP Anda"
@@ -260,11 +273,11 @@ export default function GuruPage() {
                   inputMode="numeric"
                   autoComplete="username"
                   placeholder="Masukkan NIP"
-                  className="h-12 rounded-sm border-border bg-card pr-4 pl-12 text-base font-medium shadow-sm placeholder:text-muted-foreground/80 focus-visible:ring-primary/30"
+                  className="h-13 rounded-lg border-border/70 bg-background pl-10 pr-4 text-base font-medium shadow-none placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
                   required
                 />
               </div>
-              <p className="text-xs font-medium text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 Gunakan NIP yang terdaftar.
               </p>
             </div>
@@ -273,7 +286,7 @@ export default function GuruPage() {
               id="guru-login-btn"
               type="submit"
               disabled={isLoggingIn}
-              className="h-12 w-full rounded-sm bg-primary text-base font-bold text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90"
+              className="h-13 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-none transition-all hover:bg-primary/90 active:scale-[0.99]"
             >
               {isLoggingIn ? (
                 <span className="flex items-center gap-2">
@@ -281,18 +294,18 @@ export default function GuruPage() {
                   Memverifikasi...
                 </span>
               ) : (
-                "Masuk"
+                "Masuk ke Portal"
               )}
             </Button>
 
-            <div className="mt-auto flex flex-col items-center gap-2 pt-2">
+            <div className="flex items-center justify-center pt-1">
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 rounded-full text-xs font-bold text-muted-foreground"
+                className="h-9 text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                 asChild
               >
-                <Link href="/">
+                <Link href="/" className="flex items-center gap-1.5">
                   <ChevronLeftIcon className="size-3.5" />
                   Kembali ke Portal Siswa
                 </Link>
@@ -337,23 +350,6 @@ function LoginClock() {
   )
 }
 
-/** Versi overlay panel kiri — dark glassmorphism pill */
-
-function SchoolHeroInfo() {
-  return (
-    <Badge className="mb-4 w-fit rounded-full bg-background/30 px-5 py-3 text-xs leading-none font-black tracking-tight text-primary-foreground shadow-lg shadow-foreground/20 backdrop-blur hover:bg-background/30">
-      <Image
-        src="/logo.png"
-        alt="Logo sekolah"
-        width={24}
-        height={24}
-        className="size-5 shrink-0"
-      />
-      {SCHOOL_INFO.name}
-    </Badge>
-  )
-}
-
 function TeacherPortal({
   session,
   onLogout,
@@ -374,8 +370,8 @@ function TeacherPortal({
           <TeacherProfileTab session={session} onLogout={onLogout} />
         )}
 
-        <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[430px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-          <div className="pointer-events-auto flex w-full items-center gap-0.5 rounded-full border bg-card/90 p-1 shadow-xl shadow-foreground/10 backdrop-blur">
+        <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[430px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          <div className="pointer-events-auto flex w-full items-center justify-around border border-border/60 bg-card/85 py-1 shadow-lg shadow-foreground/5 backdrop-blur-xl">
             {(
               [
                 { key: "home", label: "Beranda", icon: HomeIcon },
@@ -384,7 +380,9 @@ function TeacherPortal({
                 { key: "cbt", label: "CBT", icon: KeyRoundIcon },
                 { key: "profile", label: "Profil", icon: UserIcon },
               ] as const
-            ).map((tab) => {
+            )
+              .filter((tab) => tab.key !== "cbt")
+              .map((tab) => {
               const Icon = tab.icon
               const isActive = activeTab === tab.key
               return (
@@ -393,14 +391,18 @@ function TeacherPortal({
                   type="button"
                   onClick={() => setActiveTab(tab.key)}
                   className={cn(
-                    "flex flex-1 flex-col items-center gap-0.5 rounded-full px-2 py-1.5 text-[9px] font-semibold tracking-wide text-muted-foreground transition-all",
-                    isActive &&
-                      "bg-primary text-primary-foreground shadow-md shadow-primary/30"
+                    "flex flex-col items-center gap-1 px-3 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95",
+                    isActive && "font-semibold text-primary"
                   )}
                   aria-pressed={isActive}
                 >
-                  <Icon className="size-5" />
-                  <span className="leading-none">{tab.label}</span>
+                  <span className="relative flex flex-col items-center gap-1">
+                    {isActive ? (
+                      <span className="absolute -top-1.5 h-0.5 w-6 rounded-full bg-primary" />
+                    ) : null}
+                    <Icon className="size-4" />
+                  </span>
+                  <span className="leading-none tracking-tight">{tab.label}</span>
                 </button>
               )
             })}
@@ -509,7 +511,7 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
 
   const PillIcon = statusPill.icon
 
-  const statIcons: Record<Status, typeof CheckCircle2Icon> = {
+  const statusIcons: Record<Status, typeof CheckCircle2Icon> = {
     hadir: CheckCircle2Icon,
     sakit: HeartPulseIcon,
     izin: MailIcon,
@@ -517,216 +519,225 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
+    <div className="flex flex-col gap-7 px-6 pt-4 pb-6">
       {/* GreetingHeader */}
-      <header className="flex items-center gap-3 px-5 pt-5">
+      <header className="flex items-center gap-3 pt-3 pb-1">
         <button
           type="button"
-          className="shrink-0 rounded-full ring-2 ring-transparent transition hover:ring-primary/30"
+          className="shrink-0 rounded-full transition active:scale-95"
         >
-          <Avatar className="size-10 border border-border/60 shadow-sm">
-            <AvatarFallback className="bg-primary/15 text-sm font-black text-primary-foreground dark:text-primary">
+          <Avatar className="size-11 border border-border/70 shadow-sm">
+            <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
               {initials}
             </AvatarFallback>
           </Avatar>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-medium text-muted-foreground">
+          <p className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
             Selamat datang
           </p>
-          <h1 className="truncate text-sm font-black tracking-tight">
-            {session.name}
-          </h1>
+          <div className="mt-0.5 flex items-center gap-2">
+            <h1 className="truncate text-lg font-bold tracking-tight text-foreground">
+              {session.name}
+            </h1>
+            {session.classroom_name ? (
+              <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                {session.classroom_name}
+              </span>
+            ) : null}
+          </div>
         </div>
         <Button
           variant="outline"
           size="icon"
-          className="size-9 rounded-full border-border/60 bg-card shadow-sm"
+          className="size-9 shrink-0 rounded-full border-border/60 bg-card/80 hover:bg-muted"
           aria-label="Notifikasi"
         >
-          <BellIcon className="size-4" />
+          <BellIcon className="size-4 text-muted-foreground" />
         </Button>
       </header>
 
-      <div className="px-5">
-        {/* HeroStatusCard */}
-        <div className="relative overflow-hidden rounded-[1.5rem] bg-primary p-5 text-primary-foreground shadow-xl shadow-primary/30">
-          <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-foreground/5" />
-          <div className="pointer-events-none absolute -right-6 -bottom-10 size-36 rounded-full bg-background/10" />
-
-          <div className="relative">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold tracking-wide uppercase opacity-80">
-                  Hari ini
-                </p>
-                <p className="mt-0.5 text-xs font-semibold opacity-95">
-                  {formatShortDate(date)}
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-background/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums backdrop-blur">
-                <ClockIcon className="size-3" />
-                {hour}:{minute}:{second} WIB
-              </span>
-            </div>
-
-            <div className="mt-5 flex flex-col items-center gap-2 text-center">
-              <div className="flex size-14 items-center justify-center rounded-sm backdrop-blur bg-background/15">
-                <PillIcon className="size-7" />
-              </div>
-              <h2 className="text-xl font-black tracking-tight">
-                {statusPill.label}
-              </h2>
-              {stats.total > 0 ? (
-                <p className="text-xs font-semibold opacity-80">
-                  {stats.total - stats.belum} dari {stats.total} siswa
-                </p>
-              ) : null}
-            </div>
-
-            {progress > 0 ? (
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-background/20">
-                <div
-                  className="h-full rounded-full bg-background/60 transition-all"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            ) : null}
+      {/* HeroStatusCard */}
+      <section>
+        <div className="flex items-end justify-between border-b border-border/80 pb-4">
+          <div>
+            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+              Hari ini
+            </p>
+            <p className="mt-1 text-sm font-semibold text-foreground">
+              {formatShortDate(date)}
+            </p>
           </div>
+          <p className="text-2xl leading-none font-black tracking-tight text-foreground tabular-nums">
+            {hour}
+            <span className="mx-0.5 text-muted-foreground">:</span>
+            {minute}
+            <span className="mx-0.5 text-muted-foreground">:</span>
+            {second}
+            <span className="ml-2 text-[11px] font-semibold text-muted-foreground">
+              WIB
+            </span>
+          </p>
         </div>
-      </div>
 
-      {/* Date bar — glassmorphism */}
-      <div className="px-5">
-        <div className="flex items-center gap-2 rounded-sm border border-background/20 bg-background/10 p-1 backdrop-blur">
-          <div className="relative flex-1">
-            <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 opacity-70" />
-            <input
-              type="date"
-              value={date}
-              max={getJakartaDate()}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-10 w-full rounded-sm border border-background/20 bg-background/15 pl-9 text-xs font-bold text-foreground [color-scheme:light] focus:outline-none"
+        <div className="flex items-center gap-4 pt-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            <PillIcon className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+              Status Kelas
+            </p>
+            <h2 className="mt-0.5 text-base font-bold tracking-tight text-foreground">
+              {statusPill.label}
+            </h2>
+          </div>
+          {stats.total > 0 ? (
+            <span className="shrink-0 rounded-sm bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground tabular-nums">
+              {stats.total - stats.belum}/{stats.total} siswa
+            </span>
+          ) : null}
+        </div>
+
+        {progress > 0 ? (
+          <div className="mt-3 h-1 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${progress}%` }}
             />
           </div>
-          <Button
-            type="button"
-            size="sm"
-            className={cn(
-              "h-10 rounded-sm border border-background/20 bg-background/15 px-3 text-[11px] font-semibold text-foreground hover:bg-background/25",
-              date === getJakartaDate() && "bg-background/30"
-            )}
-            onClick={() => setDate(getJakartaDate())}
-          >
-            Hari ini
-          </Button>
+        ) : null}
+      </section>
+
+      {/* Date bar */}
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1">
+          <CalendarDaysIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="date"
+            value={date}
+            max={getJakartaDate()}
+            onChange={(e) => setDate(e.target.value)}
+            className="h-11 w-full rounded-lg border border-border/60 bg-card pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+          />
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={cn(
+            "h-11 rounded-lg border-border/60 px-3 text-xs font-semibold",
+            date === getJakartaDate()
+              ? "border-primary/40 text-primary hover:bg-primary/5"
+              : "text-muted-foreground hover:text-foreground"
+          )}
+          onClick={() => setDate(getJakartaDate())}
+        >
+          Hari ini
+        </Button>
       </div>
 
-      <div className="flex flex-col gap-3 px-5">
-        {/* Stats grid 2×2 */}
-        <section className="grid grid-cols-2 gap-2">
-          {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
-            const cfg = statusConfig[k]
-            const Icon = statIcons[k]
-            const isActive = filter === k
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setFilter(isActive ? "all" : k)}
+      {/* Stats strip */}
+      <section className="grid grid-cols-4 divide-x divide-border/70 border-b border-border/80">
+        {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
+          const cfg = statusConfig[k]
+          const isActive = filter === k
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setFilter(isActive ? "all" : k)}
+              className="px-2 py-4 text-center"
+            >
+              <p
                 className={cn(
-                  "rounded-sm border bg-card p-3 shadow-sm text-left transition",
-                  isActive
-                    ? "border-primary/40 ring-2 ring-primary/20"
-                    : "hover:-translate-y-0.5"
+                  "text-2xl leading-none font-black tracking-tight tabular-nums",
+                  isActive ? cfg.text : "text-foreground"
                 )}
               >
-                <div
-                  className={cn(
-                    "flex size-8 items-center justify-center rounded-sm",
-                    cfg.bg
-                  )}
-                >
-                  <Icon className={cn("size-4", cfg.text)} />
-                </div>
-                <p className={cn("mt-2 text-2xl font-black tabular-nums", cfg.text)}>
-                  {stats[k]}
-                </p>
-                <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
-                  {cfg.label}
-                </p>
-              </button>
-            )
-          })}
-        </section>
+                {stats[k]}
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-[10px] font-semibold tracking-wide uppercase",
+                  isActive ? cfg.text : "text-muted-foreground"
+                )}
+              >
+                {cfg.label}
+              </p>
+            </button>
+          )
+        })}
+      </section>
 
-        {/* Belum absen chip */}
-        {stats.belum > 0 ? (
+      {/* Belum absen chip */}
+      {stats.belum > 0 ? (
+        <button
+          type="button"
+          onClick={() => setFilter(filter === "belum" ? "all" : "belum")}
+          className={cn(
+            "flex items-center gap-2 text-xs font-semibold",
+            filter === "belum" ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+            <ClockIcon className="size-3.5" />
+          </span>
+          Belum absen
+          <span className="font-black tabular-nums">{stats.belum}</span>
+        </button>
+      ) : null}
+
+      {filter !== "all" ? (
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            Filter: {filter} · {filteredStudents.length} siswa
+          </p>
           <button
             type="button"
-            onClick={() => setFilter(filter === "belum" ? "all" : "belum")}
-            className={cn(
-              "flex items-center gap-2 rounded-sm border bg-card p-2.5 shadow-sm transition",
-              filter === "belum" && "border-primary/40 ring-2 ring-primary/20"
-            )}
+            onClick={() => setFilter("all")}
+            className="text-[11px] font-semibold text-primary hover:underline"
           >
-            <div className="flex size-7 items-center justify-center rounded-sm bg-muted text-muted-foreground">
-              <ClockIcon className="size-3.5" />
-            </div>
-            <p className="text-xs font-bold">
-              Belum absen{" "}
-              <span className="font-black tabular-nums">{stats.belum}</span>
-            </p>
+            Reset
           </button>
-        ) : null}
+        </div>
+      ) : null}
 
-        {filter !== "all" ? (
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-bold text-muted-foreground">
-              Filter: <span className="font-black uppercase">{filter}</span> ·{" "}
-              {filteredStudents.length} siswa
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 rounded-full text-[11px] font-bold text-primary-foreground dark:text-primary"
-              onClick={() => setFilter("all")}
-            >
-              Reset
-            </Button>
+      {/* Student list */}
+      {isLoading ? (
+        <div className="flex flex-col items-center gap-2 py-12">
+          <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+          <p className="text-xs text-muted-foreground">Memuat data…</p>
+        </div>
+      ) : filteredStudents.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <UsersIcon className="size-5" />
           </div>
-        ) : null}
+          <p className="text-sm font-bold text-foreground">Tidak ada siswa</p>
+        </div>
+      ) : (
+        <div>
+          {/* Hint */}
+          <div className="mb-3 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+            <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[9px]">
+              <HandIcon className="size-2.5" />
+            </span>
+            Tap salah satu status untuk menandai absensi siswa
+          </div>
 
-        {/* Student list */}
-        {isLoading ? (
-          <div className="flex flex-col items-center gap-2 py-12">
-            <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">Memuat data…</p>
-          </div>
-        ) : filteredStudents.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <UsersIcon className="size-5" />
-            </div>
-            <p className="text-sm font-bold">Tidak ada siswa</p>
-          </div>
-        ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-border/70 border-y border-border/80">
             {filteredStudents.map((s) => {
               const currentStatus = s.status?.toLowerCase() as
                 | Status
                 | undefined
               const cfg = currentStatus ? statusConfig[currentStatus] : null
               return (
-                <li
-                  key={s.id}
-                  className="rounded-sm border bg-card p-3 shadow-sm"
-                >
-                  <div className="flex items-center gap-2.5">
+                <li key={s.id} className="py-3">
+                  <div className="flex items-center gap-3">
                     <div
                       className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-black",
+                        "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                         cfg
                           ? cfg.bg + " " + cfg.text
                           : "bg-muted text-muted-foreground"
@@ -740,46 +751,58 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
                         .toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold">{s.name}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {s.name}
+                      </p>
+                      <p className="truncate text-[11px] font-medium text-muted-foreground">
                         {s.nis}
-                        {s.attendance_time ? ` · ${s.attendance_time} WIB` : ""}
+                        {s.attendance_time
+                          ? ` · ${s.attendance_time} WIB`
+                          : ""}
                       </p>
                     </div>
                     {cfg ? (
-                      <Badge
+                      <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                          cfg.bg,
+                          "shrink-0 text-[11px] font-bold tracking-wide uppercase",
                           cfg.text
                         )}
                       >
                         {s.status}
-                      </Badge>
-                    ) : null}
+                      </span>
+                    ) : (
+                      <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
+                        —
+                      </span>
+                    )}
                   </div>
-                  <div className="mt-2 grid grid-cols-4 gap-1.5">
+                  <div className="mt-2.5 grid grid-cols-4 gap-1.5">
                     {(["hadir", "sakit", "izin", "alfa"] as const).map(
                       (status) => {
                         const isActive = currentStatus === status
                         const sCfg = statusConfig[status]
+                        const StatusIcon = statusIcons[status]
                         return (
                           <button
                             key={status}
                             type="button"
                             disabled={actionLoading === s.id}
                             onClick={() => markStatus(s.id, status)}
+                            aria-pressed={isActive}
                             className={cn(
-                              "flex h-8 items-center justify-center rounded-sm text-[10px] font-black uppercase transition",
+                              "flex h-10 flex-col items-center justify-center gap-0.5 rounded-lg border text-[10px] font-semibold transition-all active:scale-[0.97]",
                               isActive
-                                ? sCfg.solid + " shadow-md"
-                                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                                ? cn(sCfg.solid, "border-transparent shadow-sm")
+                                : "border-border/70 bg-card text-muted-foreground shadow-sm shadow-foreground/[0.03] hover:border-foreground/30 hover:bg-muted hover:text-foreground"
                             )}
                           >
                             {actionLoading === s.id ? (
-                              <Loader2Icon className="size-3 animate-spin" />
+                              <Loader2Icon className="size-3.5 animate-spin" />
                             ) : (
-                              sCfg.short
+                              <>
+                                <StatusIcon className="size-3.5" />
+                                {sCfg.label}
+                              </>
                             )}
                           </button>
                         )
@@ -790,8 +813,8 @@ function TeacherHomeTab({ session }: { session: TeacherSession }) {
               )
             })}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -900,211 +923,190 @@ function TeacherRekapTab({ session }: { session: TeacherSession }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-4 pb-10 text-primary-foreground">
-        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
-        <div className="pointer-events-none absolute -right-6 -bottom-12 size-32 rounded-full bg-background/10" />
-        <div className="pointer-events-none absolute -bottom-2 left-6 size-14 rounded-full bg-background/10" />
-
-        <div className="relative mb-3 inline-flex items-center gap-2 rounded-full bg-background/30 px-3 py-1.5 shadow-sm backdrop-blur">
-          <Image
-            src="/logo.png"
-            alt=""
-            width={20}
-            height={20}
-            className="size-5"
-          />
-          <span className="text-[10px] font-semibold tracking-tight">
-            {SCHOOL_INFO.name}
-          </span>
-        </div>
-
-        <div className="relative flex items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-xs font-black tracking-tight">
-            <HistoryIcon className="size-3.5" />
+    <div className="flex flex-col gap-6 px-6 pt-4 pb-6">
+      {/* Header */}
+      <header>
+        <div className="flex items-center justify-between">
+          <span className="size-9" aria-hidden="true" />
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
             Rekap Absensi
           </p>
+          <span className="size-9" aria-hidden="true" />
         </div>
 
-        <div className="relative mt-4">
-          <div className="flex items-end gap-3">
-            <div>
-              <p className="text-5xl leading-none font-black tracking-tight tabular-nums">
-                {attendanceRate}%
-              </p>
-              <p className="mt-1 text-[10px] font-semibold tracking-wider uppercase opacity-80">
-                Kehadiran {session.classroom_name || "Kelas"}
-              </p>
-            </div>
-            <div className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-background/15 px-3 py-1.5 text-[11px] font-semibold backdrop-blur">
-              <StreakIcon className="size-3.5" />
-              {streakLabel}
-            </div>
+        <div className="mt-5 flex items-end justify-between gap-3 border-b border-border/80 pb-4">
+          <div>
+            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+              Kehadiran {session.classroom_name || "Kelas"}
+            </p>
+            <p className="mt-1 text-5xl leading-none font-black tracking-tight text-foreground tabular-nums">
+              {attendanceRate}%
+            </p>
           </div>
-
-          {/* Presets + date range */}
-          <div className="mt-4 flex items-center gap-2 rounded-sm border border-background/20 bg-background/10 p-1 backdrop-blur">
-            {(["today", "week", "month"] as const).map((p) => (
-              <Button
-                key={p}
-                size="sm"
-                className={cn(
-                  "h-8 flex-1 rounded-sm text-[10px] font-semibold text-primary-foreground hover:bg-background/20",
-                  startDate === (p === "today" ? today : p === "week" ? (() => { const d = new Date(today + "T00:00:00+07:00"); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10) })() : firstOfMonth)
-                    ? "bg-background/20"
-                    : "bg-transparent"
-                )}
-                onClick={() => setPreset(p)}
-              >
-                {p === "today"
-                  ? "Hari Ini"
-                  : p === "week"
-                    ? "7 Hari"
-                    : "Bulan Ini"}
-              </Button>
-            ))}
-          </div>
-
-          <div className="mt-2 flex items-center gap-1.5">
-            <input
-              type="date"
-              value={startDate}
-              max={endDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="h-9 flex-1 rounded-sm border border-background/20 bg-background/10 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
-            />
-            <span className="text-xs font-bold opacity-70">—</span>
-            <input
-              type="date"
-              value={endDate}
-              min={startDate}
-              max={today}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="h-9 flex-1 rounded-sm border border-background/20 bg-background/10 px-3 text-xs font-bold text-primary-foreground [color-scheme:dark] backdrop-blur focus:outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="-mt-3 flex flex-col gap-3 px-5">
-        {/* Totals */}
-        <div className="grid grid-cols-4 gap-2">
-          {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
-            const cfg = statusConfig[k]
-            return (
-              <div
-                key={k}
-                className={cn(
-                  "rounded-sm border bg-card p-2.5 text-center shadow-sm"
-                )}
-              >
-                <p
-                  className={cn(
-                    "text-xl leading-none font-black tabular-nums",
-                    cfg.text
-                  )}
-                >
-                  {totals[k]}
-                </p>
-                <p
-                  className={cn(
-                    "mt-1 text-[9px] font-black uppercase",
-                    cfg.text
-                  )}
-                >
-                  {cfg.label}
-                </p>
-              </div>
-            )
-          })}
-        </div>
-
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : data.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            Belum ada data.
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <StreakIcon className="size-4" />
+            {streakLabel}
           </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {data.map((s) => (
-              <li
-                key={s.id}
-                className="rounded-sm border bg-card p-3 shadow-sm"
+        </div>
+
+        {/* Presets + date range */}
+        <div className="mt-4 flex items-center gap-1 border-b border-border/80">
+          {(["today", "week", "month"] as const).map((p) => (
+            <Button
+              key={p}
+              size="sm"
+              variant="ghost"
+              className={cn(
+                "h-9 flex-1 rounded-none border-b-2 text-[11px] font-semibold",
+                startDate === (p === "today" ? today : p === "week" ? (() => { const d = new Date(today + "T00:00:00+07:00"); d.setDate(d.getDate() - 6); return d.toISOString().slice(0, 10) })() : firstOfMonth)
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setPreset(p)}
+            >
+              {p === "today"
+                ? "Hari Ini"
+                : p === "week"
+                  ? "7 Hari"
+                  : "Bulan Ini"}
+            </Button>
+          ))}
+        </div>
+
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            type="date"
+            value={startDate}
+            max={endDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="h-10 flex-1 rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+          />
+          <span className="text-xs font-semibold text-muted-foreground">—</span>
+          <input
+            type="date"
+            value={endDate}
+            min={startDate}
+            max={today}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="h-10 flex-1 rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+          />
+        </div>
+      </header>
+
+      {/* Totals */}
+      <section className="grid grid-cols-4 divide-x divide-border/70 border-b border-border/80">
+        {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
+          const cfg = statusConfig[k]
+          return (
+            <div key={k} className="px-2 py-4 text-center">
+              <p
+                className={cn(
+                  "text-2xl leading-none font-black tracking-tight tabular-nums",
+                  cfg.text
+                )}
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-black text-muted-foreground">
-                    {s.name
-                      .split(" ")
-                      .slice(0, 2)
-                      .map((w) => w[0])
-                      .join("")
-                      .toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-black">{s.name}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      NIS {s.nis}
-                    </p>
-                  </div>
-                  {(() => {
-                    const total = s.hadir + s.sakit + s.izin + s.alfa
-                    const pct = total > 0 ? (s.hadir / total) * 100 : 0
-                    const tone =
-                      pct >= 90
-                        ? "bg-attendance-present/10 text-attendance-present"
-                        : pct >= 75
-                          ? "bg-primary/10 text-primary-foreground dark:text-primary"
-                          : pct >= 50
-                            ? "bg-primary/10 text-primary-foreground dark:text-primary"
-                            : "bg-destructive/10 text-destructive"
-                    return (
-                      <Badge
+                {totals[k]}
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-[10px] font-semibold tracking-wide uppercase",
+                  cfg.text
+                )}
+              >
+                {cfg.label}
+              </p>
+            </div>
+          )
+        })}
+      </section>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : data.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <UsersIcon className="size-5" />
+          </div>
+          <p className="text-sm font-bold text-foreground">Belum ada data</p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-border/70 border-y border-border/80">
+          {data.map((s) => (
+            <li key={s.id} className="py-3">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                  {s.name
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {s.name}
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-muted-foreground">
+                    NIS {s.nis}
+                  </p>
+                </div>
+                {(() => {
+                  const total = s.hadir + s.sakit + s.izin + s.alfa
+                  const pct = total > 0 ? (s.hadir / total) * 100 : 0
+                  const tone =
+                    pct >= 90
+                      ? "text-attendance-present"
+                      : pct >= 75
+                        ? "text-primary"
+                        : pct >= 50
+                          ? "text-attendance-sick"
+                          : "text-destructive"
+                  return (
+                    <span
+                      className={cn(
+                        "shrink-0 text-xs font-bold tabular-nums",
+                        tone
+                      )}
+                    >
+                      {pct.toFixed(2)}%
+                    </span>
+                  )
+                })()}
+              </div>
+              <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
+                  const cfg = statusConfig[k]
+                  return (
+                    <div
+                      key={k}
+                      className={cn("rounded-lg px-2 py-2 text-center", cfg.bg)}
+                    >
+                      <p
                         className={cn(
-                          "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black tabular-nums",
-                          tone
+                          "text-[10px] font-semibold uppercase",
+                          cfg.text
                         )}
                       >
-                        {pct.toFixed(2)}%
-                      </Badge>
-                    )
-                  })()}
-                </div>
-                <div className="mt-2 grid grid-cols-4 gap-1.5">
-                  {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
-                    const cfg = statusConfig[k]
-                    return (
-                      <div
-                        key={k}
-                        className={cn("rounded-sm p-1.5 text-center", cfg.bg)}
+                        {cfg.short}
+                      </p>
+                      <p
+                        className={cn(
+                          "mt-0.5 text-sm font-bold tabular-nums",
+                          cfg.text
+                        )}
                       >
-                        <p
-                          className={cn(
-                            "text-[9px] font-black uppercase",
-                            cfg.text
-                          )}
-                        >
-                          {cfg.short}
-                        </p>
-                        <p
-                          className={cn(
-                            "text-sm font-black tabular-nums",
-                            cfg.text
-                          )}
-                        >
-                          {s[k]}
-                        </p>
-                      </div>
-                    )
-                  })}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                        {s[k]}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -1177,99 +1179,103 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
-        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
-        <div className="relative">
-          <SchoolHeroInfo />
-          <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
+    <div className="flex flex-col gap-6 px-6 pt-4 pb-6">
+      {/* Header */}
+      <header>
+        <div className="flex items-center justify-between">
+          <span className="size-9" aria-hidden="true" />
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
             Poin Siswa
           </p>
-          <h1 className="mt-1 text-lg font-black tracking-tight">
+          <span className="size-9" aria-hidden="true" />
+        </div>
+
+        <div className="mt-5 border-b border-border/80 pb-4">
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
             Pelanggaran & Reward
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+            {session.classroom_name || "Kelas"}
           </h1>
-          <p className="mt-0.5 text-[11px] font-semibold opacity-90">
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
             Tap siswa untuk lihat rincian
           </p>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-col gap-3 px-5">
-        {/* Totals */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-sm border bg-card p-3 shadow-sm">
-            <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-sm bg-destructive/10 text-destructive">
-                <XCircleIcon className="size-4" />
-              </div>
-              <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
-                Total Pelanggaran
-              </p>
-            </div>
-            <p className="mt-2 text-2xl font-black text-destructive tabular-nums">
-              {totals.violation}
-            </p>
-          </div>
-          <div className="rounded-sm border bg-card p-3 shadow-sm">
-            <div className="flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-sm bg-attendance-present/10 text-attendance-present">
-                <TrophyIcon className="size-4" />
-              </div>
-              <p className="text-[10px] font-black tracking-wider text-muted-foreground uppercase">
-                Total Reward
-              </p>
-            </div>
-            <p className="mt-2 text-2xl font-black text-attendance-present tabular-nums">
-              {totals.reward}
-            </p>
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : data.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            Belum ada data.
+      {/* Totals */}
+      <section className="grid grid-cols-2 divide-x divide-border/70 border-b border-border/80">
+        <div className="px-2 py-4 text-center">
+          <p className="text-2xl leading-none font-black tracking-tight text-destructive tabular-nums">
+            {totals.violation}
           </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {data.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => openDetail(s)}
-                  className="flex w-full items-center gap-3 rounded-sm border bg-card px-3 py-2.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]"
-                >
-                  <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary-foreground dark:text-primary">
-                    {s.name
-                      .split(" ")
-                      .slice(0, 2)
-                      .map((w) => w[0])
-                      .join("")
-                      .toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">{s.name}</p>
-                    <p className="text-[10px] text-muted-foreground">
-                      NIS {s.nis}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Badge className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-black text-destructive tabular-nums">
+          <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+            Total Pelanggaran
+          </p>
+        </div>
+        <div className="px-2 py-4 text-center">
+          <p className="text-2xl leading-none font-black tracking-tight text-attendance-present tabular-nums">
+            {totals.reward}
+          </p>
+          <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+            Total Reward
+          </p>
+        </div>
+      </section>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : data.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <TrophyIcon className="size-5" />
+          </div>
+          <p className="text-sm font-bold text-foreground">Belum ada data</p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-border/70 border-y border-border/80">
+          {data.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => openDetail(s)}
+                className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-muted/30 active:scale-[0.99]"
+              >
+                <div className="flex size-9 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                  {s.name
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {s.name}
+                  </p>
+                  <p className="truncate text-[11px] font-medium text-muted-foreground">
+                    NIS {s.nis}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {s.violation_points > 0 ? (
+                    <span className="text-xs font-bold tabular-nums text-destructive">
                       -{s.violation_points}
-                    </Badge>
-                    <Badge className="rounded-full bg-attendance-present/10 px-2 py-0.5 text-[10px] font-black text-attendance-present tabular-nums">
+                    </span>
+                  ) : null}
+                  {s.reward_points > 0 ? (
+                    <span className="text-xs font-bold tabular-nums text-attendance-present">
                       +{s.reward_points}
-                    </Badge>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                    </span>
+                  ) : null}
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* Detail drawer */}
       <Drawer
@@ -1534,130 +1540,139 @@ function TeacherCbtTab({ session }: { session: TeacherSession }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-6 text-primary-foreground">
-        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
-        <div className="relative">
-          <SchoolHeroInfo />
-          <p className="text-[10px] font-black tracking-wider uppercase opacity-90">
+    <div className="flex flex-col gap-6 px-6 pt-4 pb-6">
+      {/* Header */}
+      <header>
+        <div className="flex items-center justify-between">
+          <span className="size-9" aria-hidden="true" />
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
             Kode Ujian CBT
           </p>
-          <h1 className="mt-1 text-lg font-black tracking-tight">
+          <span className="size-9" aria-hidden="true" />
+        </div>
+
+        <div className="mt-5 border-b border-border/80 pb-4">
+          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
             Siapkan akses ujian
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
+            Kode & akses CBT
           </h1>
-          <p className="mt-0.5 text-[11px] font-semibold opacity-90">
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
             Buat kode, URL ujian, password keluar, dan User-Agent APK.
           </p>
-          <Button
-            type="button"
-            onClick={openCreateForm}
-            className="mt-4 h-10 w-full rounded-sm bg-background text-primary hover:bg-background/90"
-          >
-            <PlusIcon className="size-4" />
-            Tambah Kode CBT
-          </Button>
         </div>
-      </div>
 
-      <div className="flex flex-col gap-3 px-5">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+        <Button
+          type="button"
+          onClick={openCreateForm}
+          className="mt-4 h-11 w-full gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-none transition-all hover:bg-primary/90 active:scale-[0.99]"
+        >
+          <PlusIcon className="size-4" />
+          Tambah Kode CBT
+        </Button>
+      </header>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : configs.length === 0 ? (
+        <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
+          <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <KeyRoundIcon className="size-5" />
           </div>
-        ) : configs.length === 0 ? (
-          <div className="rounded-sm border border-dashed bg-card p-6 text-center shadow-sm">
-            <KeyRoundIcon className="mx-auto size-8 text-muted-foreground" />
-            <p className="mt-2 text-sm font-black">Belum ada kode CBT</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+          <div>
+            <p className="text-sm font-bold text-foreground">
+              Belum ada kode CBT
+            </p>
+            <p className="mt-1 text-xs font-medium text-muted-foreground">
               Tambahkan kode untuk diberikan ke siswa.
             </p>
           </div>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {configs.map((config) => {
-              const visible = Boolean(visibleSecrets[config.id])
-              return (
-                <li
-                  key={config.id}
-                  className="rounded-sm border bg-card p-3 shadow-sm"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-primary-foreground dark:text-primary">
-                      <KeyRoundIcon className="size-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="font-mono">
-                          {config.code}
-                        </Badge>
-                        <span className="truncate text-xs font-bold text-muted-foreground">
-                          {config.description || "Tanpa deskripsi"}
-                        </span>
-                      </div>
-                      <p className="mt-2 truncate font-mono text-xs">
-                        {visible ? config.url : "••••••••••••"}
-                      </p>
-                      <p className="mt-1 truncate text-[11px] text-muted-foreground">
-                        Password: {visible ? config.exit_password : "••••••"}
-                      </p>
-                      <p className="mt-1 truncate text-[11px] text-muted-foreground">
-                        UA: {visible ? config.user_agent : "••••••"}
-                      </p>
-                    </div>
+        </div>
+      ) : (
+        <ul className="divide-y divide-border/70 border-y border-border/80">
+          {configs.map((config) => {
+            const visible = Boolean(visibleSecrets[config.id])
+            return (
+              <li key={config.id} className="py-3">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <KeyRoundIcon className="size-4" />
                   </div>
-                  <div className="mt-3 grid grid-cols-4 gap-1.5">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="h-9 rounded-sm text-[11px] font-black"
-                      onClick={() =>
-                        setVisibleSecrets((current) => ({
-                          ...current,
-                          [config.id]: !current[config.id],
-                        }))
-                      }
-                    >
-                      {visible ? (
-                        <EyeOffIcon className="size-3.5" />
-                      ) : (
-                        <EyeIcon className="size-3.5" />
-                      )}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="h-9 rounded-sm text-[11px] font-black"
-                      onClick={() => navigator.clipboard.writeText(config.code)}
-                    >
-                      Salin
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="h-9 rounded-sm text-[11px] font-black"
-                      onClick={() => openEditForm(config)}
-                    >
-                      <EditIcon className="size-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="h-9 rounded-sm text-[11px] font-black text-destructive"
-                      onClick={() => setDeletingConfig(config)}
-                    >
-                      <Trash2Icon className="size-3.5" />
-                    </Button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs font-bold text-foreground">
+                        {config.code}
+                      </span>
+                      <span className="truncate text-xs font-medium text-muted-foreground">
+                        {config.description || "Tanpa deskripsi"}
+                      </span>
+                    </div>
+                    <p className="mt-2 truncate font-mono text-xs text-foreground">
+                      {visible ? config.url : "••••••••••••"}
+                    </p>
+                    <p className="mt-1 truncate text-[11px] font-medium text-muted-foreground">
+                      Password: {visible ? config.exit_password : "••••••"}
+                    </p>
+                    <p className="mt-1 truncate text-[11px] font-medium text-muted-foreground">
+                      UA: {visible ? config.user_agent : "••••••"}
+                    </p>
                   </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+                </div>
+                <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 rounded-lg text-[11px] font-semibold"
+                    onClick={() =>
+                      setVisibleSecrets((current) => ({
+                        ...current,
+                        [config.id]: !current[config.id],
+                      }))
+                    }
+                  >
+                    {visible ? (
+                      <EyeOffIcon className="size-3.5" />
+                    ) : (
+                      <EyeIcon className="size-3.5" />
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 rounded-lg text-[11px] font-semibold"
+                    onClick={() => navigator.clipboard.writeText(config.code)}
+                  >
+                    Salin
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 rounded-lg text-[11px] font-semibold"
+                    onClick={() => openEditForm(config)}
+                  >
+                    <EditIcon className="size-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-9 rounded-lg text-[11px] font-semibold text-destructive"
+                    onClick={() => setDeletingConfig(config)}
+                  >
+                    <Trash2Icon className="size-3.5" />
+                  </Button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
 
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="max-w-[380px] rounded-sm">
@@ -1810,75 +1825,79 @@ function TeacherProfileTab({
   onLogout: () => void
 }) {
   return (
-    <div className="flex flex-col gap-4 pb-6">
-      <div className="relative overflow-hidden rounded-b-[2rem] bg-primary px-5 pt-6 pb-10 text-primary-foreground">
-        <div className="pointer-events-none absolute -top-12 -right-12 size-40 rounded-full bg-foreground/5" />
-        <div className="relative flex flex-col pt-4">
-          <div className="-mt-4">
-            <SchoolHeroInfo />
-          </div>
-          <div className="flex flex-col items-center">
-            <div className="flex size-20 items-center justify-center rounded-full border-4 border-background/30 bg-background text-2xl font-black text-primary-foreground shadow-2xl dark:text-primary">
-              {session.name
-                .split(" ")
-                .slice(0, 2)
-                .map((w) => w[0])
-                .join("")
-                .toUpperCase()}
-            </div>
-            <h2 className="mt-3 text-lg font-black tracking-tight">
+    <div className="flex flex-1 flex-col gap-6 px-6 pt-4 pb-6">
+      {/* Header */}
+      <header className="flex items-center justify-between">
+        <span className="size-9" aria-hidden="true" />
+        <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+          Profil Guru
+        </p>
+        <span className="size-9" aria-hidden="true" />
+      </header>
+
+      {/* Identity */}
+      <section className="flex flex-col items-center border-b border-border/80 pb-6 text-center">
+        <div className="flex size-24 items-center justify-center rounded-full border border-border bg-card text-3xl font-bold text-primary shadow-sm">
+          {session.name
+            .split(" ")
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase()}
+        </div>
+        <h2 className="mt-4 text-xl font-bold tracking-tight text-foreground">
+          {session.name}
+        </h2>
+        <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+          NIP {session.nip}
+        </p>
+        <span className="mt-3 rounded-sm bg-muted px-2 py-1 text-[10px] font-semibold text-muted-foreground">
+          Wali Kelas {session.classroom_name || "-"}
+        </span>
+      </section>
+
+      {/* Data Guru */}
+      <section>
+        <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+          Data Guru
+        </p>
+        <div className="mt-2 divide-y divide-border/70 border-t border-border/80">
+          <div className="flex items-center justify-between gap-3 py-3">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Nama
+            </span>
+            <span className="truncate text-xs font-semibold text-foreground">
               {session.name}
-            </h2>
-            <p className="mt-0.5 text-[11px] font-semibold opacity-90">
-              NIP {session.nip}
-            </p>
-            <Badge className="mt-2 rounded-full bg-background/20 px-3 py-0.5 text-[10px] font-black text-primary-foreground backdrop-blur hover:bg-background/20">
-              <UsersIcon className="size-3" />
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-3">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              NIP
+            </span>
+            <span className="text-xs font-semibold text-foreground">
+              {session.nip}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3 py-3">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Wali Kelas
+            </span>
+            <span className="truncate text-xs font-semibold text-foreground">
               {session.classroom_name || "-"}
-            </Badge>
+            </span>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-3 px-5">
-        <section className="overflow-hidden rounded-sm border bg-card shadow-sm">
-          <header className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-3 py-2">
-            <div className="flex size-7 items-center justify-center rounded-sm bg-primary/10 text-primary-foreground dark:text-primary">
-              <UserIcon className="size-3.5" />
-            </div>
-            <h3 className="text-xs font-black tracking-tight">Data Guru</h3>
-          </header>
-          <div className="divide-y divide-border/60">
-            <div className="px-3 py-2.5">
-              <p className="text-[10px] font-black text-muted-foreground uppercase">
-                Nama
-              </p>
-              <p className="text-xs font-bold">{session.name}</p>
-            </div>
-            <div className="px-3 py-2.5">
-              <p className="text-[10px] font-black text-muted-foreground uppercase">
-                NIP
-              </p>
-              <p className="text-xs font-bold">{session.nip}</p>
-            </div>
-            <div className="px-3 py-2.5">
-              <p className="text-[10px] font-black text-muted-foreground uppercase">
-                Wali Kelas
-              </p>
-              <p className="text-xs font-bold">
-                {session.classroom_name || "-"}
-              </p>
-            </div>
-          </div>
-        </section>
-
+      {/* Logout */}
+      <div className="mt-auto border-t border-border/80 pt-4">
         <button
           type="button"
           onClick={onLogout}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-sm border border-destructive/30 bg-destructive/5 text-sm font-black text-destructive shadow-sm transition hover:bg-destructive/10"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-destructive/30 bg-transparent text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
         >
           <LogOutIcon className="size-4" />
-          Keluar
+          Keluar Akun
         </button>
       </div>
     </div>

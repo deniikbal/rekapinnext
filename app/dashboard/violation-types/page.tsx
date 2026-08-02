@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
   AlertTriangleIcon,
+  ArrowUpNarrowWideIcon,
   FilterIcon,
   LayersIcon,
   Loader2Icon,
@@ -158,7 +159,14 @@ export default function ViolationTypesPage() {
     const keyword = searchTerm.toLowerCase().trim()
 
     return [...types]
-      .sort((a, b) => a.name.localeCompare(b.name, "id"))
+      .sort((a, b) => {
+        // Filter kategori aktif → urutkan poin terkecil ke terbesar
+        // dalam satu kategori, lalu nama sebagai penyeimbang.
+        if (categoryFilter !== "ALL") {
+          return a.points - b.points || a.name.localeCompare(b.name, "id")
+        }
+        return a.name.localeCompare(b.name, "id")
+      })
       .filter((type) => {
         if (levelFilter !== "ALL" && (type.level || "none") !== levelFilter) {
           return false
@@ -198,6 +206,8 @@ export default function ViolationTypesPage() {
     searchTerm.trim() !== "" ||
     levelFilter !== "ALL" ||
     categoryFilter !== "ALL"
+
+  const sortedByPoints = categoryFilter !== "ALL"
 
   function handleSearchChange(value: string) {
     setSearchTerm(value)
@@ -460,15 +470,24 @@ export default function ViolationTypesPage() {
           </CardHeader>
           <CardContent>
             <div className="overflow-hidden rounded-sm border">
-              <Table>
+              <Table className="table-fixed">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead className="w-12 text-center">#</TableHead>
                     <TableHead>Nama Pelanggaran</TableHead>
-                    <TableHead>Kategori</TableHead>
-                    <TableHead>Poin</TableHead>
-                    <TableHead>Tingkat</TableHead>
-                    <TableHead className="w-32 text-right">Aksi</TableHead>
+                    <TableHead className="w-40">Kategori</TableHead>
+                    <TableHead className="w-24">
+                      <span className="inline-flex items-center gap-1">
+                        Poin
+                        {sortedByPoints ? (
+                          <span title="Diurutkan dari poin terkecil">
+                            <ArrowUpNarrowWideIcon className="size-3.5 text-muted-foreground" />
+                          </span>
+                        ) : null}
+                      </span>
+                    </TableHead>
+                    <TableHead className="w-28">Tingkat</TableHead>
+                    <TableHead className="w-24 text-right">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -522,18 +541,23 @@ export default function ViolationTypesPage() {
                         <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
                           {(safeCurrentPage - 1) * pageSize + index + 1}
                         </TableCell>
-                        <TableCell>
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{type.name}</p>
+                        <TableCell className="whitespace-normal">
+                          <div>
+                            <p className="font-medium break-words">
+                              {type.name}
+                            </p>
                             <p className="text-xs text-muted-foreground">
                               ID #{type.id}
                             </p>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-normal">
                           {type.category_name ? (
-                            <Badge variant="outline" className="font-normal">
-                              <LayersIcon className="size-3.5" />
+                            <Badge
+                              variant="outline"
+                              className="h-auto font-normal whitespace-normal"
+                            >
+                              <LayersIcon className="size-3.5 shrink-0" />
                               {type.category_name}
                             </Badge>
                           ) : (

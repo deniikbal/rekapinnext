@@ -161,6 +161,18 @@ const initialForm = {
   is_osis: false,
 }
 
+function toDateInputValue(value: string | null | undefined): string {
+  if (!value) return ""
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value)
+  if (match) return match[1]
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ""
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
 export default function DataSiswaPage() {
@@ -561,7 +573,7 @@ export default function DataSiswaPage() {
       nisn: student.nisn || "",
       gender: student.gender || "",
       pob: student.pob || "",
-      dob: student.dob || "",
+      dob: toDateInputValue(student.dob),
       classroom_id: student.classroom_id ? String(student.classroom_id) : "",
       is_chief: student.is_chief,
       is_osis: student.is_osis,

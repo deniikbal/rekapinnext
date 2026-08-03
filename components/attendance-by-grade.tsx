@@ -174,11 +174,11 @@ export function AttendanceByGrade() {
         ) : (
           <div className="flex flex-col gap-6">
             {/* Top 5 Kelas Terbaik */}
-            <div className="rounded-sm border bg-card p-3 shadow-sm">
+            <div className="rounded-sm border bg-card p-3 shadow-sm md:p-4">
               <p className="mb-3 text-sm font-bold">5 Kelas Terbaik</p>
-              <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {top5Classes.map((cls, index) => (
-                  <div key={cls.name} className="rounded-sm bg-muted/40 p-2">
+                  <div key={cls.name} className="rounded-sm bg-muted/40 p-2.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex min-w-0 items-center gap-2">
                         <Badge
@@ -218,7 +218,7 @@ export function AttendanceByGrade() {
                         [grade.grade]: open,
                       }))
                     }
-                    className="flex min-w-0 flex-col rounded-sm border bg-card p-3 shadow-sm"
+                    className="flex min-w-0 flex-col rounded-sm border bg-card p-4 shadow-sm md:p-5"
                   >
                     <CollapsibleTrigger className="group flex w-full items-start justify-between gap-2 text-left">
                       <div className="min-w-0 flex-1">
@@ -230,17 +230,17 @@ export function AttendanceByGrade() {
                             {grade.classes.length} kelas
                           </span>
                         </div>
-                        <p className="mt-3 text-3xl font-black tracking-tight text-primary tabular-nums">
+                        <p className="mt-3 text-4xl font-black tracking-tight text-primary tabular-nums md:text-5xl">
                           {grade.percentage.toFixed(2)}%
                         </p>
-                        <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                        <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                           Rata-rata hadir
                         </p>
                       </div>
-                      <ChevronDownIcon className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+                      <ChevronDownIcon className="mt-1 size-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
                     </CollapsibleTrigger>
 
-                    <Progress value={grade.percentage} className="mt-3 h-2" />
+                    <Progress value={grade.percentage} className="mt-4 h-2.5" />
 
                     <CollapsibleContent>
                       <div className="mt-4 flex flex-1 flex-col gap-2">

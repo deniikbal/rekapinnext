@@ -24,7 +24,23 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
 import { Progress } from "@/components/ui/progress"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -180,14 +196,21 @@ const emptyForm: FormState = {
   notes: "",
 }
 
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+
 export default function DataPerjanjianPage() {
   const [records, setRecords] = useState<PerjanjianRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<FilterKey>("semua")
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] =
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<PerjanjianRecord | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<PerjanjianRecord | null>(
+    null
+  )
   const [deleting, setDeleting] = useState(false)
   const [form, setForm] = useState<FormState>(emptyForm)
 
@@ -301,7 +324,9 @@ export default function DataPerjanjianPage() {
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan")
-      toast.success(form.id ? "Perjanjian diperbarui" : "Perjanjian ditambahkan")
+      toast.success(
+        form.id ? "Perjanjian diperbarui" : "Perjanjian ditambahkan"
+      )
       setDialogOpen(false)
       await loadData()
     } catch (err) {
@@ -350,6 +375,30 @@ export default function DataPerjanjianPage() {
     [records, filter]
   )
 
+  const sortedRecords = useMemo(
+    () =>
+      [...filteredRecords].sort(
+        (a, b) =>
+          gainedPoints(b) - gainedPoints(a) ||
+          a.student_name.localeCompare(b.student_name, "id")
+      ),
+    [filteredRecords]
+  )
+
+  const totalPages = Math.max(1, Math.ceil(sortedRecords.length / pageSize))
+  const safeCurrentPage = Math.min(currentPage, totalPages)
+  const pageRange = buildPageRange(safeCurrentPage, totalPages)
+  const paginatedRecords = sortedRecords.slice(
+    (safeCurrentPage - 1) * pageSize,
+    safeCurrentPage * pageSize
+  )
+  const paginationFrom =
+    sortedRecords.length === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1
+  const paginationTo = Math.min(
+    safeCurrentPage * pageSize,
+    sortedRecords.length
+  )
+
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-6 lg:px-8">
@@ -379,10 +428,7 @@ export default function DataPerjanjianPage() {
             <p className="text-sm text-muted-foreground">Memuat data...</p>
           </div>
         ) : records.length === 0 ? (
-          <EmptyState
-            searching={Boolean(search)}
-            onCreate={openCreate}
-          />
+          <EmptyState searching={Boolean(search)} onCreate={openCreate} />
         ) : (
           <>
             {/* Status strip */}
@@ -416,7 +462,10 @@ export default function DataPerjanjianPage() {
                   label="Total"
                   value={records.length}
                   active={filter === "semua"}
-                  onClick={() => setFilter("semua")}
+                  onClick={() => {
+                    setFilter("semua")
+                    setCurrentPage(1)
+                  }}
                 />
                 {(["aman", "bahaya", "selesai"] as StatusKey[]).map((key) => (
                   <SummaryItem
@@ -426,9 +475,10 @@ export default function DataPerjanjianPage() {
                     dotClass={statusMeta[key].dot}
                     valueClass={statusMeta[key].text}
                     active={filter === key}
-                    onClick={() =>
+                    onClick={() => {
                       setFilter((prev) => (prev === key ? "semua" : key))
-                    }
+                      setCurrentPage(1)
+                    }}
                   />
                 ))}
               </div>
@@ -440,7 +490,10 @@ export default function DataPerjanjianPage() {
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) => {
+                    setSearch(e.target.value)
+                    setCurrentPage(1)
+                  }}
                   placeholder="Cari nama atau kelas..."
                   className="h-8 border-transparent bg-muted/60 pl-8 text-sm shadow-none focus-visible:border-border focus-visible:bg-background"
                 />
@@ -470,7 +523,7 @@ export default function DataPerjanjianPage() {
               </div>
             ) : (
               <ul className="flex flex-col gap-2">
-                {filteredRecords.map((record) => (
+                {paginatedRecords.map((record) => (
                   <PerjanjianRow
                     key={record.id}
                     record={record}
@@ -480,6 +533,111 @@ export default function DataPerjanjianPage() {
                 ))}
               </ul>
             )}
+
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-3 md:flex-row">
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Menampilkan{" "}
+                <span className="font-medium text-foreground">
+                  {paginationFrom}
+                </span>
+                –
+                <span className="font-medium text-foreground">
+                  {paginationTo}
+                </span>{" "}
+                dari{" "}
+                <span className="font-medium text-foreground">
+                  {sortedRecords.length}
+                </span>{" "}
+                entri
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">
+                    Per halaman
+                  </span>
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(v) => {
+                      if (!v) return
+                      setPageSize(
+                        Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]
+                      )
+                      setCurrentPage(1)
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-[80px]">
+                      <SelectValue placeholder={String(pageSize)} />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {PAGE_SIZE_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={String(option)}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {totalPages > 1 ? (
+                  <Pagination className="mx-0 w-auto">
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          text="Sebelumnya"
+                          className={
+                            safeCurrentPage === 1
+                              ? "pointer-events-none opacity-50"
+                              : undefined
+                          }
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setCurrentPage((page) => Math.max(1, page - 1))
+                          }}
+                        />
+                      </PaginationItem>
+                      {pageRange.map((page, index) =>
+                        page === "..." ? (
+                          <PaginationItem key={`ellipsis-${index}`}>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        ) : (
+                          <PaginationItem key={page}>
+                            <PaginationLink
+                              href="#"
+                              isActive={page === safeCurrentPage}
+                              onClick={(event) => {
+                                event.preventDefault()
+                                setCurrentPage(page)
+                              }}
+                            >
+                              {page}
+                            </PaginationLink>
+                          </PaginationItem>
+                        )
+                      )}
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          text="Berikutnya"
+                          className={
+                            safeCurrentPage === totalPages
+                              ? "pointer-events-none opacity-50"
+                              : undefined
+                          }
+                          onClick={(event) => {
+                            event.preventDefault()
+                            setCurrentPage((page) =>
+                              Math.min(totalPages, page + 1)
+                            )
+                          }}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                ) : null}
+              </div>
+            </div>
           </>
         )}
       </main>
@@ -492,8 +650,8 @@ export default function DataPerjanjianPage() {
               {form.id ? "Edit Perjanjian" : "Tambah Perjanjian"}
             </DialogTitle>
             <DialogDescription>
-              Pilih siswa dan tentukan periode perjanjian (maks 10 poin selama
-              2 bulan).
+              Pilih siswa dan tentukan periode perjanjian (maks 10 poin selama 2
+              bulan).
             </DialogDescription>
           </DialogHeader>
 
@@ -699,7 +857,7 @@ function SummaryItem({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "group flex items-baseline gap-1.5 rounded-md px-1.5 py-0.5 -mx-1.5 transition-colors",
+        "group -mx-1.5 flex items-baseline gap-1.5 rounded-md px-1.5 py-0.5 transition-colors",
         "hover:bg-muted/70",
         active && "bg-muted"
       )}
@@ -739,7 +897,7 @@ function PerjanjianRow({
   const remaining = daysLeft(record)
 
   return (
-    <li className="group rounded-lg border border-transparent border-b-border/70 transition-colors hover:border-border hover:bg-card focus-within:border-border">
+    <li className="group rounded-lg border border-transparent border-b-border/70 transition-colors focus-within:border-border hover:border-border hover:bg-card">
       <div className="flex flex-col gap-2 px-1 py-2.5 sm:flex-row sm:items-center sm:gap-6 sm:px-3">
         {/* Identitas */}
         <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -776,9 +934,7 @@ function PerjanjianRow({
               )}
             >
               +{gained}
-              <span className="font-normal text-muted-foreground">
-                /{max}
-              </span>
+              <span className="font-normal text-muted-foreground">/{max}</span>
             </p>
           </div>
           <Progress
@@ -818,7 +974,7 @@ function PerjanjianRow({
         </div>
 
         {/* Aksi */}
-        <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+        <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
           <Button
             variant="ghost"
             size="sm"
@@ -888,4 +1044,19 @@ function formatDateID(value: string) {
     month: "short",
     year: "numeric",
   }).format(date)
+}
+
+function buildPageRange(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1)
+
+  const range: (number | "...")[] = [1]
+  const left = Math.max(2, current - 1)
+  const right = Math.min(total - 1, current + 1)
+
+  if (left > 2) range.push("...")
+  for (let page = left; page <= right; page++) range.push(page)
+  if (right < total - 1) range.push("...")
+  range.push(total)
+
+  return range
 }

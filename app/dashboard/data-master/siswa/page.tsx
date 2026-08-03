@@ -92,7 +92,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
-type StudentOrganizationRole = "none" | "sekretaris" | "osis" | "class_captain" | "osis,sekretaris"
+type StudentOrganizationRole =
+  | "none"
+  | "sekretaris"
+  | "osis"
+  | "class_captain"
+  | "osis,sekretaris"
 
 interface Student {
   id: number
@@ -818,7 +823,10 @@ export default function DataSiswaPage() {
     const rows = [...filteredStudents].sort((a, b) => {
       const kelasA = classroomMap.get(a.classroom_id || 0) || ""
       const kelasB = classroomMap.get(b.classroom_id || 0) || ""
-      return kelasA.localeCompare(kelasB, "id", { numeric: true, sensitivity: "base" })
+      return kelasA.localeCompare(kelasB, "id", {
+        numeric: true,
+        sensitivity: "base",
+      })
     })
 
     rows.forEach((student, index) => {
@@ -1014,8 +1022,7 @@ export default function DataSiswaPage() {
       }
 
       let msg = `${result.updated} NISN berhasil diupdate`
-      if (result.notFound > 0)
-        msg += `, ${result.notFound} NIS tidak ditemukan`
+      if (result.notFound > 0) msg += `, ${result.notFound} NIS tidak ditemukan`
       toast.success(msg)
 
       const studentsResponse = await fetch("/api/students")
@@ -1307,31 +1314,31 @@ export default function DataSiswaPage() {
                             <EllipsisVerticalIcon className="size-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={exportStudentsToExcel}>
-                          <DownloadIcon className="size-4" />
-                          Export Excel
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setIsNisImportOpen(true)}
-                        >
-                          <UploadIcon className="size-4" />
-                          Import NIS
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setIsNisnImportOpen(true)}
-                        >
-                          <UploadIcon className="size-4" />
-                          Import NISN
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => setIsImportOpen(true)}
-                        >
-                          <UploadIcon className="size-4" />
-                          Import Excel
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={exportStudentsToExcel}>
+                            <DownloadIcon className="size-4" />
+                            Export Excel
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setIsNisImportOpen(true)}
+                          >
+                            <UploadIcon className="size-4" />
+                            Import NIS
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setIsNisnImportOpen(true)}
+                          >
+                            <UploadIcon className="size-4" />
+                            Import NISN
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => setIsImportOpen(true)}
+                          >
+                            <UploadIcon className="size-4" />
+                            Import Excel
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 </div>
@@ -1463,7 +1470,7 @@ export default function DataSiswaPage() {
                             </div>
                           </TableCell>
                         </TableRow>
-                       ) : filteredStudents.length === 0 ? (
+                      ) : filteredStudents.length === 0 ? (
                         <TableRow className="hover:bg-transparent">
                           <TableCell colSpan={8} className="h-48 text-center">
                             <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
@@ -1497,7 +1504,6 @@ export default function DataSiswaPage() {
                         </TableRow>
                       ) : (
                         paginatedStudents.map((student, index) => {
-
                           return (
                             <TableRow
                               key={student.id}
@@ -1542,8 +1548,7 @@ export default function DataSiswaPage() {
                                       {(() => {
                                         const isOsis = student.is_osis
                                         const isSekretaris = student.is_chief
-                                        if (!isOsis && !isSekretaris)
-                                          return "-"
+                                        if (!isOsis && !isSekretaris) return "-"
                                         return (
                                           <span className="inline-flex flex-wrap gap-0.5">
                                             {isOsis ? (
@@ -2675,8 +2680,8 @@ export default function DataSiswaPage() {
             ) : null}
 
             <p className="text-xs text-muted-foreground">
-              Format kolom: nis, nama, nisn. Kolom nis digunakan untuk mencocokkan
-              siswa. Baris pertama (header) akan dilewati.
+              Format kolom: nis, nama, nisn. Kolom nis digunakan untuk
+              mencocokkan siswa. Baris pertama (header) akan dilewati.
             </p>
 
             <div className="overflow-hidden rounded-sm border">
@@ -2711,7 +2716,9 @@ export default function DataSiswaPage() {
                         <TableCell className="font-mono text-xs">
                           {row.nisn || "-"}
                         </TableCell>
-                        <TableCell className="font-medium">{row.name}</TableCell>
+                        <TableCell className="font-medium">
+                          {row.name}
+                        </TableCell>
                         <TableCell>
                           <Badge
                             variant={row.valid ? "secondary" : "destructive"}
@@ -2790,7 +2797,8 @@ export default function DataSiswaPage() {
             <DialogTitle>Import Update NIS</DialogTitle>
             <DialogDescription>
               Upload file Excel untuk mengupdate NIS siswa berdasarkan NISN.
-              Unduh template terlebih dahulu, isi kolom NIS, lalu upload kembali.
+              Unduh template terlebih dahulu, isi kolom NIS, lalu upload
+              kembali.
             </DialogDescription>
           </DialogHeader>
 
@@ -2861,7 +2869,9 @@ export default function DataSiswaPage() {
                         <TableCell className="font-mono text-xs">
                           {row.nis || "-"}
                         </TableCell>
-                        <TableCell className="font-medium">{row.name}</TableCell>
+                        <TableCell className="font-medium">
+                          {row.name}
+                        </TableCell>
                         <TableCell>
                           <Badge
                             variant={row.valid ? "secondary" : "destructive"}
@@ -3173,7 +3183,8 @@ function getOrganizationRoleLabel(role: StudentOrganizationRole) {
 function getStudentOrganizationRole(student: Student): StudentOrganizationRole {
   const isSekretaris = student.is_chief
   const isOsis = student.is_osis
-  if (isSekretaris && isOsis) return "osis,sekretaris" as StudentOrganizationRole
+  if (isSekretaris && isOsis)
+    return "osis,sekretaris" as StudentOrganizationRole
   if (isOsis) return "osis"
   if (isSekretaris) return "sekretaris"
   return "none"

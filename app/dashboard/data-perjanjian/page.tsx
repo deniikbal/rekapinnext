@@ -247,12 +247,10 @@ export default function DataPerjanjianPage() {
   const [searchingStudent, setSearchingStudent] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  async function loadData(nextSearch = search) {
+  async function loadData() {
     setLoading(true)
     try {
-      const params = new URLSearchParams({ limit: "100" })
-      if (nextSearch) params.set("q", nextSearch)
-      const res = await fetch(`/api/surat-perjanjian?${params}`)
+      const res = await fetch(`/api/surat-perjanjian?limit=100`)
       const json = await res.json()
       if (res.ok) setRecords(json.data || [])
       else toast.error(json.error || "Gagal memuat data")
@@ -264,16 +262,25 @@ export default function DataPerjanjianPage() {
   }
 
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadData(""), 0)
+    const timer = window.setTimeout(() => void loadData(), 0)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    const id = setTimeout(() => void loadData(search), 300)
-    return () => clearTimeout(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search])
+  const filteredRecords = useMemo(() => {
+    const keyword = search.toLowerCase()
+    let result = keyword
+      ? records.filter((r) =>
+          `${r.student_name} ${r.student_class}`
+            .toLowerCase()
+            .includes(keyword)
+        )
+      : records
+    if (filter !== "semua") {
+      result = result.filter((r) => statusOf(r).key === filter)
+    }
+    return result
+  }, [records, search, filter])
 
   const searchStudent = useCallback((q: string) => {
     if (q.trim().length < 2) {
@@ -435,14 +442,6 @@ export default function DataPerjanjianPage() {
     [records]
   )
 
-  const filteredRecords = useMemo(
-    () =>
-      filter === "semua"
-        ? records
-        : records.filter((r) => statusOf(r).key === filter),
-    [records, filter]
-  )
-
   const sortedRecords = useMemo(
     () =>
       [...filteredRecords].sort(
@@ -495,71 +494,69 @@ export default function DataPerjanjianPage() {
             <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Memuat data...</p>
           </div>
-        ) : records.length === 0 ? (
-          <EmptyState searching={Boolean(search)} onCreate={openCreate} />
+        ) : records.length === 0 && !search ? (
+          <EmptyState searching={false} onCreate={openCreate} />
         ) : (
           <>
             {/* Status strip */}
-            <section aria-label="Ringkasan status">
-              <div className="flex h-1 w-full overflow-hidden rounded-full bg-muted">
-                {records.length > 0 ? (
-                  <>
-                    <div
-                      className="bg-attendance-present transition-all duration-500"
-                      style={{
-                        width: `${(summary.aman / records.length) * 100}%`,
-                      }}
-                    />
-                    <div
-                      className="bg-destructive transition-all duration-500"
-                      style={{
-                        width: `${(summary.bahaya / records.length) * 100}%`,
-                      }}
-                    />
-                    <div
-                      className="bg-muted-foreground/30 transition-all duration-500"
-                      style={{
-                        width: `${(summary.selesai / records.length) * 100}%`,
-                      }}
-                    />
-                    <div
-                      className="bg-primary transition-all duration-500"
-                      style={{
-                        width: `${(summary.tertindak / records.length) * 100}%`,
-                      }}
-                    />
-                  </>
-                ) : null}
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1.5">
-                <SummaryItem
-                  label="Total"
-                  value={records.length}
-                  active={filter === "semua"}
-                  onClick={() => {
-                    setFilter("semua")
-                    setCurrentPage(1)
-                  }}
-                />
-                {(["aman", "bahaya", "selesai", "tertindak"] as StatusKey[]).map(
-                  (key) => (
+            {records.length > 0 ? (
+              <section aria-label="Ringkasan status">
+                <div className="flex h-1 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="bg-attendance-present transition-all duration-500"
+                    style={{
+                      width: `${(summary.aman / records.length) * 100}%`,
+                    }}
+                  />
+                  <div
+                    className="bg-destructive transition-all duration-500"
+                    style={{
+                      width: `${(summary.bahaya / records.length) * 100}%`,
+                    }}
+                  />
+                  <div
+                    className="bg-muted-foreground/30 transition-all duration-500"
+                    style={{
+                      width: `${(summary.selesai / records.length) * 100}%`,
+                    }}
+                  />
+                  <div
+                    className="bg-primary transition-all duration-500"
+                    style={{
+                      width: `${(summary.tertindak / records.length) * 100}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1.5">
                   <SummaryItem
-                    key={key}
-                    label={statusMeta[key].label}
-                    value={summary[key]}
-                    dotClass={statusMeta[key].dot}
-                    valueClass={statusMeta[key].text}
-                    active={filter === key}
+                    label="Total"
+                    value={records.length}
+                    active={filter === "semua"}
                     onClick={() => {
-                      setFilter((prev) => (prev === key ? "semua" : key))
+                      setFilter("semua")
                       setCurrentPage(1)
                     }}
                   />
-                ))}
-              </div>
-            </section>
+                  {(["aman", "bahaya", "selesai", "tertindak"] as StatusKey[]).map(
+                    (key) => (
+                    <SummaryItem
+                      key={key}
+                      label={statusMeta[key].label}
+                      value={summary[key]}
+                      dotClass={statusMeta[key].dot}
+                      valueClass={statusMeta[key].text}
+                      active={filter === key}
+                      onClick={() => {
+                        setFilter((prev) => (prev === key ? "semua" : key))
+                        setCurrentPage(1)
+                      }}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
-            {/* Toolbar */}
+            {/* Toolbar — selalu terlihat saat ada data atau sedang mencari */}
             <section className="flex flex-col gap-2 border-y border-border/70 py-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative sm:w-72">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -583,19 +580,10 @@ export default function DataPerjanjianPage() {
 
             {/* Daftar */}
             {filteredRecords.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-16 text-center">
-                <p className="text-sm font-medium">
-                  Tidak ada perjanjian berstatus{" "}
-                  {statusMeta[filter as StatusKey]?.label.toLowerCase()}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setFilter("semua")}
-                  className="text-xs font-semibold text-primary underline-offset-2 hover:underline"
-                >
-                  Tampilkan semua
-                </button>
-              </div>
+              <EmptyState
+                searching={Boolean(search) || filter !== "semua"}
+                onCreate={openCreate}
+              />
             ) : (
               <ul className="flex flex-col gap-2">
                 {paginatedRecords.map((record) => (
@@ -610,110 +598,112 @@ export default function DataPerjanjianPage() {
               </ul>
             )}
 
-            <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-3 md:flex-row">
-              <p className="text-xs text-muted-foreground tabular-nums">
-                Menampilkan{" "}
-                <span className="font-medium text-foreground">
-                  {paginationFrom}
-                </span>
-                –
-                <span className="font-medium text-foreground">
-                  {paginationTo}
-                </span>{" "}
-                dari{" "}
-                <span className="font-medium text-foreground">
-                  {sortedRecords.length}
-                </span>{" "}
-                entri
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    Per halaman
+            {sortedRecords.length > 0 ? (
+              <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-3 md:flex-row">
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Menampilkan{" "}
+                  <span className="font-medium text-foreground">
+                    {paginationFrom}
                   </span>
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(v) => {
-                      if (!v) return
-                      setPageSize(
-                        Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]
-                      )
-                      setCurrentPage(1)
-                    }}
-                  >
-                    <SelectTrigger className="h-8 w-[80px]">
-                      <SelectValue placeholder={String(pageSize)} />
-                    </SelectTrigger>
-                    <SelectContent align="end">
-                      {PAGE_SIZE_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={String(option)}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {totalPages > 1 ? (
-                  <Pagination className="mx-0 w-auto">
-                    <PaginationContent>
-                      <PaginationItem>
-                        <PaginationPrevious
-                          href="#"
-                          text="Sebelumnya"
-                          className={
-                            safeCurrentPage === 1
-                              ? "pointer-events-none opacity-50"
-                              : undefined
-                          }
-                          onClick={(event) => {
-                            event.preventDefault()
-                            setCurrentPage((page) => Math.max(1, page - 1))
-                          }}
-                        />
-                      </PaginationItem>
-                      {pageRange.map((page, index) =>
-                        page === "..." ? (
-                          <PaginationItem key={`ellipsis-${index}`}>
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        ) : (
-                          <PaginationItem key={page}>
-                            <PaginationLink
-                              href="#"
-                              isActive={page === safeCurrentPage}
-                              onClick={(event) => {
-                                event.preventDefault()
-                                setCurrentPage(page)
-                              }}
-                            >
-                              {page}
-                            </PaginationLink>
-                          </PaginationItem>
+                  –
+                  <span className="font-medium text-foreground">
+                    {paginationTo}
+                  </span>{" "}
+                  dari{" "}
+                  <span className="font-medium text-foreground">
+                    {sortedRecords.length}
+                  </span>{" "}
+                  entri
+                </p>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      Per halaman
+                    </span>
+                    <Select
+                      value={String(pageSize)}
+                      onValueChange={(v) => {
+                        if (!v) return
+                        setPageSize(
+                          Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]
                         )
-                      )}
-                      <PaginationItem>
-                        <PaginationNext
-                          href="#"
-                          text="Berikutnya"
-                          className={
-                            safeCurrentPage === totalPages
-                              ? "pointer-events-none opacity-50"
-                              : undefined
-                          }
-                          onClick={(event) => {
-                            event.preventDefault()
-                            setCurrentPage((page) =>
-                              Math.min(totalPages, page + 1)
-                            )
-                          }}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-                ) : null}
+                        setCurrentPage(1)
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-[80px]">
+                        <SelectValue placeholder={String(pageSize)} />
+                      </SelectTrigger>
+                      <SelectContent align="end">
+                        {PAGE_SIZE_OPTIONS.map((option) => (
+                          <SelectItem key={option} value={String(option)}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {totalPages > 1 ? (
+                    <Pagination className="mx-0 w-auto">
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious
+                            href="#"
+                            text="Sebelumnya"
+                            className={
+                              safeCurrentPage === 1
+                                ? "pointer-events-none opacity-50"
+                                : undefined
+                            }
+                            onClick={(event) => {
+                              event.preventDefault()
+                              setCurrentPage((page) => Math.max(1, page - 1))
+                            }}
+                          />
+                        </PaginationItem>
+                        {pageRange.map((page, index) =>
+                          page === "..." ? (
+                            <PaginationItem key={`ellipsis-${index}`}>
+                              <PaginationEllipsis />
+                            </PaginationItem>
+                          ) : (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
+                                isActive={page === safeCurrentPage}
+                                onClick={(event) => {
+                                  event.preventDefault()
+                                  setCurrentPage(page)
+                                }}
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          )
+                        )}
+                        <PaginationItem>
+                          <PaginationNext
+                            href="#"
+                            text="Berikutnya"
+                            className={
+                              safeCurrentPage === totalPages
+                                ? "pointer-events-none opacity-50"
+                                : undefined
+                            }
+                            onClick={(event) => {
+                              event.preventDefault()
+                              setCurrentPage((page) =>
+                                Math.min(totalPages, page + 1)
+                              )
+                            }}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            ) : null}
           </>
         )}
       </main>
@@ -730,6 +720,8 @@ export default function DataPerjanjianPage() {
               bulan).
             </DialogDescription>
           </DialogHeader>
+
+          <div className="h-px bg-border" />
 
           <div className="space-y-4">
             <div className="space-y-2">
@@ -1158,7 +1150,7 @@ function PerjanjianRow({
         </div>
 
         {/* Aksi */}
-        <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+        <div className="flex shrink-0 gap-0.5">
           {isResolved ? null : (
             <>
               {isDanger ? (

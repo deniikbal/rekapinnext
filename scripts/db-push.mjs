@@ -124,6 +124,24 @@ UPDATE violations v SET points = vt.points FROM violation_types vt WHERE v.viola
 
 ALTER TABLE rewards ADD COLUMN IF NOT EXISTS points INT;
 UPDATE rewards r SET points = rt.points FROM reward_types rt WHERE r.reward_type_id = rt.id AND r.points IS NULL;
+
+DELETE FROM rewards
+WHERE id IN (
+  SELECT id FROM (
+    SELECT id,
+      ROW_NUMBER() OVER (
+        PARTITION BY student_id, reward_type_id, (date + interval '7 hours')::date
+        ORDER BY created_at DESC
+      ) AS rn
+    FROM rewards
+    WHERE deleted_at IS NULL
+  ) sub
+  WHERE rn > 1
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_rewards_student_type_date_active
+ON rewards (student_id, reward_type_id, ((date + interval '7 hours')::date))
+WHERE deleted_at IS NULL;
 `
 
 try {

@@ -104,6 +104,13 @@ export async function POST(request: NextRequest) {
         FROM selected_students ss
         JOIN students s ON s.id = ss.student_id AND s.deleted_at IS NULL AND (s.status = 'aktif' OR s.status IS NULL)
         JOIN reward_types rt ON rt.id = $2 AND rt.deleted_at IS NULL
+        WHERE NOT EXISTS (
+          SELECT 1 FROM rewards r2
+          WHERE r2.student_id = ss.student_id
+            AND r2.reward_type_id = $2
+            AND (r2.date + interval '7 hours')::date = $3::date
+            AND r2.deleted_at IS NULL
+        )
         RETURNING id
       `,
       [studentIds, rewardTypeId, date]
@@ -155,6 +162,26 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json(
         { error: "Tanggal wajib diisi" },
         { status: 400 }
+      )
+    }
+
+    const conflictCheck = await pool.query(
+      `
+        SELECT 1 FROM rewards
+        WHERE student_id = $1
+          AND reward_type_id = $2
+          AND (date + interval '7 hours')::date = $3::date
+          AND id != $4
+          AND deleted_at IS NULL
+        LIMIT 1
+      `,
+      [studentId, rewardTypeId, date, id]
+    )
+
+    if (conflictCheck.rowCount && conflictCheck.rowCount > 0) {
+      return NextResponse.json(
+        { error: "Data penghargaan duplikat: siswa sudah memiliki jenis penghargaan ini pada tanggal yang sama" },
+        { status: 409 }
       )
     }
 

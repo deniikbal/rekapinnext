@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowUpDownIcon,
+  CheckCircleIcon,
   FileSignatureIcon,
   Loader2Icon,
   PlusIcon,
@@ -66,6 +67,9 @@ type PerjanjianRecord = {
   current_points: number
   violation_points: number
   reward_points: number
+  resolution: string | null
+  resolution_date: string | null
+  resolution_reason: string | null
   created_at: string
 }
 
@@ -90,7 +94,7 @@ type FormState = {
   notes: string
 }
 
-type StatusKey = "aman" | "bahaya" | "selesai"
+type StatusKey = "aman" | "bahaya" | "selesai" | "tertindak"
 type FilterKey = "semua" | StatusKey
 
 function toDateInput(value: string) {
@@ -121,6 +125,17 @@ function daysLeft(record: PerjanjianRecord) {
 }
 
 function statusOf(record: PerjanjianRecord) {
+  if (record.resolution) {
+    return {
+      key: "tertindak" as StatusKey,
+      label: record.resolution === "dimutasi" ? "Dimutasi" : "Dikeluarkan",
+      description:
+        record.resolution === "dimutasi"
+          ? "Siswa dimutasi — melanggar perjanjian"
+          : "Siswa dikeluarkan — melanggar perjanjian",
+    }
+  }
+
   const active = isActivePerjanjian(record)
   const gained = gainedPoints(record)
   const max = Number(record.max_points ?? 10)
@@ -175,6 +190,12 @@ const statusMeta: Record<
     text: "text-muted-foreground",
     bar: "bg-muted-foreground/40",
   },
+  tertindak: {
+    label: "Tertindak",
+    dot: "bg-primary",
+    text: "text-primary",
+    bar: "bg-primary",
+  },
 }
 
 const filterOptions: { key: FilterKey; label: string }[] = [
@@ -182,6 +203,7 @@ const filterOptions: { key: FilterKey; label: string }[] = [
   { key: "aman", label: "Aman" },
   { key: "bahaya", label: "Tidak Aman" },
   { key: "selesai", label: "Selesai" },
+  { key: "tertindak", label: "Tertindak" },
 ]
 
 const emptyForm: FormState = {
@@ -212,6 +234,12 @@ export default function DataPerjanjianPage() {
     null
   )
   const [deleting, setDeleting] = useState(false)
+  const [resolveTarget, setResolveTarget] = useState<PerjanjianRecord | null>(
+    null
+  )
+  const [resolutionType, setResolutionType] = useState("dimutasi")
+  const [resolutionReason, setResolutionReason] = useState("")
+  const [resolving, setResolving] = useState(false)
   const [form, setForm] = useState<FormState>(emptyForm)
 
   const [studentSearch, setStudentSearch] = useState("")
@@ -355,6 +383,43 @@ export default function DataPerjanjianPage() {
     }
   }
 
+  async function handleResolve() {
+    if (!resolveTarget) return
+    setResolving(true)
+    try {
+      const res = await fetch("/api/surat-perjanjian", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: resolveTarget.id,
+          student_id: resolveTarget.student_id,
+          resolution: resolutionType,
+          reason: resolutionReason,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan resolusi")
+      toast.success(
+        resolutionType === "dimutasi"
+          ? `${resolveTarget.student_name} dimutasi`
+          : `${resolveTarget.student_name} dikeluarkan`
+      )
+      setResolveTarget(null)
+      setResolutionReason("")
+      await loadData()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
+    } finally {
+      setResolving(false)
+    }
+  }
+
+  function openResolve(record: PerjanjianRecord) {
+    setResolveTarget(record)
+    setResolutionType("dimutasi")
+    setResolutionReason("")
+  }
+
   const summary = useMemo(
     () =>
       records.reduce(
@@ -362,7 +427,10 @@ export default function DataPerjanjianPage() {
           acc[statusOf(r).key]++
           return acc
         },
-        { aman: 0, bahaya: 0, selesai: 0 } as Record<StatusKey, number>
+        { aman: 0, bahaya: 0, selesai: 0, tertindak: 0 } as Record<
+          StatusKey,
+          number
+        >
       ),
     [records]
   )
@@ -454,6 +522,12 @@ export default function DataPerjanjianPage() {
                         width: `${(summary.selesai / records.length) * 100}%`,
                       }}
                     />
+                    <div
+                      className="bg-primary transition-all duration-500"
+                      style={{
+                        width: `${(summary.tertindak / records.length) * 100}%`,
+                      }}
+                    />
                   </>
                 ) : null}
               </div>
@@ -467,7 +541,8 @@ export default function DataPerjanjianPage() {
                     setCurrentPage(1)
                   }}
                 />
-                {(["aman", "bahaya", "selesai"] as StatusKey[]).map((key) => (
+                {(["aman", "bahaya", "selesai", "tertindak"] as StatusKey[]).map(
+                  (key) => (
                   <SummaryItem
                     key={key}
                     label={statusMeta[key].label}
@@ -529,6 +604,7 @@ export default function DataPerjanjianPage() {
                     record={record}
                     onEdit={() => openEdit(record)}
                     onDelete={() => setDeleteTarget(record)}
+                    onResolve={() => openResolve(record)}
                   />
                 ))}
               </ul>
@@ -798,6 +874,84 @@ export default function DataPerjanjianPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Resolve dialog */}
+      <Dialog
+        open={Boolean(resolveTarget)}
+        onOpenChange={(open) => {
+          if (!open) setResolveTarget(null)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tindak Lanjut Siswa</DialogTitle>
+            <DialogDescription>
+              {resolveTarget?.student_name} melebihi batas {resolveTarget?.max_points} poin.
+              Pilih tindakan dan berikan alasan.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={resolutionType === "dimutasi" ? "default" : "outline"}
+                className="h-auto flex-col gap-1 py-3"
+                onClick={() => setResolutionType("dimutasi")}
+              >
+                <ShieldAlertIcon className="size-5" />
+                <span className="text-xs">Dimutasi</span>
+              </Button>
+              <Button
+                type="button"
+                variant={
+                  resolutionType === "dikeluarkan" ? "default" : "outline"
+                }
+                className="h-auto flex-col gap-1 py-3"
+                onClick={() => setResolutionType("dikeluarkan")}
+              >
+                <ArrowUpDownIcon className="size-5" />
+                <span className="text-xs">Dikeluarkan</span>
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="resolution_reason">
+                Alasan <span className="text-muted-foreground">(opsional)</span>
+              </Label>
+              <Input
+                id="resolution_reason"
+                value={resolutionReason}
+                onChange={(e) => setResolutionReason(e.target.value)}
+                placeholder={`Alasan ${resolutionType}`}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setResolveTarget(null)}
+              disabled={resolving}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleResolve}
+              disabled={resolving}
+            >
+              {resolving ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" /> Menyimpan...
+                </>
+              ) : (
+                "Simpan Tindakan"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Delete confirm */}
       <AlertDialog
         open={Boolean(deleteTarget)}
@@ -884,10 +1038,12 @@ function PerjanjianRow({
   record,
   onEdit,
   onDelete,
+  onResolve,
 }: {
   record: PerjanjianRecord
   onEdit: () => void
   onDelete: () => void
+  onResolve: () => void
 }) {
   const status = statusOf(record)
   const meta = statusMeta[status.key]
@@ -895,9 +1051,20 @@ function PerjanjianRow({
   const max = Number(record.max_points ?? 10)
   const ratio = max > 0 ? Math.min(gained / max, 1) : 0
   const remaining = daysLeft(record)
+  const isResolved = status.key === "tertindak"
+  const isDanger = status.key === "bahaya"
 
   return (
-    <li className="group rounded-lg border border-transparent border-b-border/70 transition-colors focus-within:border-border hover:border-border hover:bg-card">
+    <li
+      className={cn(
+        "group rounded-lg border transition-colors focus-within:border-border hover:border-border hover:bg-card",
+        isResolved
+          ? "border-primary/30 bg-primary/5"
+          : isDanger
+            ? "border-destructive/30 bg-destructive/5"
+            : "border-transparent border-b-border/70"
+      )}
+    >
       <div className="flex flex-col gap-2 px-1 py-2.5 sm:flex-row sm:items-center sm:gap-6 sm:px-3">
         {/* Identitas */}
         <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -911,7 +1078,9 @@ function PerjanjianRow({
             )}
           >
             <span className={cn("size-1.5 rounded-full", meta.dot)} />
-            {meta.label}
+            {isResolved
+              ? `Tertindak · ${record.resolution === "dimutasi" ? "Dimutasi" : "Dikeluarkan"}`
+              : meta.label}
           </span>
           <span className="text-[11px] whitespace-nowrap text-muted-foreground">
             · {record.student_class || "—"}
@@ -941,56 +1110,86 @@ function PerjanjianRow({
             value={ratio * 100}
             className="mt-1 h-1 bg-muted"
             indicatorClassName={cn(
-              gained > max
-                ? "bg-destructive"
-                : ratio >= 0.7
-                  ? "bg-attendance-sick"
-                  : "bg-attendance-present"
+              isResolved
+                ? "bg-primary"
+                : gained > max
+                  ? "bg-destructive"
+                  : ratio >= 0.7
+                    ? "bg-attendance-sick"
+                    : "bg-attendance-present"
             )}
           />
         </div>
 
         {/* Periode */}
         <div className="flex shrink-0 items-center gap-2 sm:w-40 sm:flex-col sm:items-end sm:gap-0">
-          <p className="text-[11px] font-medium tabular-nums">
-            {formatDateID(record.start_date)} — {formatDateID(record.end_date)}
-          </p>
-          <p
-            className={cn(
-              "text-[10px] tabular-nums sm:mt-0.5",
-              remaining !== null && remaining <= 7 && remaining >= 0
-                ? "font-semibold text-attendance-sick"
-                : "text-muted-foreground"
-            )}
-          >
-            {remaining === null
-              ? "-"
-              : remaining < 0
-                ? `Berakhir ${Math.abs(remaining)} hari lalu`
-                : remaining === 0
-                  ? "Berakhir hari ini"
-                  : `${remaining} hari tersisa`}
-          </p>
+          {isResolved && record.resolution_date ? (
+            <p className="text-[11px] font-medium tabular-nums text-primary">
+              {formatDateID(record.resolution_date)}
+            </p>
+          ) : (
+            <p className="text-[11px] font-medium tabular-nums">
+              {formatDateID(record.start_date)} —{" "}
+              {formatDateID(record.end_date)}
+            </p>
+          )}
+          {isResolved ? (
+            <p className="text-[10px] text-primary sm:mt-0.5">
+              <CheckCircleIcon className="inline size-3" /> Tertindak
+            </p>
+          ) : (
+            <p
+              className={cn(
+                "text-[10px] tabular-nums sm:mt-0.5",
+                remaining !== null && remaining <= 7 && remaining >= 0
+                  ? "font-semibold text-attendance-sick"
+                  : "text-muted-foreground"
+              )}
+            >
+              {remaining === null
+                ? "-"
+                : remaining < 0
+                  ? `Berakhir ${Math.abs(remaining)} hari lalu`
+                  : remaining === 0
+                    ? "Berakhir hari ini"
+                    : `${remaining} hari tersisa`}
+            </p>
+          )}
         </div>
 
         {/* Aksi */}
         <div className="flex shrink-0 gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 px-2 text-xs font-semibold"
-            onClick={onEdit}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={onDelete}
-          >
-            Hapus
-          </Button>
+          {isResolved ? null : (
+            <>
+              {isDanger ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 gap-1 px-2 text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                  onClick={onResolve}
+                >
+                  <ShieldAlertIcon className="size-3.5" />
+                  Tindak Lanjut
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs font-semibold"
+                onClick={onEdit}
+              >
+                Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={onDelete}
+              >
+                Hapus
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </li>

@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner"
 
 import { AttendanceByGrade } from "@/components/attendance-by-grade"
+import { AttendanceNonAlfaByGrade } from "@/components/attendance-non-alfa-by-grade"
 import { AttendanceAlfaTop } from "@/components/attendance-alfa-top"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Input } from "@/components/ui/input"
@@ -963,6 +964,7 @@ export default function DashboardPage() {
 
         <section className="flex flex-col gap-4">
           <AttendanceByGrade />
+          <AttendanceNonAlfaByGrade />
           <AttendanceAlfaTop />
         </section>
 

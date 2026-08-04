@@ -14,6 +14,9 @@ async function ensureTable() {
       start_date TEXT NOT NULL,
       end_date TEXT NOT NULL,
       notes TEXT NULL,
+      resolution TEXT NULL,
+      resolution_date TEXT NULL,
+      resolution_reason TEXT NULL,
       created_by_id TEXT NULL,
       created_by_name TEXT NULL,
       created_by_email TEXT NULL,
@@ -34,6 +37,10 @@ async function ensureTable() {
     CREATE INDEX IF NOT EXISTS idx_surat_perjanjian_deleted_at
     ON surat_perjanjian (deleted_at)
   `)
+  // Ensure resolution columns exist on existing tables
+  await pool.query(`ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution TEXT NULL`)
+  await pool.query(`ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution_date TEXT NULL`)
+  await pool.query(`ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution_reason TEXT NULL`)
 }
 
 function parsePagination(searchParams: URLSearchParams) {
@@ -119,6 +126,9 @@ export async function GET(request: NextRequest) {
           sp.start_date,
           sp.end_date,
           sp.notes,
+          sp.resolution,
+          sp.resolution_date,
+          sp.resolution_reason,
           sp.created_at,
           pts.current_points,
           pts.violation_points,
@@ -317,6 +327,80 @@ export async function DELETE(request: NextRequest) {
     console.error("Error deleting surat perjanjian:", error)
     return NextResponse.json(
       { error: "Gagal menghapus data perjanjian" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    await ensureTable()
+
+    const actor = await requireActor(request)
+    if (!actor) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
+    const body = await request.json()
+    const id = Number(body.id)
+    const resolution = String(body.resolution || "").trim()
+    const reason = String(body.reason || "").trim()
+    const studentId = Number(body.student_id)
+
+    if (!id || !resolution || !["dikeluarkan", "dimutasi"].includes(resolution)) {
+      return NextResponse.json(
+        { error: "Resolusi tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const current = await pool.query(
+      `SELECT id, student_id, student_name, resolution FROM surat_perjanjian WHERE id = $1 AND deleted_at IS NULL`,
+      [id]
+    )
+
+    if (!current.rows.length) {
+      return NextResponse.json(
+        { error: "Data perjanjian tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    if (current.rows[0].resolution) {
+      return NextResponse.json(
+        { error: "Siswa sudah ditindaklanjuti" },
+        { status: 409 }
+      )
+    }
+
+    const today = new Date().toISOString().slice(0, 10)
+
+    // Update surat_perjanjian with resolution
+    await pool.query(
+      `UPDATE surat_perjanjian
+       SET resolution = $2, resolution_date = $3, resolution_reason = $4, updated_at = now()
+       WHERE id = $1 AND deleted_at IS NULL`,
+      [id, resolution, today, reason || null]
+    )
+
+    // Update student status
+    const studentStatus = resolution === "dimutasi" ? "mutasi" : "keluar"
+    const mutationReason = reason || (resolution === "dimutasi"
+      ? "Melanggar perjanjian pembinaan - dimutasi"
+      : "Melanggar perjanjian pembinaan - dikeluarkan")
+
+    await pool.query(
+      `UPDATE students
+       SET status = $2, mutation_reason = $3, mutation_date = $4, updated_at = now()
+       WHERE id = $1 AND deleted_at IS NULL`,
+      [current.rows[0].student_id, studentStatus, mutationReason, today]
+    )
+
+    return NextResponse.json({ ok: true, resolution, studentStatus, mutationReason })
+  } catch (error) {
+    console.error("Error resolving surat perjanjian:", error)
+    return NextResponse.json(
+      { error: "Gagal menyimpan resolusi perjanjian" },
       { status: 500 }
     )
   }

@@ -4,6 +4,8 @@ import { CSSProperties, useEffect, useMemo, useState } from "react"
 import {
   CalendarCheckIcon,
   CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   ClockIcon,
   DownloadIcon,
   FilterIcon,
@@ -196,6 +198,19 @@ export default function AttendancePage() {
       setLoading(false)
       setSyncing(false)
     }
+  }
+
+  const navigateDate = (offset: number) => {
+    setDate((current) => {
+      const [y, m, d] = current.split("-").map(Number)
+      const dt = new Date(y, m - 1, d)
+      dt.setDate(dt.getDate() + offset)
+      const year = dt.getFullYear()
+      const month = String(dt.getMonth() + 1).padStart(2, "0")
+      const day = String(dt.getDate()).padStart(2, "0")
+      return `${year}-${month}-${day}`
+    })
+    setCurrentPage(1)
   }
 
   useEffect(() => {
@@ -1021,7 +1036,7 @@ export default function AttendancePage() {
                 />
               </div>
             </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-[1fr_160px_160px_160px_auto_auto_auto]">
+            <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto_160px_160px_auto_auto_auto]">
               <div className="relative">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -1034,7 +1049,15 @@ export default function AttendancePage() {
                   className="pl-9"
                 />
               </div>
-              <div className="relative">
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={() => navigateDate(-1)}
+                  aria-label="Tanggal sebelumnya"
+                >
+                  <ChevronLeftIcon className="size-4" />
+                </Button>
                 <Input
                   id="attendance-date-filter"
                   type="date"
@@ -1045,6 +1068,14 @@ export default function AttendancePage() {
                   }}
                   aria-label="Filter tanggal rekap"
                 />
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={() => navigateDate(1)}
+                  aria-label="Tanggal berikutnya"
+                >
+                  <ChevronRightIcon className="size-4" />
+                </Button>
               </div>
               <Select
                 value={classroom}

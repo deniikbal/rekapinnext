@@ -65,7 +65,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
 const allClassrooms = "all"
+const allMonths = "all"
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
+
+const MONTH_OPTIONS = [
+  { value: "01", label: "Januari" },
+  { value: "02", label: "Februari" },
+  { value: "03", label: "Maret" },
+  { value: "04", label: "April" },
+  { value: "05", label: "Mei" },
+  { value: "06", label: "Juni" },
+  { value: "07", label: "Juli" },
+  { value: "08", label: "Agustus" },
+  { value: "09", label: "September" },
+  { value: "10", label: "Oktober" },
+  { value: "11", label: "November" },
+  { value: "12", label: "Desember" },
+]
 
 function getTodayDateInJakarta() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -142,11 +158,13 @@ export default function ReportsPage() {
     AttendanceReport[]
   >([])
   const [selectedClassroom, setSelectedClassroom] = useState(allClassrooms)
+  const [selectedMonth, setSelectedMonth] = useState(allMonths)
   const [startDate, setStartDate] = useState(getMonthStart())
   const [endDate, setEndDate] = useState(getTodayDateInJakarta())
   const [query, setQuery] = useState("")
   const [activeTab, setActiveTab] = useState("attendance")
   const [attendancePage, setAttendancePage] = useState(1)
+  const [lowAttendancePage, setLowAttendancePage] = useState(1)
   const [pointsPage, setPointsPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
@@ -348,6 +366,26 @@ export default function ReportsPage() {
     )
   }, [attendanceReports, query])
 
+  const lowAttendance = useMemo(() => {
+    const keyword = query.toLowerCase()
+    return attendanceReports
+      .filter((item) => {
+        if (item.total === 0) return false
+        const persentase = ((item.hadir + item.sakit + item.izin) / item.total) * 100
+        return persentase < 75
+      })
+      .filter((item) =>
+        `${item.name} ${item.nis ?? ""} ${item.classroom ?? ""}`
+          .toLowerCase()
+          .includes(keyword)
+      )
+      .sort((a, b) => {
+        const pa = ((a.hadir + a.sakit + a.izin) / a.total) * 100
+        const pb = ((b.hadir + b.sakit + b.izin) / b.total) * 100
+        return pa - pb
+      })
+  }, [attendanceReports, query])
+
   const handleExportAttendanceExcel = async () => {
     if (!filteredAttendance.length) {
       toast.error("Tidak ada data absensi untuk diekspor")
@@ -396,19 +434,32 @@ export default function ReportsPage() {
     1,
     Math.ceil(filteredAttendance.length / pageSize)
   )
+  const lowAttendanceTotalPages = Math.max(
+    1,
+    Math.ceil(lowAttendance.length / pageSize)
+  )
   const pointsTotalPages = Math.max(
     1,
     Math.ceil(filteredPoints.length / pageSize)
   )
   const safeAttendancePage = Math.min(attendancePage, attendanceTotalPages)
+  const safeLowAttendancePage = Math.min(lowAttendancePage, lowAttendanceTotalPages)
   const safePointsPage = Math.min(pointsPage, pointsTotalPages)
   const paginatedAttendance = filteredAttendance.slice(
     (safeAttendancePage - 1) * pageSize,
     safeAttendancePage * pageSize
   )
+  const paginatedLowAttendance = lowAttendance.slice(
+    (safeLowAttendancePage - 1) * pageSize,
+    safeLowAttendancePage * pageSize
+  )
   const attendancePageRange = buildPageRange(
     safeAttendancePage,
     attendanceTotalPages
+  )
+  const lowAttendancePageRange = buildPageRange(
+    safeLowAttendancePage,
+    lowAttendanceTotalPages
   )
   const pointsPageRange = buildPageRange(safePointsPage, pointsTotalPages)
   const paginatedPoints = filteredPoints.slice(
@@ -423,28 +474,50 @@ export default function ReportsPage() {
     safeAttendancePage * pageSize,
     filteredAttendance.length
   )
+  const lowAttendanceFrom =
+    lowAttendance.length === 0
+      ? 0
+      : (safeLowAttendancePage - 1) * pageSize + 1
+  const lowAttendanceTo = Math.min(
+    safeLowAttendancePage * pageSize,
+    lowAttendance.length
+  )
   const pointsFrom =
     filteredPoints.length === 0 ? 0 : (safePointsPage - 1) * pageSize + 1
   const pointsTo = Math.min(safePointsPage * pageSize, filteredPoints.length)
   const hasActiveFilter =
     query.trim() !== "" ||
     selectedClassroom !== allClassrooms ||
-    startDate !== getMonthStart() ||
-    endDate !== getTodayDateInJakarta()
+    selectedMonth !== allMonths
+
+  const handleMonthChange = (value: string) => {
+    setSelectedMonth(value)
+    setAttendancePage(1)
+    setLowAttendancePage(1)
+    setPointsPage(1)
+    if (value === allMonths) return
+    const year = new Date().getFullYear()
+    const lastDay = new Date(year, Number(value), 0).getDate()
+    setStartDate(`${year}-${value}-01`)
+    setEndDate(`${year}-${value}-${String(lastDay).padStart(2, "0")}`)
+  }
 
   const handlePageSizeChange = (value: string | null) => {
     if (!value) return
     setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
     setAttendancePage(1)
+    setLowAttendancePage(1)
     setPointsPage(1)
   }
 
   const resetFilters = () => {
     setQuery("")
     setSelectedClassroom(allClassrooms)
+    setSelectedMonth(allMonths)
     setStartDate(getMonthStart())
     setEndDate(getTodayDateInJakarta())
     setAttendancePage(1)
+    setLowAttendancePage(1)
     setPointsPage(1)
   }
 
@@ -558,6 +631,10 @@ export default function ReportsPage() {
               <CalendarCheckIcon className="size-4" />
               Rekap Absensi
             </TabsTrigger>
+            <TabsTrigger value="low-attendance">
+              <ShieldAlertIcon className="size-4" />
+              Kehadiran Rendah
+            </TabsTrigger>
             <TabsTrigger value="points">
               <ShieldAlertIcon className="size-4" />
               Poin & Pelanggaran
@@ -592,7 +669,7 @@ export default function ReportsPage() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="grid gap-4 md:grid-cols-[1fr_180px_180px_240px]">
+            <CardContent className="grid gap-4 md:grid-cols-[1fr_150px_150px_150px_200px]">
               <div className="space-y-2">
                 <Label>Pencarian</Label>
                 <div className="relative">
@@ -603,11 +680,31 @@ export default function ReportsPage() {
                     onChange={(event) => {
                       setQuery(event.target.value)
                       setAttendancePage(1)
+                      setLowAttendancePage(1)
                       setPointsPage(1)
                     }}
                     className="pl-9"
                   />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Bulan</Label>
+                <Select
+                  value={selectedMonth}
+                  onValueChange={handleMonthChange}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Semua" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={allMonths}>Semua Bulan</SelectItem>
+                    {MONTH_OPTIONS.map((m) => (
+                      <SelectItem key={m.value} value={m.value}>
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label>Tanggal Awal</Label>
@@ -617,6 +714,7 @@ export default function ReportsPage() {
                   onChange={(event) => {
                     setStartDate(event.target.value)
                     setAttendancePage(1)
+                    setLowAttendancePage(1)
                     setPointsPage(1)
                   }}
                 />
@@ -629,6 +727,7 @@ export default function ReportsPage() {
                   onChange={(event) => {
                     setEndDate(event.target.value)
                     setAttendancePage(1)
+                    setLowAttendancePage(1)
                     setPointsPage(1)
                   }}
                 />
@@ -640,6 +739,7 @@ export default function ReportsPage() {
                   onValueChange={(value) => {
                     setSelectedClassroom(value)
                     setAttendancePage(1)
+                    setLowAttendancePage(1)
                     setPointsPage(1)
                   }}
                 >
@@ -760,6 +860,122 @@ export default function ReportsPage() {
                   pageRange={attendancePageRange}
                   onPageSizeChange={handlePageSizeChange}
                   onPageChange={setAttendancePage}
+                />
+              </CardFooter>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="low-attendance" className="space-y-4">
+            <Card>
+              <CardHeader className="border-b">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Siswa Kehadiran Rendah</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {lowAttendance.length} siswa
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Siswa dengan persentase kehadiran (Hadir + Sakit + Izin) di
+                  bawah 75%.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-hidden rounded-sm border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="w-12 text-center">#</TableHead>
+                        <TableHead>Siswa</TableHead>
+                        <TableHead>Kelas</TableHead>
+                        <TableHead className="text-center">H</TableHead>
+                        <TableHead className="text-center">S</TableHead>
+                        <TableHead className="text-center">I</TableHead>
+                        <TableHead className="text-center">A</TableHead>
+                        <TableHead className="text-center">Total</TableHead>
+                        <TableHead className="text-center">Kehadiran</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedLowAttendance.length ? (
+                        paginatedLowAttendance.map((item, index) => {
+                          const persentase =
+                            item.total > 0
+                              ? ((item.hadir + item.sakit + item.izin) /
+                                  item.total) *
+                                100
+                              : 0
+                          return (
+                            <TableRow
+                              key={item.id}
+                              className="transition-colors hover:bg-muted/40"
+                            >
+                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                                {(safeLowAttendancePage - 1) * pageSize +
+                                  index +
+                                  1}
+                              </TableCell>
+                              <TableCell>
+                                <div className="font-medium">{item.name}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  NIS {item.nis || "-"}
+                                </div>
+                              </TableCell>
+                              <TableCell>{item.classroom || "-"}</TableCell>
+                              <TableCell className="text-center">
+                                {item.hadir}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.sakit}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.izin}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.alfa}
+                              </TableCell>
+                              <TableCell className="text-center font-semibold">
+                                {item.total}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Badge
+                                  className={cn(
+                                    "font-semibold",
+                                    persentase < 50
+                                      ? "bg-destructive/10 text-destructive"
+                                      : "bg-attendance-sick/10 text-attendance-sick"
+                                  )}
+                                >
+                                  {persentase.toFixed(1)}%
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })
+                      ) : (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell
+                            colSpan={9}
+                            className="h-32 text-center text-muted-foreground"
+                          >
+                            Tidak ada siswa dengan kehadiran di bawah 75%.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <ReportPagination
+                  from={lowAttendanceFrom}
+                  to={lowAttendanceTo}
+                  total={lowAttendance.length}
+                  pageSize={pageSize}
+                  totalPages={lowAttendanceTotalPages}
+                  currentPage={safeLowAttendancePage}
+                  pageRange={lowAttendancePageRange}
+                  onPageSizeChange={handlePageSizeChange}
+                  onPageChange={setLowAttendancePage}
                 />
               </CardFooter>
             </Card>

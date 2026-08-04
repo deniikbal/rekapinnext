@@ -4,3 +4,8 @@
 - Considers these generic AI tells to be avoided: gradient stat cards, hardcoded rainbow/colorful badges, card-inside-card compositions, filler description copy, gender/persona-coded avatar colors. Confidence: 0.7
 - Prefers flat, calm, typographic layouts where data/table is the hero, with a single accent color and design tokens from the app's house style instead of hardcoded colors. Confidence: 0.7
 - Prefers date filters to offer quick previous/next (day) navigation buttons alongside the date picker, so users don't have to open the picker to shift dates. Confidence: 0.5
+- Search controls (input, toolbar) must remain visible and accessible even when search returns zero results, so users can modify or clear their query without reloading the page. Confidence: 0.85
+- Loading states during search/filter must be scoped to the content area only (e.g., skeleton or inline spinner in the list area) — never replace the entire page including the toolbar with a full-page spinner, or the search input becomes inaccessible. Confidence: 0.8
+- Prefers client-side search/filter via `useMemo` over server-side API calls per keystroke when the dataset fits in a single fetch (e.g., `limit=100`), for instant responsiveness. Confidence: 0.7
+- Prefers visual separators (thin `h-px` lines using the `bg-border` token) between header and body sections in dialogs/cards to create clearer visual hierarchy. Confidence: 0.6
+- Prefers filter shortcuts (e.g., month dropdown) to complement — not replace — manual input controls (e.g., date pickers). Both should coexist: the shortcut as a convenience, the manual inputs for granular/cross-boundary queries. Confidence: 0.8

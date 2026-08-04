@@ -16,6 +16,7 @@ import {
   SearchIcon,
   SendIcon,
   SettingsIcon,
+  ShieldAlertIcon,
   Trash2Icon,
   TriangleAlertIcon,
   UsersIcon,
@@ -1224,6 +1225,7 @@ export default function AttendancePage() {
                         <TableCell className="text-right">
                           <RowActions
                             row={row}
+                            date={date}
                             onSave={saveAttendance}
                             onDelete={deleteAttendance}
                           />
@@ -1579,14 +1581,17 @@ function getAttendanceTime(row: AttendanceRow) {
 
 function RowActions({
   row,
+  date,
   onSave,
   onDelete,
 }: {
   row: AttendanceRow
+  date: string
   onSave: (row: AttendanceRow, status: AttendanceStatus) => void
   onDelete: (row: AttendanceRow) => void
 }) {
   const [mapOpen, setMapOpen] = useState(false)
+  const [violationOpen, setViolationOpen] = useState(false)
 
   return (
     <>
@@ -1615,6 +1620,10 @@ function RowActions({
             <CheckCircle2Icon className="size-4" />
             Tandai hadir
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setViolationOpen(true)}>
+            <ShieldAlertIcon className="size-4" />
+            Input pelanggaran
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive"
@@ -1626,6 +1635,12 @@ function RowActions({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <ViolationInputDialog
+        open={violationOpen}
+        onOpenChange={setViolationOpen}
+        student={{ id: row.student_id, name: row.name, nis: row.nis }}
+        date={date}
+      />
       <Dialog open={mapOpen} onOpenChange={setMapOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -1654,6 +1669,109 @@ function RowActions({
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+type ViolationTypeOption = {
+  id: string
+  name: string
+  points: number
+  level: string | null
+  category_name: string | null
+}
+
+const ALFA_VIOLATION_TYPE: ViolationTypeOption = {
+  id: "2",
+  name: "Siswa tidak masuk tanpa keterangan",
+  points: 7,
+  level: null,
+  category_name: null,
+}
+
+function ViolationInputDialog({
+  open,
+  onOpenChange,
+  student,
+  date,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  student: { id: number; name: string; nis: string | null }
+  date: string
+}) {
+  const [saving, setSaving] = useState(false)
+
+  const submit = async () => {
+    setSaving(true)
+    try {
+      const response = await fetch("/api/violations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_ids: [student.id],
+          violation_type_id: Number(ALFA_VIOLATION_TYPE.id),
+          date,
+        }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        toast.error(data.error || "Gagal menyimpan pelanggaran")
+        return
+      }
+
+      toast.success(
+        `Pelanggaran ${ALFA_VIOLATION_TYPE.name} dicatat`,
+        {
+          description: `${student.name} · ${date}`,
+        }
+      )
+      onOpenChange(false)
+    } catch (error) {
+      console.error("Error creating violation:", error)
+      toast.error("Terjadi kesalahan saat menyimpan pelanggaran")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Input Pelanggaran</DialogTitle>
+          <DialogDescription>
+            Catat pelanggaran untuk {student.name} (NIS {student.nis || "-"})
+            pada tanggal {date}.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="flex items-center justify-between rounded-sm border bg-muted/40 px-3 py-2.5">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">{ALFA_VIOLATION_TYPE.name}</p>
+              <p className="text-xs text-muted-foreground">
+                Siswa tidak masuk tanpa keterangan
+              </p>
+            </div>
+            <Badge variant="outline">
+              {ALFA_VIOLATION_TYPE.points} poin
+            </Badge>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Batal
+          </Button>
+          <Button
+            onClick={submit}
+            disabled={saving}
+          >
+            {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}
+            Simpan Pelanggaran
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

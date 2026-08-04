@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import type { PoolClient } from "pg"
+
 import { pool } from "@/lib/server/db"
 
 const validStatuses = ["hadir", "sakit", "izin", "alfa"]
@@ -59,7 +61,7 @@ export async function POST(request: NextRequest) {
 
     // Batch check existing attendance
     const existingResult = await client.query(
-      `SELECT id, student_id FROM attendance WHERE student_id = ANY($1::int[]) AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL`,
+      `SELECT id, student_id, status FROM attendance WHERE student_id = ANY($1::int[]) AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL`,
       [studentIds, date]
     )
     const existingMap = new Map(
@@ -67,6 +69,14 @@ export async function POST(request: NextRequest) {
         Number(r.student_id),
         Number(r.id),
       ])
+    )
+    const previousStatusMap = new Map(
+      existingResult.rows.map(
+        (r: { student_id: number; status: string }) => [
+          Number(r.student_id),
+          r.status,
+        ]
+      )
     )
 
     const toUpdate: { id: number; status: string }[] = []
@@ -141,6 +151,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Sync "Siswa tidak masuk tanpa keterangan" violation with alfa status
+    for (const entry of validEntries) {
+      if (!validSet.has(entry.student_id)) continue
+      if (entry.status === "alfa") {
+        await createAlfaViolation(client, entry.student_id, date)
+      } else if (
+        String(previousStatusMap.get(entry.student_id) || "").toLowerCase() ===
+        "alfa"
+      ) {
+        await deleteAlfaViolation(client, entry.student_id, date)
+      }
+    }
+
     await client.query("COMMIT")
 
     return NextResponse.json({
@@ -157,6 +180,89 @@ export async function POST(request: NextRequest) {
   } finally {
     client.release()
   }
+}
+
+async function createAlfaViolation(
+  client: PoolClient,
+  studentId: number,
+  date: string | Date
+) {
+  await client.query(
+    `
+      WITH alfa_type AS (
+        SELECT id, points
+        FROM violation_types
+        WHERE deleted_at IS NULL
+          AND (
+            id = 2
+            OR lower(name) LIKE '%tanpa keterangan%'
+            OR lower(name) LIKE '%alfa%'
+          )
+        ORDER BY
+          CASE
+            WHEN id = 2 THEN 0
+            WHEN lower(name) LIKE '%tanpa keterangan%' THEN 1
+            ELSE 2
+          END,
+          id
+        LIMIT 1
+      )
+      INSERT INTO violations (id, student_id, violation_type_id, points, date)
+      SELECT
+        nextval(pg_get_serial_sequence('violations', 'id')),
+        $1,
+        alfa_type.id,
+        alfa_type.points,
+        $2::date
+      FROM alfa_type
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM violations v
+        WHERE v.student_id = $1
+          AND v.violation_type_id = alfa_type.id
+          AND (v.date + interval '7 hours')::date = $2::date
+          AND v.deleted_at IS NULL
+      )
+    `,
+    [studentId, date]
+  )
+}
+
+async function deleteAlfaViolation(
+  client: PoolClient,
+  studentId: number,
+  date: string | Date
+) {
+  await client.query(
+    `
+      WITH alfa_type AS (
+        SELECT id
+        FROM violation_types
+        WHERE deleted_at IS NULL
+          AND (
+            id = 2
+            OR lower(name) LIKE '%tanpa keterangan%'
+            OR lower(name) LIKE '%alfa%'
+          )
+        ORDER BY
+          CASE
+            WHEN id = 2 THEN 0
+            WHEN lower(name) LIKE '%tanpa keterangan%' THEN 1
+            ELSE 2
+          END,
+          id
+        LIMIT 1
+      )
+      UPDATE violations v
+      SET deleted_at = now(), updated_at = now()
+      FROM alfa_type
+      WHERE v.student_id = $1
+        AND v.violation_type_id = alfa_type.id
+        AND (v.date + interval '7 hours')::date = $2::date
+        AND v.deleted_at IS NULL
+    `,
+    [studentId, date]
+  )
 }
 
 function getJakartaDate() {

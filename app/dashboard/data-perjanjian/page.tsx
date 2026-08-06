@@ -225,6 +225,7 @@ export default function DataPerjanjianPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<FilterKey>("semua")
+  const [classFilter, setClassFilter] = useState("semua")
   const [currentPage, setCurrentPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
@@ -267,6 +268,17 @@ export default function DataPerjanjianPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const uniqueClasses = useMemo(() => {
+    const classes = new Set(
+      records
+        .map((r) => r.student_class)
+        .filter((c) => c && c.trim() !== "")
+    )
+    return [...classes].sort(
+      new Intl.Collator("id", { numeric: true }).compare
+    )
+  }, [records])
+
   const filteredRecords = useMemo(() => {
     const keyword = search.toLowerCase()
     let result = keyword
@@ -279,8 +291,11 @@ export default function DataPerjanjianPage() {
     if (filter !== "semua") {
       result = result.filter((r) => statusOf(r).key === filter)
     }
+    if (classFilter !== "semua") {
+      result = result.filter((r) => r.student_class === classFilter)
+    }
     return result
-  }, [records, search, filter])
+  }, [records, search, filter, classFilter])
 
   const searchStudent = useCallback((q: string) => {
     if (q.trim().length < 2) {
@@ -558,17 +573,38 @@ export default function DataPerjanjianPage() {
 
             {/* Toolbar — selalu terlihat saat ada data atau sedang mencari */}
             <section className="flex flex-col gap-2 border-y border-border/70 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative sm:w-72">
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value)
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative sm:w-80">
+                  <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      setCurrentPage(1)
+                    }}
+                    placeholder="Cari nama atau kelas..."
+                    className="h-8 border-transparent bg-muted/60 pl-8 text-sm shadow-none focus-visible:border-border focus-visible:bg-background"
+                  />
+                </div>
+                <Select
+                  value={classFilter}
+                  onValueChange={(v) => {
+                    setClassFilter(v)
                     setCurrentPage(1)
                   }}
-                  placeholder="Cari nama atau kelas..."
-                  className="h-8 border-transparent bg-muted/60 pl-8 text-sm shadow-none focus-visible:border-border focus-visible:bg-background"
-                />
+                >
+                  <SelectTrigger className="h-8 w-[140px] bg-muted/60 text-xs">
+                    <SelectValue placeholder="Semua Kelas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="semua">Semua Kelas</SelectItem>
+                    {uniqueClasses.map((cls) => (
+                      <SelectItem key={cls} value={cls}>
+                        {cls}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <p className="text-[11px] text-muted-foreground tabular-nums">
                 <span className="font-semibold text-foreground">

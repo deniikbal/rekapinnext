@@ -141,7 +141,7 @@ export function SekretarisTab({
   const [attendanceRows, setAttendanceRows] = useState<AttendanceRow[]>([])
   const [statusMap, setStatusMap] = useState<Record<string, string>>({})
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(true)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [savingMap, setSavingMap] = useState<Record<string, boolean>>({})
 
   const [isAddTeacherOpen, setIsAddTeacherOpen] = useState(false)
   const [teacherSearch, setTeacherSearch] = useState("")
@@ -213,19 +213,67 @@ export function SekretarisTab({
     )
   }, [attendanceRows, daySchedule])
 
-  const markedCount = Object.keys(statusMap).length
 
-  /** Satu guru = satu status. Pilih status lain mengganti yang lama; tap ulang = batal pilih. */
-  function setStatus(teacherId: string, status: string) {
+  /** Auto-save setiap kali status guru diubah. */
+  async function setStatus(teacherId: string, status: string) {
+    const prevStatus = statusMap[teacherId]
+    const newStatus = prevStatus === status ? null : status
+
+    // Optimistic update
     setStatusMap((prev) => {
-      if (prev[teacherId] === status) {
+      if (newStatus === null) {
         const next = { ...prev }
         delete next[teacherId]
         return next
       }
-      // Ganti status lama — tidak pernah menyimpan lebih dari satu status
-      return { ...prev, [teacherId]: status }
+      return { ...prev, [teacherId]: newStatus }
     })
+
+    if (!classroomId || !attendanceDate) return
+
+    setSavingMap((prev) => ({ ...prev, [teacherId]: true }))
+    try {
+      if (newStatus === null) {
+        // Hapus attendance jika deselect
+        const row = attendanceRows.find((r) => r.teacher_id === teacherId)
+        if (row?.attendance_id) {
+          await fetch("/api/teacher-attendance", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: row.attendance_id }),
+          })
+        }
+      } else {
+        const res = await fetch("/api/teacher-attendance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            classroom_id: classroomId,
+            date: attendanceDate,
+            filled_by: portal.student.id,
+            entries: [{ teacher_id: teacherId, status: newStatus }],
+          }),
+        })
+        if (!res.ok) {
+          const data = await res.json()
+          throw new Error(data.error || "Gagal menyimpan")
+        }
+      }
+    } catch (err) {
+      // Rollback on error
+      setStatusMap((prev) => {
+        const next = { ...prev, [teacherId]: prevStatus }
+        if (!prevStatus) delete next[teacherId]
+        return next
+      })
+      toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
+    } finally {
+      setSavingMap((prev) => {
+        const next = { ...prev }
+        delete next[teacherId]
+        return next
+      })
+    }
   }
 
   function normalizeSubject(value: string) {
@@ -353,6 +401,9 @@ export function SekretarisTab({
         const bIdx = current.findIndex((e) => e.id === above.id)
         if (aIdx === -1 || bIdx === -1) return prev
         const newArr = [...current]
+        const tmpSort = newArr[aIdx].sort_order
+        newArr[aIdx] = { ...newArr[aIdx], sort_order: newArr[bIdx].sort_order }
+        newArr[bIdx] = { ...newArr[bIdx], sort_order: tmpSort }
         ;[newArr[aIdx], newArr[bIdx]] = [newArr[bIdx], newArr[aIdx]]
         return { ...prev, [activeDay]: newArr }
       })
@@ -384,6 +435,9 @@ export function SekretarisTab({
         const bIdx = current.findIndex((e) => e.id === below.id)
         if (aIdx === -1 || bIdx === -1) return prev
         const newArr = [...current]
+        const tmpSort = newArr[aIdx].sort_order
+        newArr[aIdx] = { ...newArr[aIdx], sort_order: newArr[bIdx].sort_order }
+        newArr[bIdx] = { ...newArr[bIdx], sort_order: tmpSort }
         ;[newArr[aIdx], newArr[bIdx]] = [newArr[bIdx], newArr[aIdx]]
         return { ...prev, [activeDay]: newArr }
       })
@@ -486,60 +540,6 @@ export function SekretarisTab({
     (t) => !scheduleTeacherIds.has(t.id)
   )
   const subjectReady = normalizeSubject(newSubject).length > 0
-
-  async function submitAttendance() {
-    if (!classroomId || !markedCount || isSubmitting) return
-    setIsSubmitting(true)
-    try {
-      // Pastikan payload: 1 teacher_id → 1 status
-      const entryMap = new Map<string, string>()
-      for (const [teacherId, status] of Object.entries(statusMap)) {
-        if (teacherId && status) entryMap.set(teacherId, status)
-      }
-      const entries = Array.from(entryMap.entries()).map(
-        ([teacher_id, status]) => ({ teacher_id, status })
-      )
-      if (!entries.length) {
-        toast.error("Belum ada status yang dipilih")
-        setIsSubmitting(false)
-        return
-      }
-
-      const res = await fetch("/api/teacher-attendance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          classroom_id: classroomId,
-          date: attendanceDate,
-          filled_by: portal.student.id,
-          entries,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || "Gagal menyimpan")
-      toast.success(`Berhasil menyimpan rekap ${data.count} guru`)
-
-      const reload = await fetch(
-        `/api/teacher-attendance?classroom_id=${classroomId}&date=${attendanceDate}`
-      )
-      if (reload.ok) {
-        const rows: AttendanceRow[] = await reload.json()
-        const unique = dedupeAttendanceRows(rows)
-        setAttendanceRows(unique)
-        const map: Record<string, string> = {}
-        for (const r of unique) {
-          if (r.status) map[r.teacher_id] = r.status
-        }
-        setStatusMap(map)
-      } else {
-        toast.error("Gagal memuat ulang data rekap")
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
 
   const yesterday = useMemo(() => {
     const d = new Date(portal.today + "T00:00:00")
@@ -796,7 +796,9 @@ export function SekretarisTab({
                             </p>
                           ) : null}
                         </div>
-                        {currentStatus ? (
+                        {Boolean(savingMap[row.teacher_id]) ? (
+                          <Loader2Icon className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+                        ) : currentStatus ? (
                           <span
                             className={cn(
                               "shrink-0 text-[11px] font-bold tracking-wide uppercase",
@@ -831,7 +833,7 @@ export function SekretarisTab({
                                 type="button"
                                 role="radio"
                                 aria-checked={isActive}
-                                disabled={isSubmitting}
+                                disabled={Boolean(savingMap[row.teacher_id])}
                                 onClick={() =>
                                   setStatus(row.teacher_id, status)
                                 }
@@ -862,28 +864,6 @@ export function SekretarisTab({
               </ul>
             )}
           </div>
-
-          {/* Submit button */}
-          {markedCount > 0 && !isLoadingAttendance ? (
-            <Button
-              type="button"
-              onClick={submitAttendance}
-              disabled={isSubmitting}
-              className="mt-4 h-12 w-full gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-none transition-all hover:bg-primary/90 active:scale-[0.99]"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2Icon className="size-4 animate-spin" />
-                  Menyimpan...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2Icon className="size-4" />
-                  Simpan {markedCount} Perubahan
-                </>
-              )}
-            </Button>
-          ) : null}
         </div>
       </section>
 

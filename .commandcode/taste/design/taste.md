@@ -11,3 +11,4 @@
 - Prefers filter shortcuts (e.g., month dropdown) to complement — not replace — manual input controls (e.g., date pickers). Both should coexist: the shortcut as a convenience, the manual inputs for granular/cross-boundary queries. Confidence: 0.8
 - Prefers natural sort order (`Intl.Collator` with `numeric: true`) for alphanumeric strings (e.g., class names, room numbers) so that "X-2" comes before "X-10" rather than lexicographic "X-1, X-10, X-2". Confidence: 0.7
 - In page toolbars, prefers the search input positioned on the left and filter dropdowns placed to its right. Confidence: 0.5
+- Prefers auto-save (instant persistence) on toggle/select interactions — changing a status, option, or selection should immediately fire a save to the server rather than requiring a separate "Simpan"/"Save" button. Confidence: 0.7

@@ -434,6 +434,15 @@ export function PiketMobile({
       const data = await res.json()
       if (!res.ok) throw new Error(data.error)
 
+      if (data.inserted === 0) {
+        toast.error("Sudah tercatat", {
+          description: `${selectedStudent.name} sudah dicatat untuk pelanggaran ini hari ini`,
+        })
+        setSelectedStudent(null)
+        setSearch("")
+        return
+      }
+
       const vType = violationTypes.find((t) => t.id === violationTypeId)
       toast.success(`Dicatat: ${vType?.name}`, {
         description: selectedStudent.name,

@@ -92,7 +92,7 @@ function EditorialEmptyState({
       </div>
       <div>
         <p className="text-sm font-bold text-foreground">{title}</p>
-        <p className="mt-1 max-w-52 text-xs font-medium leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-52 text-xs leading-relaxed font-medium text-muted-foreground">
           {description}
         </p>
       </div>
@@ -203,16 +203,13 @@ export function SekretarisTab({
   const daySchedule = schedule[activeDay] || []
 
   const sortedAttendanceRows = useMemo(() => {
-    const orderMap = new Map(
-      daySchedule.map((s, i) => [s.teacher_id, i])
-    )
+    const orderMap = new Map(daySchedule.map((s, i) => [s.teacher_id, i]))
     return [...attendanceRows].sort(
       (a, b) =>
         (orderMap.get(a.teacher_id) ?? Infinity) -
         (orderMap.get(b.teacher_id) ?? Infinity)
     )
   }, [attendanceRows, daySchedule])
-
 
   /** Auto-save setiap kali status guru diubah. */
   async function setStatus(teacherId: string, status: string) {
@@ -243,6 +240,9 @@ export function SekretarisTab({
             body: JSON.stringify({ id: row.attendance_id }),
           })
         }
+        toast.success("Status guru dihapus", {
+          classNames: { content: "text-center" },
+        })
       } else {
         const res = await fetch("/api/teacher-attendance", {
           method: "POST",
@@ -258,6 +258,15 @@ export function SekretarisTab({
           const data = await res.json()
           throw new Error(data.error || "Gagal menyimpan")
         }
+        const label =
+          newStatus === "hadir"
+            ? "Hadir"
+            : newStatus === "tugas"
+              ? "Tugas"
+              : "Tidak Hadir"
+        toast.success(`Status guru disimpan: ${label}`, {
+          classNames: { content: "text-center" },
+        })
       }
     } catch (err) {
       // Rollback on error
@@ -378,35 +387,28 @@ export function SekretarisTab({
     }
   }
 
+  async function persistOrder(list: ScheduleEntry[]) {
+    const entries = list.map((e, i) => ({ id: e.id, sort_order: i + 1 }))
+    const res = await fetch("/api/teacher-schedule/reorder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ entries }),
+    })
+    if (!res.ok) throw new Error("Gagal mengubah urutan")
+    setSchedule((prev) => ({ ...prev, [activeDay]: list }))
+  }
+
   async function moveUp(entry: ScheduleEntry) {
     const idx = daySchedule.findIndex((e) => e.id === entry.id)
     if (idx <= 0) return
-    const above = daySchedule[idx - 1]
+
+    const list = [...daySchedule]
+    const tmp = list[idx - 1]
+    list[idx - 1] = list[idx]
+    list[idx] = tmp
 
     try {
-      const res = await fetch("/api/teacher-schedule/reorder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          entries: [
-            { id: entry.id, sort_order: above.sort_order },
-            { id: above.id, sort_order: entry.sort_order },
-          ],
-        }),
-      })
-      if (!res.ok) throw new Error("Gagal mengubah urutan")
-      setSchedule((prev) => {
-        const current = [...(prev[activeDay] || [])]
-        const aIdx = current.findIndex((e) => e.id === entry.id)
-        const bIdx = current.findIndex((e) => e.id === above.id)
-        if (aIdx === -1 || bIdx === -1) return prev
-        const newArr = [...current]
-        const tmpSort = newArr[aIdx].sort_order
-        newArr[aIdx] = { ...newArr[aIdx], sort_order: newArr[bIdx].sort_order }
-        newArr[bIdx] = { ...newArr[bIdx], sort_order: tmpSort }
-        ;[newArr[aIdx], newArr[bIdx]] = [newArr[bIdx], newArr[aIdx]]
-        return { ...prev, [activeDay]: newArr }
-      })
+      await persistOrder(list)
     } catch {
       toast.error("Gagal mengubah urutan")
     }
@@ -415,32 +417,14 @@ export function SekretarisTab({
   async function moveDown(entry: ScheduleEntry) {
     const idx = daySchedule.findIndex((e) => e.id === entry.id)
     if (idx < 0 || idx >= daySchedule.length - 1) return
-    const below = daySchedule[idx + 1]
+
+    const list = [...daySchedule]
+    const tmp = list[idx + 1]
+    list[idx + 1] = list[idx]
+    list[idx] = tmp
 
     try {
-      const res = await fetch("/api/teacher-schedule/reorder", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          entries: [
-            { id: entry.id, sort_order: below.sort_order },
-            { id: below.id, sort_order: entry.sort_order },
-          ],
-        }),
-      })
-      if (!res.ok) throw new Error("Gagal mengubah urutan")
-      setSchedule((prev) => {
-        const current = [...(prev[activeDay] || [])]
-        const aIdx = current.findIndex((e) => e.id === entry.id)
-        const bIdx = current.findIndex((e) => e.id === below.id)
-        if (aIdx === -1 || bIdx === -1) return prev
-        const newArr = [...current]
-        const tmpSort = newArr[aIdx].sort_order
-        newArr[aIdx] = { ...newArr[aIdx], sort_order: newArr[bIdx].sort_order }
-        newArr[bIdx] = { ...newArr[bIdx], sort_order: tmpSort }
-        ;[newArr[aIdx], newArr[bIdx]] = [newArr[bIdx], newArr[aIdx]]
-        return { ...prev, [activeDay]: newArr }
-      })
+      await persistOrder(list)
     } catch {
       toast.error("Gagal mengubah urutan")
     }
@@ -575,7 +559,7 @@ export function SekretarisTab({
               Kelola jadwal & rekap
             </h1>
           </div>
-          <p className="max-w-[45%] text-right text-xs font-medium leading-relaxed text-muted-foreground">
+          <p className="max-w-[45%] text-right text-xs leading-relaxed font-medium text-muted-foreground">
             Atur jadwal mengajar dan isi rekap harian guru
           </p>
         </div>
@@ -602,7 +586,7 @@ export function SekretarisTab({
               type="button"
               onClick={() => goToDay(day)}
               className={cn(
-                "flex flex-1 items-center justify-center border-b-2 px-1 pb-2.5 pt-1 text-[11px] font-semibold transition-colors",
+                "flex flex-1 items-center justify-center border-b-2 px-1 pt-1 pb-2.5 text-[11px] font-semibold transition-colors",
                 activeDay === day
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -661,7 +645,9 @@ export function SekretarisTab({
                       <button
                         type="button"
                         onClick={() => moveDown(entry)}
-                        disabled={daySchedule.indexOf(entry) === daySchedule.length - 1}
+                        disabled={
+                          daySchedule.indexOf(entry) === daySchedule.length - 1
+                        }
                         className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-20"
                         aria-label="Turunkan urutan"
                       >
@@ -780,7 +766,7 @@ export function SekretarisTab({
                   return (
                     <li key={row.teacher_id} className="py-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-bold tabular-nums text-muted-foreground">
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-bold text-muted-foreground tabular-nums">
                           {index + 1}
                         </div>
                         <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
@@ -804,8 +790,7 @@ export function SekretarisTab({
                               "shrink-0 text-[11px] font-bold tracking-wide uppercase",
                               currentStatus === "hadir" &&
                                 "text-attendance-present",
-                              currentStatus === "tugas" &&
-                                "text-primary",
+                              currentStatus === "tugas" && "text-primary",
                               currentStatus === "tidak_hadir" &&
                                 "text-destructive"
                             )}
@@ -844,7 +829,7 @@ export function SekretarisTab({
                                       ? "bg-attendance-present text-attendance-present-foreground"
                                       : status === "tugas"
                                         ? "bg-primary text-primary-foreground"
-                                        : "bg-destructive text-destructive-foreground"
+                                        : "text-destructive-foreground bg-destructive"
                                     : "bg-muted/60 text-muted-foreground hover:bg-muted"
                                 )}
                               >

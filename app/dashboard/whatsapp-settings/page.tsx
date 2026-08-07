@@ -43,6 +43,7 @@ interface WhatsAppSettings {
   is_automation_active: boolean
   target: string | null
   send_time: string | null
+  secretary_group: string | null
 }
 
 interface WhatsAppGroup {
@@ -60,6 +61,7 @@ const defaultSettings: WhatsAppSettings = {
   is_automation_active: true,
   target: "",
   send_time: "08:00",
+  secretary_group: "",
 }
 
 export default function WhatsAppSettingsPage() {
@@ -94,6 +96,8 @@ export default function WhatsAppSettingsPage() {
               data.is_automation_active ?? defaultSettings.is_automation_active,
             target: data.target ?? defaultSettings.target,
             send_time: data.send_time ?? defaultSettings.send_time,
+            secretary_group:
+              data.secretary_group ?? defaultSettings.secretary_group,
           })
         }
       } catch (error) {
@@ -157,6 +161,7 @@ export default function WhatsAppSettingsPage() {
         is_automation_active: data.is_automation_active,
         target: data.target,
         send_time: data.send_time,
+        secretary_group: data.secretary_group,
       })
       toast.success("Pengaturan WhatsApp berhasil disimpan")
     } catch (error) {
@@ -415,6 +420,24 @@ export default function WhatsAppSettingsPage() {
                           }))
                         }
                       />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <Label htmlFor="secretary_group">Group Sekretaris</Label>
+                      <Input
+                        id="secretary_group"
+                        placeholder="1203630xxxx@g.us (ID grup WhatsApp)"
+                        value={settings.secretary_group || ""}
+                        onChange={(event) =>
+                          setSettings((current) => ({
+                            ...current,
+                            secretary_group: event.target.value,
+                          }))
+                        }
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Tujuan rekap kehadiran guru harian. Cari ID grup di tab
+                        Discovery lalu salin ke sini.
+                      </p>
                     </div>
                   </div>
 

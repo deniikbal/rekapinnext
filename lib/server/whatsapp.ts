@@ -9,6 +9,7 @@ export interface WhatsAppSettings {
   is_automation_active: boolean
   target: string | null
   send_time: string | null
+  secretary_group: string | null
   created_at?: string | Date | null
   updated_at?: string | Date | null
 }
@@ -28,6 +29,7 @@ export interface WhatsAppSettingsInput {
   is_automation_active?: boolean
   target?: string | null
   send_time?: string | null
+  secretary_group?: string | null
 }
 
 async function ensureWhatsAppSettingsTable() {
@@ -44,6 +46,11 @@ async function ensureWhatsAppSettingsTable() {
       is_automation_active BOOLEAN DEFAULT false,
       recap_time VARCHAR(255) DEFAULT '08:00'
     )
+  `)
+
+  await pool.query(`
+    ALTER TABLE whatsapp_settings
+    ADD COLUMN IF NOT EXISTS secretary_group VARCHAR(255)
   `)
 }
 
@@ -136,6 +143,7 @@ export async function getWhatsAppSettings() {
       COALESCE(is_automation_active, false) AS is_automation_active,
       admin_wa_number AS target,
       recap_time AS send_time,
+      secretary_group,
       created_at,
       updated_at
     FROM whatsapp_settings
@@ -157,6 +165,7 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
     Boolean(data.is_automation_active),
     normalizeText(data.target),
     normalizeText(data.send_time),
+    normalizeText(data.secretary_group),
   ]
 
   const id = data.id ? Number(data.id) : null
@@ -174,8 +183,9 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
           is_automation_active = $5,
           admin_wa_number = $6,
           recap_time = $7,
+          secretary_group = $8,
           updated_at = now()
-        WHERE id = $8
+        WHERE id = $9
         RETURNING
           id::int,
           api_url AS endpoint_url,
@@ -185,6 +195,7 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
           COALESCE(is_automation_active, false) AS is_automation_active,
           admin_wa_number AS target,
           recap_time AS send_time,
+          secretary_group,
           created_at,
           updated_at
       `,
@@ -210,8 +221,9 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
             is_automation_active = $5,
             admin_wa_number = $6,
             recap_time = $7,
+            secretary_group = $8,
             updated_at = now()
-          WHERE id = $8
+          WHERE id = $9
           RETURNING
             id::int,
             api_url AS endpoint_url,
@@ -221,6 +233,7 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
             COALESCE(is_automation_active, false) AS is_automation_active,
             admin_wa_number AS target,
             recap_time AS send_time,
+            secretary_group,
             created_at,
             updated_at
         `,
@@ -231,9 +244,9 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
         `
           INSERT INTO whatsapp_settings (
             id, api_url, device_id, username, password,
-            is_automation_active, admin_wa_number, recap_time
+            is_automation_active, admin_wa_number, recap_time, secretary_group
           )
-          VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+          VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
           RETURNING
             id::int,
             api_url AS endpoint_url,
@@ -243,6 +256,7 @@ export async function saveWhatsAppSettings(data: WhatsAppSettingsInput) {
             COALESCE(is_automation_active, false) AS is_automation_active,
             admin_wa_number AS target,
             recap_time AS send_time,
+            secretary_group,
             created_at,
             updated_at
         `,

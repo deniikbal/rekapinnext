@@ -31,6 +31,7 @@ export async function PUT(request: NextRequest) {
       is_automation_active: body.is_automation_active,
       target: body.target,
       send_time: body.send_time,
+      secretary_group: body.secretary_group,
     })
 
     return NextResponse.json(settings)

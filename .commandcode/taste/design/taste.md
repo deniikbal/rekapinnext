@@ -12,3 +12,5 @@
 - Prefers natural sort order (`Intl.Collator` with `numeric: true`) for alphanumeric strings (e.g., class names, room numbers) so that "X-2" comes before "X-10" rather than lexicographic "X-1, X-10, X-2". Confidence: 0.7
 - In page toolbars, prefers the search input positioned on the left and filter dropdowns placed to its right. Confidence: 0.5
 - Prefers auto-save (instant persistence) on toggle/select interactions — changing a status, option, or selection should immediately fire a save to the server rather than requiring a separate "Simpan"/"Save" button. Confidence: 0.7
+- Prefers sonner (`toast.success`, `toast.error`) as the designated toast notification library across the app rather than custom-built toast components. Confidence: 0.7
+- Prefers success toast notifications with green color (via sonner `richColors`) and centered text (`classNames: { content: "text-center" }`). Confidence: 0.6

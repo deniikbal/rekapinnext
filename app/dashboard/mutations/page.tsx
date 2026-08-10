@@ -59,6 +59,7 @@ interface MutationStudent {
   status: string
   mutation_reason: string | null
   mutation_date: string | null
+  created_at: string | null
   classroom_name: string | null
 }
 
@@ -77,7 +78,9 @@ export default function MutationsPage() {
   useEffect(() => {
     const loadStudents = async () => {
       try {
-        const response = await fetch("/api/mutations")
+        const response = await fetch("/api/mutations", {
+          cache: "no-store",
+        })
         if (response.ok) setStudents(await response.json())
       } catch (error) {
         console.error("Error fetching mutation students:", error)
@@ -102,7 +105,11 @@ export default function MutationsPage() {
   const filteredStudents = useMemo(() => {
     const keyword = searchTerm.toLowerCase().trim()
     return [...students]
-      .sort((a, b) => a.name.localeCompare(b.name, "id"))
+      .sort(
+        (a, b) =>
+          new Date(b.created_at ?? 0).getTime() -
+          new Date(a.created_at ?? 0).getTime()
+      )
       .filter((student) => {
         if (statusFilter !== "ALL" && student.status !== statusFilter)
           return false

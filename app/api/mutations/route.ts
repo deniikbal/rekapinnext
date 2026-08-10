@@ -14,6 +14,7 @@ export async function GET() {
         s.status,
         s.mutation_reason,
         s.mutation_date,
+        s.created_at,
         c.name AS classroom_name
       FROM students s
       LEFT JOIN classrooms c ON c.id = s.classroom_id
@@ -21,10 +22,12 @@ export async function GET() {
         s.deleted_at IS NULL
         AND s.status <> 'aktif'
         AND s.status <> 'lulus'
-      ORDER BY s.mutation_date ASC NULLS LAST, s.name ASC
+      ORDER BY s.created_at DESC NULLS LAST, s.name ASC
     `)
 
-    return NextResponse.json(result.rows)
+    return NextResponse.json(result.rows, {
+      headers: { "Cache-Control": "no-store" },
+    })
   } catch (error) {
     console.error("Error fetching mutation students:", error)
     return NextResponse.json(

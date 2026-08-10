@@ -698,7 +698,7 @@ export default function AttendancePage() {
         </section>
 
         <section className="grid gap-3 xl:grid-cols-[1.1fr_0.9fr_0.8fr]">
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="p-3 pb-1">
               <CardTitle className="text-sm">Statistik Rekap</CardTitle>
               <CardDescription className="flex flex-wrap items-center gap-2 text-xs">
@@ -776,7 +776,7 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="p-3 pb-1">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -914,7 +914,7 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="p-3 pb-1">
               <CardTitle className="text-sm">Aksi Cepat WhatsApp</CardTitle>
               <CardDescription className="text-xs">
@@ -1003,7 +1003,7 @@ export default function AttendancePage() {
           </Card>
         </section>
 
-        <Card>
+        <Card className="shadow-sm">
           <CardHeader className="border-b">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div className="flex flex-col gap-1.5">
@@ -1421,7 +1421,7 @@ function StatCard({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-shadow",
+        "relative overflow-hidden shadow-sm transition-shadow",
         onClick && "cursor-pointer hover:shadow-md",
         active && "ring-2 ring-ring/40",
         !active && ringClass

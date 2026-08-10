@@ -1479,6 +1479,16 @@ type PointRow = {
 
 type DetailEntry = { id: number; name: string; points: number; date: string }
 
+type RewardType = {
+  id: number
+  name: string
+  points: number
+  category_id: number | null
+  category_name: string | null
+}
+
+type Category = { id: number; name: string }
+
 function TeacherPoinTab({ session }: { session: TeacherSession }) {
   const [data, setData] = useState<PointRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -1575,6 +1585,96 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
       // silent
     } finally {
       setLoadingDetail(false)
+    }
+  }
+
+  // ─── Beri Reward ───
+  const [awardStudent, setAwardStudent] = useState<PointRow | null>(null)
+  const [rewardTypes, setRewardTypes] = useState<RewardType[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [awardCategoryId, setAwardCategoryId] = useState<string>("")
+  const [awardTypeId, setAwardTypeId] = useState<string>("")
+  const [awardDate, setAwardDate] = useState(getJakartaDate())
+  const [loadingTypes, setLoadingTypes] = useState(false)
+  const [submittingAward, setSubmittingAward] = useState(false)
+
+  async function openAward(student: PointRow) {
+    setAwardStudent(student)
+    setAwardCategoryId("")
+    setAwardTypeId("")
+    setAwardDate(getJakartaDate())
+    if (rewardTypes.length === 0) {
+      setLoadingTypes(true)
+      try {
+        const [typeRes, catRes] = await Promise.all([
+          fetch("/api/reward-types"),
+          fetch("/api/categories"),
+        ])
+        if (typeRes.ok) setRewardTypes(await typeRes.json())
+        if (catRes.ok) setCategories(await catRes.json())
+      } catch {
+        // silent
+      } finally {
+        setLoadingTypes(false)
+      }
+    }
+  }
+
+  const filteredTypes = useMemo(() => {
+    if (!awardCategoryId) return rewardTypes
+    return rewardTypes.filter((t) => String(t.category_id) === awardCategoryId)
+  }, [rewardTypes, awardCategoryId])
+
+  const selectedType = rewardTypes.find((t) => String(t.id) === awardTypeId)
+
+  async function submitAward() {
+    if (!awardStudent || !awardTypeId || !awardDate) return
+    setSubmittingAward(true)
+    try {
+      const res = await fetch("/api/rewards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reward_type_id: Number(awardTypeId),
+          date: awardDate,
+          student_ids: [awardStudent.id],
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal memberi reward")
+
+      if (!data.inserted) {
+        toast.error("Reward sudah diberikan untuk tanggal ini")
+      } else {
+        toast.success(
+          `+${selectedType?.points ?? 0} poin untuk ${awardStudent.name}`
+        )
+      }
+      setAwardStudent(null)
+
+      // Refresh data + detail
+      const [pointsRes, detailRes] = await Promise.all([
+        fetch(`/api/reports/points?classroom_id=${session.classroom_id}`),
+        detailStudent
+          ? fetch(`/api/reports/student-detail?student_id=${detailStudent.id}`)
+          : Promise.resolve(null),
+      ])
+      if (pointsRes.ok) setData(await pointsRes.json())
+      if (detailRes && detailRes.ok) {
+        const d = await detailRes.json()
+        setDetail({
+          violations: [...d.violations].sort(
+            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+          ),
+          rewards: [...d.rewards].sort(
+            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+          ),
+        })
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal memberi reward")
+    } finally {
+      setSubmittingAward(false)
     }
   }
 
@@ -1794,10 +1894,14 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   : "bg-muted text-muted-foreground"
             return (
               <li key={s.id}>
-                <button
-                  type="button"
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => openDetail(s)}
-                  className="flex w-full items-center gap-3 py-3 text-left transition-colors hover:bg-muted/30 active:scale-[0.99]"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") openDetail(s)
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-3 py-3 text-left transition-colors hover:bg-muted/30 active:scale-[0.99]"
                 >
                   <span className="w-5 shrink-0 text-center text-[11px] font-black text-muted-foreground tabular-nums">
                     {sortOrder === "name" ? "·" : i + 1}
@@ -1847,7 +1951,18 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   >
                     {pointLabel(total)}
                   </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      openAward(s)
+                    }}
+                    aria-label={`Beri reward untuk ${s.name}`}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-attendance-present/30 bg-attendance-present/10 text-attendance-present transition-colors hover:bg-attendance-present hover:text-attendance-present-foreground active:scale-95"
+                  >
+                    <PlusIcon className="size-4" />
+                  </button>
+                </div>
               </li>
             )
           })}
@@ -1989,6 +2104,122 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                     </p>
                   )}
                 </div>
+              </>
+            )}
+          </div>
+        </DrawerContent>
+      </Drawer>
+
+      {/* Award reward drawer */}
+      <Drawer
+        open={!!awardStudent}
+        onOpenChange={(open) => !open && setAwardStudent(null)}
+      >
+        <DrawerContent className="max-h-[85vh]">
+          <DrawerHeader>
+            <DrawerTitle className="text-base font-black tracking-tight">
+              Beri Reward
+            </DrawerTitle>
+            <p className="text-[11px] font-bold text-muted-foreground">
+              {awardStudent?.name} · NIS {awardStudent?.nis}
+            </p>
+          </DrawerHeader>
+
+          <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-6">
+            {loadingTypes ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <>
+                {/* Kategori */}
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Kategori (opsional)
+                  </Label>
+                  <select
+                    value={awardCategoryId}
+                    onChange={(e) => {
+                      setAwardCategoryId(e.target.value)
+                      setAwardTypeId("")
+                    }}
+                    className="h-10 w-full rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+                  >
+                    <option value="">Semua kategori</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={String(c.id)}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Jenis reward */}
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Jenis Reward
+                  </Label>
+                  <select
+                    value={awardTypeId}
+                    onChange={(e) => setAwardTypeId(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+                  >
+                    <option value="">Pilih reward...</option>
+                    {filteredTypes.map((t) => (
+                      <option key={t.id} value={String(t.id)}>
+                        {t.name} · {t.points} poin
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Tanggal */}
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Tanggal
+                  </Label>
+                  <input
+                    type="date"
+                    value={awardDate}
+                    onChange={(e) => setAwardDate(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+                  />
+                </div>
+
+                {/* Preview */}
+                {selectedType ? (
+                  <div className="rounded-xl border border-attendance-present/30 bg-attendance-present/10 px-4 py-3 text-center">
+                    <p className="text-xs font-bold text-attendance-present">
+                      +{selectedType.points} poin
+                    </p>
+                    <p className="mt-0.5 text-[10px] font-semibold text-muted-foreground">
+                      {selectedType.name}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="rounded-xl border border-dashed bg-muted/30 py-3 text-center text-[11px] font-bold text-muted-foreground">
+                    Pilih jenis reward untuk melihat poin
+                  </p>
+                )}
+
+                <Button
+                  type="button"
+                  onClick={submitAward}
+                  disabled={!awardTypeId || !awardDate || submittingAward}
+                  className="mt-1 h-11 w-full gap-2 rounded-lg text-sm font-semibold"
+                >
+                  {submittingAward ? (
+                    <>
+                      <Loader2Icon className="size-4 animate-spin" />
+                      Menyimpan...
+                    </>
+                  ) : (
+                    <>
+                      <TrophyIcon className="size-4" />
+                      Simpan Reward
+                    </>
+                  )}
+                </Button>
               </>
             )}
           </div>

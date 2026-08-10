@@ -14,3 +14,4 @@
 - Prefers auto-save (instant persistence) on toggle/select interactions — changing a status, option, or selection should immediately fire a save to the server rather than requiring a separate "Simpan"/"Save" button. Confidence: 0.7
 - Prefers sonner (`toast.success`, `toast.error`) as the designated toast notification library across the app rather than custom-built toast components. Confidence: 0.7
 - Prefers success toast notifications with green color (via sonner `richColors`) and centered text (`classNames: { content: "text-center" }`). Confidence: 0.6
+- Avoids nesting interactive elements (e.g., no `<button>` inside `<button>`). When a list row needs both a primary click-to-open action and secondary action buttons, the row wrapper becomes a `<div role="button">` (or similar non-interactive element) and secondary actions use standalone `<button>` elements with `e.stopPropagation()` to prevent event bubbling. Confidence: 0.6

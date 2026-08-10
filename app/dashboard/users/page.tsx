@@ -121,6 +121,19 @@ export default function UsersPage() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [showEditPassword, setShowEditPassword] = useState(false)
   const [showCreatePassword, setShowCreatePassword] = useState(false)
+  const [isGenerateOpen, setIsGenerateOpen] = useState(false)
+  const [teacherCandidates, setTeacherCandidates] = useState<
+    Array<{
+      id: string
+      name: string
+      nip: string | null
+      classroom_name: string | null
+      has_user: boolean
+    }>
+  >([])
+  const [selectedTeachers, setSelectedTeachers] = useState<string[]>([])
+  const [loadingCandidates, setLoadingCandidates] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
 
   useEffect(() => {
     const loadUsers = async () => {
@@ -149,6 +162,7 @@ export default function UsersPage() {
       guru_bk: users.filter((user) => user.role === "guru_bk").length,
       kesiswaan: users.filter((user) => user.role === "kesiswaan").length,
       kurikulum: users.filter((user) => user.role === "kurikulum").length,
+      walikelas: users.filter((user) => user.role === "walikelas").length,
       verified: users.filter((user) => user.email_verified).length,
     }),
     [users]
@@ -224,6 +238,63 @@ export default function UsersPage() {
     setCreateForm({ name: "", email: "", role: "guru", password: "" })
     setShowCreatePassword(false)
     setIsCreateOpen(true)
+  }
+
+  async function openGenerate() {
+    setIsGenerateOpen(true)
+    setSelectedTeachers([])
+    setLoadingCandidates(true)
+    try {
+      const response = await fetch("/api/users/generate-from-teachers")
+      if (response.ok) {
+        const data = await response.json()
+        setTeacherCandidates(data)
+      } else {
+        toast.error("Gagal memuat daftar guru")
+      }
+    } catch {
+      toast.error("Gagal memuat daftar guru")
+    } finally {
+      setLoadingCandidates(false)
+    }
+  }
+
+  function toggleTeacher(id: string) {
+    setSelectedTeachers((current) =>
+      current.includes(id)
+        ? current.filter((teacherId) => teacherId !== id)
+        : [...current, id]
+    )
+  }
+
+  async function handleGenerate() {
+    if (selectedTeachers.length === 0) return
+    setIsGenerating(true)
+    try {
+      const response = await fetch("/api/users/generate-from-teachers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teacher_ids: selectedTeachers }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Gagal generate user")
+
+      toast.success(
+        `${data.created.length} user walikelas berhasil dibuat${
+          data.skipped.length ? `, ${data.skipped.length} dilewati` : ""
+        }`
+      )
+      setIsGenerateOpen(false)
+
+      const usersResponse = await fetch("/api/users")
+      if (usersResponse.ok) setUsers(await usersResponse.json())
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal generate user"
+      )
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   function openEdit(user: User) {
@@ -348,6 +419,14 @@ export default function UsersPage() {
             ringClass="ring-violet-500/20"
           />
           <StatCard
+            label="Walikelas"
+            value={stats.walikelas}
+            description="Akun wali kelas"
+            icon={UserCheckIcon}
+            accent="from-emerald-500/10 to-emerald-500/0 text-emerald-600 dark:text-emerald-400"
+            ringClass="ring-emerald-500/20"
+          />
+          <StatCard
             label="Guru BK"
             value={stats.guru_bk}
             description="Akun role guru BK"
@@ -400,6 +479,14 @@ export default function UsersPage() {
                 <PlusIcon className="size-4" />
                 Tambah User
               </Button>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={openGenerate}
+              >
+                <UsersIcon className="size-4" />
+                Generate dari Guru
+              </Button>
             </div>
 
             <div className="mt-4 grid gap-3 md:grid-cols-12">
@@ -427,6 +514,7 @@ export default function UsersPage() {
                     <SelectItem value="ALL">Semua Role</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
                     <SelectItem value="guru">Guru</SelectItem>
+                    <SelectItem value="walikelas">Walikelas</SelectItem>
                     <SelectItem value="guru_bk">Guru BK</SelectItem>
                     <SelectItem value="kesiswaan">Kesiswaan</SelectItem>
                     <SelectItem value="kurikulum">Kurikulum</SelectItem>
@@ -637,6 +725,98 @@ export default function UsersPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={isGenerateOpen} onOpenChange={setIsGenerateOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Generate User Walikelas</DialogTitle>
+            <DialogDescription>
+              Pilih guru dari tabel data guru untuk dibuatkan akun dengan role
+              walikelas. Email dibuat otomatis, password awal = NIP.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-[300px] space-y-1 overflow-y-auto rounded-sm border p-2">
+            {loadingCandidates ? (
+              <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
+                <Loader2Icon className="size-4 animate-spin" />
+                Memuat guru...
+              </div>
+            ) : teacherCandidates.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                Tidak ada guru yang bisa digenerate.
+              </p>
+            ) : (
+              teacherCandidates.map((teacher) => {
+                const isSelected = selectedTeachers.includes(teacher.id)
+                return (
+                  <button
+                    key={teacher.id}
+                    type="button"
+                    onClick={() => toggleTeacher(teacher.id)}
+                    disabled={teacher.has_user}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-sm px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                      isSelected
+                        ? "bg-primary/10 ring-1 ring-primary/20"
+                        : "hover:bg-muted/40"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      readOnly
+                      className="pointer-events-none"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{teacher.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {teacher.nip ? `NIP ${teacher.nip}` : "Tanpa NIP"}
+                        {teacher.classroom_name
+                          ? ` · Wali Kelas ${teacher.classroom_name}`
+                          : ""}
+                      </p>
+                    </div>
+                    {teacher.has_user ? (
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 font-normal"
+                      >
+                        Sudah ada
+                      </Badge>
+                    ) : null}
+                  </button>
+                )
+              })
+            )}
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsGenerateOpen(false)}
+              disabled={isGenerating}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={handleGenerate}
+              disabled={selectedTeachers.length === 0 || isGenerating}
+            >
+              {isGenerating ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <UsersIcon className="size-4" />
+              )}
+              {isGenerating
+                ? "Membuat..."
+                : `Generate (${selectedTeachers.length})`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent>
           <form onSubmit={handleCreate} className="space-y-4">
@@ -773,6 +953,7 @@ function UserFormFields({
           <SelectContent>
             <SelectItem value="admin">Admin</SelectItem>
             <SelectItem value="guru">Guru</SelectItem>
+            <SelectItem value="walikelas">Walikelas</SelectItem>
             <SelectItem value="guru_bk">Guru BK</SelectItem>
             <SelectItem value="kesiswaan">Kesiswaan</SelectItem>
             <SelectItem value="kurikulum">Kurikulum</SelectItem>
@@ -1001,6 +1182,18 @@ function getRoleBadge(role: string | null) {
       >
         <UserCogIcon className="size-3.5" />
         Guru BK
+      </Badge>
+    )
+  }
+
+  if (role === "walikelas") {
+    return (
+      <Badge
+        variant="secondary"
+        className="bg-emerald-500/10 font-normal text-emerald-700 dark:text-emerald-300"
+      >
+        <UserCheckIcon className="size-3.5" />
+        Walikelas
       </Badge>
     )
   }

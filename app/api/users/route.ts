@@ -11,6 +11,7 @@ const ALLOWED_ROLES = new Set([
   "guru_bk",
   "kesiswaan",
   "kurikulum",
+  "walikelas",
 ])
 
 function normalizeRole(role: unknown, fallback = "guru") {

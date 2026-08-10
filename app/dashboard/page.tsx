@@ -775,7 +775,10 @@ export default function DashboardPage() {
 
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {stats.map((item) => (
-            <Card key={item.title}>
+            <Card
+              key={item.title}
+              className="shadow-card transition-shadow duration-200 hover:shadow-card-hover"
+            >
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
                   {item.title}
@@ -812,7 +815,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="grid gap-4 xl:grid-cols-2">
-          <Card>
+          <Card className="shadow-card">
             <CardHeader>
               <CardTitle>Tren Kehadiran Mingguan</CardTitle>
               <CardDescription>
@@ -881,7 +884,7 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="shadow-card">
             <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Statistik Terlambat</CardTitle>
@@ -969,7 +972,7 @@ export default function DashboardPage() {
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <Card>
+          <Card className="shadow-card">
             <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Top Kelas Terlambat</CardTitle>
@@ -1117,7 +1120,7 @@ export default function DashboardPage() {
             </DialogContent>
           </Dialog>
 
-          <Card>
+          <Card className="shadow-card">
             <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Top Poin Siswa</CardTitle>

@@ -65,6 +65,13 @@ import {
 } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 const storageKey = "rekapin-teacher-session"
@@ -1592,7 +1599,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
   const [awardStudent, setAwardStudent] = useState<PointRow | null>(null)
   const [rewardTypes, setRewardTypes] = useState<RewardType[]>([])
   const [categories, setCategories] = useState<Category[]>([])
-  const [awardCategoryId, setAwardCategoryId] = useState<string>("")
+  const [awardCategoryId, setAwardCategoryId] = useState<string>("all")
   const [awardTypeId, setAwardTypeId] = useState<string>("")
   const [awardDate, setAwardDate] = useState(getJakartaDate())
   const [loadingTypes, setLoadingTypes] = useState(false)
@@ -1600,7 +1607,7 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
 
   async function openAward(student: PointRow) {
     setAwardStudent(student)
-    setAwardCategoryId("")
+    setAwardCategoryId("all")
     setAwardTypeId("")
     setAwardDate(getJakartaDate())
     if (rewardTypes.length === 0) {
@@ -1621,9 +1628,19 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
   }
 
   const filteredTypes = useMemo(() => {
-    if (!awardCategoryId) return rewardTypes
+    if (awardCategoryId === "all") return rewardTypes
     return rewardTypes.filter((t) => String(t.category_id) === awardCategoryId)
   }, [rewardTypes, awardCategoryId])
+
+  const rewardCategories = useMemo(
+    () =>
+      categories.filter((c) =>
+        ["Kegiatan", "Penghargaan Di Kelas", "Penghargaan Sekolah"].includes(
+          c.name
+        )
+      ),
+    [categories]
+  )
 
   const selectedType = rewardTypes.find((t) => String(t.id) === awardTypeId)
 
@@ -2137,21 +2154,25 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   <Label className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
                     Kategori (opsional)
                   </Label>
-                  <select
+                  <Select
                     value={awardCategoryId}
-                    onChange={(e) => {
-                      setAwardCategoryId(e.target.value)
+                    onValueChange={(value) => {
+                      setAwardCategoryId(value)
                       setAwardTypeId("")
                     }}
-                    className="h-10 w-full rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
                   >
-                    <option value="">Semua kategori</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={String(c.id)}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="h-10 w-full rounded-lg text-xs font-semibold">
+                      <SelectValue placeholder="Semua kategori" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Semua kategori</SelectItem>
+                      {rewardCategories.map((c) => (
+                        <SelectItem key={c.id} value={String(c.id)}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Jenis reward */}
@@ -2159,18 +2180,21 @@ function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   <Label className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
                     Jenis Reward
                   </Label>
-                  <select
+                  <Select
                     value={awardTypeId}
-                    onChange={(e) => setAwardTypeId(e.target.value)}
-                    className="h-10 w-full rounded-lg border border-border/60 bg-card px-3 text-xs font-semibold text-foreground focus:border-primary/50 focus:ring-1 focus:ring-primary focus:outline-none"
+                    onValueChange={(value) => setAwardTypeId(value)}
                   >
-                    <option value="">Pilih reward...</option>
-                    {filteredTypes.map((t) => (
-                      <option key={t.id} value={String(t.id)}>
-                        {t.name} · {t.points} poin
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger className="h-10 w-full rounded-lg text-xs font-semibold">
+                      <SelectValue placeholder="Pilih reward..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filteredTypes.map((t) => (
+                        <SelectItem key={t.id} value={String(t.id)}>
+                          {t.name} · {t.points} poin
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Tanggal */}

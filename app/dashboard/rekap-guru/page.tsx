@@ -9,6 +9,7 @@ import {
   CalendarCheckIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
+  ClipboardCheckIcon,
   DownloadIcon,
   GitCompareArrowsIcon,
   GraduationCapIcon,
@@ -144,6 +145,27 @@ type PendingDelete = {
   classroom_name: string
 }
 
+type PendingTeacher = {
+  teacher_id: string
+  teacher_name: string
+  subject: string
+}
+
+type PendingClassroom = {
+  classroom_id: number
+  classroom_name: string
+  total_scheduled: number
+  total_attended: number
+  pending: PendingTeacher[]
+}
+
+type PendingResponse = {
+  date: string
+  day_of_week: number
+  day_name: string
+  classrooms: PendingClassroom[]
+}
+
 // ── Constants ──
 const DAYS = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat"]
 
@@ -183,6 +205,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const
 
 const TAB_ITEMS = [
   { value: "jadwal", label: "Jadwal", icon: CalendarDaysIcon },
+  { value: "belum", label: "Belum Absen", icon: ClipboardCheckIcon },
   { value: "rekap", label: "Rekap", icon: HistoryIcon },
   { value: "guru", label: "Per Guru", icon: UsersIcon },
   { value: "heatmap", label: "Heatmap", icon: Grid3x3Icon },
@@ -397,6 +420,8 @@ export default function RekapGuruPage() {
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [pendingDate, setPendingDate] = useState(today)
+  const [sendingPendingWa, setSendingPendingWa] = useState(false)
   const qc = useQueryClient()
 
   async function handleDeleteSchedule(scheduleId: number) {
@@ -511,6 +536,17 @@ export default function RekapGuruPage() {
         (r) => (r.ok ? r.json() : null)
       ),
     enabled: activeTab === "jadwal",
+  })
+
+  const { data: pendingData, isLoading: pendingLoading } = useQuery<
+    PendingResponse | null
+  >({
+    queryKey: ["guru-rekap-pending", pendingDate],
+    queryFn: () =>
+      fetch(
+        `/api/guru-rekap/pending?date=${pendingDate}`
+      ).then((r) => (r.ok ? r.json() : null)),
+    enabled: activeTab === "belum",
   })
 
   // ── Derived: totals ──
@@ -926,6 +962,45 @@ export default function RekapGuruPage() {
     }
   }, [sData, scheduleDay, classrooms])
 
+  // ── Derived: pending absen summary ──
+  const pendingSummary = useMemo(() => {
+    if (!pendingData) {
+      return {
+        totalScheduled: 0,
+        totalAttended: 0,
+        totalPending: 0,
+        completionRate: 0,
+        pendingClassrooms: [] as PendingClassroom[],
+        completedClassrooms: 0,
+      }
+    }
+    const totalScheduled = pendingData.classrooms.reduce(
+      (s, c) => s + c.total_scheduled,
+      0
+    )
+    const totalAttended = pendingData.classrooms.reduce(
+      (s, c) => s + c.total_attended,
+      0
+    )
+    const totalPending = totalScheduled - totalAttended
+    const completionRate =
+      totalScheduled > 0 ? Math.round((totalAttended / totalScheduled) * 100) : 0
+    const pendingClassrooms = pendingData.classrooms.filter(
+      (c) => c.pending.length > 0
+    )
+    const completedClassrooms = pendingData.classrooms.filter(
+      (c) => c.pending.length === 0
+    ).length
+    return {
+      totalScheduled,
+      totalAttended,
+      totalPending,
+      completionRate,
+      pendingClassrooms,
+      completedClassrooms,
+    }
+  }, [pendingData])
+
   // ── Actions ──
   function setPreset(p: "today" | "week" | "month") {
     if (p === "today") {
@@ -1037,6 +1112,26 @@ export default function RekapGuruPage() {
       )
     } finally {
       setSendingReminder(false)
+    }
+  }
+
+  async function handleSendPendingWa() {
+    setSendingPendingWa(true)
+    try {
+      const res = await fetch("/api/guru-rekap/pending/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: pendingDate }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || "Gagal mengirim pesan")
+      toast.success(d.message || "Pesan terkirim")
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengirim pesan WA"
+      )
+    } finally {
+      setSendingPendingWa(false)
     }
   }
 
@@ -1281,6 +1376,220 @@ export default function RekapGuruPage() {
                   </div>
                 )}
               </div>
+            </section>
+          )}
+
+          {/* ═══ BELUM ABSEN TAB ═══ */}
+          {activeTab === "belum" && (
+            <section className="flex flex-col gap-4">
+              {/* Date picker + summary */}
+              <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-2">
+                  <CalendarDaysIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="flex h-8 items-center gap-1.5 rounded-sm border border-border bg-background px-2">
+                    <input
+                      type="date"
+                      value={pendingDate}
+                      max={today}
+                      onChange={(e) => setPendingDate(e.target.value)}
+                      className="h-full w-[8.5rem] bg-transparent text-xs font-medium outline-none"
+                      aria-label="Tanggal absen"
+                    />
+                  </div>
+                  {pendingData && (
+                    <span className="rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      {pendingData.day_name}
+                    </span>
+                  )}
+                </div>
+                {!pendingLoading && pendingData && pendingSummary.totalScheduled > 0 && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-medium text-foreground">
+                      {pendingSummary.completionRate}%
+                    </span>
+                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-attendance-present transition-all"
+                        style={{ width: `${pendingSummary.completionRate}%` }}
+                      />
+                    </div>
+                    <span className="text-muted-foreground">
+                      {formatNumber(pendingSummary.totalAttended)}/
+                      {formatNumber(pendingSummary.totalScheduled)} guru
+                    </span>
+                  </div>
+                )}
+                {!pendingLoading &&
+                  pendingData &&
+                  pendingSummary.totalPending > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs"
+                      onClick={handleSendPendingWa}
+                      disabled={sendingPendingWa}
+                    >
+                      {sendingPendingWa ? (
+                        <Loader2Icon className="size-3.5 animate-spin" />
+                      ) : (
+                        <SendIcon className="size-3.5" />
+                      )}
+                      Kirim ke WA Sekretaris
+                    </Button>
+                  )}
+              </div>
+
+              {pendingLoading ? (
+                <LoadingBlocks count={4} height="h-16" />
+              ) : !pendingData || pendingData.classrooms.length === 0 ? (
+                <EmptyState
+                  icon={ClipboardCheckIcon}
+                  title="Tidak ada jadwal mengajar"
+                  description={`Tidak ada jadwal guru untuk tanggal ${formatDate(pendingDate)}. Pastikan jadwal mengajar sudah diatur di tab Jadwal.`}
+                />
+              ) : pendingSummary.totalPending === 0 ? (
+                <EmptyState
+                  icon={CheckCircle2Icon}
+                  title="Semua kelas sudah lengkap"
+                  description={`Semua guru sudah diabsen pada ${formatDate(pendingDate)}. Tidak ada yang tertinggal.`}
+                />
+              ) : (
+                <>
+                  {/* KPI cards */}
+                  <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                    <div className="rounded-sm border bg-card px-3 py-3">
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+            Total Guru
+                          </p>
+                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight">
+                            {formatNumber(pendingSummary.totalScheduled)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {formatNumber(pendingData.classrooms.length)} kelas
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center justify-center rounded-sm bg-primary/10 p-2">
+                          <UsersIcon className="size-4 text-primary" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-sm border bg-card px-3 py-3">
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            Sudah Absen
+                          </p>
+                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight text-attendance-present">
+                            {formatNumber(pendingSummary.totalAttended)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {pendingSummary.completionRate}% selesai
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center justify-center rounded-sm bg-attendance-present/10 p-2">
+                          <CheckCircle2Icon className="size-4 text-attendance-present" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-sm border bg-card px-3 py-3">
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            Belum Absen
+                          </p>
+                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight text-destructive">
+                            {formatNumber(pendingSummary.totalPending)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {pendingSummary.pendingClassrooms.length} kelas
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center justify-center rounded-sm bg-destructive/10 p-2">
+                          <XCircleIcon className="size-4 text-destructive" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-sm border bg-card px-3 py-3">
+                      <div className="flex items-start justify-between">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            Kelas Lengkap
+                          </p>
+                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight">
+                            {formatNumber(pendingSummary.completedClassrooms)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            dari {formatNumber(pendingData.classrooms.length)} kelas
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center justify-center rounded-sm bg-primary/10 p-2">
+                          <SchoolIcon className="size-4 text-primary" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Detail per kelas */}
+                  <div>
+                    <div className="mb-3">
+                      <h2 className="text-sm font-semibold">Kelas Belum Absen</h2>
+                      <p className="text-xs text-muted-foreground">
+                        {pendingSummary.pendingClassrooms.length} kelas ·{" "}
+                        {formatNumber(pendingSummary.totalPending)} guru belum diabsen
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      {pendingSummary.pendingClassrooms.map((cls) => (
+                        <div
+                          key={cls.classroom_id}
+                          className="rounded-sm border bg-card px-3 py-2.5"
+                        >
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-semibold">
+                                {cls.classroom_name}
+                              </span>
+                              <span className="rounded-sm bg-muted px-1.5 py-0 text-[10px] font-medium text-muted-foreground">
+                                {cls.pending.length} belum · {cls.total_attended} sudah
+                              </span>
+                            </div>
+                            <span
+                              className={cn(
+                                "text-[11px] font-medium tabular-nums",
+                                cls.total_attended === 0
+                                  ? "text-destructive"
+                                  : "text-muted-foreground"
+                              )}
+                            >
+                              {cls.total_scheduled > 0
+                                ? Math.round(
+                                    (cls.total_attended / cls.total_scheduled) * 100
+                                  )
+                                : 0}
+                              %
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {cls.pending.map((t) => (
+                              <div
+                                key={t.teacher_id}
+                                className="flex items-center gap-1.5 rounded-sm border bg-destructive/5 px-2 py-1 text-xs"
+                              >
+                                <span className="font-medium">{t.teacher_name}</span>
+                                <span className="text-muted-foreground">
+                                  {t.subject ? `(${t.subject})` : "(—)"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </section>
           )}
 

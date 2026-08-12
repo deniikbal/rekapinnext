@@ -41,6 +41,14 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
   Card,
   CardContent,
   CardDescription,
@@ -331,7 +339,7 @@ function DateRangeInputs({
           value={startDate}
           max={endDate}
           onChange={(e) => onStartChange(e.target.value)}
-          className="h-full w-[8.5rem] bg-transparent text-xs font-medium outline-none"
+          className="h-full w-28 bg-transparent text-xs font-medium outline-none sm:w-[8.5rem]"
           aria-label="Tanggal mulai"
         />
         <span className="text-xs text-muted-foreground">s/d</span>
@@ -341,7 +349,7 @@ function DateRangeInputs({
           min={startDate}
           max={today}
           onChange={(e) => onEndChange(e.target.value)}
-          className="h-full w-[8.5rem] bg-transparent text-xs font-medium outline-none"
+          className="h-full w-28 bg-transparent text-xs font-medium outline-none sm:w-[8.5rem]"
           aria-label="Tanggal akhir"
         />
       </div>
@@ -420,6 +428,10 @@ export default function RekapGuruPage() {
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [teacherDetail, setTeacherDetail] = useState<{
+    teacher: TeacherStat
+    status: StatusKey
+  } | null>(null)
   const [pendingDate, setPendingDate] = useState(today)
   const [sendingPendingWa, setSendingPendingWa] = useState(false)
   const qc = useQueryClient()
@@ -850,6 +862,25 @@ export default function RekapGuruPage() {
     }
   }, [teacherStats])
 
+  const teacherDetailEntries = useMemo(() => {
+    if (!teacherDetail || !data) return []
+    const out: (TeacherEntry & { date: string; classroom_name: string })[] = []
+    for (const dg of data.dates) {
+      for (const c of dg.classrooms) {
+        for (const e of c.entries) {
+          if (
+            e.teacher_id === teacherDetail.teacher.teacher_id &&
+            e.status.toLowerCase() === teacherDetail.status
+          ) {
+            out.push({ ...e, date: dg.date, classroom_name: c.classroom_name })
+          }
+        }
+      }
+    }
+    out.sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    return out
+  }, [teacherDetail, data])
+
   const teacherCount = teacherStats.length
   const dayCount = data?.dates.length ?? 0
   const classroomLabel =
@@ -1254,7 +1285,7 @@ export default function RekapGuruPage() {
               </div>
             </div>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="h-8 gap-0.5">
+              <TabsList className="h-8 w-full gap-0.5 sm:w-fit">
                 {TAB_ITEMS.map((tab) => {
                   const Icon = tab.icon
                   return (
@@ -1264,7 +1295,7 @@ export default function RekapGuruPage() {
                       className="gap-1.5 px-2.5 text-xs"
                     >
                       <Icon className="size-3.5" />
-                      {tab.label}
+                      <span className="hidden sm:inline">{tab.label}</span>
                     </TabsTrigger>
                   )
                 })}
@@ -2288,16 +2319,46 @@ export default function RekapGuruPage() {
                                   {ts.rate}%
                                 </span>
                               </TableCell>
-                              <TableCell className="hidden text-center text-sm tabular-nums sm:table-cell">
-                                {formatNumber(ts.hadir)}
+                              <TableCell className="hidden text-center sm:table-cell">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setTeacherDetail({ teacher: ts, status: "hadir" })
+                                  }
+                                  className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-attendance-present/10 hover:text-attendance-present"
+                                  title={`Lihat detail ${ts.hadir} hadir`}
+                                >
+                                  {formatNumber(ts.hadir)}
+                                </button>
                               </TableCell>
-                              <TableCell className="hidden text-center text-sm tabular-nums sm:table-cell">
-                                {formatNumber(ts.tugas)}
+                              <TableCell className="hidden text-center sm:table-cell">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setTeacherDetail({ teacher: ts, status: "tugas" })
+                                  }
+                                  className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-primary/10 hover:text-primary"
+                                  title={`Lihat detail ${ts.tugas} tugas`}
+                                >
+                                  {formatNumber(ts.tugas)}
+                                </button>
                               </TableCell>
-                              <TableCell className="hidden text-center text-sm tabular-nums sm:table-cell">
-                                <span className={ts.tidak_hadir > 0 ? "font-semibold text-destructive" : ""}>
+                              <TableCell className="hidden text-center sm:table-cell">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setTeacherDetail({ teacher: ts, status: "tidak_hadir" })
+                                  }
+                                  className={cn(
+                                    "rounded-sm px-1.5 py-0.5 text-sm font-semibold tabular-nums transition-colors",
+                                    ts.tidak_hadir > 0
+                                      ? "text-destructive hover:bg-destructive/10"
+                                      : "font-medium text-foreground hover:bg-destructive/10 hover:text-destructive"
+                                  )}
+                                  title={`Lihat detail ${ts.tidak_hadir} tidak hadir`}
+                                >
                                   {formatNumber(ts.tidak_hadir)}
-                                </span>
+                                </button>
                               </TableCell>
                               <TableCell className="hidden md:table-cell">
                                 <div className="flex h-2 overflow-hidden rounded-sm bg-muted">
@@ -2557,6 +2618,80 @@ export default function RekapGuruPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog
+        open={!!teacherDetail}
+        onOpenChange={(open) => {
+          if (!open) setTeacherDetail(null)
+        }}
+      >
+        <DialogContent className="flex max-h-[calc(100%-2rem)] flex-col gap-3 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>
+              {teacherDetail
+                ? `Detail ${STATUS[teacherDetail.status].label} · ${teacherDetail.teacher.teacher_name}`
+                : "Detail"}
+            </DialogTitle>
+            <DialogDescription>
+              {teacherDetailEntries.length > 0
+                ? `${formatNumber(teacherDetailEntries.length)} rekaman pada rentang tanggal terpilih.`
+                : "Tidak ada rekaman pada rentang tanggal terpilih."}
+            </DialogDescription>
+          </DialogHeader>
+          {teacherDetailEntries.length > 0 ? (
+            <div className="max-h-[55vh] overflow-y-auto rounded-sm border">
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-popover">
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-[120px] pl-3">Tanggal</TableHead>
+                    <TableHead>Kelas</TableHead>
+                    <TableHead className="hidden w-[140px] lg:table-cell">Mapel</TableHead>
+                    <TableHead className="hidden w-[130px] md:table-cell">Diisi</TableHead>
+                    <TableHead className="w-10 pr-3" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {teacherDetailEntries.map((e) => {
+                    const cfg = STATUS[e.status as StatusKey] ?? STATUS.tidak_hadir
+                    const Icon = cfg.icon
+                    return (
+                      <TableRow key={e.attendance_id} className="group">
+                        <TableCell className="whitespace-nowrap pl-3 text-xs">
+                          {formatDateShort(e.date)}
+                        </TableCell>
+                        <TableCell>
+                          <span className="rounded-sm border px-1.5 py-0.5 text-[11px] font-medium">
+                            {e.classroom_name}
+                          </span>
+                        </TableCell>
+                        <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
+                          {e.subject?.trim() || "—"}
+                        </TableCell>
+                        <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
+                          {e.filled_by_name || "—"}
+                        </TableCell>
+                        <TableCell className="pr-3">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-medium",
+                              cfg.bg,
+                              cfg.color
+                            )}
+                          >
+                            <Icon className="size-3" />
+                            {cfg.label}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          ) : null}
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   )
 }

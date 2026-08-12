@@ -23,6 +23,7 @@ import { toast } from "sonner"
 import { AttendanceByGrade } from "@/components/attendance-by-grade"
 import { AttendanceNonAlfaByGrade } from "@/components/attendance-non-alfa-by-grade"
 import { AttendanceAlfaTop } from "@/components/attendance-alfa-top"
+import { StudentAlfaAccordion } from "@/components/student-alfa-accordion"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -969,6 +970,7 @@ export default function DashboardPage() {
           <AttendanceByGrade />
           <AttendanceNonAlfaByGrade />
           <AttendanceAlfaTop />
+          <StudentAlfaAccordion />
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">

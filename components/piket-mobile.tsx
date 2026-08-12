@@ -126,12 +126,14 @@ export function PiketMobile({
   const [fetchingGroups, setFetchingGroups] = useState(false)
   const [isSendingWA, setIsSendingWA] = useState(false)
   const [isSendingToWalikelas, setIsSendingToWalikelas] = useState(false)
+  const [isSendingWAClass, setIsSendingWAClass] = useState<string | null>(null)
   const [isPinDialogOpen, setIsPinDialogOpen] = useState(false)
   const [pinInput, setPinInput] = useState("")
   const [pinError, setPinError] = useState("")
   const [pinPendingAction, setPinPendingAction] = useState<
-    "group" | "walikelas" | null
+    "group" | "walikelas" | "walikelas-class" | null
   >(null)
+  const [pinPendingClass, setPinPendingClass] = useState<string | null>(null)
   const REKAP_PIN = process.env.NEXT_PUBLIC_REKAP_PIN || "123456"
 
   function handlePinSubmit() {
@@ -147,8 +149,11 @@ export function PiketMobile({
       fetchWAGroups()
     } else if (pinPendingAction === "walikelas") {
       handleSendToWalikelas()
+    } else if (pinPendingAction === "walikelas-class" && pinPendingClass) {
+      handleSendToWalikelasClass(pinPendingClass)
     }
     setPinPendingAction(null)
+    setPinPendingClass(null)
   }
 
   const loadData = async () => {
@@ -415,6 +420,67 @@ export function PiketMobile({
       toast.error(err instanceof Error ? err.message : "Gagal mengirim")
     } finally {
       setIsSendingToWalikelas(false)
+    }
+  }
+
+  async function handleSendToWalikelasClass(className: string) {
+    const classRecap = todayRecap.filter(
+      (v) => (v.classroom || "Lainnya") === className
+    )
+    if (classRecap.length === 0) {
+      toast.success(`Tidak ada siswa terlambat di kelas ${className}`)
+      return
+    }
+
+    const classroom = classrooms.find((c) => c.name === className)
+    const waGroupId = classroom?.wa_group_id
+
+    if (!waGroupId || waGroupId.endsWith("@g.us")) {
+      toast.error(`Kelas ${className} belum punya nomor WA walikelas`)
+      return
+    }
+
+    setIsSendingWAClass(className)
+    try {
+      const dateStr = new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date())
+
+      const studentNames = classRecap.map((v) => v.student_name)
+
+      const message =
+        `🚨 LAPORAN SISWA TERLAMBAT\n` +
+        `🏫 Kelas: ${className}\n` +
+        `📅 Tanggal: ${dateStr}\n\n` +
+        `Berikut adalah daftar siswa yang terlambat hari ini:\n\n` +
+        studentNames
+          .map((name, i) => `${i + 1}. ${name.toUpperCase()}`)
+          .join("\n") +
+        `\n\nMohon Bapak/Ibu Guru Walikelas untuk menjemputnya di gerbang sekolah. Haturnuhun\n\n` +
+        `Pesan otomatis PIKET OSIS`
+
+      const res = await fetch("/api/piket-wa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target: waGroupId, message }),
+      })
+
+      if (res.ok) {
+        toast.success(`Terkirim ke walikelas ${className}`)
+      } else {
+        const errData = await res.json().catch(() => null)
+        toast.error(errData?.error || `Gagal kirim ke walikelas ${className}`)
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : `Gagal kirim ke ${className}`
+      )
+    } finally {
+      setIsSendingWAClass(null)
     }
   }
 
@@ -1080,30 +1146,56 @@ export function PiketMobile({
                       key={className}
                       className="overflow-hidden rounded-sm border border-border/70 bg-card shadow-xs transition hover:border-border"
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedClasses((prev) => ({
-                            ...prev,
-                            [className]: !prev[className],
-                          }))
-                        }
-                        className="flex w-full items-center justify-between px-4 py-3 text-left transition hover:bg-muted/30"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <p className="text-xs font-black tracking-tight text-foreground">
-                            {className}
-                          </p>
-                          <Badge className="rounded-full bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-[10px] font-extrabold text-rose-600 dark:text-rose-400">
-                            {entries.length} Catatan
-                          </Badge>
-                        </div>
-                        {expandedClasses[className] ? (
-                          <ChevronDownIcon className="size-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronRightIcon className="size-4 text-muted-foreground" />
+                      <div className="flex items-stretch">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedClasses((prev) => ({
+                              ...prev,
+                              [className]: !prev[className],
+                            }))
+                          }
+                          className="flex flex-1 items-center justify-between px-4 py-3 text-left transition hover:bg-muted/30"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <p className="text-xs font-black tracking-tight text-foreground">
+                              {className}
+                            </p>
+                            <Badge className="rounded-full bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 text-[10px] font-extrabold text-rose-600 dark:text-rose-400">
+                              {entries.length} Catatan
+                            </Badge>
+                          </div>
+                          {expandedClasses[className] ? (
+                            <ChevronDownIcon className="size-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronRightIcon className="size-4 text-muted-foreground" />
+                          )}
+                        </button>
+                        {lateRecap.some(
+                          (v) => (v.classroom || "Lainnya") === className
+                        ) && (
+                          <button
+                            type="button"
+                            disabled={isSendingWAClass === className}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setPinPendingAction("walikelas-class")
+                              setPinPendingClass(className)
+                              setPinInput("")
+                              setPinError("")
+                              setIsPinDialogOpen(true)
+                            }}
+                            className="flex items-center gap-1 border-l border-border/60 px-3 text-[10px] font-bold text-blue-600 transition hover:bg-blue-500/10 disabled:opacity-50"
+                            title={`Kirim rekap terlambat kelas ${className} ke walikelas`}
+                          >
+                            {isSendingWAClass === className ? (
+                              <Loader2Icon className="size-3.5 animate-spin" />
+                            ) : (
+                              <SendIcon className="size-3.5" />
+                            )}
+                          </button>
                         )}
-                      </button>
+                      </div>
 
                       {expandedClasses[className] && (
                         <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
@@ -1285,6 +1377,7 @@ export function PiketMobile({
                     setPinInput("")
                     setPinError("")
                     setPinPendingAction(null)
+                    setPinPendingClass(null)
                   }}
                   className="h-10 flex-1 rounded-sm text-xs font-bold"
                 >

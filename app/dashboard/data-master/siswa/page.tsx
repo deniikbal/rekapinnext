@@ -806,52 +806,22 @@ export default function DataSiswaPage() {
     )
   }
 
-  async function exportStudentsToExcel() {
-    const { default: ExcelJS } = await import("exceljs")
-    const { saveAs } = await import("file-saver")
-    const workbook = new ExcelJS.Workbook()
-    const worksheet = workbook.addWorksheet("Data Siswa")
+  function exportStudentsToExcel() {
+    const params = new URLSearchParams()
+    if (searchTerm.trim()) params.set("q", searchTerm.trim())
+    if (classroomFilter !== "ALL") params.set("classroom_id", classroomFilter)
+    if (genderFilter !== "ALL") params.set("gender", genderFilter)
+    if (roleFilter !== "ALL") params.set("role", roleFilter)
 
-    worksheet.columns = [
-      { header: "No", key: "no", width: 6 },
-      { header: "NIS", key: "nis", width: 18 },
-      { header: "NISN", key: "nisn", width: 18 },
-      { header: "Nama", key: "nama", width: 36 },
-      { header: "Kelas", key: "kelas", width: 24 },
-    ]
-
-    const rows = [...filteredStudents].sort((a, b) => {
-      const kelasA = classroomMap.get(a.classroom_id || 0) || ""
-      const kelasB = classroomMap.get(b.classroom_id || 0) || ""
-      return kelasA.localeCompare(kelasB, "id", {
-        numeric: true,
-        sensitivity: "base",
-      })
-    })
-
-    rows.forEach((student, index) => {
-      worksheet.addRow({
-        no: index + 1,
-        nis: student.nis || "-",
-        nisn: student.nisn || "-",
-        nama: student.name,
-        kelas: classroomMap.get(student.classroom_id || 0) || "-",
-      })
-    })
-
-    worksheet.getRow(1).font = { bold: true }
-    worksheet.getRow(1).alignment = { horizontal: "center" }
-
-    const buffer = await workbook.xlsx.writeBuffer()
-    saveAs(
-      new Blob([buffer], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      }),
-      "data-siswa.xlsx"
-    )
+    const anchor = document.createElement("a")
+    anchor.href = `/api/students/export?${params.toString()}`
+    anchor.download = "data-siswa.xlsx"
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
 
     toast.success(
-      `Berhasil mengekspor ${rows.length.toLocaleString("id-ID")} siswa`
+      `Berhasil mengekspor ${filteredStudents.length.toLocaleString("id-ID")} siswa`
     )
   }
 

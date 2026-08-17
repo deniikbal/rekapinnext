@@ -126,7 +126,7 @@ export default function ActivitiesPage() {
 
   return (
     <DashboardShell>
-      <div className="space-y-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
         <section className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
             Absensi Kegiatan
@@ -246,7 +246,7 @@ export default function ActivitiesPage() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </main>
     </DashboardShell>
   )
 }

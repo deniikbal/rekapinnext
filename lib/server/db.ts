@@ -9,9 +9,13 @@ export const pool =
   new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 30000,
+    // Koneksi VPS->Neon lintas benua lambat (handshake ~2-4 detik).
+    // Perpanjang idle & keepAlive agar koneksi hangat tidak sering mati.
+    idleTimeoutMillis: 600000, // 10 menit
+    connectionTimeoutMillis: 60000,
     keepAlive: true,
+    // Kirim ping aplikasi tiap 120s biar NAT/firewall tidak memutus koneksi.
+    keepAliveInitialDelayMillis: 120000,
   })
 
 pool.on("error", (err) => {

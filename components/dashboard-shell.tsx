@@ -11,6 +11,7 @@ import {
   CalendarCheckIcon,
   CalendarDaysIcon,
   ClipboardListIcon,
+  FlagIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
   FileSearchIcon,
@@ -173,6 +174,11 @@ const adminNavigation = [
     title: "Kegiatan Kesiswaan",
     href: "/dashboard/student-affairs-activities",
     icon: ClipboardListIcon,
+  },
+  {
+    title: "Absensi Kegiatan",
+    href: "/dashboard/activities",
+    icon: FlagIcon,
   },
   {
     title: "Surat Perjanjian",

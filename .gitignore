@@ -30,7 +30,12 @@ yarn-error.log*
 pnpm-debug.log*
 
 # env files
+.env
 .env*.local
+
+# generated service worker (build)
+public/sw.js
+public/swe-worker-*.js
 
 # typescript
 *.tsbuildinfo

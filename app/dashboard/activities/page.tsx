@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label"
 import {
   CalendarDaysIcon,
   CheckCircle2Icon,
+  DownloadIcon,
   FlagIcon,
   Loader2Icon,
   Trash2Icon,
@@ -227,6 +228,11 @@ export default function ActivitiesPage() {
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-2">
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={`/api/activities/${a.id}/export`} download>
+                        <DownloadIcon className="size-4" /> Export
+                      </a>
+                    </Button>
                     <Button
                       size="sm"
                       onClick={() => router.push(`/dashboard/activities/${a.id}`)}

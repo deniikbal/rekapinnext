@@ -1,11 +1,10 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -24,6 +23,8 @@ import {
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
+  ClipboardCheckIcon,
+  Clock3Icon,
   Loader2Icon,
   SaveIcon,
   UserXIcon,
@@ -49,6 +50,10 @@ interface Activity {
   activity_date: string
 }
 
+function compareNatural(a: string, b: string) {
+  return a.localeCompare(b, "id", { numeric: true, sensitivity: "base" })
+}
+
 function formatTanggal(dateStr: string) {
   try {
     return new Date(`${dateStr}T00:00:00`).toLocaleDateString("id-ID", {
@@ -60,6 +65,32 @@ function formatTanggal(dateStr: string) {
   } catch {
     return dateStr
   }
+}
+
+function StatCard({
+  icon,
+  label,
+  value,
+  iconClassName,
+}: {
+  icon: ReactNode
+  label: string
+  value: number
+  iconClassName?: string
+}) {
+  return (
+    <Card>
+      <CardContent className="flex items-center justify-between gap-4 p-4">
+        <div className="space-y-0.5">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="text-2xl font-semibold tracking-tight">{value}</p>
+        </div>
+        <div className={cn("rounded-full bg-muted p-2.5", iconClassName)}>
+          {icon}
+        </div>
+      </CardContent>
+    </Card>
+  )
 }
 
 export default function ActivityAttendancePage() {
@@ -90,12 +121,15 @@ export default function ActivityAttendancePage() {
         const data = await res.json()
         if (cancelled) return
         setActivity(data.activity)
-        setClassrooms(data.classrooms)
-        if (data.classrooms.length > 0) {
-          setSelectedClassId(String(data.classrooms[0].id))
+        const sorted = [...data.classrooms].sort((a, b) =>
+          compareNatural(a.name, b.name)
+        )
+        setClassrooms(sorted)
+        if (sorted.length > 0) {
+          setSelectedClassId(String(sorted[0].id))
           const init: Record<number, string> = {}
-          for (const s of data.classrooms[0].students) {
-            init[s.id] = s.status || "Hadir"
+          for (const s of sorted[0].students) {
+            if (s.status) init[s.id] = s.status
           }
           setRecords(init)
         }
@@ -120,12 +154,20 @@ export default function ActivityAttendancePage() {
     const list = selectedClass?.students || []
     let hadir = 0
     let tidakHadir = 0
+    let belumDiabsen = 0
     for (const s of list) {
       const status = records[s.id]
       if (status === "Hadir") hadir += 1
       else if (status === "Tidak Hadir") tidakHadir += 1
+      else belumDiabsen += 1
     }
-    return { total: list.length, hadir, tidakHadir }
+    return {
+      total: list.length,
+      hadir,
+      tidakHadir,
+      belumDiabsen,
+      sudahDiabsen: hadir + tidakHadir,
+    }
   }, [selectedClass, records])
 
   function handleClassChange(value: string) {
@@ -134,7 +176,7 @@ export default function ActivityAttendancePage() {
     if (cls) {
       const init: Record<number, string> = {}
       for (const s of cls.students) {
-        init[s.id] = s.status || "Hadir"
+        if (s.status) init[s.id] = s.status
       }
       setRecords(init)
     }
@@ -204,6 +246,33 @@ export default function ActivityAttendancePage() {
           </div>
         ) : (
           <>
+            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                icon={<Clock3Icon className="size-5" />}
+                label="Belum diabsen"
+                value={stats.belumDiabsen}
+                iconClassName="bg-muted text-muted-foreground"
+              />
+              <StatCard
+                icon={<ClipboardCheckIcon className="size-5" />}
+                label="Sudah diabsen"
+                value={stats.sudahDiabsen}
+                iconClassName="bg-primary/10 text-primary"
+              />
+              <StatCard
+                icon={<CheckCircle2Icon className="size-5" />}
+                label="Hadir"
+                value={stats.hadir}
+                iconClassName="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+              />
+              <StatCard
+                icon={<UserXIcon className="size-5" />}
+                label="Tidak hadir"
+                value={stats.tidakHadir}
+                iconClassName="bg-red-500/15 text-red-600 dark:text-red-400"
+              />
+            </section>
+
             <Card>
               <CardHeader className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div className="space-y-1">
@@ -216,6 +285,10 @@ export default function ActivityAttendancePage() {
                     ·{" "}
                     <span className="text-red-600 dark:text-red-400">
                       {stats.tidakHadir} tidak hadir
+                    </span>{" "}
+                    ·{" "}
+                    <span className="text-muted-foreground">
+                      {stats.belumDiabsen} belum diabsen
                     </span>
                   </CardDescription>
                 </div>
@@ -271,7 +344,7 @@ export default function ActivityAttendancePage() {
                       </thead>
                       <tbody>
                         {selectedClass.students.map((s, index) => {
-                          const status = records[s.id] || "Hadir"
+                          const status = records[s.id]
                           return (
                             <tr key={s.id} className="border-t">
                               <td className="px-4 py-2 text-muted-foreground">
@@ -282,7 +355,12 @@ export default function ActivityAttendancePage() {
                                 {s.nis || "-"}
                               </td>
                               <td className="px-4 py-2">
-                                <div className="flex justify-end gap-1.5">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {!status && (
+                                    <span className="mr-1 text-xs text-muted-foreground">
+                                      Belum diabsen
+                                    </span>
+                                  )}
                                   <Button
                                     size="sm"
                                     variant="ghost"
@@ -323,15 +401,6 @@ export default function ActivityAttendancePage() {
                     </table>
                   </div>
                 )}
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Badge variant="secondary">
-                    Hadir: {stats.hadir}/{stats.total}
-                  </Badge>
-                  <Badge variant="secondary" className="text-red-600 dark:text-red-400">
-                    Tidak Hadir: {stats.tidakHadir}/{stats.total}
-                  </Badge>
-                </div>
               </CardContent>
             </Card>
           </>

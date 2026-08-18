@@ -10,10 +10,15 @@ interface Params {
 
 const VALID_STATUSES = ["Hadir", "Tidak Hadir"]
 
+interface AttendanceRecord {
+  student_id: number
+  status: string
+}
+
 /**
  * Simpan kehadiran kegiatan secara massal (per kelas).
  * Body: { records: [{ student_id, status }] }
- * Upsert: jika sudah ada catatan untuk siswa di kegiatan ini, perbarui statusnya.
+ * Upsert batch tunggal via unnest — jauh lebih cepat daripada satu query per siswa.
  */
 export async function POST(request: NextRequest, { params }: Params) {
   const client = await pool.connect()
@@ -32,7 +37,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       return NextResponse.json({ error: "ID tidak valid" }, { status: 400 })
     }
 
-    const body = await request.json()
+    const body = (await request.json()) as { records?: AttendanceRecord[] }
     const records = Array.isArray(body.records) ? body.records : []
 
     if (records.length === 0) {
@@ -70,29 +75,24 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     await client.query("BEGIN")
 
-    let updated = 0
+    const studentIds = records.map((r) => Number(r.student_id))
+    const statuses = records.map((r) => String(r.status))
+
+    const result = await client.query(
+      `INSERT INTO activity_attendance (activity_id, student_id, status)
+       SELECT $1, u.student_id, u.status
+       FROM unnest($2::bigint[], $3::text[]) AS u(student_id, status)
+       ON CONFLICT (activity_id, student_id)
+       DO UPDATE SET status = EXCLUDED.status, updated_at = now()
+       RETURNING (xmax = 0) AS was_inserted`,
+      [activityId, studentIds, statuses]
+    )
+
     let inserted = 0
-
-    for (const record of records) {
-      const studentId = Number(record.student_id)
-      const status = String(record.status)
-
-      const result = await client.query(
-        `INSERT INTO activity_attendance (activity_id, student_id, status)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (activity_id, student_id)
-         DO UPDATE SET status = EXCLUDED.status, updated_at = now()
-         RETURNING (xmax = 0) AS was_inserted`,
-        [activityId, studentId, status]
-      )
-
-      const wasInserted = result.rows[0]?.was_inserted
-      if (wasInserted) {
-        inserted += 1
-      } else {
-        updated += 1
-      }
+    for (const row of result.rows) {
+      if (row.was_inserted) inserted += 1
     }
+    const updated = records.length - inserted
 
     await client.query("COMMIT")
 

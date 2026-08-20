@@ -8,6 +8,7 @@ interface StudentRow {
   name: string
   nis: string | null
   nisn: string | null
+  phone: string | null
   email: string | null
   classroom_id: number | null
   gender: string | null
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     const [studentsResult, classroomsResult] = await Promise.all([
       pool.query<StudentRow>(
-        `SELECT id, name, nis, nisn, email, classroom_id, gender, is_chief, is_osis
+        `SELECT id, name, nis, nisn, phone, email, classroom_id, gender, is_chief, is_osis
          FROM students
          WHERE deleted_at IS NULL AND status = 'aktif'
          ORDER BY name ASC`
@@ -93,6 +94,7 @@ export async function GET(request: NextRequest) {
           student.name,
           student.nis,
           student.nisn,
+          student.phone,
           student.email,
           classroomMap.get(student.classroom_id || 0),
           genderLabel(student.gender),
@@ -122,6 +124,7 @@ export async function GET(request: NextRequest) {
       { header: "NIS", key: "nis", width: 18 },
       { header: "NISN", key: "nisn", width: 18 },
       { header: "Nama", key: "nama", width: 36 },
+      { header: "No HP", key: "no_hp", width: 18 },
       { header: "Kelas", key: "kelas", width: 24 },
     ]
 
@@ -131,6 +134,7 @@ export async function GET(request: NextRequest) {
         nis: student.nis || "-",
         nisn: student.nisn || "-",
         nama: student.name,
+        no_hp: student.phone || "-",
         kelas: classroomMap.get(student.classroom_id || 0) || "-",
       })
     })
@@ -145,12 +149,15 @@ export async function GET(request: NextRequest) {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition":
-          'attachment; filename="data-siswa.xlsx"; filename*=UTF-8\'\'data-siswa.xlsx',
+          "attachment; filename=\"data-siswa.xlsx\"; filename*=UTF-8''data-siswa.xlsx",
         "Cache-Control": "no-store",
       },
     })
   } catch (error) {
     console.error("Error exporting students:", error)
-    return Response.json({ error: "Gagal mengekspor data siswa" }, { status: 500 })
+    return Response.json(
+      { error: "Gagal mengekspor data siswa" },
+      { status: 500 }
+    )
   }
 }

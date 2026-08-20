@@ -104,6 +104,7 @@ interface Student {
   name: string
   nis: string | null
   nisn: string | null
+  phone: string | null
   email: string | null
   classroom_id: number | null
   gender: string | null
@@ -128,6 +129,7 @@ type ImportRow = {
   name: string
   nis: string
   nisn: string
+  phone: string
   gender: string
   pob: string
   dob: string
@@ -158,6 +160,7 @@ const initialForm = {
   name: "",
   nis: "",
   nisn: "",
+  phone: "",
   gender: "",
   pob: "",
   dob: "",
@@ -318,6 +321,7 @@ export default function DataSiswaPage() {
           student.name,
           student.nis,
           student.nisn,
+          student.phone,
           student.email,
           classroomMap.get(student.classroom_id || 0),
           getGenderLabel(student.gender),
@@ -370,6 +374,7 @@ export default function DataSiswaPage() {
           student.name,
           student.nis,
           student.nisn,
+          student.phone,
           classroomMap.get(student.classroom_id || 0),
         ]
           .filter(Boolean)
@@ -576,6 +581,7 @@ export default function DataSiswaPage() {
       name: student.name,
       nis: student.nis || "",
       nisn: student.nisn || "",
+      phone: student.phone || "",
       gender: student.gender || "",
       pob: student.pob || "",
       dob: toDateInputValue(student.dob),
@@ -601,6 +607,7 @@ export default function DataSiswaPage() {
           name: form.name,
           nis: form.nis,
           nisn: form.nisn,
+          phone: form.phone,
           gender: form.gender,
           pob: form.pob,
           dob: form.dob,
@@ -680,6 +687,8 @@ export default function DataSiswaPage() {
           id: mutationStudent.id,
           name: mutationStudent.name,
           nis: mutationStudent.nis,
+          nisn: mutationStudent.nisn,
+          phone: mutationStudent.phone,
           gender: mutationStudent.gender,
           pob: mutationStudent.pob,
           dob: mutationStudent.dob,
@@ -784,6 +793,7 @@ export default function DataSiswaPage() {
       { header: "jenis_kelamin", key: "jenis_kelamin", width: 16 },
       { header: "tempat_lahir", key: "tempat_lahir", width: 20 },
       { header: "tanggal_lahir", key: "tanggal_lahir", width: 16 },
+      { header: "no_hp", key: "no_hp", width: 18 },
       { header: "kelas", key: "kelas", width: 24 },
     ]
     worksheet.addRow({
@@ -793,6 +803,7 @@ export default function DataSiswaPage() {
       jenis_kelamin: "L",
       tempat_lahir: "Jakarta",
       tanggal_lahir: "2008-01-15",
+      no_hp: "081234567890",
       kelas: sortedClassrooms[0]?.name || "X MIPA 1",
     })
     worksheet.getRow(1).font = { bold: true }
@@ -832,6 +843,7 @@ export default function DataSiswaPage() {
         name: row.name,
         nis: row.nis || undefined,
         nisn: row.nisn || undefined,
+        phone: row.phone || undefined,
         gender: row.gender || undefined,
         pob: row.pob || undefined,
         dob: row.dob || undefined,
@@ -1425,6 +1437,7 @@ export default function DataSiswaPage() {
                         <TableHead>Nama</TableHead>
                         <TableHead>NIS</TableHead>
                         <TableHead>NISN</TableHead>
+                        <TableHead>No HP</TableHead>
                         <TableHead>Gender</TableHead>
                         <TableHead>Kelas</TableHead>
                         <TableHead className="w-32 text-right">Aksi</TableHead>
@@ -1433,7 +1446,7 @@ export default function DataSiswaPage() {
                     <TableBody>
                       {loading ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="h-32 text-center">
+                          <TableCell colSpan={9} className="h-32 text-center">
                             <div className="flex items-center justify-center gap-2 text-muted-foreground">
                               <Loader2Icon className="size-4 animate-spin" />
                               Memuat data...
@@ -1442,7 +1455,7 @@ export default function DataSiswaPage() {
                         </TableRow>
                       ) : filteredStudents.length === 0 ? (
                         <TableRow className="hover:bg-transparent">
-                          <TableCell colSpan={8} className="h-48 text-center">
+                          <TableCell colSpan={9} className="h-48 text-center">
                             <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                               <div className="rounded-full bg-muted p-4">
                                 <GraduationCapIcon className="size-7" />
@@ -1549,6 +1562,9 @@ export default function DataSiswaPage() {
                               </TableCell>
                               <TableCell className="font-mono text-xs text-muted-foreground">
                                 {student.nisn || "-"}
+                              </TableCell>
+                              <TableCell className="font-mono text-xs text-muted-foreground">
+                                {student.phone || "-"}
                               </TableCell>
                               <TableCell>
                                 <GenderBadge gender={student.gender} />
@@ -2158,6 +2174,23 @@ export default function DataSiswaPage() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="phone">No. HP</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  value={form.phone}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      phone: event.target.value,
+                    }))
+                  }
+                  placeholder="08xxxxxxxxxx"
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label>Jenis Kelamin</Label>
                 <Select
                   value={form.gender}
@@ -2550,9 +2583,10 @@ export default function DataSiswaPage() {
             ) : null}
 
             <p className="text-xs text-muted-foreground">
-              Format kolom: nama, nis, jenis_kelamin (L/P), tempat_lahir,
-              tanggal_lahir (YYYY-MM-DD), kelas. Nama kelas harus sesuai dengan
-              data kelas yang sudah ada. Baris pertama (header) akan dilewati.
+              Format kolom: nama, nis, nisn, jenis_kelamin (L/P), tempat_lahir,
+              tanggal_lahir (YYYY-MM-DD), no_hp, kelas. Nama kelas harus sesuai
+              dengan data kelas yang sudah ada. Baris pertama (header) akan
+              dilewati.
             </p>
 
             <ImportPreview rows={importRows} totalRows={importRows.length} />
@@ -2923,6 +2957,7 @@ function ImportPreview({
             <TableHead>Nama</TableHead>
             <TableHead>NIS</TableHead>
             <TableHead>NISN</TableHead>
+            <TableHead>No HP</TableHead>
             <TableHead>Gender</TableHead>
             <TableHead>Kelas</TableHead>
             <TableHead>Status</TableHead>
@@ -2932,7 +2967,7 @@ function ImportPreview({
           {rows.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={6}
+                colSpan={7}
                 className="h-24 text-center text-muted-foreground"
               >
                 Upload file Excel untuk melihat preview.
@@ -2950,6 +2985,9 @@ function ImportPreview({
                 </TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">
                   {row.nisn || "-"}
+                </TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">
+                  {row.phone || "-"}
                 </TableCell>
                 <TableCell>
                   {row.gender === "L"
@@ -3009,7 +3047,8 @@ async function readStudentExcel(
     else if (normalizedGender === "perempuan") gender = "P"
     const pob = getCellText(values[5])
     const dob = getCellText(values[6])
-    const className = getCellText(values[7])
+    const phone = getCellText(values[7])
+    const className = getCellText(values[8])
 
     if (rowNumber === 1 && normalize(name) === "nama") return
     if (!name && !nis && !className) return
@@ -3030,6 +3069,7 @@ async function readStudentExcel(
       name,
       nis,
       nisn,
+      phone,
       gender,
       pob,
       dob,

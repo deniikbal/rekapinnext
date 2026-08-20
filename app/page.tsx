@@ -24,6 +24,7 @@ import {
   HomeIcon,
   InfoIcon,
   LanguagesIcon,
+  Loader2Icon,
   LocateFixedIcon,
   LockIcon,
   LogInIcon,
@@ -35,6 +36,7 @@ import {
   SchoolIcon,
   SearchIcon,
   ShieldAlertIcon,
+  SmartphoneIcon,
   SparklesIcon,
   SunIcon,
   TriangleAlertIcon,
@@ -92,6 +94,7 @@ type StudentPortal = {
     id: number
     name: string
     nis: string
+    phone: string | null
     photo: string | null
     classroom_id: number | null
     classroom: string
@@ -341,9 +344,15 @@ export default function StudentRootPage() {
     window.localStorage.removeItem(storageKey)
   }
 
+  function handlePhoneChange(phone: string | null) {
+    setPortal((prev) =>
+      prev ? { ...prev, student: { ...prev.student, phone } } : prev
+    )
+  }
+
   return (
-    <main className="min-h-svh bg-muted/30 font-sans text-foreground sm:py-8 sm:px-4 flex items-center justify-center">
-      <div className="relative mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background sm:min-h-[850px] sm:max-h-[920px] sm:rounded-[2.5rem] sm:border sm:border-border/60 sm:shadow-2xl sm:shadow-foreground/10 overflow-hidden">
+    <main className="flex min-h-svh items-center justify-center bg-muted/30 font-sans text-foreground sm:px-4 sm:py-8">
+      <div className="relative mx-auto flex min-h-svh w-full max-w-[430px] flex-col overflow-hidden bg-background sm:max-h-[920px] sm:min-h-[850px] sm:rounded-[2.5rem] sm:border sm:border-border/60 sm:shadow-2xl sm:shadow-foreground/10">
         {portal ? (
           <AttendanceView
             portal={portal}
@@ -354,6 +363,7 @@ export default function StudentRootPage() {
             locationState={locationState}
             locationDistance={locationDistance}
             onLogout={handleLogout}
+            onPhoneChange={handlePhoneChange}
             banner={{
               error,
               message,
@@ -394,7 +404,7 @@ function LoginView({
     <div className="flex flex-1 flex-col overflow-hidden">
       {/* Top Header: School logo + status clock */}
       <div className="flex items-center justify-between px-6 pt-6 pb-2">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Image
             src="/logo.png"
             alt="Logo sekolah"
@@ -410,8 +420,8 @@ function LoginView({
       </div>
 
       {/* Editorial Hero */}
-      <section className="relative flex flex-col px-6 pb-8 pt-4">
-        <div className="relative -mx-6 flex-1 min-h-[240px]">
+      <section className="relative flex flex-col px-6 pt-4 pb-8">
+        <div className="relative -mx-6 min-h-[240px] flex-1">
           <Image
             src="/img/login-hero.webp"
             alt="Ilustrasi siswa melakukan absensi"
@@ -428,12 +438,12 @@ function LoginView({
           <p className="text-[11px] font-medium tracking-[0.2em] text-primary uppercase">
             Absensi · Informasi · Profil
           </p>
-          <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-foreground text-balance">
+          <h1 className="mt-3 text-[2.25rem] leading-[1.1] font-bold tracking-tight text-balance text-foreground">
             {SCHOOL_INFO.name}
           </h1>
           <p className="mt-3 max-w-[85%] text-sm leading-relaxed text-muted-foreground">
-            Portal digital untuk absensi GPS dan informasi siswa — cepat, akurat,
-            satu NISN.
+            Portal digital untuk absensi GPS dan informasi siswa — cepat,
+            akurat, satu NISN.
           </p>
           <span className="mt-5 inline-block text-xs font-medium text-muted-foreground">
             {new Intl.DateTimeFormat("id-ID", {
@@ -495,7 +505,7 @@ function LoginView({
               value={nis}
               onChange={(event) => onNisChange(event.target.value)}
               autoComplete="username"
-              className="h-13 rounded-lg border-border/70 bg-background pl-10 pr-4 text-base font-medium shadow-none placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary transition-all"
+              className="h-13 rounded-lg border-border/70 bg-background pr-4 pl-10 text-base font-medium shadow-none transition-all placeholder:text-muted-foreground/60 focus-visible:ring-1 focus-visible:ring-primary"
               required
             />
           </div>
@@ -517,7 +527,10 @@ function LoginView({
             </Button>
             <p className="text-center text-[11px] text-muted-foreground">
               Kendala akses?{" "}
-              <a href="#" className="font-semibold text-foreground underline underline-offset-2">
+              <a
+                href="#"
+                className="font-semibold text-foreground underline underline-offset-2"
+              >
                 Hubungi kesiswaan
               </a>
             </p>
@@ -530,7 +543,10 @@ function LoginView({
             className="h-9 w-full text-xs font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             asChild
           >
-            <a href="/guru" className="flex items-center justify-center gap-1.5">
+            <a
+              href="/guru"
+              className="flex items-center justify-center gap-1.5"
+            >
               <LogInIcon className="size-3.5" />
               Portal Guru & Wali Kelas
             </a>
@@ -553,7 +569,7 @@ function LoginClock() {
 
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/80 px-2.5 py-1 text-[11px] font-semibold text-foreground tabular-nums shadow-xs backdrop-blur-md">
-      <span className="size-1.5 rounded-full bg-attendance-present animate-pulse" />
+      <span className="size-1.5 animate-pulse rounded-full bg-attendance-present" />
       <ClockIcon className="size-3 text-muted-foreground" />
       {time ? `${time.hour}:${time.minute}:${time.second}` : "--:--:--"}
     </span>
@@ -599,6 +615,7 @@ function AttendanceView({
   locationState,
   locationDistance,
   onLogout,
+  onPhoneChange,
   banner,
 }: {
   portal: StudentPortal
@@ -609,6 +626,7 @@ function AttendanceView({
   locationState: LocationState
   locationDistance: number | null
   onLogout: () => void
+  onPhoneChange: (phone: string | null) => void
   banner: BannerProps
 }) {
   const [now, setNow] = useState(() => new Date())
@@ -680,25 +698,16 @@ function AttendanceView({
       ) : null}
 
       {activeTab === "notifikasi" ? (
-        <PointsDetailTab
-          portal={portal}
-          onBack={() => setActiveTab("home")}
-        />
+        <PointsDetailTab portal={portal} onBack={() => setActiveTab("home")} />
       ) : null}
 
       {activeTab === "kelas" && portal.student.is_chief ? (
-        <CaptainTab
-          portal={portal}
-          onBack={() => setActiveTab("home")}
-        />
+        <CaptainTab portal={portal} onBack={() => setActiveTab("home")} />
       ) : null}
 
       {activeTab === "rekapguru" &&
       portal.student.organization_role === "sekretaris" ? (
-        <SekretarisTab
-          portal={portal}
-          onBack={() => setActiveTab("home")}
-        />
+        <SekretarisTab portal={portal} onBack={() => setActiveTab("home")} />
       ) : null}
 
       {activeTab === "piket" && portal.student.organization_role === "osis" ? (
@@ -709,6 +718,7 @@ function AttendanceView({
         <StudentProfileTab
           portal={portal}
           initials={initials}
+          onPhoneChange={onPhoneChange}
           onLogout={onLogout}
           onBack={() => setActiveTab("home")}
         />
@@ -729,7 +739,10 @@ function AttendanceView({
           if (!open) banner.onDismiss()
         }}
       >
-        <DialogContent showCloseButton={false} className="max-w-sm rounded-2xl p-0">
+        <DialogContent
+          showCloseButton={false}
+          className="max-w-sm rounded-2xl p-0"
+        >
           <div className="flex flex-col items-center gap-2 px-6 pt-8 pb-6 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <TriangleAlertIcon className="size-7" />
@@ -795,20 +808,19 @@ function HomeTab({
     [portal, historyData]
   )
 
-  const bannerBlock =
-    banner.message ? (
-      <div className="space-y-3 px-6">
-        {banner.message ? (
-          <Alert className="rounded-lg border-attendance-present/30 bg-attendance-present/5 text-attendance-present">
-            <CheckCircle2Icon className="size-4" />
-            <AlertTitle>Berhasil</AlertTitle>
-            <AlertDescription className="text-attendance-present/80">
-              {banner.message}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-      </div>
-    ) : null
+  const bannerBlock = banner.message ? (
+    <div className="space-y-3 px-6">
+      {banner.message ? (
+        <Alert className="rounded-lg border-attendance-present/30 bg-attendance-present/5 text-attendance-present">
+          <CheckCircle2Icon className="size-4" />
+          <AlertTitle>Berhasil</AlertTitle>
+          <AlertDescription className="text-attendance-present/80">
+            {banner.message}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </div>
+  ) : null
 
   if (isHoliday && !hasCheckedIn) {
     return (
@@ -1121,13 +1133,13 @@ function MonthStatsGrid({
                 <div key={item.key} className="px-2 py-4 text-center">
                   <p
                     className={cn(
-                      "text-2xl font-black tabular-nums tracking-tight",
+                      "text-2xl font-black tracking-tight tabular-nums",
                       tone.value
                     )}
                   >
                     {monthSummary[item.key]}
                   </p>
-                  <p className="mt-1 text-[10px] font-semibold text-muted-foreground tracking-wide uppercase">
+                  <p className="mt-1 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
                     {item.label}
                   </p>
                 </div>
@@ -1372,7 +1384,11 @@ function AbsenMainCard({
       )}
 
       <ul className="mt-5 divide-y divide-border/70 border-t border-border/80">
-        <InfoRow icon={Building2Icon} label="Sekolah" value={SCHOOL_INFO.name} />
+        <InfoRow
+          icon={Building2Icon}
+          label="Sekolah"
+          value={SCHOOL_INFO.name}
+        />
         <InfoRow icon={MapIcon} label="Alamat" value={SCHOOL_INFO.address} />
         <InfoRow
           icon={LocateFixedIcon}
@@ -1449,9 +1465,7 @@ function AbsenMainCard({
             type="button"
             onClick={onCheckIn}
             disabled={
-              buttonState.disabled ||
-              locationState !== "inside" ||
-              isCheckingIn
+              buttonState.disabled || locationState !== "inside" || isCheckingIn
             }
             className={cn(
               "h-13 w-full gap-2 rounded-lg text-sm font-semibold transition-all active:scale-[0.99]",
@@ -1567,7 +1581,9 @@ function InfoRow({
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
-        <p className="truncate text-sm font-semibold text-foreground">{value}</p>
+        <p className="truncate text-sm font-semibold text-foreground">
+          {value}
+        </p>
       </div>
     </li>
   )
@@ -2141,7 +2157,9 @@ function StudentHistoryTab({
       ) : filteredHistory.length === 0 ? (
         <EditorialEmptyState
           icon={HistoryIcon}
-          title={filter === "semua" ? "Belum ada riwayat" : `Tidak ada ${filter}`}
+          title={
+            filter === "semua" ? "Belum ada riwayat" : `Tidak ada ${filter}`
+          }
           description={
             filter === "semua"
               ? `Tidak ada absensi yang tercatat pada ${formatMonthLabel(selectedMonth)}.`
@@ -2162,11 +2180,7 @@ function StudentHistoryTab({
           Keterangan Status
         </p>
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
-          <StatusLegend
-            icon={CheckCircle2Icon}
-            label="Hadir"
-            tone="present"
-          />
+          <StatusLegend icon={CheckCircle2Icon} label="Hadir" tone="present" />
           <StatusLegend icon={HeartPulseIcon} label="Sakit" tone="sick" />
           <StatusLegend icon={MailIcon} label="Izin" tone="permission" />
           <StatusLegend icon={XCircleIcon} label="Alfa" tone="absent" />
@@ -2469,7 +2483,7 @@ function PointFilterPill({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 pb-2.5 pt-1 text-[11px] font-semibold transition-colors",
+        "flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 pt-1 pb-2.5 text-[11px] font-semibold transition-colors",
         active
           ? "border-primary text-foreground"
           : "border-transparent text-muted-foreground hover:text-foreground"
@@ -2534,10 +2548,7 @@ function PointEntryCard({
         </p>
       </div>
       <span
-        className={cn(
-          "shrink-0 text-sm font-black tabular-nums",
-          tone.value
-        )}
+        className={cn("shrink-0 text-sm font-black tabular-nums", tone.value)}
       >
         {tone.sign}
         {Math.abs(entry.points)}
@@ -2549,11 +2560,13 @@ function PointEntryCard({
 function StudentProfileTab({
   portal,
   initials,
+  onPhoneChange,
   onLogout,
   onBack,
 }: {
   portal: StudentPortal
   initials: string
+  onPhoneChange: (phone: string | null) => void
   onLogout: () => void
   onBack: () => void
 }) {
@@ -2564,6 +2577,20 @@ function StudentProfileTab({
     portal.summary.alfa
   const attendanceRate =
     totalDays > 0 ? Math.round((portal.summary.hadir / totalDays) * 100) : 0
+
+  async function savePhone(phone: string) {
+    const response = await fetch("/api/student-phone", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: portal.student.id, phone }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      throw new Error(data.error || "Gagal memperbarui nomor HP")
+    }
+    onPhoneChange(data.phone)
+    toast.success("Nomor HP berhasil diperbarui")
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-6 px-6 pt-4 pb-6">
@@ -2595,7 +2622,9 @@ function StudentProfileTab({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-3xl font-black text-primary">{initials}</span>
+              <span className="text-3xl font-black text-primary">
+                {initials}
+              </span>
             )}
           </div>
           <button
@@ -2669,6 +2698,7 @@ function StudentProfileTab({
             label="NISN"
             value={portal.student.nis}
           />
+          <PhoneInfoRow phone={portal.student.phone} onSave={savePhone} />
           <ProfileInfoRow
             icon={BookOpenIcon}
             label="Kelas"
@@ -2720,6 +2750,129 @@ function ProfileInfoRow({
       <span className="truncate text-xs font-semibold text-foreground">
         {value}
       </span>
+    </div>
+  )
+}
+
+function PhoneInfoRow({
+  phone,
+  onSave,
+}: {
+  phone: string | null
+  onSave: (phone: string) => Promise<void>
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(phone || "")
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+
+  function startEdit() {
+    setDraft(phone || "")
+    setError("")
+    setEditing(true)
+  }
+
+  function cancelEdit() {
+    setEditing(false)
+    setError("")
+  }
+
+  async function handleSave() {
+    const value = draft.trim()
+    const digits = value.replace(/[^\d]/g, "")
+    if (digits.length < 8 || digits.length > 15) {
+      setError("Nomor HP harus terdiri dari 8-15 digit angka")
+      return
+    }
+
+    setSaving(true)
+    setError("")
+    try {
+      await onSave(value)
+      setEditing(false)
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Gagal menyimpan nomor HP"
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="py-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-muted-foreground">
+          <SmartphoneIcon className="size-3.5 shrink-0" />
+          No. HP
+        </span>
+
+        {editing ? (
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+            <Input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="08xxxxxxxxxx"
+              inputMode="tel"
+              autoFocus
+              className="h-8 w-40 text-xs"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void handleSave()
+                if (event.key === "Escape") cancelEdit()
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => void handleSave()}
+              disabled={saving}
+              aria-label="Simpan nomor HP"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-primary transition hover:bg-primary/10 disabled:opacity-50"
+            >
+              {saving ? (
+                <Loader2Icon className="size-3.5 animate-spin" />
+              ) : (
+                <CheckCircle2Icon className="size-4" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={cancelEdit}
+              disabled={saving}
+              aria-label="Batal ubah nomor HP"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
+            >
+              <XCircleIcon className="size-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={cn(
+                "truncate text-xs font-semibold",
+                phone ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              {phone || "Belum diisi"}
+            </span>
+            <button
+              type="button"
+              onClick={startEdit}
+              aria-label="Ubah nomor HP"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <PencilIcon className="size-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {error ? (
+        <p className="mt-1.5 pl-5 text-[11px] font-medium text-destructive">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -3019,7 +3172,7 @@ function CaptainTab({
               {formatShortDate(selectedDate)}
             </h1>
           </div>
-          <p className="max-w-[45%] text-right text-xs font-medium leading-relaxed text-muted-foreground">
+          <p className="max-w-[45%] text-right text-xs leading-relaxed font-medium text-muted-foreground">
             Bantu teman yang tidak bisa absen sendiri
           </p>
         </div>
@@ -3136,7 +3289,9 @@ function CaptainTab({
         <EditorialEmptyState
           icon={UserRoundIcon}
           title={
-            search || filter !== "semua" ? "Tidak ada siswa" : "Belum ada data kelas"
+            search || filter !== "semua"
+              ? "Tidak ada siswa"
+              : "Belum ada data kelas"
           }
           description={
             search || filter !== "semua"
@@ -3198,11 +3353,7 @@ function CaptainStatChip({
   textColor?: string
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="px-1 py-4 text-center"
-    >
+    <button type="button" onClick={onClick} className="px-1 py-4 text-center">
       <span
         className={cn(
           "block text-xl leading-none font-black tracking-tight tabular-nums",
@@ -3250,7 +3401,7 @@ function CaptainStudentCard({
     <li
       className={cn(
         "py-3",
-        isChanged || isNew ? "border-l-2 border-primary pl-3 -ml-px" : ""
+        isChanged || isNew ? "-ml-px border-l-2 border-primary pl-3" : ""
       )}
     >
       <div className="flex items-center gap-3">
@@ -3344,8 +3495,7 @@ function StudentBottomNav({
               onClick={() => onTabChange(tab.value)}
               className={cn(
                 "flex flex-col items-center gap-1 px-3 py-1.5 text-[10px] font-medium text-muted-foreground transition-colors active:scale-95",
-                isActive &&
-                  "text-primary font-semibold"
+                isActive && "font-semibold text-primary"
               )}
               aria-pressed={isActive}
             >
@@ -3400,7 +3550,7 @@ function EditorialEmptyState({
       </div>
       <div>
         <p className="text-sm font-bold text-foreground">{title}</p>
-        <p className="mt-1 max-w-60 text-xs font-medium leading-relaxed text-muted-foreground">
+        <p className="mt-1 max-w-60 text-xs leading-relaxed font-medium text-muted-foreground">
           {description}
         </p>
       </div>
@@ -3550,9 +3700,9 @@ function formatMonthLabel(value: string) {
 function getCurrentPosition() {
   return new Promise<GeolocationPosition>((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,   // gunakan GPS chipset, bukan WiFi/cell tower
-      timeout: 15000,             // tunggu hingga 15 detik agar GPS sempat fix
-      maximumAge: 0,              // jangan pakai cache lokasi — selalu minta fresh
+      enableHighAccuracy: true, // gunakan GPS chipset, bukan WiFi/cell tower
+      timeout: 15000, // tunggu hingga 15 detik agar GPS sempat fix
+      maximumAge: 0, // jangan pakai cache lokasi — selalu minta fresh
     })
   })
 }
@@ -3571,7 +3721,9 @@ function getGeoErrorMessage(err: unknown) {
       return "GPS membutuhkan waktu lebih lama dari biasa. Pastikan berada di area dengan sinyal GPS bagus, lalu coba lagi."
     }
   }
-  return err instanceof Error ? err.message : "Gagal mengambil lokasi GPS. Coba lagi."
+  return err instanceof Error
+    ? err.message
+    : "Gagal mengambil lokasi GPS. Coba lagi."
 }
 
 function calcDistanceMeters(

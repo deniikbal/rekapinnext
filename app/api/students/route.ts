@@ -4,7 +4,7 @@ import { pool } from "@/lib/server/db"
 import { writeActivityLog } from "@/lib/server/activity-log"
 
 const studentSelect = `
-  id, name, nis, nisn, email, classroom_id, gender,
+  id, name, nis, nisn, phone, email, classroom_id, gender,
   created_at, updated_at, deleted_at, is_chief, is_osis, organization_role,
   status, photo, mutation_reason, mutation_date, pob, dob
 `
@@ -48,6 +48,19 @@ function ensureIsOsisColumn() {
   return ensureIsOsisColumnPromise
 }
 
+let ensurePhoneColumnPromise: Promise<void> | null = null
+
+function ensurePhoneColumn() {
+  ensurePhoneColumnPromise ??= pool
+    .query(`ALTER TABLE students ADD COLUMN IF NOT EXISTS phone text;`)
+    .then(() => undefined)
+    .catch((err) => {
+      console.warn("ensurePhoneColumn warning:", err?.message || err)
+    })
+
+  return ensurePhoneColumnPromise
+}
+
 function normalizeOrganizationRole(value: unknown, isChief: boolean) {
   const role =
     typeof value === "string" ? value : isChief ? "sekretaris" : "none"
@@ -59,12 +72,13 @@ export async function GET(request: NextRequest) {
   try {
     void ensureOrganizationRoleColumn()
     void ensureIsOsisColumn()
+    void ensurePhoneColumn()
 
     const showDeleted = request.nextUrl.searchParams.get("deleted") === "true"
 
     const result = await pool.query(
       showDeleted
-        ? `SELECT s.id, s.name, s.nis, s.nisn, s.email, s.classroom_id, s.gender,
+        ? `SELECT s.id, s.name, s.nis, s.nisn, s.phone, s.email, s.classroom_id, s.gender,
              s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
              s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob,
              0::int AS late_count,
@@ -94,7 +108,7 @@ export async function GET(request: NextRequest) {
                AND (v.violation_type_id = 1 OR lower(vt.name) LIKE '%terlambat%')
              GROUP BY v.student_id
            )
-           SELECT s.id, s.name, s.nis, s.nisn, s.email, s.classroom_id, s.gender,
+           SELECT s.id, s.name, s.nis, s.nisn, s.phone, s.email, s.classroom_id, s.gender,
                 s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
                 s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob,
                 COALESCE(late_counts.total_late, 0)::int AS late_count,
@@ -131,6 +145,7 @@ export async function POST(request: NextRequest) {
 
     await ensureOrganizationRoleColumn()
     await ensureIsOsisColumn()
+    await ensurePhoneColumn()
 
     const organizationRole = normalizeOrganizationRole(
       body.organization_role,
@@ -140,15 +155,16 @@ export async function POST(request: NextRequest) {
     const result = await pool.query(
       `
         INSERT INTO students (
-          name, nis, nisn, gender, pob, dob, classroom_id, is_chief, is_osis, organization_role, status
+          name, nis, nisn, phone, gender, pob, dob, classroom_id, is_chief, is_osis, organization_role, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'aktif')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'aktif')
         RETURNING ${studentSelect}
       `,
       [
         name,
         body.nis ? String(body.nis).trim() : null,
         body.nisn ? String(body.nisn).trim() : null,
+        body.phone ? String(body.phone).trim() : null,
         body.gender || null,
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
@@ -201,6 +217,7 @@ export async function PUT(request: NextRequest) {
 
     await ensureOrganizationRoleColumn()
     await ensureIsOsisColumn()
+    await ensurePhoneColumn()
 
     const organizationRole = normalizeOrganizationRole(
       body.organization_role,
@@ -219,24 +236,26 @@ export async function PUT(request: NextRequest) {
           name = $1,
           nis = $2,
           nisn = $3,
-          gender = $4,
-          pob = $5,
-          dob = $6,
-          classroom_id = $7,
-          is_chief = $8,
-          is_osis = $9,
-          organization_role = $10,
-          status = COALESCE($11, status),
-          mutation_reason = COALESCE($12, mutation_reason),
-          mutation_date = COALESCE($13, mutation_date),
+          phone = $4,
+          gender = $5,
+          pob = $6,
+          dob = $7,
+          classroom_id = $8,
+          is_chief = $9,
+          is_osis = $10,
+          organization_role = $11,
+          status = COALESCE($12, status),
+          mutation_reason = COALESCE($13, mutation_reason),
+          mutation_date = COALESCE($14, mutation_date),
           updated_at = now()
-        WHERE id = $14 AND deleted_at IS NULL
+        WHERE id = $15 AND deleted_at IS NULL
         RETURNING ${studentSelect}
       `,
       [
         name,
         body.nis ? String(body.nis).trim() : null,
         body.nisn ? String(body.nisn).trim() : null,
+        body.phone ? String(body.phone).trim() : null,
         body.gender || null,
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
@@ -283,6 +302,7 @@ export async function DELETE(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
     await ensureIsOsisColumn()
+    await ensurePhoneColumn()
 
     const permanent = request.nextUrl.searchParams.get("permanent") === "true"
     const body = await request.json()
@@ -371,6 +391,7 @@ export async function PATCH(request: NextRequest) {
   try {
     await ensureOrganizationRoleColumn()
     await ensureIsOsisColumn()
+    await ensurePhoneColumn()
 
     const body = await request.json()
 

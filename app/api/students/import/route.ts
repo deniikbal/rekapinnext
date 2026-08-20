@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
       name: string
       nis?: string
       nisn?: string
+      phone?: string
       gender?: string
       pob?: string
       dob?: string
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
       name: string
       nis: string | null
       nisn: string | null
+      phone: string | null
       gender: string | null
       pob: string | null
       dob: string | null
@@ -67,6 +69,7 @@ export async function POST(request: NextRequest) {
         name,
         nis: student.nis ? String(student.nis).trim() : null,
         nisn: student.nisn ? String(student.nisn).trim() : null,
+        phone: student.phone ? String(student.phone).trim() : null,
         gender: student.gender || null,
         pob: student.pob ? String(student.pob).trim() : null,
         dob: student.dob
@@ -85,11 +88,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const cols = 9
+    const cols = 10
     const placeholders = validStudents
       .map((_, i) => {
         const o = i * cols
-        return `($${o + 1},$${o + 2},$${o + 3},$${o + 4},$${o + 5},$${o + 6},$${o + 7},$${o + 8},$${o + 9},'aktif')`
+        return `($${o + 1},$${o + 2},$${o + 3},$${o + 4},$${o + 5},$${o + 6},$${o + 7},$${o + 8},$${o + 9},$${o + 10},'aktif')`
       })
       .join(",")
 
@@ -97,6 +100,7 @@ export async function POST(request: NextRequest) {
       s.name,
       s.nis,
       s.nisn,
+      s.phone,
       s.gender,
       s.pob,
       s.dob,
@@ -106,7 +110,7 @@ export async function POST(request: NextRequest) {
     ])
 
     const result = await pool.query(
-      `INSERT INTO students (name, nis, nisn, gender, pob, dob, classroom_id, is_chief, organization_role, status)
+      `INSERT INTO students (name, nis, nisn, phone, gender, pob, dob, classroom_id, is_chief, organization_role, status)
        VALUES ${placeholders}
        RETURNING id, name`,
       values

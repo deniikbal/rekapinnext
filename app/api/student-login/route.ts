@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
           s.id,
           s.name,
           s.nis,
+          s.phone,
           s.photo,
           s.classroom_id,
           s.is_chief,

@@ -167,6 +167,11 @@ const bkNavigation = [
     href: "/dashboard/data-perjanjian",
     icon: ShieldCheckIcon,
   },
+  {
+    title: "Surat Perjanjian",
+    href: "/dashboard/surat-perjanjian",
+    icon: FileTextIcon,
+  },
 ]
 
 const adminNavigation = [
@@ -179,11 +184,6 @@ const adminNavigation = [
     title: "Absensi Kegiatan",
     href: "/dashboard/activities",
     icon: FlagIcon,
-  },
-  {
-    title: "Surat Perjanjian",
-    href: "/dashboard/surat-perjanjian",
-    icon: FileTextIcon,
   },
   {
     title: "Log Aktivitas",

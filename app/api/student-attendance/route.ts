@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { mkdir, writeFile } from "fs/promises"
+import path from "path"
 import { pool } from "@/lib/server/db"
 
 import { getHolidayInfo } from "@/lib/server/holidays"
@@ -16,10 +18,27 @@ export async function POST(request: NextRequest) {
   const client = await pool.connect()
 
   try {
-    const body = await request.json()
-    const studentId = Number(body.student_id)
-    const latitude = Number(body.latitude)
-    const longitude = Number(body.longitude)
+    // Support FormData (dengan foto) dan JSON (tanpa foto)
+    let studentId: number
+    let latitude: number
+    let longitude: number
+    let photoFile: File | null = null
+
+    const contentType = request.headers.get("content-type") || ""
+    if (contentType.includes("multipart/form-data")) {
+      const form = await request.formData()
+      studentId = Number(form.get("student_id"))
+      latitude = Number(form.get("latitude"))
+      longitude = Number(form.get("longitude"))
+      const photo = form.get("photo")
+      if (photo instanceof File && photo.size > 0) photoFile = photo
+    } else {
+      const body = await request.json()
+      studentId = Number(body.student_id)
+      latitude = Number(body.latitude)
+      longitude = Number(body.longitude)
+    }
+
     const today = getJakartaDate()
 
     if (!studentId || Number.isNaN(studentId)) {
@@ -32,6 +51,13 @@ export async function POST(request: NextRequest) {
     if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
       return NextResponse.json(
         { error: "Lokasi GPS wajib diizinkan sebelum absen" },
+        { status: 400 }
+      )
+    }
+
+    if (photoFile && photoFile.size > 5 * 1024 * 1024) {
+      return NextResponse.json(
+        { error: "Ukuran foto maksimal 5MB" },
         { status: 400 }
       )
     }
@@ -97,6 +123,22 @@ export async function POST(request: NextRequest) {
 
     const lateMinutes = getLateMinutes(settings?.deadline_time)
 
+    // Simpan foto selfie (jika ada) SEBELUM transaksi DB
+    let photoUrl: string | null = null
+    if (photoFile) {
+      try {
+        const buffer = Buffer.from(await photoFile.arrayBuffer())
+        const uploadDir = path.join(process.cwd(), "public", "uploads", "student-attendance")
+        await mkdir(uploadDir, { recursive: true })
+        const fileName = `${studentId}_${Date.now()}.jpg`
+        await writeFile(path.join(uploadDir, fileName), buffer)
+        photoUrl = `/uploads/student-attendance/${fileName}`
+      } catch (photoErr) {
+        console.error("Gagal simpan foto absensi:", photoErr)
+        // Foto gagal → tetap lanjut absen tanpa foto
+      }
+    }
+
     await client.query("BEGIN")
 
     const existing = await client.query(
@@ -123,6 +165,7 @@ export async function POST(request: NextRequest) {
             late_minutes = $1,
             latitude = $2,
             longitude = $3,
+            photo_url = COALESCE($6, photo_url),
             updated_at = now()
           WHERE id = $4
           RETURNING
@@ -132,18 +175,19 @@ export async function POST(request: NextRequest) {
             late_minutes,
             latitude,
             longitude,
+            photo_url,
             created_at,
             updated_at,
             to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
         `,
-        [lateMinutes, String(latitude), String(longitude), existing.rows[0].id]
+        [lateMinutes, String(latitude), String(longitude), existing.rows[0].id, photoUrl]
       )
     } else {
       try {
         result = await client.query(
           `
-            INSERT INTO attendance (student_id, date, status, late_minutes, latitude, longitude, created_at, updated_at)
-            VALUES ($1, timezone('UTC', now()), 'hadir', $2, $3, $4, now(), now())
+            INSERT INTO attendance (student_id, date, status, late_minutes, latitude, longitude, photo_url, created_at, updated_at)
+            VALUES ($1, timezone('UTC', now()), 'hadir', $2, $3, $4, $5, now(), now())
             RETURNING
               id,
               status,
@@ -151,11 +195,12 @@ export async function POST(request: NextRequest) {
               late_minutes,
               latitude,
               longitude,
+              photo_url,
               created_at,
               updated_at,
               to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
           `,
-          [studentId, lateMinutes, String(latitude), String(longitude)]
+          [studentId, lateMinutes, String(latitude), String(longitude), photoUrl]
         )
       } catch (insertErr) {
         if (

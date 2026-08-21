@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import dynamic from "next/dynamic"
 import Image from "next/image"
 import { toast } from "sonner"
@@ -188,6 +188,7 @@ export default function StudentRootPage() {
     latitude: number
     longitude: number
   } | null>(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
 
   const initials = useMemo(() => {
     if (!portal?.student.name) return "SP"
@@ -310,19 +311,28 @@ export default function StudentRootPage() {
       return
     }
 
+    // Buka modal kamera selfie — submit lanjut di handlePhotoConfirm
+    setCameraOpen(true)
+  }
+
+  async function handlePhotoConfirm(photoBlob: Blob | null) {
+    setCameraOpen(false)
+    if (!portal || !verifiedPosition) return
+
     setIsCheckingIn(true)
     setError("")
     setMessage("")
 
     try {
+      const form = new FormData()
+      form.append("student_id", String(portal.student.id))
+      form.append("latitude", String(verifiedPosition.latitude))
+      form.append("longitude", String(verifiedPosition.longitude))
+      if (photoBlob) form.append("photo", photoBlob, "selfie.jpg")
+
       const response = await fetch("/api/student-attendance", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_id: portal.student.id,
-          latitude: verifiedPosition.latitude,
-          longitude: verifiedPosition.longitude,
-        }),
+        body: form,
       })
       const data = await response.json()
 
@@ -393,6 +403,14 @@ export default function StudentRootPage() {
           />
         )}
       </div>
+
+      {portal ? (
+        <SelfieCameraModal
+          open={cameraOpen}
+          onConfirm={handlePhotoConfirm}
+          onCancel={() => setCameraOpen(false)}
+        />
+      ) : null}
     </main>
   )
 }
@@ -3849,4 +3867,193 @@ function addMonths(month: string, delta: number) {
   const nextYear = date.getFullYear()
   const nextMonth = String(date.getMonth() + 1).padStart(2, "0")
   return `${nextYear}-${nextMonth}`
+}
+
+// ─── Selfie Camera Modal (absen pakai wajah) ──────────────────────
+function SelfieCameraModal({
+  open,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean
+  onConfirm: (photoBlob: Blob | null) => void
+  onCancel: () => void
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const [captured, setCaptured] = useState<{ blob: Blob; url: string } | null>(null)
+  const [camError, setCamError] = useState("")
+  const [starting, setStarting] = useState(false)
+
+  useEffect(() => {
+    if (!open) {
+      // cleanup saat tutup
+      if (streamRef.current) {
+        for (const track of streamRef.current.getTracks()) track.stop()
+        streamRef.current = null
+      }
+      setCaptured((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url)
+        return null
+      })
+      setCamError("")
+      return
+    }
+
+    let cancelled = false
+    async function startCamera() {
+      setStarting(true)
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } },
+          audio: false,
+        })
+        if (cancelled) {
+          for (const track of stream.getTracks()) track.stop()
+          return
+        }
+        streamRef.current = stream
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          await videoRef.current.play().catch(() => {})
+        }
+      } catch {
+        setCamError("Tidak bisa membuka kamera. Izinkan akses kamera di browser Anda.")
+      } finally {
+        setStarting(false)
+      }
+    }
+    void startCamera()
+
+    return () => {
+      cancelled = true
+    }
+  }, [open])
+
+  function capture() {
+    const video = videoRef.current
+    if (!video || !video.videoWidth) return
+    const canvas = document.createElement("canvas")
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+    // Mirror horizontal agar sesuai preview selfie
+    ctx.translate(canvas.width, 0)
+    ctx.scale(-1, 1)
+    ctx.drawImage(video, 0, 0)
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return
+        setCaptured((prev) => {
+          if (prev) URL.revokeObjectURL(prev.url)
+          return { blob, url: URL.createObjectURL(blob) }
+        })
+      },
+      "image/jpeg",
+      0.85
+    )
+    // stop kamera setelah foto
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) track.stop()
+      streamRef.current = null
+    }
+  }
+
+  function retake() {
+    setCaptured((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url)
+      return null
+    })
+    // restart kamera
+    ;(async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } },
+          audio: false,
+        })
+        streamRef.current = stream
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          await videoRef.current.play().catch(() => {})
+        }
+      } catch {
+        setCamError("Tidak bisa membuka kamera.")
+      }
+    })()
+  }
+
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-black/95">
+      <div className="flex items-center justify-between px-5 py-4">
+        <p className="text-sm font-bold text-white">
+          {captured ? "Foto Siap" : "Foto Wajah untuk Absen"}
+        </p>
+        <button onClick={onCancel} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white">
+          Batal
+        </button>
+      </div>
+
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-5">
+        {/* Frame oval guide */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="h-[55%] aspect-[3/4] rounded-[50%] border-2 border-dashed border-white/40" />
+        </div>
+
+        {camError ? (
+          <div className="max-w-xs rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-center">
+            <p className="text-sm font-semibold text-destructive">{camError}</p>
+            <button onClick={onCancel} className="mt-3 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground">
+              Tutup
+            </button>
+          </div>
+        ) : captured ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={captured.url} alt="Selfie absensi" className="max-h-[70vh] rounded-xl object-contain" />
+        ) : (
+          <video ref={videoRef} playsInline muted className="max-h-[70vh] scale-x-[-1] rounded-xl object-cover" />
+        )}
+      </div>
+
+      <div className="space-y-2.5 px-6 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+        {!camError && !captured ? (
+          <>
+            <p className="text-center text-[11px] font-medium text-white/70">
+              Posisikan wajah di dalam garis, lalu ketuk tombol kamera
+            </p>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={capture}
+                disabled={starting}
+                className="flex size-18 items-center justify-center rounded-full border-4 border-white/80 bg-white/20 active:scale-95 disabled:opacity-50"
+                aria-label="Ambil foto"
+              >
+                <span className="size-13 rounded-full bg-white" />
+              </button>
+            </div>
+          </>
+        ) : captured ? (
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={retake}
+              className="h-12 flex-1 rounded-lg border border-white/30 text-sm font-semibold text-white"
+            >
+              Ulangi
+            </button>
+            <button
+              type="button"
+              onClick={() => onConfirm(captured.blob)}
+              className="h-12 flex-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground"
+            >
+              Konfirmasi & Absen
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
 }

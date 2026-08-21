@@ -6,6 +6,7 @@ import Link from "next/link"
 import {
   AlertCircleIcon,
   ArrowDownIcon,
+  ArrowLeftIcon,
   ArrowUpIcon,
   BellIcon,
   CalendarDaysIcon,
@@ -1502,11 +1503,108 @@ type Category = { id: number; name: string }
 function TeacherKegiatanTab({ session }: { session: TeacherSession }) {
   const [items, setItems] = useState<{ id: number; name: string; activity_date: string; is_all_classes: boolean; stats: { hadir: number; total: number; belum: number } }[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeId, setActiveId] = useState<number | null>(null)
+  const [activeName, setActiveName] = useState("")
+  const [detail, setDetail] = useState<{ id: number; name: string; nis: string | null; status: string | null; photo_url: string | null; latitude: number | null; longitude: number | null; attendance_time: string | null }[]>([])
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [filter, setFilter] = useState<"all" | "hadir" | "belum">("all")
+  const [imgPreview, setImgPreview] = useState<string | null>(null)
+
   useEffect(() => {
     if (!session.classroom_id) { setLoading(false); return }
     fetch(`/api/guru-kegiatan?classroom_id=${session.classroom_id}`, { cache: "no-store" })
       .then((r) => r.json()).then((d) => setItems(d.activities || [])).catch(() => {}).finally(() => setLoading(false))
   }, [session.classroom_id])
+
+  async function openDetail(aid: number, name: string) {
+    setActiveId(aid)
+    setActiveName(name)
+    setDetailLoading(true)
+    setFilter("all")
+    try {
+      const r = await fetch(`/api/guru-kegiatan-detail?activity_id=${aid}&classroom_id=${session.classroom_id}`, { cache: "no-store" })
+      const d = await r.json()
+      setDetail(d.students || [])
+    } catch {} finally { setDetailLoading(false) }
+  }
+
+  function closeDetail() { setActiveId(null); setDetail([]); setFilter("all"); setImgPreview(null) }
+
+  const filtered = useMemo(() => {
+    if (filter === "hadir") return detail.filter((s) => s.status === "Hadir")
+    if (filter === "belum") return detail.filter((s) => s.status !== "Hadir")
+    return detail
+  }, [detail, filter])
+
+  const hadirCount = detail.filter((s) => s.status === "Hadir").length
+  const belumCount = detail.length - hadirCount
+
+  if (imgPreview) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-black" onClick={() => setImgPreview(null)}>
+        <div className="flex items-center justify-between px-4 py-3">
+          <button onClick={() => setImgPreview(null)} className="text-sm font-medium text-white">Tutup</button>
+        </div>
+        <div className="flex flex-1 items-center justify-center px-4">
+          <img src={imgPreview} alt="Foto kehadiran" className="max-h-[80vh] max-w-full rounded-lg object-contain" />
+        </div>
+      </div>
+    )
+  }
+
+  if (activeId) {
+    return (
+      <div className="flex flex-col pb-4">
+        <div className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background px-5 py-3">
+          <button onClick={closeDetail} className="rounded-full p-1 hover:bg-muted"><ArrowLeftIcon className="size-5" /></button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">{activeName}</p>
+            <p className="text-[11px] text-muted-foreground">{session.classroom_name} · {hadirCount} hadir / {belumCount} belum</p>
+          </div>
+        </div>
+        <div className="flex gap-2 px-5 pt-3 pb-1">
+          {(["all", "hadir", "belum"] as const).map((f) => {
+            const label = f === "all" ? "Semua" : f === "hadir" ? "Hadir" : "Belum"
+            const count = f === "all" ? detail.length : f === "hadir" ? hadirCount : belumCount
+            return (
+              <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                {label} ({count})
+              </button>
+            )
+          })}
+        </div>
+        {detailLoading ? (
+          <div className="flex items-center justify-center py-12"><Loader2Icon className="size-6 animate-spin text-muted-foreground" /></div>
+        ) : !filtered.length ? (
+          <div className="py-12 text-center text-sm text-muted-foreground">Tidak ada data</div>
+        ) : (
+          <div className="divide-y px-5">
+            {filtered.map((s) => (
+              <div key={s.id} className="flex items-center gap-3 py-3">
+                <button onClick={() => s.photo_url && setImgPreview(s.photo_url)} className="size-10 shrink-0 overflow-hidden rounded-full bg-muted">
+                  {s.photo_url ? <img src={s.photo_url} alt="" className="size-full object-cover" /> : <div className="flex size-full items-center justify-center text-xs font-bold text-muted-foreground">{s.name.charAt(0)}</div>}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{s.name}</p>
+                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    {s.status === "Hadir" ? (
+                      <span className="text-emerald-600">✓ {s.attendance_time ? new Date(s.attendance_time).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                    ) : s.status ? (
+                      <span className="text-orange-500">{s.status}</span>
+                    ) : (
+                      <span className="text-destructive">Belum absen</span>
+                    )}
+                  </div>
+                </div>
+                {s.photo_url && <span className="text-[10px] text-primary">📷</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
   if (!session.classroom_id) return <div className="p-6 text-center text-sm text-muted-foreground">Belum ada kelas wali</div>
   if (loading) return <div className="flex items-center justify-center py-16"><Loader2Icon className="size-6 animate-spin text-muted-foreground" /></div>
   if (!items.length) return <div className="p-6 text-center"><CalendarCheckIcon className="mx-auto size-10 text-muted-foreground/40" /><p className="mt-3 text-sm font-semibold">Belum ada kegiatan</p><p className="text-xs text-muted-foreground">Kegiatan untuk kelas {session.classroom_name} akan muncul di sini</p></div>
@@ -1514,7 +1612,7 @@ function TeacherKegiatanTab({ session }: { session: TeacherSession }) {
     <div className="flex flex-col gap-4 p-5">
       <div className="flex items-center gap-2"><CalendarCheckIcon className="size-5 text-primary" /><h2 className="text-base font-bold">Kegiatan Kelas {session.classroom_name}</h2></div>
       {items.map((a) => (
-        <div key={a.id} className="rounded-xl border bg-card p-4">
+        <button key={a.id} onClick={() => openDetail(a.id, a.name)} className="rounded-xl border bg-card p-4 text-left transition active:scale-[0.98]">
           <p className="text-sm font-semibold">{a.name}</p>
           <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><ClockIcon className="size-3" /> {new Date(a.activity_date + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -1523,8 +1621,8 @@ function TeacherKegiatanTab({ session }: { session: TeacherSession }) {
             <div className="rounded-lg bg-blue-500/10 py-2"><p className="text-lg font-bold text-blue-600">{a.stats.total}</p><p className="text-[10px] text-blue-600/70">Total</p></div>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${a.stats.total ? Math.round((a.stats.hadir / a.stats.total) * 100) : 0}%` }} /></div>
-          <p className="mt-1 text-right text-[11px] text-muted-foreground">{a.stats.total ? Math.round((a.stats.hadir / a.stats.total) * 100) : 0}% hadir</p>
-        </div>
+          <p className="mt-1 text-right text-[11px] text-muted-foreground">{a.stats.total ? Math.round((a.stats.hadir / a.stats.total) * 100) : 0}% hadir · Ketuk untuk detail →</p>
+        </button>
       ))}
     </div>
   )

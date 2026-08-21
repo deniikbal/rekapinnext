@@ -9,6 +9,7 @@ import {
   ArrowUpIcon,
   BellIcon,
   CalendarDaysIcon,
+  CalendarCheckIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
   ClockIcon,
@@ -96,7 +97,7 @@ type StudentStatus = {
   attendance_time: string | null
 }
 
-type TeacherTab = "home" | "rekap" | "poin" | "cbt" | "profile"
+type TeacherTab = "home" | "rekap" | "kegiatan" | "poin" | "cbt" | "profile"
 
 type Status = "hadir" | "sakit" | "izin" | "alfa"
 
@@ -374,6 +375,7 @@ function TeacherPortal({
       <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background pb-20 sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:rounded-[2.5rem] sm:border sm:shadow-2xl sm:shadow-foreground/10">
         {activeTab === "home" && <TeacherHomeTab session={session} />}
         {activeTab === "rekap" && <TeacherRekapTab session={session} />}
+        {activeTab === "kegiatan" && <TeacherKegiatanTab session={session} />}
         {activeTab === "poin" && <TeacherPoinTab session={session} />}
         {activeTab === "cbt" && <TeacherCbtTab session={session} />}
         {activeTab === "profile" && (
@@ -386,6 +388,7 @@ function TeacherPortal({
               [
                 { key: "home", label: "Beranda", icon: HomeIcon },
                 { key: "rekap", label: "Rekap", icon: HistoryIcon },
+                { key: "kegiatan", label: "Kegiatan", icon: CalendarCheckIcon },
                 { key: "poin", label: "Poin", icon: SparklesIcon },
                 { key: "cbt", label: "CBT", icon: KeyRoundIcon },
                 { key: "profile", label: "Profil", icon: UserIcon },
@@ -1495,6 +1498,37 @@ type RewardType = {
 }
 
 type Category = { id: number; name: string }
+
+function TeacherKegiatanTab({ session }: { session: TeacherSession }) {
+  const [items, setItems] = useState<{ id: number; name: string; activity_date: string; is_all_classes: boolean; stats: { hadir: number; total: number; belum: number } }[]>([])
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    if (!session.classroom_id) { setLoading(false); return }
+    fetch(`/api/guru-kegiatan?classroom_id=${session.classroom_id}`, { cache: "no-store" })
+      .then((r) => r.json()).then((d) => setItems(d.activities || [])).catch(() => {}).finally(() => setLoading(false))
+  }, [session.classroom_id])
+  if (!session.classroom_id) return <div className="p-6 text-center text-sm text-muted-foreground">Belum ada kelas wali</div>
+  if (loading) return <div className="flex items-center justify-center py-16"><Loader2Icon className="size-6 animate-spin text-muted-foreground" /></div>
+  if (!items.length) return <div className="p-6 text-center"><CalendarCheckIcon className="mx-auto size-10 text-muted-foreground/40" /><p className="mt-3 text-sm font-semibold">Belum ada kegiatan</p><p className="text-xs text-muted-foreground">Kegiatan untuk kelas {session.classroom_name} akan muncul di sini</p></div>
+  return (
+    <div className="flex flex-col gap-4 p-5">
+      <div className="flex items-center gap-2"><CalendarCheckIcon className="size-5 text-primary" /><h2 className="text-base font-bold">Kegiatan Kelas {session.classroom_name}</h2></div>
+      {items.map((a) => (
+        <div key={a.id} className="rounded-xl border bg-card p-4">
+          <p className="text-sm font-semibold">{a.name}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><ClockIcon className="size-3" /> {new Date(a.activity_date + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-emerald-500/10 py-2"><p className="text-lg font-bold text-emerald-600">{a.stats.hadir}</p><p className="text-[10px] text-emerald-600/70">Hadir</p></div>
+            <div className="rounded-lg bg-orange-500/10 py-2"><p className="text-lg font-bold text-orange-600">{a.stats.belum}</p><p className="text-[10px] text-orange-600/70">Belum</p></div>
+            <div className="rounded-lg bg-blue-500/10 py-2"><p className="text-lg font-bold text-blue-600">{a.stats.total}</p><p className="text-[10px] text-blue-600/70">Total</p></div>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${a.stats.total ? Math.round((a.stats.hadir / a.stats.total) * 100) : 0}%` }} /></div>
+          <p className="mt-1 text-right text-[11px] text-muted-foreground">{a.stats.total ? Math.round((a.stats.hadir / a.stats.total) * 100) : 0}% hadir</p>
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function TeacherPoinTab({ session }: { session: TeacherSession }) {
   const [data, setData] = useState<PointRow[]>([])

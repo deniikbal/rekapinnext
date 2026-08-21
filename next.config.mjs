@@ -5,6 +5,12 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Halaman utama (portal siswa) butuh login & sering berubah —
+        // jangan biarkan CDN meng-cache HTML-nya (mencegah versi lama tertahan 1 tahun).
+        source: "/",
+        headers: [{ key: "Cache-Control", value: "no-store" }],
+      },
+      {
         // Halaman dashboard butuh login & sering berubah — jangan biarkan
         // CDN meng-cache HTML-nya (mencegah versi lama tertahan 1 tahun).
         source: "/dashboard/:path*",

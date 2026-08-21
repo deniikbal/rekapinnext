@@ -259,7 +259,8 @@ export async function PUT(request: NextRequest) {
     const subject = body.subject
       ? normalizeSubject(String(body.subject))
       : undefined
-    const sortOrder = body.sort_order !== undefined ? Number(body.sort_order) : undefined
+    const sortOrder =
+      body.sort_order !== undefined ? Number(body.sort_order) : undefined
 
     if (!id) {
       return NextResponse.json(
@@ -292,10 +293,9 @@ export async function PUT(request: NextRequest) {
         [classroom_id, teacherId, day_of_week, id]
       )
       if (conflict.rowCount) {
-        const t = await pool.query(
-          `SELECT nama FROM teachers WHERE id = $1`,
-          [teacherId]
-        )
+        const t = await pool.query(`SELECT nama FROM teachers WHERE id = $1`, [
+          teacherId,
+        ])
         return NextResponse.json(
           {
             error: `${t.rows[0]?.nama || "Guru"} sudah dijadwalkan di hari yang sama.`,

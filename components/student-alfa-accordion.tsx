@@ -99,9 +99,7 @@ export function StudentAlfaAccordion() {
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <CardTitle>Siswa Alfa</CardTitle>
-          <CardDescription>
-            Siswa dengan absen alfa bulan ini.
-          </CardDescription>
+          <CardDescription>Siswa dengan absen alfa bulan ini.</CardDescription>
         </div>
         <NativeSelect
           value={month}

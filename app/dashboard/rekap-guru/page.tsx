@@ -421,8 +421,12 @@ export default function RekapGuruPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
-  const [guruSort, setGuruSort] = useState<"rate-asc" | "rate-desc" | "name" | "absen">("rate-asc")
-  const [guruPerfFilter, setGuruPerfFilter] = useState<"all" | "baik" | "cukup" | "perlu">("all")
+  const [guruSort, setGuruSort] = useState<
+    "rate-asc" | "rate-desc" | "name" | "absen"
+  >("rate-asc")
+  const [guruPerfFilter, setGuruPerfFilter] = useState<
+    "all" | "baik" | "cukup" | "perlu"
+  >("all")
   const [guruPage, setGuruPage] = useState(1)
   const [guruPageSize, setGuruPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
@@ -550,16 +554,15 @@ export default function RekapGuruPage() {
     enabled: activeTab === "jadwal",
   })
 
-  const { data: pendingData, isLoading: pendingLoading } = useQuery<
-    PendingResponse | null
-  >({
-    queryKey: ["guru-rekap-pending", pendingDate],
-    queryFn: () =>
-      fetch(
-        `/api/guru-rekap/pending?date=${pendingDate}`
-      ).then((r) => (r.ok ? r.json() : null)),
-    enabled: activeTab === "belum",
-  })
+  const { data: pendingData, isLoading: pendingLoading } =
+    useQuery<PendingResponse | null>({
+      queryKey: ["guru-rekap-pending", pendingDate],
+      queryFn: () =>
+        fetch(`/api/guru-rekap/pending?date=${pendingDate}`).then((r) =>
+          r.ok ? r.json() : null
+        ),
+      enabled: activeTab === "belum",
+    })
 
   // ── Derived: totals ──
   function computeTotals(d: RekapResponse | null | undefined) {
@@ -649,8 +652,7 @@ export default function RekapGuruPage() {
   const safePage = Math.min(page, totalPages)
   const pageRange = buildPageRange(safePage, totalPages)
   const paginatedEntries = useMemo(
-    () =>
-      flatEntries.slice((safePage - 1) * pageSize, safePage * pageSize),
+    () => flatEntries.slice((safePage - 1) * pageSize, safePage * pageSize),
     [flatEntries, safePage, pageSize]
   )
   const paginationFrom =
@@ -695,10 +697,7 @@ export default function RekapGuruPage() {
     setPreset(p)
   }
 
-  function handleRekapDateChange(
-    kind: "start" | "end",
-    value: string
-  ) {
+  function handleRekapDateChange(kind: "start" | "end", value: string) {
     setPage(1)
     if (kind === "start") setStartDate(value)
     else setEndDate(value)
@@ -759,7 +758,9 @@ export default function RekapGuruPage() {
     } else if (guruSort === "absen") {
       sorted.sort(
         (a, b) =>
-          b.tidak_hadir - a.tidak_hadir || a.rate - b.rate || a.teacher_name.localeCompare(b.teacher_name, "id")
+          b.tidak_hadir - a.tidak_hadir ||
+          a.rate - b.rate ||
+          a.teacher_name.localeCompare(b.teacher_name, "id")
       )
     } else {
       sorted.sort((a, b) => a.teacher_name.localeCompare(b.teacher_name, "id"))
@@ -782,9 +783,7 @@ export default function RekapGuruPage() {
     [filteredTeachers, guruSafePage, guruPageSize]
   )
   const guruPaginationFrom =
-    filteredTeachers.length === 0
-      ? 0
-      : (guruSafePage - 1) * guruPageSize + 1
+    filteredTeachers.length === 0 ? 0 : (guruSafePage - 1) * guruPageSize + 1
   const guruPaginationTo = Math.min(
     guruSafePage * guruPageSize,
     filteredTeachers.length
@@ -802,9 +801,7 @@ export default function RekapGuruPage() {
     setGuruPage(1)
   }
 
-  function handleGuruPerfFilter(
-    next: "all" | "baik" | "cukup" | "perlu"
-  ) {
+  function handleGuruPerfFilter(next: "all" | "baik" | "cukup" | "perlu") {
     setGuruPerfFilter(next)
     setGuruPage(1)
   }
@@ -1015,7 +1012,9 @@ export default function RekapGuruPage() {
     )
     const totalPending = totalScheduled - totalAttended
     const completionRate =
-      totalScheduled > 0 ? Math.round((totalAttended / totalScheduled) * 100) : 0
+      totalScheduled > 0
+        ? Math.round((totalAttended / totalScheduled) * 100)
+        : 0
     const pendingClassrooms = pendingData.classrooms.filter(
       (c) => c.pending.length > 0
     )
@@ -1307,48 +1306,68 @@ export default function RekapGuruPage() {
           {activeTab === "jadwal" && (
             <section className="flex flex-col gap-4">
               {/* Progress ringkasan */}
-              {!sLoading && sData && sData.all && selectedClassroom === "all" && (
-                <div className="rounded-sm border bg-card px-3 py-2.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex size-6 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        {scheduleSummary.filledClassrooms.length}/{scheduleSummary.totalClassrooms}
-                      </span>
-                      <span className="font-medium text-foreground">
-                        Kelengkapan Jadwal {DAYS[scheduleDay]}
-                      </span>
-                      <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        {scheduleSummary.totalClassrooms > 0
-                          ? Math.round((scheduleSummary.filledClassrooms.length / scheduleSummary.totalClassrooms) * 100)
-                          : 0}%
+              {!sLoading &&
+                sData &&
+                sData.all &&
+                selectedClassroom === "all" && (
+                  <div className="rounded-sm border bg-card px-3 py-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex size-6 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          {scheduleSummary.filledClassrooms.length}/
+                          {scheduleSummary.totalClassrooms}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          Kelengkapan Jadwal {DAYS[scheduleDay]}
+                        </span>
+                        <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          {scheduleSummary.totalClassrooms > 0
+                            ? Math.round(
+                                (scheduleSummary.filledClassrooms.length /
+                                  scheduleSummary.totalClassrooms) *
+                                  100
+                              )
+                            : 0}
+                          %
+                        </span>
+                      </div>
+                      <span
+                        className={cn(
+                          "font-medium",
+                          scheduleSummary.emptyClassrooms.length > 0
+                            ? "text-amber-600 dark:text-amber-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        )}
+                      >
+                        {scheduleSummary.emptyClassrooms.length > 0
+                          ? `${scheduleSummary.emptyClassrooms.length} kelas belum isi`
+                          : "Semua kelas terisi"}
                       </span>
                     </div>
-                    <span className={cn(
-                      "font-medium",
-                      scheduleSummary.emptyClassrooms.length > 0
-                        ? "text-amber-600 dark:text-amber-400"
-                        : "text-emerald-600 dark:text-emerald-400"
-                    )}>
-                      {scheduleSummary.emptyClassrooms.length > 0
-                        ? `${scheduleSummary.emptyClassrooms.length} kelas belum isi`
-                        : "Semua kelas terisi"}
-                    </span>
+                    {scheduleSummary.emptyClassrooms.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1 border-t pt-2 text-[11px]">
+                        <span className="font-medium text-muted-foreground">
+                          Belum isi:
+                        </span>
+                        {scheduleSummary.emptyClassrooms.map((c) => (
+                          <span
+                            key={c.id}
+                            className="rounded-sm bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300"
+                          >
+                            {c.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  {scheduleSummary.emptyClassrooms.length > 0 && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1 border-t pt-2 text-[11px]">
-                      <span className="font-medium text-muted-foreground">Belum isi:</span>
-                      {scheduleSummary.emptyClassrooms.map((c) => (
-                        <span key={c.id} className="rounded-sm bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">{c.name}</span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+                )}
               <div>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold">Jadwal Mengajar</h2>
                   {scheduleTeacherCount > 0 && (
-                    <span className="text-xs text-muted-foreground">{formatNumber(scheduleTeacherCount)} entri</span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatNumber(scheduleTeacherCount)} entri
+                    </span>
                   )}
                 </div>
                 <div className="mb-3 flex gap-1">
@@ -1375,9 +1394,14 @@ export default function RekapGuruPage() {
                 ) : (
                   <div className="divide-y rounded-sm border">
                     {schedules.map((cls) => (
-                      <div key={cls.id} className="px-3 py-2.5 hover:bg-muted/30">
+                      <div
+                        key={cls.id}
+                        className="px-3 py-2.5 hover:bg-muted/30"
+                      >
                         <div className="mb-2 flex items-center gap-2">
-                          <span className="text-sm font-semibold">{cls.name}</span>
+                          <span className="text-sm font-semibold">
+                            {cls.name}
+                          </span>
                           <span className="rounded-sm bg-muted px-1.5 py-0 text-[10px] font-medium text-muted-foreground">
                             {cls.entries.length} guru
                           </span>
@@ -1388,7 +1412,9 @@ export default function RekapGuruPage() {
                               key={e.id}
                               className="group flex items-center gap-1.5 rounded-sm border bg-muted/20 px-2 py-1 text-xs"
                             >
-                              <span className="font-medium">{e.teacher_name}</span>
+                              <span className="font-medium">
+                                {e.teacher_name}
+                              </span>
                               <span className="text-muted-foreground">
                                 {e.subject ? `(${e.subject})` : "(—)"}
                               </span>
@@ -1433,23 +1459,25 @@ export default function RekapGuruPage() {
                     </span>
                   )}
                 </div>
-                {!pendingLoading && pendingData && pendingSummary.totalScheduled > 0 && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-medium text-foreground">
-                      {pendingSummary.completionRate}%
-                    </span>
-                    <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-attendance-present transition-all"
-                        style={{ width: `${pendingSummary.completionRate}%` }}
-                      />
+                {!pendingLoading &&
+                  pendingData &&
+                  pendingSummary.totalScheduled > 0 && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-medium text-foreground">
+                        {pendingSummary.completionRate}%
+                      </span>
+                      <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-attendance-present transition-all"
+                          style={{ width: `${pendingSummary.completionRate}%` }}
+                        />
+                      </div>
+                      <span className="text-muted-foreground">
+                        {formatNumber(pendingSummary.totalAttended)}/
+                        {formatNumber(pendingSummary.totalScheduled)} guru
+                      </span>
                     </div>
-                    <span className="text-muted-foreground">
-                      {formatNumber(pendingSummary.totalAttended)}/
-                      {formatNumber(pendingSummary.totalScheduled)} guru
-                    </span>
-                  </div>
-                )}
+                  )}
                 {!pendingLoading &&
                   pendingData &&
                   pendingSummary.totalPending > 0 && (
@@ -1492,9 +1520,9 @@ export default function RekapGuruPage() {
                       <div className="flex items-start justify-between">
                         <div className="min-w-0">
                           <p className="text-[11px] font-medium text-muted-foreground">
-            Total Guru
+                            Total Guru
                           </p>
-                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight">
+                          <p className="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">
                             {formatNumber(pendingSummary.totalScheduled)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1512,7 +1540,7 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Sudah Absen
                           </p>
-                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight text-attendance-present">
+                          <p className="mt-0.5 text-2xl leading-tight font-semibold text-attendance-present tabular-nums">
                             {formatNumber(pendingSummary.totalAttended)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1530,7 +1558,7 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Belum Absen
                           </p>
-                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight text-destructive">
+                          <p className="mt-0.5 text-2xl leading-tight font-semibold text-destructive tabular-nums">
                             {formatNumber(pendingSummary.totalPending)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1548,11 +1576,12 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Kelas Lengkap
                           </p>
-                          <p className="mt-0.5 text-2xl font-semibold tabular-nums leading-tight">
+                          <p className="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">
                             {formatNumber(pendingSummary.completedClassrooms)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
-                            dari {formatNumber(pendingData.classrooms.length)} kelas
+                            dari {formatNumber(pendingData.classrooms.length)}{" "}
+                            kelas
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center justify-center rounded-sm bg-primary/10 p-2">
@@ -1565,10 +1594,13 @@ export default function RekapGuruPage() {
                   {/* Detail per kelas */}
                   <div>
                     <div className="mb-3">
-                      <h2 className="text-sm font-semibold">Kelas Belum Absen</h2>
+                      <h2 className="text-sm font-semibold">
+                        Kelas Belum Absen
+                      </h2>
                       <p className="text-xs text-muted-foreground">
                         {pendingSummary.pendingClassrooms.length} kelas ·{" "}
-                        {formatNumber(pendingSummary.totalPending)} guru belum diabsen
+                        {formatNumber(pendingSummary.totalPending)} guru belum
+                        diabsen
                       </p>
                     </div>
                     <div className="space-y-2">
@@ -1583,7 +1615,8 @@ export default function RekapGuruPage() {
                                 {cls.classroom_name}
                               </span>
                               <span className="rounded-sm bg-muted px-1.5 py-0 text-[10px] font-medium text-muted-foreground">
-                                {cls.pending.length} belum · {cls.total_attended} sudah
+                                {cls.pending.length} belum ·{" "}
+                                {cls.total_attended} sudah
                               </span>
                             </div>
                             <span
@@ -1596,7 +1629,8 @@ export default function RekapGuruPage() {
                             >
                               {cls.total_scheduled > 0
                                 ? Math.round(
-                                    (cls.total_attended / cls.total_scheduled) * 100
+                                    (cls.total_attended / cls.total_scheduled) *
+                                      100
                                   )
                                 : 0}
                               %
@@ -1608,7 +1642,9 @@ export default function RekapGuruPage() {
                                 key={t.teacher_id}
                                 className="flex items-center gap-1.5 rounded-sm border bg-destructive/5 px-2 py-1 text-xs"
                               >
-                                <span className="font-medium">{t.teacher_name}</span>
+                                <span className="font-medium">
+                                  {t.teacher_name}
+                                </span>
                                 <span className="text-muted-foreground">
                                   {t.subject ? `(${t.subject})` : "(—)"}
                                 </span>
@@ -1675,11 +1711,13 @@ export default function RekapGuruPage() {
                         Cari
                       </span>
                       <div className="relative">
-                        <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                         <Input
                           placeholder="Cari guru atau kelas..."
                           value={search}
-                          onChange={(e) => handleRekapSearchChange(e.target.value)}
+                          onChange={(e) =>
+                            handleRekapSearchChange(e.target.value)
+                          }
                           className="h-8 w-full bg-background pl-8 text-xs sm:w-52"
                         />
                       </div>
@@ -1711,46 +1749,78 @@ export default function RekapGuruPage() {
                 >
                   <div className="flex items-start justify-between">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-muted-foreground">Tingkat Kehadiran</p>
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        Tingkat Kehadiran
+                      </p>
                       {isLoading ? (
                         <Skeleton className="mt-1 h-7 w-14" />
                       ) : (
                         <div className="mt-0.5 flex items-baseline gap-1.5">
-                          <span className={cn("text-2xl font-semibold tabular-nums leading-tight", rateTone(attendanceRate))}>
+                          <span
+                            className={cn(
+                              "text-2xl leading-tight font-semibold tabular-nums",
+                              rateTone(attendanceRate)
+                            )}
+                          >
                             {attendanceRate}%
                           </span>
                           {showComparison && rateDiff !== 0 && (
-                            <span className={cn("inline-flex items-center gap-0.5 text-[11px] font-medium", rateDiff > 0 ? "text-attendance-present" : "text-destructive")}>
-                              {rateDiff > 0 ? <ArrowUpRightIcon className="size-3" /> : <ArrowDownRightIcon className="size-3" />}
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-0.5 text-[11px] font-medium",
+                                rateDiff > 0
+                                  ? "text-attendance-present"
+                                  : "text-destructive"
+                              )}
+                            >
+                              {rateDiff > 0 ? (
+                                <ArrowUpRightIcon className="size-3" />
+                              ) : (
+                                <ArrowDownRightIcon className="size-3" />
+                              )}
                               {Math.abs(rateDiff)}pp
                             </span>
                           )}
                         </div>
                       )}
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">{formatNumber(grandTotal)} rekam · semua</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        {formatNumber(grandTotal)} rekam · semua
+                      </p>
                     </div>
                     <div className="flex shrink-0 items-center justify-center rounded-sm bg-attendance-present/10 p-2">
                       <CheckCircle2Icon className="size-4 text-attendance-present" />
                     </div>
                   </div>
                   <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-attendance-present transition-all" style={{ width: `${attendanceRate}%` }} />
+                    <div
+                      className="h-full rounded-full bg-attendance-present transition-all"
+                      style={{ width: `${attendanceRate}%` }}
+                    />
                   </div>
                 </button>
 
-                {(Object.entries(STATUS) as [StatusKey, (typeof STATUS)[StatusKey]][]).map(([key, cfg]) => {
+                {(
+                  Object.entries(STATUS) as [
+                    StatusKey,
+                    (typeof STATUS)[StatusKey],
+                  ][]
+                ).map(([key, cfg]) => {
                   const Icon = cfg.icon
                   const val = totals[key]
                   const prevVal = prevTotals[key]
                   const diff = showComparison ? val - prevVal : 0
-                  const isImprovement = key === "tidak_hadir" ? diff < 0 : diff > 0
-                  const pct = grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0
+                  const isImprovement =
+                    key === "tidak_hadir" ? diff < 0 : diff > 0
+                  const pct =
+                    grandTotal > 0 ? Math.round((val / grandTotal) * 100) : 0
                   const active = statusFilter === key
                   return (
                     <button
                       key={key}
                       type="button"
-                      onClick={() => handleRekapStatusFilter(active ? "all" : key)}
+                      onClick={() =>
+                        handleRekapStatusFilter(active ? "all" : key)
+                      }
                       className={cn(
                         "rounded-sm border bg-card px-3 py-3 text-left transition-colors",
                         active
@@ -1760,30 +1830,61 @@ export default function RekapGuruPage() {
                     >
                       <div className="flex items-start justify-between">
                         <div className="min-w-0">
-                          <p className="text-[11px] font-medium text-muted-foreground">{cfg.label}</p>
+                          <p className="text-[11px] font-medium text-muted-foreground">
+                            {cfg.label}
+                          </p>
                           {isLoading ? (
                             <Skeleton className="mt-1 h-7 w-12" />
                           ) : (
                             <div className="mt-0.5 flex items-baseline gap-1.5">
-                              <span className={cn("text-2xl font-semibold tabular-nums leading-tight", active && cfg.color)}>
+                              <span
+                                className={cn(
+                                  "text-2xl leading-tight font-semibold tabular-nums",
+                                  active && cfg.color
+                                )}
+                              >
                                 {formatNumber(val)}
                               </span>
                               {showComparison && diff !== 0 && (
-                                <span className={cn("inline-flex items-center gap-0.5 text-[11px] font-medium", isImprovement ? "text-attendance-present" : "text-destructive")}>
-                                  {diff > 0 ? <ArrowUpRightIcon className="size-3" /> : <ArrowDownRightIcon className="size-3" />}
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-0.5 text-[11px] font-medium",
+                                    isImprovement
+                                      ? "text-attendance-present"
+                                      : "text-destructive"
+                                  )}
+                                >
+                                  {diff > 0 ? (
+                                    <ArrowUpRightIcon className="size-3" />
+                                  ) : (
+                                    <ArrowDownRightIcon className="size-3" />
+                                  )}
                                   {formatNumber(Math.abs(diff))}
                                 </span>
                               )}
                             </div>
                           )}
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">{pct}% · klik filter</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            {pct}% · klik filter
+                          </p>
                         </div>
-                        <div className={cn("flex shrink-0 items-center justify-center rounded-sm p-2", cfg.bg)}>
+                        <div
+                          className={cn(
+                            "flex shrink-0 items-center justify-center rounded-sm p-2",
+                            cfg.bg
+                          )}
+                        >
                           <Icon className={cn("size-4", cfg.color)} />
                         </div>
                       </div>
                       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                        <div className={cn("h-full rounded-full transition-all", cfg.solid)} style={{ width: `${pct}%` }} />
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all",
+                            cfg.solid
+                          )}
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                     </button>
                   )
@@ -1809,7 +1910,11 @@ export default function RekapGuruPage() {
                   <EmptyState
                     icon={CalendarCheckIcon}
                     title="Belum ada data rekap"
-                    description={search || statusFilter !== "all" ? "Tidak ada hasil yang cocok." : "Belum ada rekap kehadiran pada rentang tanggal ini."}
+                    description={
+                      search || statusFilter !== "all"
+                        ? "Tidak ada hasil yang cocok."
+                        : "Belum ada rekap kehadiran pada rentang tanggal ini."
+                    }
                   />
                 ) : (
                   <>
@@ -1817,11 +1922,17 @@ export default function RekapGuruPage() {
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
-                            <TableHead className="w-[80px] pl-3">Kelas</TableHead>
+                            <TableHead className="w-[80px] pl-3">
+                              Kelas
+                            </TableHead>
                             <TableHead>Guru</TableHead>
-                            <TableHead className="hidden w-[130px] lg:table-cell">Mapel</TableHead>
+                            <TableHead className="hidden w-[130px] lg:table-cell">
+                              Mapel
+                            </TableHead>
                             <TableHead className="w-[110px]">Status</TableHead>
-                            <TableHead className="hidden w-[130px] md:table-cell">Diisi</TableHead>
+                            <TableHead className="hidden w-[130px] md:table-cell">
+                              Diisi
+                            </TableHead>
                             <TableHead className="w-10 pr-3" />
                           </TableRow>
                         </TableHeader>
@@ -1832,7 +1943,9 @@ export default function RekapGuruPage() {
                                 <TableCell colSpan={6} className="py-2 pl-3">
                                   <div className="flex items-center gap-2">
                                     <CalendarDaysIcon className="size-3.5 text-muted-foreground" />
-                                    <span className="text-xs font-semibold">{formatDate(group.date)}</span>
+                                    <span className="text-xs font-semibold">
+                                      {formatDate(group.date)}
+                                    </span>
                                     <span className="rounded-sm bg-muted px-1.5 py-0 text-[10px] text-muted-foreground">
                                       {group.entries.length} entri
                                     </span>
@@ -1840,33 +1953,60 @@ export default function RekapGuruPage() {
                                 </TableCell>
                               </TableRow>
                               {group.entries.map((e) => {
-                                const cfg = STATUS[e.status as keyof typeof STATUS] ?? STATUS.tidak_hadir
+                                const cfg =
+                                  STATUS[e.status as keyof typeof STATUS] ??
+                                  STATUS.tidak_hadir
                                 const Icon = cfg.icon
                                 return (
-                                  <TableRow key={e.attendance_id} className="group">
+                                  <TableRow
+                                    key={e.attendance_id}
+                                    className="group"
+                                  >
                                     <TableCell className="pl-3">
-                                      <span className="rounded-sm border px-1.5 py-0.5 text-[11px] font-medium">{e.classroom_name}</span>
+                                      <span className="rounded-sm border px-1.5 py-0.5 text-[11px] font-medium">
+                                        {e.classroom_name}
+                                      </span>
                                     </TableCell>
                                     <TableCell>
                                       <div className="flex items-center gap-2">
                                         <Avatar size="sm">
-                                          <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">{initials(e.teacher_name)}</AvatarFallback>
+                                          <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
+                                            {initials(e.teacher_name)}
+                                          </AvatarFallback>
                                         </Avatar>
-                                        <span className="text-sm font-medium">{e.teacher_name}</span>
+                                        <span className="text-sm font-medium">
+                                          {e.teacher_name}
+                                        </span>
                                       </div>
                                     </TableCell>
-                                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">{e.subject?.trim() || "—"}</TableCell>
+                                    <TableCell className="hidden text-xs text-muted-foreground lg:table-cell">
+                                      {e.subject?.trim() || "—"}
+                                    </TableCell>
                                     <TableCell>
-                                      <span className={cn("inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-medium", cfg.bg, cfg.color)}>
+                                      <span
+                                        className={cn(
+                                          "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-medium",
+                                          cfg.bg,
+                                          cfg.color
+                                        )}
+                                      >
                                         <Icon className="size-3" />
                                         {cfg.label}
                                       </span>
                                     </TableCell>
-                                    <TableCell className="hidden text-xs text-muted-foreground md:table-cell">{e.filled_by_name || "—"}</TableCell>
+                                    <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
+                                      {e.filled_by_name || "—"}
+                                    </TableCell>
                                     <TableCell className="pr-3">
                                       <button
                                         className="flex size-7 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
-                                        onClick={() => setPendingDelete({ attendance_id: e.attendance_id, teacher_name: e.teacher_name, classroom_name: e.classroom_name })}
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            attendance_id: e.attendance_id,
+                                            teacher_name: e.teacher_name,
+                                            classroom_name: e.classroom_name,
+                                          })
+                                        }
                                         title={`Hapus rekap ${e.teacher_name}`}
                                       >
                                         <Trash2Icon className="size-3.5" />
@@ -1884,14 +2024,27 @@ export default function RekapGuruPage() {
                       <div className="flex flex-col items-center gap-3 sm:flex-row">
                         <p className="text-sm text-muted-foreground">
                           Menampilkan{" "}
-                          <span className="font-medium text-foreground">{paginationFrom}</span>
+                          <span className="font-medium text-foreground">
+                            {paginationFrom}
+                          </span>
                           –
-                          <span className="font-medium text-foreground">{paginationTo}</span> dari{" "}
-                          <span className="font-medium text-foreground">{formatNumber(filteredEntryCount)}</span> entri
+                          <span className="font-medium text-foreground">
+                            {paginationTo}
+                          </span>{" "}
+                          dari{" "}
+                          <span className="font-medium text-foreground">
+                            {formatNumber(filteredEntryCount)}
+                          </span>{" "}
+                          entri
                         </p>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">Per halaman</span>
-                          <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+                          <span className="text-xs text-muted-foreground">
+                            Per halaman
+                          </span>
+                          <Select
+                            value={String(pageSize)}
+                            onValueChange={handlePageSizeChange}
+                          >
                             <SelectTrigger className="h-8 w-[80px]">
                               <span>{pageSize}</span>
                             </SelectTrigger>
@@ -1912,7 +2065,11 @@ export default function RekapGuruPage() {
                               <PaginationPrevious
                                 href="#"
                                 text="Sebelumnya"
-                                className={safePage === 1 ? "pointer-events-none opacity-50" : undefined}
+                                className={
+                                  safePage === 1
+                                    ? "pointer-events-none opacity-50"
+                                    : undefined
+                                }
                                 onClick={(e) => {
                                   e.preventDefault()
                                   setPage((p) => Math.max(1, p - 1))
@@ -1943,7 +2100,11 @@ export default function RekapGuruPage() {
                               <PaginationNext
                                 href="#"
                                 text="Berikutnya"
-                                className={safePage === totalPages ? "pointer-events-none opacity-50" : undefined}
+                                className={
+                                  safePage === totalPages
+                                    ? "pointer-events-none opacity-50"
+                                    : undefined
+                                }
                                 onClick={(e) => {
                                   e.preventDefault()
                                   setPage((p) => Math.min(totalPages, p + 1))
@@ -2014,8 +2175,11 @@ export default function RekapGuruPage() {
                         value={guruSort}
                         onValueChange={(v) =>
                           handleGuruSortChange(
-                            (v as "rate-asc" | "rate-desc" | "name" | "absen") ||
-                              "rate-asc"
+                            (v as
+                              | "rate-asc"
+                              | "rate-desc"
+                              | "name"
+                              | "absen") || "rate-asc"
                           )
                         }
                       >
@@ -2023,9 +2187,15 @@ export default function RekapGuruPage() {
                           <SelectValue placeholder="Urutkan" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="rate-asc">Kehadiran terendah</SelectItem>
-                          <SelectItem value="rate-desc">Kehadiran tertinggi</SelectItem>
-                          <SelectItem value="absen">Paling sering absen</SelectItem>
+                          <SelectItem value="rate-asc">
+                            Kehadiran terendah
+                          </SelectItem>
+                          <SelectItem value="rate-desc">
+                            Kehadiran tertinggi
+                          </SelectItem>
+                          <SelectItem value="absen">
+                            Paling sering absen
+                          </SelectItem>
                           <SelectItem value="name">Nama A–Z</SelectItem>
                         </SelectContent>
                       </Select>
@@ -2035,11 +2205,13 @@ export default function RekapGuruPage() {
                         Cari
                       </span>
                       <div className="relative">
-                        <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                         <Input
                           placeholder="Cari nama guru..."
                           value={search}
-                          onChange={(e) => handleGuruSearchChange(e.target.value)}
+                          onChange={(e) =>
+                            handleGuruSearchChange(e.target.value)
+                          }
                           className="h-8 w-full bg-background pl-8 text-xs sm:w-52"
                         />
                       </div>
@@ -2067,7 +2239,12 @@ export default function RekapGuruPage() {
                       {isLoading ? (
                         <Skeleton className="mt-1 h-7 w-14" />
                       ) : (
-                        <p className={cn("mt-0.5 text-2xl font-semibold tabular-nums leading-tight", rateTone(guruEvalSummary.avgRate))}>
+                        <p
+                          className={cn(
+                            "mt-0.5 text-2xl leading-tight font-semibold tabular-nums",
+                            rateTone(guruEvalSummary.avgRate)
+                          )}
+                        >
                           {guruEvalSummary.avgRate}%
                         </p>
                       )}
@@ -2081,37 +2258,35 @@ export default function RekapGuruPage() {
                   </div>
                 </button>
 
-                {(
-                  [
-                    {
-                      key: "baik" as const,
-                      label: "Baik (≥90%)",
-                      value: guruEvalSummary.baik,
-                      icon: TrendingUpIcon,
-                      color: "text-attendance-present",
-                      bg: "bg-attendance-present/10",
-                      ring: "ring-attendance-present/30",
-                    },
-                    {
-                      key: "cukup" as const,
-                      label: "Cukup (70–89%)",
-                      value: guruEvalSummary.cukup,
-                      icon: ArrowUpDownIcon,
-                      color: "text-primary",
-                      bg: "bg-primary/10",
-                      ring: "ring-primary/30",
-                    },
-                    {
-                      key: "perlu" as const,
-                      label: "Perlu perhatian (<70%)",
-                      value: guruEvalSummary.perlu,
-                      icon: TrendingDownIcon,
-                      color: "text-destructive",
-                      bg: "bg-destructive/10",
-                      ring: "ring-destructive/30",
-                    },
-                  ]
-                ).map((item) => {
+                {[
+                  {
+                    key: "baik" as const,
+                    label: "Baik (≥90%)",
+                    value: guruEvalSummary.baik,
+                    icon: TrendingUpIcon,
+                    color: "text-attendance-present",
+                    bg: "bg-attendance-present/10",
+                    ring: "ring-attendance-present/30",
+                  },
+                  {
+                    key: "cukup" as const,
+                    label: "Cukup (70–89%)",
+                    value: guruEvalSummary.cukup,
+                    icon: ArrowUpDownIcon,
+                    color: "text-primary",
+                    bg: "bg-primary/10",
+                    ring: "ring-primary/30",
+                  },
+                  {
+                    key: "perlu" as const,
+                    label: "Perlu perhatian (<70%)",
+                    value: guruEvalSummary.perlu,
+                    icon: TrendingDownIcon,
+                    color: "text-destructive",
+                    bg: "bg-destructive/10",
+                    ring: "ring-destructive/30",
+                  },
+                ].map((item) => {
                   const Icon = item.icon
                   const active = guruPerfFilter === item.key
                   return (
@@ -2136,7 +2311,12 @@ export default function RekapGuruPage() {
                           {isLoading ? (
                             <Skeleton className="mt-1 h-7 w-10" />
                           ) : (
-                            <p className={cn("mt-0.5 text-2xl font-semibold tabular-nums leading-tight", active && item.color)}>
+                            <p
+                              className={cn(
+                                "mt-0.5 text-2xl leading-tight font-semibold tabular-nums",
+                                active && item.color
+                              )}
+                            >
                               {formatNumber(item.value)}
                             </p>
                           )}
@@ -2146,7 +2326,12 @@ export default function RekapGuruPage() {
                               : "klik filter"}
                           </p>
                         </div>
-                        <div className={cn("flex shrink-0 items-center justify-center rounded-sm p-2", item.bg)}>
+                        <div
+                          className={cn(
+                            "flex shrink-0 items-center justify-center rounded-sm p-2",
+                            item.bg
+                          )}
+                        >
                           <Icon className={cn("size-4", item.color)} />
                         </div>
                       </div>
@@ -2175,11 +2360,12 @@ export default function RekapGuruPage() {
                           </p>
                           <p className="text-[11px] text-muted-foreground">
                             {formatNumber(guruEvalSummary.top.hadir)} hadir ·{" "}
-                            {formatNumber(guruEvalSummary.top.tidak_hadir)} absen ·{" "}
-                            {formatNumber(guruEvalSummary.top.total)} rekam
+                            {formatNumber(guruEvalSummary.top.tidak_hadir)}{" "}
+                            absen · {formatNumber(guruEvalSummary.top.total)}{" "}
+                            rekam
                           </p>
                         </div>
-                        <span className="rounded-sm bg-attendance-present/15 px-2 py-0.5 text-sm font-semibold tabular-nums text-attendance-present">
+                        <span className="rounded-sm bg-attendance-present/15 px-2 py-0.5 text-sm font-semibold text-attendance-present tabular-nums">
                           {guruEvalSummary.top.rate}%
                         </span>
                       </div>
@@ -2203,11 +2389,12 @@ export default function RekapGuruPage() {
                           </p>
                           <p className="text-[11px] text-muted-foreground">
                             {formatNumber(guruEvalSummary.bottom.hadir)} hadir ·{" "}
-                            {formatNumber(guruEvalSummary.bottom.tidak_hadir)} absen ·{" "}
-                            {formatNumber(guruEvalSummary.bottom.total)} rekam
+                            {formatNumber(guruEvalSummary.bottom.tidak_hadir)}{" "}
+                            absen · {formatNumber(guruEvalSummary.bottom.total)}{" "}
+                            rekam
                           </p>
                         </div>
-                        <span className="rounded-sm bg-destructive/10 px-2 py-0.5 text-sm font-semibold tabular-nums text-destructive">
+                        <span className="rounded-sm bg-destructive/10 px-2 py-0.5 text-sm font-semibold text-destructive tabular-nums">
                           {guruEvalSummary.bottom.rate}%
                         </span>
                       </div>
@@ -2219,7 +2406,9 @@ export default function RekapGuruPage() {
               <div>
                 <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold">Peringkat Evaluasi</h2>
+                    <h2 className="text-sm font-semibold">
+                      Peringkat Evaluasi
+                    </h2>
                     <p className="text-xs text-muted-foreground">
                       {isLoading
                         ? "Memuat..."
@@ -2230,13 +2419,16 @@ export default function RekapGuruPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <span className="size-2 rounded-sm bg-attendance-present" /> Baik ≥90%
+                      <span className="size-2 rounded-sm bg-attendance-present" />{" "}
+                      Baik ≥90%
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="size-2 rounded-sm bg-primary/70" /> Cukup 70–89%
+                      <span className="size-2 rounded-sm bg-primary/70" /> Cukup
+                      70–89%
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="size-2 rounded-sm bg-destructive/70" /> Perlu &lt;70%
+                      <span className="size-2 rounded-sm bg-destructive/70" />{" "}
+                      Perlu &lt;70%
                     </span>
                   </div>
                 </div>
@@ -2255,224 +2447,287 @@ export default function RekapGuruPage() {
                   />
                 ) : (
                   <>
-                  <div className="overflow-x-auto rounded-sm border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead className="w-12 pl-3 text-center">#</TableHead>
-                          <TableHead>Guru</TableHead>
-                          <TableHead className="w-[100px] text-center">Kehadiran</TableHead>
-                          <TableHead className="hidden w-[80px] text-center sm:table-cell">Hadir</TableHead>
-                          <TableHead className="hidden w-[80px] text-center sm:table-cell">Tugas</TableHead>
-                          <TableHead className="hidden w-[80px] text-center sm:table-cell">Absen</TableHead>
-                          <TableHead className="hidden min-w-[160px] md:table-cell">Komposisi</TableHead>
-                          <TableHead className="w-[100px] pr-3 text-center">Kategori</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {paginatedTeachers.map((ts, idx) => {
-                          const rank = (guruSafePage - 1) * guruPageSize + idx + 1
-                          const pctHadir =
-                            ts.total > 0 ? Math.round((ts.hadir / ts.total) * 100) : 0
-                          const pctTugas =
-                            ts.total > 0 ? Math.round((ts.tugas / ts.total) * 100) : 0
-                          const pctTidak =
-                            ts.total > 0
-                              ? Math.round((ts.tidak_hadir / ts.total) * 100)
-                              : 0
-                          const category =
-                            ts.rate >= 90
-                              ? { label: "Baik", color: "text-attendance-present", bg: "bg-attendance-present/15" }
-                              : ts.rate >= 70
-                                ? { label: "Cukup", color: "text-primary", bg: "bg-primary/10" }
-                                : { label: "Perlu", color: "text-destructive", bg: "bg-destructive/10" }
-                          return (
-                            <TableRow key={ts.teacher_id} className="group">
-                              <TableCell className="pl-3 text-center text-xs tabular-nums text-muted-foreground">
-                                {rank}
-                              </TableCell>
-                              <TableCell>
-                                <div className="flex items-center gap-2.5">
-                                  <Avatar size="sm">
-                                    <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
-                                      {initials(ts.teacher_name)}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm font-medium">
-                                      {ts.teacher_name}
-                                    </p>
-                                    <p className="text-[11px] text-muted-foreground">
-                                      {formatNumber(ts.total)} rekam
-                                    </p>
+                    <div className="overflow-x-auto rounded-sm border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="hover:bg-transparent">
+                            <TableHead className="w-12 pl-3 text-center">
+                              #
+                            </TableHead>
+                            <TableHead>Guru</TableHead>
+                            <TableHead className="w-[100px] text-center">
+                              Kehadiran
+                            </TableHead>
+                            <TableHead className="hidden w-[80px] text-center sm:table-cell">
+                              Hadir
+                            </TableHead>
+                            <TableHead className="hidden w-[80px] text-center sm:table-cell">
+                              Tugas
+                            </TableHead>
+                            <TableHead className="hidden w-[80px] text-center sm:table-cell">
+                              Absen
+                            </TableHead>
+                            <TableHead className="hidden min-w-[160px] md:table-cell">
+                              Komposisi
+                            </TableHead>
+                            <TableHead className="w-[100px] pr-3 text-center">
+                              Kategori
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {paginatedTeachers.map((ts, idx) => {
+                            const rank =
+                              (guruSafePage - 1) * guruPageSize + idx + 1
+                            const pctHadir =
+                              ts.total > 0
+                                ? Math.round((ts.hadir / ts.total) * 100)
+                                : 0
+                            const pctTugas =
+                              ts.total > 0
+                                ? Math.round((ts.tugas / ts.total) * 100)
+                                : 0
+                            const pctTidak =
+                              ts.total > 0
+                                ? Math.round((ts.tidak_hadir / ts.total) * 100)
+                                : 0
+                            const category =
+                              ts.rate >= 90
+                                ? {
+                                    label: "Baik",
+                                    color: "text-attendance-present",
+                                    bg: "bg-attendance-present/15",
+                                  }
+                                : ts.rate >= 70
+                                  ? {
+                                      label: "Cukup",
+                                      color: "text-primary",
+                                      bg: "bg-primary/10",
+                                    }
+                                  : {
+                                      label: "Perlu",
+                                      color: "text-destructive",
+                                      bg: "bg-destructive/10",
+                                    }
+                            return (
+                              <TableRow key={ts.teacher_id} className="group">
+                                <TableCell className="pl-3 text-center text-xs text-muted-foreground tabular-nums">
+                                  {rank}
+                                </TableCell>
+                                <TableCell>
+                                  <div className="flex items-center gap-2.5">
+                                    <Avatar size="sm">
+                                      <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
+                                        {initials(ts.teacher_name)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="min-w-0">
+                                      <p className="truncate text-sm font-medium">
+                                        {ts.teacher_name}
+                                      </p>
+                                      <p className="text-[11px] text-muted-foreground">
+                                        {formatNumber(ts.total)} rekam
+                                      </p>
+                                    </div>
                                   </div>
-                                </div>
-                              </TableCell>
-                              <TableCell className="text-center">
-                                <span
-                                  className={cn(
-                                    "inline-flex min-w-12 justify-center rounded-sm px-2 py-0.5 text-sm font-semibold tabular-nums",
-                                    category.bg,
-                                    category.color
-                                  )}
-                                >
-                                  {ts.rate}%
-                                </span>
-                              </TableCell>
-                              <TableCell className="hidden text-center sm:table-cell">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setTeacherDetail({ teacher: ts, status: "hadir" })
-                                  }
-                                  className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-attendance-present/10 hover:text-attendance-present"
-                                  title={`Lihat detail ${ts.hadir} hadir`}
-                                >
-                                  {formatNumber(ts.hadir)}
-                                </button>
-                              </TableCell>
-                              <TableCell className="hidden text-center sm:table-cell">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setTeacherDetail({ teacher: ts, status: "tugas" })
-                                  }
-                                  className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-primary/10 hover:text-primary"
-                                  title={`Lihat detail ${ts.tugas} tugas`}
-                                >
-                                  {formatNumber(ts.tugas)}
-                                </button>
-                              </TableCell>
-                              <TableCell className="hidden text-center sm:table-cell">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setTeacherDetail({ teacher: ts, status: "tidak_hadir" })
-                                  }
-                                  className={cn(
-                                    "rounded-sm px-1.5 py-0.5 text-sm font-semibold tabular-nums transition-colors",
-                                    ts.tidak_hadir > 0
-                                      ? "text-destructive hover:bg-destructive/10"
-                                      : "font-medium text-foreground hover:bg-destructive/10 hover:text-destructive"
-                                  )}
-                                  title={`Lihat detail ${ts.tidak_hadir} tidak hadir`}
-                                >
-                                  {formatNumber(ts.tidak_hadir)}
-                                </button>
-                              </TableCell>
-                              <TableCell className="hidden md:table-cell">
-                                <div className="flex h-2 overflow-hidden rounded-sm bg-muted">
-                                  <div
-                                    className="bg-attendance-present transition-all"
-                                    style={{ width: `${pctHadir}%` }}
-                                    title={`Hadir ${pctHadir}%`}
-                                  />
-                                  <div
-                                    className="bg-primary/70 transition-all"
-                                    style={{ width: `${pctTugas}%` }}
-                                    title={`Tugas ${pctTugas}%`}
-                                  />
-                                  <div
-                                    className="bg-destructive/70 transition-all"
-                                    style={{ width: `${pctTidak}%` }}
-                                    title={`Absen ${pctTidak}%`}
-                                  />
-                                </div>
-                                <p className="mt-1 text-[10px] text-muted-foreground">
-                                  {pctHadir}% · {pctTugas}% · {pctTidak}%
-                                </p>
-                              </TableCell>
-                              <TableCell className="pr-3 text-center">
-                                <span
-                                  className={cn(
-                                    "inline-flex rounded-sm px-2 py-0.5 text-[11px] font-medium",
-                                    category.bg,
-                                    category.color
-                                  )}
-                                >
-                                  {category.label}
-                                </span>
-                              </TableCell>
-                            </TableRow>
-                          )
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  <div className="mt-3 flex flex-col items-center justify-between gap-3 md:flex-row">
-                    <div className="flex flex-col items-center gap-3 sm:flex-row">
-                      <p className="text-sm text-muted-foreground">
-                        Menampilkan{" "}
-                        <span className="font-medium text-foreground">{guruPaginationFrom}</span>
-                        –
-                        <span className="font-medium text-foreground">{guruPaginationTo}</span> dari{" "}
-                        <span className="font-medium text-foreground">{formatNumber(filteredTeachers.length)}</span> guru
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">Per halaman</span>
-                        <Select value={String(guruPageSize)} onValueChange={handleGuruPageSizeChange}>
-                          <SelectTrigger className="h-8 w-[80px]">
-                            <span>{guruPageSize}</span>
-                          </SelectTrigger>
-                          <SelectContent align="end">
-                            {PAGE_SIZE_OPTIONS.map((option) => (
-                              <SelectItem key={option} value={String(option)}>
-                                {option}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    {guruTotalPages > 1 && (
-                      <Pagination className="mx-0 w-auto">
-                        <PaginationContent>
-                          <PaginationItem>
-                            <PaginationPrevious
-                              href="#"
-                              text="Sebelumnya"
-                              className={guruSafePage === 1 ? "pointer-events-none opacity-50" : undefined}
-                              onClick={(e) => {
-                                e.preventDefault()
-                                setGuruPage((p) => Math.max(1, p - 1))
-                              }}
-                            />
-                          </PaginationItem>
-                          {guruPageRange.map((p, index) =>
-                            p === "..." ? (
-                              <PaginationItem key={`guru-ellipsis-${index}`}>
-                                <PaginationEllipsis />
-                              </PaginationItem>
-                            ) : (
-                              <PaginationItem key={p}>
-                                <PaginationLink
-                                  href="#"
-                                  isActive={p === guruSafePage}
-                                  onClick={(e) => {
-                                    e.preventDefault()
-                                    setGuruPage(p)
-                                  }}
-                                >
-                                  {p}
-                                </PaginationLink>
-                              </PaginationItem>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <span
+                                    className={cn(
+                                      "inline-flex min-w-12 justify-center rounded-sm px-2 py-0.5 text-sm font-semibold tabular-nums",
+                                      category.bg,
+                                      category.color
+                                    )}
+                                  >
+                                    {ts.rate}%
+                                  </span>
+                                </TableCell>
+                                <TableCell className="hidden text-center sm:table-cell">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setTeacherDetail({
+                                        teacher: ts,
+                                        status: "hadir",
+                                      })
+                                    }
+                                    className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-attendance-present/10 hover:text-attendance-present"
+                                    title={`Lihat detail ${ts.hadir} hadir`}
+                                  >
+                                    {formatNumber(ts.hadir)}
+                                  </button>
+                                </TableCell>
+                                <TableCell className="hidden text-center sm:table-cell">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setTeacherDetail({
+                                        teacher: ts,
+                                        status: "tugas",
+                                      })
+                                    }
+                                    className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-primary/10 hover:text-primary"
+                                    title={`Lihat detail ${ts.tugas} tugas`}
+                                  >
+                                    {formatNumber(ts.tugas)}
+                                  </button>
+                                </TableCell>
+                                <TableCell className="hidden text-center sm:table-cell">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setTeacherDetail({
+                                        teacher: ts,
+                                        status: "tidak_hadir",
+                                      })
+                                    }
+                                    className={cn(
+                                      "rounded-sm px-1.5 py-0.5 text-sm font-semibold tabular-nums transition-colors",
+                                      ts.tidak_hadir > 0
+                                        ? "text-destructive hover:bg-destructive/10"
+                                        : "font-medium text-foreground hover:bg-destructive/10 hover:text-destructive"
+                                    )}
+                                    title={`Lihat detail ${ts.tidak_hadir} tidak hadir`}
+                                  >
+                                    {formatNumber(ts.tidak_hadir)}
+                                  </button>
+                                </TableCell>
+                                <TableCell className="hidden md:table-cell">
+                                  <div className="flex h-2 overflow-hidden rounded-sm bg-muted">
+                                    <div
+                                      className="bg-attendance-present transition-all"
+                                      style={{ width: `${pctHadir}%` }}
+                                      title={`Hadir ${pctHadir}%`}
+                                    />
+                                    <div
+                                      className="bg-primary/70 transition-all"
+                                      style={{ width: `${pctTugas}%` }}
+                                      title={`Tugas ${pctTugas}%`}
+                                    />
+                                    <div
+                                      className="bg-destructive/70 transition-all"
+                                      style={{ width: `${pctTidak}%` }}
+                                      title={`Absen ${pctTidak}%`}
+                                    />
+                                  </div>
+                                  <p className="mt-1 text-[10px] text-muted-foreground">
+                                    {pctHadir}% · {pctTugas}% · {pctTidak}%
+                                  </p>
+                                </TableCell>
+                                <TableCell className="pr-3 text-center">
+                                  <span
+                                    className={cn(
+                                      "inline-flex rounded-sm px-2 py-0.5 text-[11px] font-medium",
+                                      category.bg,
+                                      category.color
+                                    )}
+                                  >
+                                    {category.label}
+                                  </span>
+                                </TableCell>
+                              </TableRow>
                             )
-                          )}
-                          <PaginationItem>
-                            <PaginationNext
-                              href="#"
-                              text="Berikutnya"
-                              className={guruSafePage === guruTotalPages ? "pointer-events-none opacity-50" : undefined}
-                              onClick={(e) => {
-                                e.preventDefault()
-                                setGuruPage((p) => Math.min(guruTotalPages, p + 1))
-                              }}
-                            />
-                          </PaginationItem>
-                        </PaginationContent>
-                      </Pagination>
-                    )}
-                  </div>
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <div className="mt-3 flex flex-col items-center justify-between gap-3 md:flex-row">
+                      <div className="flex flex-col items-center gap-3 sm:flex-row">
+                        <p className="text-sm text-muted-foreground">
+                          Menampilkan{" "}
+                          <span className="font-medium text-foreground">
+                            {guruPaginationFrom}
+                          </span>
+                          –
+                          <span className="font-medium text-foreground">
+                            {guruPaginationTo}
+                          </span>{" "}
+                          dari{" "}
+                          <span className="font-medium text-foreground">
+                            {formatNumber(filteredTeachers.length)}
+                          </span>{" "}
+                          guru
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            Per halaman
+                          </span>
+                          <Select
+                            value={String(guruPageSize)}
+                            onValueChange={handleGuruPageSizeChange}
+                          >
+                            <SelectTrigger className="h-8 w-[80px]">
+                              <span>{guruPageSize}</span>
+                            </SelectTrigger>
+                            <SelectContent align="end">
+                              {PAGE_SIZE_OPTIONS.map((option) => (
+                                <SelectItem key={option} value={String(option)}>
+                                  {option}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      {guruTotalPages > 1 && (
+                        <Pagination className="mx-0 w-auto">
+                          <PaginationContent>
+                            <PaginationItem>
+                              <PaginationPrevious
+                                href="#"
+                                text="Sebelumnya"
+                                className={
+                                  guruSafePage === 1
+                                    ? "pointer-events-none opacity-50"
+                                    : undefined
+                                }
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  setGuruPage((p) => Math.max(1, p - 1))
+                                }}
+                              />
+                            </PaginationItem>
+                            {guruPageRange.map((p, index) =>
+                              p === "..." ? (
+                                <PaginationItem key={`guru-ellipsis-${index}`}>
+                                  <PaginationEllipsis />
+                                </PaginationItem>
+                              ) : (
+                                <PaginationItem key={p}>
+                                  <PaginationLink
+                                    href="#"
+                                    isActive={p === guruSafePage}
+                                    onClick={(e) => {
+                                      e.preventDefault()
+                                      setGuruPage(p)
+                                    }}
+                                  >
+                                    {p}
+                                  </PaginationLink>
+                                </PaginationItem>
+                              )
+                            )}
+                            <PaginationItem>
+                              <PaginationNext
+                                href="#"
+                                text="Berikutnya"
+                                className={
+                                  guruSafePage === guruTotalPages
+                                    ? "pointer-events-none opacity-50"
+                                    : undefined
+                                }
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  setGuruPage((p) =>
+                                    Math.min(guruTotalPages, p + 1)
+                                  )
+                                }}
+                              />
+                            </PaginationItem>
+                          </PaginationContent>
+                        </Pagination>
+                      )}
+                    </div>
                   </>
                 )}
               </div>
@@ -2485,27 +2740,58 @@ export default function RekapGuruPage() {
               <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   {datePresets}
-                  <DateRangeInputs startDate={startDate} endDate={endDate} today={today} onStartChange={setStartDate} onEndChange={setEndDate} />
+                  <DateRangeInputs
+                    startDate={startDate}
+                    endDate={endDate}
+                    today={today}
+                    onStartChange={setStartDate}
+                    onEndChange={setEndDate}
+                  />
                 </div>
-                <span className="text-[11px] text-muted-foreground">Hover sel untuk detail</span>
+                <span className="text-[11px] text-muted-foreground">
+                  Hover sel untuk detail
+                </span>
               </div>
 
               {isLoading ? (
                 <LoadingBlocks count={4} height="h-12" />
               ) : heatmapData.dates.length === 0 ? (
-                <EmptyState icon={Grid3x3Icon} title="Belum ada data heatmap" description="Belum ada rekap kehadiran pada rentang tanggal ini." />
+                <EmptyState
+                  icon={Grid3x3Icon}
+                  title="Belum ada data heatmap"
+                  description="Belum ada rekap kehadiran pada rentang tanggal ini."
+                />
               ) : (
                 <div className="rounded-sm border bg-card">
                   {/* Legend + info */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="font-medium text-foreground">Peta Kehadiran</span>
-                      <span className="text-muted-foreground">{formatNumber(heatmapData.teachers.size)} guru · {formatNumber(heatmapData.dates.length)} hari</span>
+                      <span className="font-medium text-foreground">
+                        Peta Kehadiran
+                      </span>
+                      <span className="text-muted-foreground">
+                        {formatNumber(heatmapData.teachers.size)} guru ·{" "}
+                        {formatNumber(heatmapData.dates.length)} hari
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 text-[11px]">
-                      {([["hadir", "Hadir"], ["tugas", "Tugas"], ["tidak_hadir", "Tdk Hadir"]] as const).map(([key, label]) => (
-                        <span key={key} className="inline-flex items-center gap-1.5 font-medium">
-                          <span className={cn("inline-block size-2.5 rounded-sm", STATUS[key].solid)} />
+                      {(
+                        [
+                          ["hadir", "Hadir"],
+                          ["tugas", "Tugas"],
+                          ["tidak_hadir", "Tdk Hadir"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <span
+                          key={key}
+                          className="inline-flex items-center gap-1.5 font-medium"
+                        >
+                          <span
+                            className={cn(
+                              "inline-block size-2.5 rounded-sm",
+                              STATUS[key].solid
+                            )}
+                          />
                           {label}
                         </span>
                       ))}
@@ -2520,9 +2806,16 @@ export default function RekapGuruPage() {
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="sticky left-0 z-10 w-[180px] min-w-[180px] bg-card pl-3">Guru</TableHead>
+                          <TableHead className="sticky left-0 z-10 w-[180px] min-w-[180px] bg-card pl-3">
+                            Guru
+                          </TableHead>
                           {heatmapData.dates.map((d) => (
-                            <TableHead key={d} className="w-8 min-w-8 px-0.5 text-center text-[10px] font-medium text-muted-foreground">{formatDateShort(d)}</TableHead>
+                            <TableHead
+                              key={d}
+                              className="w-8 min-w-8 px-0.5 text-center text-[10px] font-medium text-muted-foreground"
+                            >
+                              {formatDateShort(d)}
+                            </TableHead>
                           ))}
                         </TableRow>
                       </TableHeader>
@@ -2534,30 +2827,61 @@ export default function RekapGuruPage() {
                             return na.localeCompare(nb, "id")
                           })
                           .map(([tid, dateMap]) => {
-                            const teacherName = heatmapData.names.get(tid) || tid
+                            const teacherName =
+                              heatmapData.names.get(tid) || tid
                             return (
                               <TableRow key={tid}>
                                 <TableCell className="sticky left-0 z-10 bg-card pl-3">
                                   <div className="flex items-center gap-2">
                                     <Avatar size="sm">
-                                      <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">{initials(teacherName)}</AvatarFallback>
+                                      <AvatarFallback className="bg-primary/10 text-[9px] font-semibold text-primary">
+                                        {initials(teacherName)}
+                                      </AvatarFallback>
                                     </Avatar>
-                                    <span className="truncate text-xs font-medium">{teacherName}</span>
+                                    <span className="truncate text-xs font-medium">
+                                      {teacherName}
+                                    </span>
                                   </div>
                                 </TableCell>
                                 {heatmapData.dates.map((d) => {
                                   const counts = dateMap.get(d)
-                                  const dominant = counts ? dominantStatus(counts) : null
+                                  const dominant = counts
+                                    ? dominantStatus(counts)
+                                    : null
                                   const cfg = dominant ? STATUS[dominant] : null
-                                  const multi = counts && [counts.hadir, counts.tugas, counts.tidak_hadir].filter((n) => n > 0).length > 1
+                                  const multi =
+                                    counts &&
+                                    [
+                                      counts.hadir,
+                                      counts.tugas,
+                                      counts.tidak_hadir,
+                                    ].filter((n) => n > 0).length > 1
                                   const tip = `${teacherName} · ${formatDateShort(d)}: ${counts ? countsTitle(counts) : "Belum ada data"}`
                                   return (
-                                    <TableCell key={d} className="px-0.5 py-1 text-center">
+                                    <TableCell
+                                      key={d}
+                                      className="px-0.5 py-1 text-center"
+                                    >
                                       <Tooltip>
                                         <TooltipTrigger asChild>
-                                          <div className={cn("mx-auto size-6 cursor-default rounded-sm transition-all", cfg ? cfg.solid : "bg-muted/60 ring-1 ring-border", multi && "ring-2 ring-foreground/25 ring-offset-1 ring-offset-card")} aria-label={tip} />
+                                          <div
+                                            className={cn(
+                                              "mx-auto size-6 cursor-default rounded-sm transition-all",
+                                              cfg
+                                                ? cfg.solid
+                                                : "bg-muted/60 ring-1 ring-border",
+                                              multi &&
+                                                "ring-2 ring-foreground/25 ring-offset-1 ring-offset-card"
+                                            )}
+                                            aria-label={tip}
+                                          />
                                         </TooltipTrigger>
-                                        <TooltipContent side="top" className="text-xs">{tip}</TooltipContent>
+                                        <TooltipContent
+                                          side="top"
+                                          className="text-xs"
+                                        >
+                                          {tip}
+                                        </TooltipContent>
                                       </Tooltip>
                                     </TableCell>
                                   )
@@ -2645,18 +2969,23 @@ export default function RekapGuruPage() {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-[120px] pl-3">Tanggal</TableHead>
                     <TableHead>Kelas</TableHead>
-                    <TableHead className="hidden w-[140px] lg:table-cell">Mapel</TableHead>
-                    <TableHead className="hidden w-[130px] md:table-cell">Diisi</TableHead>
+                    <TableHead className="hidden w-[140px] lg:table-cell">
+                      Mapel
+                    </TableHead>
+                    <TableHead className="hidden w-[130px] md:table-cell">
+                      Diisi
+                    </TableHead>
                     <TableHead className="w-10 pr-3" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {teacherDetailEntries.map((e) => {
-                    const cfg = STATUS[e.status as StatusKey] ?? STATUS.tidak_hadir
+                    const cfg =
+                      STATUS[e.status as StatusKey] ?? STATUS.tidak_hadir
                     const Icon = cfg.icon
                     return (
                       <TableRow key={e.attendance_id} className="group">
-                        <TableCell className="whitespace-nowrap pl-3 text-xs">
+                        <TableCell className="pl-3 text-xs whitespace-nowrap">
                           {formatDateShort(e.date)}
                         </TableCell>
                         <TableCell>

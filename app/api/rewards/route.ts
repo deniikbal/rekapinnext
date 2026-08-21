@@ -180,7 +180,10 @@ export async function PUT(request: NextRequest) {
 
     if (conflictCheck.rowCount && conflictCheck.rowCount > 0) {
       return NextResponse.json(
-        { error: "Data penghargaan duplikat: siswa sudah memiliki jenis penghargaan ini pada tanggal yang sama" },
+        {
+          error:
+            "Data penghargaan duplikat: siswa sudah memiliki jenis penghargaan ini pada tanggal yang sama",
+        },
         { status: 409 }
       )
     }

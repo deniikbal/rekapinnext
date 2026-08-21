@@ -51,7 +51,8 @@ export async function GET(request: NextRequest) {
 
     const actor = await getCurrentActor(pool, request)
     const role = actor.role?.toLowerCase()
-    const allowed = role === "admin" || role === "kesiswaan" || role === "guru_bk"
+    const allowed =
+      role === "admin" || role === "kesiswaan" || role === "guru_bk"
 
     if (!allowed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -97,7 +98,8 @@ export async function POST(request: NextRequest) {
 
     const actor = await getCurrentActor(pool, request)
     const role = actor.role?.toLowerCase()
-    const allowed = role === "admin" || role === "kesiswaan" || role === "guru_bk"
+    const allowed =
+      role === "admin" || role === "kesiswaan" || role === "guru_bk"
 
     if (!allowed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -111,10 +113,7 @@ export async function POST(request: NextRequest) {
     const suratNumber = String(formData.get("suratNumber") ?? "")
 
     if (!pdfFile || !studentName || !suratDate || !suratNumber) {
-      return NextResponse.json(
-        { error: "Data tidak lengkap" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 })
     }
 
     const pdfBuffer = Buffer.from(await pdfFile.arrayBuffer())
@@ -190,7 +189,8 @@ export async function DELETE(request: NextRequest) {
 
     const actor = await getCurrentActor(pool, request)
     const role = actor.role?.toLowerCase()
-    const allowed = role === "admin" || role === "kesiswaan" || role === "guru_bk"
+    const allowed =
+      role === "admin" || role === "kesiswaan" || role === "guru_bk"
 
     if (!allowed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })

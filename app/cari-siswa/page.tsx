@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState } from "react"
 import Image from "next/image"
-import { SearchIcon, Loader2Icon, UsersIcon, SchoolIcon, UserRoundIcon, XIcon } from "lucide-react"
+import {
+  SearchIcon,
+  Loader2Icon,
+  UsersIcon,
+  SchoolIcon,
+  UserRoundIcon,
+  XIcon,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -30,31 +37,37 @@ export default function CariSiswaPage() {
     const trimmed = query.trim()
     const controller = new AbortController()
 
-    const delay = setTimeout(async () => {
-      if (!trimmed) {
-        setResults([])
-        setHasSearched(false)
-        return
-      }
-      setLoading(true)
-      setHasSearched(true)
-      try {
-        const res = await fetch(`/api/public/students?q=${encodeURIComponent(trimmed)}`, {
-          signal: controller.signal,
-        })
-        if (res.ok) {
-          setResults(await res.json())
-        }
-      } catch {
-        if (!controller.signal.aborted) {
+    const delay = setTimeout(
+      async () => {
+        if (!trimmed) {
           setResults([])
+          setHasSearched(false)
+          return
         }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false)
+        setLoading(true)
+        setHasSearched(true)
+        try {
+          const res = await fetch(
+            `/api/public/students?q=${encodeURIComponent(trimmed)}`,
+            {
+              signal: controller.signal,
+            }
+          )
+          if (res.ok) {
+            setResults(await res.json())
+          }
+        } catch {
+          if (!controller.signal.aborted) {
+            setResults([])
+          }
+        } finally {
+          if (!controller.signal.aborted) {
+            setLoading(false)
+          }
         }
-      }
-    }, trimmed ? 300 : 0)
+      },
+      trimmed ? 300 : 0
+    )
 
     return () => {
       clearTimeout(delay)
@@ -99,7 +112,7 @@ export default function CariSiswaPage() {
               placeholder="Cari nama atau NIS..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-10 rounded-sm border-border/70 bg-muted/40 pl-10 pr-10 text-sm placeholder:text-muted-foreground/70"
+              className="h-10 rounded-sm border-border/70 bg-muted/40 pr-10 pl-10 text-sm placeholder:text-muted-foreground/70"
             />
             {query.trim() && (
               <button
@@ -188,7 +201,7 @@ export default function CariSiswaPage() {
                   {student.nis && (
                     <Badge
                       variant="secondary"
-                      className="shrink-0 rounded-sm px-2 py-0.5 text-[10px] font-mono font-medium"
+                      className="shrink-0 rounded-sm px-2 py-0.5 font-mono text-[10px] font-medium"
                     >
                       {student.nis}
                     </Badge>

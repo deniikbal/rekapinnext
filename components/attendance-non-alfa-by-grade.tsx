@@ -132,7 +132,11 @@ async function exportNonAlfaToExcel(
     cell.value = header
     cell.font = { bold: true }
     cell.alignment = { horizontal: "center" }
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFF1F5F9" },
+    }
     cell.border = borderStyle
   })
 
@@ -158,7 +162,11 @@ async function exportNonAlfaToExcel(
     cell.value = header
     cell.font = { bold: true }
     cell.alignment = { horizontal: "center" }
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE2E8F0" },
+    }
     cell.border = borderStyle
   })
 
@@ -202,7 +210,11 @@ async function exportNonAlfaToExcel(
       cell.value = header
       cell.font = { bold: true }
       cell.alignment = { horizontal: "center" }
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF1F5F9" },
+      }
       cell.border = borderStyle
     })
     currentRow++
@@ -366,9 +378,7 @@ export function AttendanceNonAlfaByGrade() {
           <div className="flex flex-col gap-6">
             {/* Top 5 Kelas Non-Alfa Terbaik */}
             <div className="rounded-sm border bg-card p-3 shadow-sm md:p-4">
-              <p className="mb-3 text-sm font-bold">
-                5 Kelas Non-Alfa Terbaik
-              </p>
+              <p className="mb-3 text-sm font-bold">5 Kelas Non-Alfa Terbaik</p>
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {top5Classes.map((cls, index) => (
                   <div key={cls.name} className="rounded-sm bg-muted/40 p-2.5">

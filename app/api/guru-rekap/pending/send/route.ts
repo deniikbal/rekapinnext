@@ -81,7 +81,10 @@ export async function POST(request: NextRequest) {
       classroom_name: string
     }
 
-    const byClassroom = new Map<number, { classroom_name: string; count: number }>()
+    const byClassroom = new Map<
+      number,
+      { classroom_name: string; count: number }
+    >()
 
     for (const row of missing.rows as MissingRow[]) {
       let g = byClassroom.get(row.classroom_id)

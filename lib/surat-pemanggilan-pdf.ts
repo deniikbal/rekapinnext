@@ -59,7 +59,8 @@ async function loadKopImage(src: string) {
         const b = data[i + 2]
         const a = data[i + 3]
         const isEmpty =
-          a < 12 || (r >= whiteThreshold && g >= whiteThreshold && b >= whiteThreshold)
+          a < 12 ||
+          (r >= whiteThreshold && g >= whiteThreshold && b >= whiteThreshold)
         if (!isEmpty) {
           if (x < left) left = x
           if (x > rightVal) rightVal = x

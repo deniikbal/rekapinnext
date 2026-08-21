@@ -39,8 +39,17 @@ export type SuratPerjanjianBatchStudent = {
 
 function terbilang(n: number): string {
   const angka = [
-    "", "satu", "dua", "tiga", "empat", "lima",
-    "enam", "tujuh", "delapan", "sembilan", "sepuluh",
+    "",
+    "satu",
+    "dua",
+    "tiga",
+    "empat",
+    "lima",
+    "enam",
+    "tujuh",
+    "delapan",
+    "sembilan",
+    "sepuluh",
   ]
   if (n <= 10) return angka[n]
   return String(n)
@@ -101,7 +110,8 @@ async function loadKopImage(src: string) {
         const b = data[i + 2]
         const a = data[i + 3]
         const isEmpty =
-          a < 12 || (r >= whiteThreshold && g >= whiteThreshold && b >= whiteThreshold)
+          a < 12 ||
+          (r >= whiteThreshold && g >= whiteThreshold && b >= whiteThreshold)
         if (!isEmpty) {
           if (x < left) left = x
           if (x > right) right = x
@@ -135,17 +145,7 @@ async function loadKopImage(src: string) {
     const cropCtx = cropCanvas.getContext("2d")
     if (!cropCtx) throw new Error("Canvas tidak didukung")
 
-    cropCtx.drawImage(
-      sourceCanvas,
-      left,
-      top,
-      cropW,
-      cropH,
-      0,
-      0,
-      cropW,
-      cropH
-    )
+    cropCtx.drawImage(sourceCanvas, left, top, cropW, cropH, 0, 0, cropW, cropH)
 
     return {
       dataUrl: cropCanvas.toDataURL("image/png"),
@@ -284,7 +284,10 @@ export async function generateSuratPerjanjian(data: SuratPerjanjianData) {
   y = justifyText(
     doc,
     `Pada hari ini ${data.hari} tanggal ${data.tanggal} bulan ${data.bulan} tahun ${data.tahun}, yang bertanda tangan di bawah ini :`,
-    MARGIN_LEFT, y, CONTENT_W, LINE_H
+    MARGIN_LEFT,
+    y,
+    CONTENT_W,
+    LINE_H
   )
   y += 3
 
@@ -313,7 +316,10 @@ export async function generateSuratPerjanjian(data: SuratPerjanjianData) {
   y = justifyText(
     doc,
     "Selanjutnya disebut sebagai PIHAK PERTAMA, dengan disaksikan oleh orang tua/wali dan didampingi oleh guru wali kelas serta wakasek kesiswaan SMAN 1 Bantarujeg, menyatakan dengan sungguh-sungguh dan atas kesadaran sendiri, tanpa paksaan dari pihak manapun, untuk membuat perjanjian sebagai berikut:",
-    MARGIN_LEFT, y, CONTENT_W, LINE_H
+    MARGIN_LEFT,
+    y,
+    CONTENT_W,
+    LINE_H
   )
   y += 5
 
@@ -324,24 +330,46 @@ export async function generateSuratPerjanjian(data: SuratPerjanjianData) {
   doc.setFont("times", "normal")
 
   const isi: Array<MixedSegment[]> = [
-    [{ text: "Saya berjanji tidak akan lagi melakukan pelanggaran terhadap tata tertib sekolah dalam bentuk apa pun, baik pelanggaran yang pernah saya lakukan sebelumnya maupun jenis pelanggaran lainnya." }],
     [
-      { text: "Saya menyadari bahwa akumulasi poin pelanggaran tata tertib sekolah yang saya miliki saat ini adalah sebesar " },
+      {
+        text: "Saya berjanji tidak akan lagi melakukan pelanggaran terhadap tata tertib sekolah dalam bentuk apa pun, baik pelanggaran yang pernah saya lakukan sebelumnya maupun jenis pelanggaran lainnya.",
+      },
+    ],
+    [
+      {
+        text: "Saya menyadari bahwa akumulasi poin pelanggaran tata tertib sekolah yang saya miliki saat ini adalah sebesar ",
+      },
       { text: String(data.poinSaatIni), bold: true },
-      { text: " poin, dan saya berjanji tidak akan menambah poin pelanggaran melebihi batas maksimal " },
+      {
+        text: " poin, dan saya berjanji tidak akan menambah poin pelanggaran melebihi batas maksimal ",
+      },
       { text: `${data.batasPoin} (${terbilang(data.batasPoin)})`, bold: true },
       { text: " poin selama masa berlaku perjanjian ini." },
     ],
     [
-      { text: `Perjanjian ini berlaku selama ${data.masaBerlakuBulan} (${terbilang(data.masaBerlakuBulan)}) bulan terhitung sejak tanggal ditandatanganinya surat ini, yaitu dari tanggal ` },
+      {
+        text: `Perjanjian ini berlaku selama ${data.masaBerlakuBulan} (${terbilang(data.masaBerlakuBulan)}) bulan terhitung sejak tanggal ditandatanganinya surat ini, yaitu dari tanggal `,
+      },
       { text: data.tanggalMulai, bold: true },
       { text: " sampai dengan tanggal " },
       { text: data.tanggalSelesai, bold: true },
       { text: "." },
     ],
-    [{ text: `Apabila dalam kurun waktu tersebut saya menaati seluruh ketentuan tata tertib sekolah dan tidak melebihi batas maksimal poin pelanggaran yang ditentukan, maka perjanjian ini akan diperbaharui secara otomatis untuk periode ${data.masaBerlakuBulan} (${terbilang(data.masaBerlakuBulan)}) bulan berikutnya, dan seterusnya secara berkelanjutan.` }],
-    [{ text: `Apabila dalam kurun waktu tersebut saya melanggar tata tertib sekolah sehingga akumulasi poin pelanggaran melebihi batas maksimal ${data.batasPoin} (${terbilang(data.batasPoin)}) poin, maka saya bersedia menerima sanksi sesuai dengan ketentuan tata tertib sekolah yang berlaku, termasuk namun tidak terbatas pada pemanggilan orang tua/wali, skorsing, hingga sanksi yang lebih berat sesuai kebijakan pihak sekolah.` }],
-    [{ text: "Saya bersedia mengikuti pembinaan, bimbingan konseling, dan/atau kegiatan lain yang ditetapkan oleh guru BK, wali kelas, kesiswaan sebagai bagian dari pembinaan atas pelanggaran yang pernah saya lakukan." }],
+    [
+      {
+        text: `Apabila dalam kurun waktu tersebut saya menaati seluruh ketentuan tata tertib sekolah dan tidak melebihi batas maksimal poin pelanggaran yang ditentukan, maka perjanjian ini akan diperbaharui secara otomatis untuk periode ${data.masaBerlakuBulan} (${terbilang(data.masaBerlakuBulan)}) bulan berikutnya, dan seterusnya secara berkelanjutan.`,
+      },
+    ],
+    [
+      {
+        text: `Apabila dalam kurun waktu tersebut saya melanggar tata tertib sekolah sehingga akumulasi poin pelanggaran melebihi batas maksimal ${data.batasPoin} (${terbilang(data.batasPoin)}) poin, maka saya bersedia menerima sanksi sesuai dengan ketentuan tata tertib sekolah yang berlaku, termasuk namun tidak terbatas pada pemanggilan orang tua/wali, skorsing, hingga sanksi yang lebih berat sesuai kebijakan pihak sekolah.`,
+      },
+    ],
+    [
+      {
+        text: "Saya bersedia mengikuti pembinaan, bimbingan konseling, dan/atau kegiatan lain yang ditetapkan oleh guru BK, wali kelas, kesiswaan sebagai bagian dari pembinaan atas pelanggaran yang pernah saya lakukan.",
+      },
+    ],
   ]
 
   isi.forEach((segments, index) => {
@@ -362,22 +390,26 @@ export async function generateSuratPerjanjian(data: SuratPerjanjianData) {
   y = justifyText(
     doc,
     "Surat perjanjian ini dibuat dengan penuh kesadaran dan tanggung jawab, serta diketahui dan disetujui oleh orang tua/wali murid.",
-    MARGIN_LEFT + 10, y, CONTENT_W - 12, LINE_H
+    MARGIN_LEFT + 10,
+    y,
+    CONTENT_W - 12,
+    LINE_H
   )
   y += 5
 
   y = justifyText(
     doc,
     "Demikian surat perjanjian ini saya buat dengan sebenar-benarnya, tanpa ada paksaan dari pihak mana pun, untuk dapat dipergunakan sebagaimana mestinya.",
-    MARGIN_LEFT, y, CONTENT_W, LINE_H
+    MARGIN_LEFT,
+    y,
+    CONTENT_W,
+    LINE_H
   )
   y += 10
 
-  doc.text(
-    `${data.tempatTanggal}, ${data.tanggalPembuatan}`,
-    145, y,
-    { align: "center" }
-  )
+  doc.text(`${data.tempatTanggal}, ${data.tanggalPembuatan}`, 145, y, {
+    align: "center",
+  })
   y += 12
 
   if (y > PAGE_H - MARGIN_BOTTOM - 80) {
@@ -403,7 +435,9 @@ export async function generateSuratPerjanjian(data: SuratPerjanjianData) {
   doc.setFont("times", "bold")
   doc.text(data.nama, col1, y, { align: "center" })
   doc.setFont("times", "normal")
-  doc.text(".............................................", col2, y, { align: "center" })
+  doc.text(".............................................", col2, y, {
+    align: "center",
+  })
 
   y += 18
 
@@ -431,14 +465,18 @@ export async function generateSuratPerjanjian(data: SuratPerjanjianData) {
 
   doc.text("Mengetahui,", PAGE_W / 2, y, { align: "center" })
   doc.setFont("times", "italic")
-  doc.text("Kepala SMA Negeri 1 Bantarujeg", PAGE_W / 2, y + LINE_H, { align: "center" })
+  doc.text("Kepala SMA Negeri 1 Bantarujeg", PAGE_W / 2, y + LINE_H, {
+    align: "center",
+  })
 
   y += 50
 
   doc.setFont("times", "bold")
   doc.text(data.kepalaSekolah, PAGE_W / 2, y, { align: "center" })
   doc.setFont("times", "normal")
-  doc.text(`NIP. ${data.nipKepalaSekolah}`, PAGE_W / 2, y + LINE_H, { align: "center" })
+  doc.text(`NIP. ${data.nipKepalaSekolah}`, PAGE_W / 2, y + LINE_H, {
+    align: "center",
+  })
 
   doc.save(`Surat_Perjanjian_Kesiswaan_${data.nama.replace(/\s/g, "_")}.pdf`)
 }
@@ -567,14 +605,20 @@ function renderStudentPages(
       },
     ],
     [
-      { text: "Saya menyadari bahwa akumulasi poin pelanggaran tata tertib sekolah yang saya miliki saat ini adalah sebesar " },
+      {
+        text: "Saya menyadari bahwa akumulasi poin pelanggaran tata tertib sekolah yang saya miliki saat ini adalah sebesar ",
+      },
       { text: String(data.poinSaatIni), bold: true },
-      { text: " poin, dan saya berjanji tidak akan menambah poin pelanggaran melebihi batas maksimal " },
+      {
+        text: " poin, dan saya berjanji tidak akan menambah poin pelanggaran melebihi batas maksimal ",
+      },
       { text: `${data.batasPoin} (${terbilang(data.batasPoin)})`, bold: true },
       { text: " poin selama masa berlaku perjanjian ini." },
     ],
     [
-      { text: `Perjanjian ini berlaku selama ${data.masaBerlakuBulan} (${terbilang(data.masaBerlakuBulan)}) bulan terhitung sejak tanggal ditandatanganinya surat ini, yaitu dari tanggal ` },
+      {
+        text: `Perjanjian ini berlaku selama ${data.masaBerlakuBulan} (${terbilang(data.masaBerlakuBulan)}) bulan terhitung sejak tanggal ditandatanganinya surat ini, yaitu dari tanggal `,
+      },
       { text: data.tanggalMulai, bold: true },
       { text: " sampai dengan tanggal " },
       { text: data.tanggalSelesai, bold: true },
@@ -660,12 +704,9 @@ function renderStudentPages(
   doc.setFont("times", "bold")
   doc.text(data.nama, col1, y, { align: "center" })
   doc.setFont("times", "normal")
-  doc.text(
-    ".............................................",
-    col2,
-    y,
-    { align: "center" }
-  )
+  doc.text(".............................................", col2, y, {
+    align: "center",
+  })
 
   y += 18
 
@@ -693,12 +734,9 @@ function renderStudentPages(
 
   doc.text("Mengetahui,", PAGE_W / 2, y, { align: "center" })
   doc.setFont("times", "italic")
-  doc.text(
-    "Kepala SMA Negeri 1 Bantarujeg",
-    PAGE_W / 2,
-    y + LINE_H,
-    { align: "center" }
-  )
+  doc.text("Kepala SMA Negeri 1 Bantarujeg", PAGE_W / 2, y + LINE_H, {
+    align: "center",
+  })
 
   y += 50
 
@@ -741,14 +779,8 @@ export async function generateSuratPerjanjianBatch(
   await ensureKopLoaded()
 
   students.forEach((student, index) => {
-    renderStudentPages(
-      doc,
-      { ...shared, ...student },
-      index
-    )
+    renderStudentPages(doc, { ...shared, ...student }, index)
   })
 
-  doc.save(
-    `Surat_Perjanjian_Kesiswaan_Batch_${students.length}_Siswa.pdf`
-  )
+  doc.save(`Surat_Perjanjian_Kesiswaan_Batch_${students.length}_Siswa.pdf`)
 }

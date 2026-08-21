@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { pool } from "@/lib/server/db"
-import {
-  getWhatsAppSettings,
-  sendWhatsAppMessage,
-} from "@/lib/server/whatsapp"
+import { getWhatsAppSettings, sendWhatsAppMessage } from "@/lib/server/whatsapp"
 
 const DEFAULT_TARGET_GROUP = "120363429134103810@g.us"
 
@@ -109,9 +106,7 @@ export async function GET(request: NextRequest) {
     }
 
     const targetGroup =
-      process.env.CRON_REMIND_GROUP ||
-      settings?.target ||
-      DEFAULT_TARGET_GROUP
+      process.env.CRON_REMIND_GROUP || settings?.target || DEFAULT_TARGET_GROUP
 
     const message = [
       `*🔔 Pengingat Absensi ${formattedDate}*`,

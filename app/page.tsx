@@ -82,6 +82,18 @@ const SekretarisTab = dynamic(
   }
 )
 
+const ActivityTab = dynamic(
+  () => import("@/components/activity-tab").then((mod) => mod.ActivityTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">
+        Memuat kegiatan...
+      </div>
+    ),
+  }
+)
+
 const storageKey = "rekapin-student-nis"
 
 const SCHOOL_INFO = {
@@ -579,6 +591,7 @@ function LoginClock() {
 type StudentTab =
   | "home"
   | "history"
+  | "kegiatan"
   | "notifikasi"
   | "kelas"
   | "piket"
@@ -588,6 +601,7 @@ type StudentTab =
 const studentTabs = [
   { value: "home", label: "Beranda", icon: HomeIcon },
   { value: "history", label: "Riwayat", icon: HistoryIcon },
+  { value: "kegiatan", label: "Kegiatan", icon: CalendarCheckIcon },
   { value: "kelas", label: "Absen", icon: SchoolIcon, captainOnly: true },
   {
     value: "rekapguru",
@@ -693,6 +707,13 @@ function AttendanceView({
       {activeTab === "history" ? (
         <StudentHistoryTab
           portal={portal}
+          onBack={() => setActiveTab("home")}
+        />
+      ) : null}
+
+      {activeTab === "kegiatan" ? (
+        <ActivityTab
+          studentId={portal.student.id}
           onBack={() => setActiveTab("home")}
         />
       ) : null}

@@ -17,7 +17,11 @@ function formatDate(value: string) {
   }).format(new Date(`${value}T00:00:00+07:00`))
 }
 
-function buildMessage(classroom: string, date: string, students: MissingStudent[]) {
+function buildMessage(
+  classroom: string,
+  date: string,
+  students: MissingStudent[]
+) {
   const lines = [
     "*REKAPIN - Siswa Belum Absen*",
     `Kelas: ${classroom}`,
@@ -88,7 +92,11 @@ export async function POST(request: NextRequest) {
 
     const grouped = new Map<
       number,
-      { classroom: string; wa_group_id: string | null; students: MissingStudent[] }
+      {
+        classroom: string
+        wa_group_id: string | null
+        students: MissingStudent[]
+      }
     >()
 
     for (const student of result.rows) {
@@ -135,7 +143,8 @@ export async function POST(request: NextRequest) {
           skipped.push({
             classroom: item.classroom,
             count: item.students.length,
-            reason: "Nomor WA wali kelas masih berupa ID grup, bukan nomor pribadi",
+            reason:
+              "Nomor WA wali kelas masih berupa ID grup, bukan nomor pribadi",
           })
           continue
         }

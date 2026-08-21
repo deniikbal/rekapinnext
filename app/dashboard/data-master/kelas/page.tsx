@@ -921,20 +921,14 @@ export default function DataKelasPage() {
             return (
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-sm border bg-muted/30 px-3 py-3 text-center">
-                  <div className="text-2xl font-bold tabular-nums">
-                    {male}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Laki-laki
-                  </div>
+                  <div className="text-2xl font-bold tabular-nums">{male}</div>
+                  <div className="text-xs text-muted-foreground">Laki-laki</div>
                 </div>
                 <div className="rounded-sm border bg-muted/30 px-3 py-3 text-center">
                   <div className="text-2xl font-bold tabular-nums">
                     {female}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    Perempuan
-                  </div>
+                  <div className="text-xs text-muted-foreground">Perempuan</div>
                 </div>
                 <div className="rounded-sm border bg-muted/30 px-3 py-3 text-center">
                   <div className="text-2xl font-bold tabular-nums">
@@ -951,7 +945,7 @@ export default function DataKelasPage() {
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead>Nama</TableHead>
                   <TableHead>NIS</TableHead>
-                <TableHead>NISN</TableHead>
+                  <TableHead>NISN</TableHead>
                   <TableHead>Jenis Kelamin</TableHead>
                 </TableRow>
               </TableHeader>
@@ -973,12 +967,12 @@ export default function DataKelasPage() {
                         <TableCell className="font-medium">
                           {student.name}
                         </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {student.nis || "-"}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {student.nisn || "-"}
-                      </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {student.nis || "-"}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {student.nisn || "-"}
+                        </TableCell>
                         <TableCell>
                           <GenderBadge gender={student.gender} />
                         </TableCell>

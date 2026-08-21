@@ -1,13 +1,13 @@
 "use client"
 
 import { FormEvent, useEffect, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Card,
   CardContent,
@@ -26,14 +26,22 @@ import {
   Trash2Icon,
   UserXIcon,
 } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface Activity {
   id: number
   name: string
   activity_date: string
+  is_all_classes: boolean
   total_hadir: number
   total_tidak_hadir: number
   total_terisi: number
+  classroom_names: string
+}
+
+interface ClassroomOption {
+  id: number
+  name: string
 }
 
 function formatTanggal(dateStr: string) {
@@ -58,6 +66,11 @@ export default function ActivitiesPage() {
   const [activityDate, setActivityDate] = useState(
     new Date().toISOString().slice(0, 10)
   )
+  const [isAllClasses, setIsAllClasses] = useState(true)
+  const [selectedClassroomIds, setSelectedClassroomIds] = useState<number[]>([])
+  const [classroomOptions, setClassroomOptions] = useState<ClassroomOption[]>(
+    []
+  )
 
   async function load() {
     try {
@@ -75,9 +88,30 @@ export default function ActivitiesPage() {
     }
   }
 
+  async function loadClassrooms() {
+    try {
+      const res = await fetch("/api/classrooms", { cache: "no-store" })
+      if (!res.ok) return
+      const data = await res.json()
+      const list: ClassroomOption[] = (Array.isArray(data) ? data : []).map(
+        (c: { id: number; name: string }) => ({ id: c.id, name: c.name })
+      )
+      setClassroomOptions(list)
+    } catch {
+      // silent
+    }
+  }
+
   useEffect(() => {
-    load()
+    void load()
+    void loadClassrooms()
   }, [])
+
+  function toggleClassroom(id: number) {
+    setSelectedClassroomIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    )
+  }
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -85,12 +119,21 @@ export default function ActivitiesPage() {
       toast.error("Nama kegiatan wajib diisi")
       return
     }
+    if (!isAllClasses && selectedClassroomIds.length === 0) {
+      toast.error("Pilih minimal satu kelas")
+      return
+    }
     setSaving(true)
     try {
       const res = await fetch("/api/activities", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), activity_date: activityDate }),
+        body: JSON.stringify({
+          name: name.trim(),
+          activity_date: activityDate,
+          is_all_classes: isAllClasses,
+          classroom_ids: isAllClasses ? [] : selectedClassroomIds,
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -100,6 +143,8 @@ export default function ActivitiesPage() {
       toast.success(`Kegiatan "${data.activity.name}" dibuat`)
       setName("")
       setActivityDate(new Date().toISOString().slice(0, 10))
+      setIsAllClasses(true)
+      setSelectedClassroomIds([])
       await load()
     } catch {
       toast.error("Terjadi kesalahan")
@@ -109,7 +154,11 @@ export default function ActivitiesPage() {
   }
 
   async function handleDelete(id: number, activityName: string) {
-    if (!window.confirm(`Hapus kegiatan "${activityName}"? Data kehadirannya ikut terhapus.`)) {
+    if (
+      !window.confirm(
+        `Hapus kegiatan "${activityName}"? Data kehadirannya ikut terhapus.`
+      )
+    ) {
       return
     }
     try {
@@ -143,38 +192,89 @@ export default function ActivitiesPage() {
             <CardTitle className="flex items-center gap-2 text-base">
               <FlagIcon className="size-4" /> Buat Kegiatan Baru
             </CardTitle>
-            <CardDescription>
-              Contoh: Upacara 17 Agustus 2026
-            </CardDescription>
+            <CardDescription>Contoh: Upacara 17 Agustus 2026</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreate} className="flex flex-col gap-4 md:flex-row md:items-end">
-              <div className="grid flex-1 gap-2">
-                <Label htmlFor="activity-name">Nama Kegiatan</Label>
-                <Input
-                  id="activity-name"
-                  placeholder="Misal: Upacara 17 Agustus"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
+            <form onSubmit={handleCreate} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 md:flex-row md:items-end">
+                <div className="grid flex-1 gap-2">
+                  <Label htmlFor="activity-name">Nama Kegiatan</Label>
+                  <Input
+                    id="activity-name"
+                    placeholder="Misal: Upacara 17 Agustus"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="activity-date">Tanggal</Label>
+                  <Input
+                    id="activity-date"
+                    type="date"
+                    value={activityDate}
+                    onChange={(e) => setActivityDate(e.target.value)}
+                  />
+                </div>
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="activity-date">Tanggal</Label>
-                <Input
-                  id="activity-date"
-                  type="date"
-                  value={activityDate}
-                  onChange={(e) => setActivityDate(e.target.value)}
-                />
-              </div>
-              <Button type="submit" disabled={saving}>
-                {saving ? (
-                  <Loader2Icon className="size-4 animate-spin" />
-                ) : (
-                  <FlagIcon className="size-4" />
+
+              <div className="space-y-3">
+                <Label>Ruang Lingkup Kelas</Label>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="class-scope"
+                      checked={isAllClasses}
+                      onChange={() => setIsAllClasses(true)}
+                      className="accent-primary"
+                    />
+                    Semua Kelas
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="class-scope"
+                      checked={!isAllClasses}
+                      onChange={() => setIsAllClasses(false)}
+                      className="accent-primary"
+                    />
+                    Kelas Tertentu
+                  </label>
+                </div>
+
+                {!isAllClasses && (
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    {classroomOptions.map((c) => (
+                      <label
+                        key={c.id}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm transition-colors",
+                          selectedClassroomIds.includes(c.id)
+                            ? "border-primary bg-primary/5"
+                            : "hover:bg-muted/50"
+                        )}
+                      >
+                        <Checkbox
+                          checked={selectedClassroomIds.includes(c.id)}
+                          onCheckedChange={() => toggleClassroom(c.id)}
+                        />
+                        {c.name}
+                      </label>
+                    ))}
+                  </div>
                 )}
-                Buat Kegiatan
-              </Button>
+              </div>
+
+              <div>
+                <Button type="submit" disabled={saving}>
+                  {saving ? (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  ) : (
+                    <FlagIcon className="size-4" />
+                  )}
+                  Buat Kegiatan
+                </Button>
+              </div>
             </form>
           </CardContent>
         </Card>
@@ -183,7 +283,8 @@ export default function ActivitiesPage() {
           <CardHeader>
             <CardTitle className="text-base">Daftar Kegiatan</CardTitle>
             <CardDescription>
-              Klik "Input Kehadiran" untuk mendata siswa pada kegiatan tersebut.
+              Klik &quot;Input Kehadiran&quot; untuk mendata siswa pada kegiatan
+              tersebut.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -226,6 +327,23 @@ export default function ActivitiesPage() {
                         Terdata: {a.total_terisi} siswa
                       </Badge>
                     </div>
+                    {a.is_all_classes ? (
+                      <Badge variant="outline" className="mt-1">
+                        Semua Kelas
+                      </Badge>
+                    ) : a.classroom_names ? (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {a.classroom_names.split(", ").map((cls) => (
+                          <Badge
+                            key={cls}
+                            variant="secondary"
+                            className="text-xs"
+                          >
+                            {cls}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button size="sm" variant="outline" asChild>
@@ -235,7 +353,9 @@ export default function ActivitiesPage() {
                     </Button>
                     <Button
                       size="sm"
-                      onClick={() => router.push(`/dashboard/activities/${a.id}`)}
+                      onClick={() =>
+                        router.push(`/dashboard/activities/${a.id}`)
+                      }
                     >
                       Input Kehadiran
                     </Button>

@@ -227,7 +227,8 @@ export async function sendDailyReport(
         skipped.push({
           classroom: row.classroom,
           count: row.total,
-          reason: "Nomor WA wali kelas masih berupa ID grup, bukan nomor pribadi",
+          reason:
+            "Nomor WA wali kelas masih berupa ID grup, bukan nomor pribadi",
         })
         continue
       }

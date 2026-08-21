@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { pool } from "@/lib/server/db"
-import {
-  getWhatsAppSettings,
-  sendWhatsAppMessage,
-} from "@/lib/server/whatsapp"
+import { getWhatsAppSettings, sendWhatsAppMessage } from "@/lib/server/whatsapp"
 
 /**
  * Cron: pengingat kelas belum absen, dikirim ke NOMOR WA WALI KELAS masing-masing.
@@ -30,7 +27,12 @@ function formatIndonesianDate(date: string) {
   }).format(new Date(`${date}T00:00:00+07:00`))
 }
 
-function buildMessage(classroom: string, studentCount: number, attendanceCount: number, date: string) {
+function buildMessage(
+  classroom: string,
+  studentCount: number,
+  attendanceCount: number,
+  date: string
+) {
   return [
     `🔔 Pengingat Absensi ${formatIndonesianDate(date)}`,
     "",
@@ -122,7 +124,8 @@ export async function GET(request: NextRequest) {
         plan: rows.map((row) => ({
           classroom: row.classroom,
           missing: row.student_count - row.attendance_count,
-          target: row.wa_group_id || "(nomor wali kelas kosong — akan dilewati)",
+          target:
+            row.wa_group_id || "(nomor wali kelas kosong — akan dilewati)",
         })),
       })
     }
@@ -147,7 +150,8 @@ export async function GET(request: NextRequest) {
       if (row.wa_group_id.endsWith("@g.us")) {
         skipped.push({
           classroom: row.classroom,
-          reason: "Nomor WA wali kelas masih berupa ID grup, bukan nomor pribadi",
+          reason:
+            "Nomor WA wali kelas masih berupa ID grup, bukan nomor pribadi",
         })
         continue
       }
@@ -166,7 +170,9 @@ export async function GET(request: NextRequest) {
         skipped.push({
           classroom: row.classroom,
           reason:
-            error instanceof Error ? error.message : "Gagal mengirim pesan WhatsApp",
+            error instanceof Error
+              ? error.message
+              : "Gagal mengirim pesan WhatsApp",
         })
       }
     }

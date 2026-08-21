@@ -23,12 +23,19 @@ export async function GET() {
         a.id,
         a.name,
         a.activity_date,
+        a.is_all_classes,
         a.created_at,
         COUNT(aa.id) FILTER (WHERE aa.status = 'Hadir')::int AS total_hadir,
         COUNT(aa.id) FILTER (WHERE aa.status = 'Tidak Hadir')::int AS total_tidak_hadir,
-        COUNT(aa.id)::int AS total_terisi
+        COUNT(aa.id)::int AS total_terisi,
+        COALESCE(
+          STRING_AGG(DISTINCT c.name, ', ' ORDER BY c.name) FILTER (WHERE c.name IS NOT NULL),
+          ''
+        ) AS classroom_names
       FROM activities a
       LEFT JOIN activity_attendance aa ON aa.activity_id = a.id
+      LEFT JOIN activity_classrooms ac ON ac.activity_id = a.id
+      LEFT JOIN classrooms c ON c.id = ac.classroom_id AND c.deleted_at IS NULL
       WHERE a.deleted_at IS NULL
       GROUP BY a.id
       ORDER BY a.activity_date DESC, a.id DESC
@@ -41,9 +48,11 @@ export async function GET() {
         row.activity_date instanceof Date
           ? row.activity_date.toISOString().slice(0, 10)
           : String(row.activity_date).slice(0, 10),
+      is_all_classes: Boolean(row.is_all_classes),
       total_hadir: Number(row.total_hadir),
       total_tidak_hadir: Number(row.total_tidak_hadir),
       total_terisi: Number(row.total_terisi),
+      classroom_names: row.classroom_names || "",
     }))
 
     return NextResponse.json({ activities })
@@ -57,6 +66,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const client = await pool.connect()
   try {
     await ensureActivitiesTables()
 
@@ -68,6 +78,12 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const name = String(body.name || "").trim()
     const activityDate = String(body.activity_date || "").trim()
+    const isAllClasses = body.is_all_classes !== false
+    const classroomIds: number[] = Array.isArray(body.classroom_ids)
+      ? body.classroom_ids
+          .map(Number)
+          .filter((n: number) => !Number.isNaN(n) && n > 0)
+      : []
 
     if (!name) {
       return NextResponse.json(
@@ -83,14 +99,36 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const result = await pool.query(
-      `INSERT INTO activities (name, activity_date, created_by_id, created_by_name)
-       VALUES ($1, $2::date, $3, $4)
-       RETURNING id, name, activity_date`,
-      [name, activityDate, actor.id, actor.name]
+    if (!isAllClasses && classroomIds.length === 0) {
+      return NextResponse.json(
+        { error: "Pilih minimal satu kelas" },
+        { status: 400 }
+      )
+    }
+
+    await client.query("BEGIN")
+
+    const result = await client.query(
+      `INSERT INTO activities (name, activity_date, is_all_classes, created_by_id, created_by_name)
+       VALUES ($1, $2::date, $3, $4, $5)
+       RETURNING id, name, activity_date, is_all_classes`,
+      [name, activityDate, isAllClasses, actor.id, actor.name]
     )
 
     const created = result.rows[0]
+
+    if (!isAllClasses && classroomIds.length > 0) {
+      const valuePlaceholders = classroomIds
+        .map((_, i) => `($1, $${i + 2})`)
+        .join(", ")
+      await client.query(
+        `INSERT INTO activity_classrooms (activity_id, classroom_id)
+         VALUES ${valuePlaceholders}`,
+        [created.id, ...classroomIds]
+      )
+    }
+
+    await client.query("COMMIT")
 
     await writeActivityLog({
       pool,
@@ -107,13 +145,17 @@ export async function POST(request: NextRequest) {
         id: Number(created.id),
         name: created.name,
         activity_date: String(created.activity_date).slice(0, 10),
+        is_all_classes: Boolean(created.is_all_classes),
       },
     })
   } catch (error) {
+    await client.query("ROLLBACK")
     console.error("Error creating activity:", error)
     return NextResponse.json(
       { error: "Gagal membuat kegiatan" },
       { status: 500 }
     )
+  } finally {
+    client.release()
   }
 }

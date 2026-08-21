@@ -486,13 +486,13 @@ export default function StudentAffairsActivitiesPage() {
                         <TableCell className="text-sm font-medium whitespace-nowrap">
                           {formatDayDate(activity.activity_date)}
                         </TableCell>
-                        <TableCell className="whitespace-normal break-words font-medium">
+                        <TableCell className="font-medium break-words whitespace-normal">
                           {activity.name}
                         </TableCell>
-                        <TableCell className="whitespace-normal break-words text-sm text-muted-foreground">
+                        <TableCell className="text-sm break-words whitespace-normal text-muted-foreground">
                           {activity.description}
                         </TableCell>
-                        <TableCell className="whitespace-normal break-words text-sm">
+                        <TableCell className="text-sm break-words whitespace-normal">
                           {activity.result_note}
                         </TableCell>
                         <TableCell className="text-right">

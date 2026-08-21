@@ -71,12 +71,10 @@ export async function POST(request: NextRequest) {
       ])
     )
     const previousStatusMap = new Map(
-      existingResult.rows.map(
-        (r: { student_id: number; status: string }) => [
-          Number(r.student_id),
-          r.status,
-        ]
-      )
+      existingResult.rows.map((r: { student_id: number; status: string }) => [
+        Number(r.student_id),
+        r.status,
+      ])
     )
 
     const toUpdate: { id: number; status: string }[] = []

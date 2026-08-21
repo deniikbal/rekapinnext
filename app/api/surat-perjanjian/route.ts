@@ -38,9 +38,15 @@ async function ensureTable() {
     ON surat_perjanjian (deleted_at)
   `)
   // Ensure resolution columns exist on existing tables
-  await pool.query(`ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution TEXT NULL`)
-  await pool.query(`ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution_date TEXT NULL`)
-  await pool.query(`ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution_reason TEXT NULL`)
+  await pool.query(
+    `ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution TEXT NULL`
+  )
+  await pool.query(
+    `ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution_date TEXT NULL`
+  )
+  await pool.query(
+    `ALTER TABLE surat_perjanjian ADD COLUMN IF NOT EXISTS resolution_reason TEXT NULL`
+  )
 }
 
 function parsePagination(searchParams: URLSearchParams) {
@@ -105,7 +111,9 @@ export async function GET(request: NextRequest) {
     const params: unknown[] = []
     if (q) {
       params.push(`%${q}%`)
-      where.push(`(sp.student_name ILIKE $${params.length} OR sp.student_class ILIKE $${params.length})`)
+      where.push(
+        `(sp.student_name ILIKE $${params.length} OR sp.student_class ILIKE $${params.length})`
+      )
     }
     const whereSql = where.join(" AND ")
 
@@ -347,7 +355,11 @@ export async function PATCH(request: NextRequest) {
     const reason = String(body.reason || "").trim()
     const studentId = Number(body.student_id)
 
-    if (!id || !resolution || !["dikeluarkan", "dimutasi"].includes(resolution)) {
+    if (
+      !id ||
+      !resolution ||
+      !["dikeluarkan", "dimutasi"].includes(resolution)
+    ) {
       return NextResponse.json(
         { error: "Resolusi tidak valid" },
         { status: 400 }
@@ -385,9 +397,11 @@ export async function PATCH(request: NextRequest) {
 
     // Update student status
     const studentStatus = resolution === "dimutasi" ? "mutasi" : "keluar"
-    const mutationReason = reason || (resolution === "dimutasi"
-      ? "Melanggar perjanjian pembinaan - dimutasi"
-      : "Melanggar perjanjian pembinaan - dikeluarkan")
+    const mutationReason =
+      reason ||
+      (resolution === "dimutasi"
+        ? "Melanggar perjanjian pembinaan - dimutasi"
+        : "Melanggar perjanjian pembinaan - dikeluarkan")
 
     await pool.query(
       `UPDATE students
@@ -396,7 +410,12 @@ export async function PATCH(request: NextRequest) {
       [current.rows[0].student_id, studentStatus, mutationReason, today]
     )
 
-    return NextResponse.json({ ok: true, resolution, studentStatus, mutationReason })
+    return NextResponse.json({
+      ok: true,
+      resolution,
+      studentStatus,
+      mutationReason,
+    })
   } catch (error) {
     console.error("Error resolving surat perjanjian:", error)
     return NextResponse.json(

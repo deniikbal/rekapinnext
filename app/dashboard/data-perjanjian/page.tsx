@@ -270,22 +270,16 @@ export default function DataPerjanjianPage() {
 
   const uniqueClasses = useMemo(() => {
     const classes = new Set(
-      records
-        .map((r) => r.student_class)
-        .filter((c) => c && c.trim() !== "")
+      records.map((r) => r.student_class).filter((c) => c && c.trim() !== "")
     )
-    return [...classes].sort(
-      new Intl.Collator("id", { numeric: true }).compare
-    )
+    return [...classes].sort(new Intl.Collator("id", { numeric: true }).compare)
   }, [records])
 
   const filteredRecords = useMemo(() => {
     const keyword = search.toLowerCase()
     let result = keyword
       ? records.filter((r) =>
-          `${r.student_name} ${r.student_class}`
-            .toLowerCase()
-            .includes(keyword)
+          `${r.student_name} ${r.student_class}`.toLowerCase().includes(keyword)
         )
       : records
     if (filter !== "semua") {
@@ -552,8 +546,9 @@ export default function DataPerjanjianPage() {
                       setCurrentPage(1)
                     }}
                   />
-                  {(["aman", "bahaya", "selesai", "tertindak"] as StatusKey[]).map(
-                    (key) => (
+                  {(
+                    ["aman", "bahaya", "selesai", "tertindak"] as StatusKey[]
+                  ).map((key) => (
                     <SummaryItem
                       key={key}
                       label={statusMeta[key].label}
@@ -913,8 +908,9 @@ export default function DataPerjanjianPage() {
           <DialogHeader>
             <DialogTitle>Tindak Lanjut Siswa</DialogTitle>
             <DialogDescription>
-              {resolveTarget?.student_name} melebihi batas {resolveTarget?.max_points} poin.
-              Pilih tindakan dan berikan alasan.
+              {resolveTarget?.student_name} melebihi batas{" "}
+              {resolveTarget?.max_points} poin. Pilih tindakan dan berikan
+              alasan.
             </DialogDescription>
           </DialogHeader>
 
@@ -1152,7 +1148,7 @@ function PerjanjianRow({
         {/* Periode */}
         <div className="flex shrink-0 items-center gap-2 sm:w-40 sm:flex-col sm:items-end sm:gap-0">
           {isResolved && record.resolution_date ? (
-            <p className="text-[11px] font-medium tabular-nums text-primary">
+            <p className="text-[11px] font-medium text-primary tabular-nums">
               {formatDateID(record.resolution_date)}
             </p>
           ) : (
@@ -1193,7 +1189,7 @@ function PerjanjianRow({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-7 gap-1 px-2 text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                  className="h-7 gap-1 border-destructive/30 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={onResolve}
                 >
                   <ShieldAlertIcon className="size-3.5" />

@@ -231,9 +231,7 @@ export default function ReportsPage() {
             category_name: r.category_name ?? null,
           })
         ),
-      ].sort(
-        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-      )
+      ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
       setPointDetails(details)
     } catch (error) {
@@ -371,7 +369,8 @@ export default function ReportsPage() {
     return attendanceReports
       .filter((item) => {
         if (item.total === 0) return false
-        const persentase = ((item.hadir + item.sakit + item.izin) / item.total) * 100
+        const persentase =
+          ((item.hadir + item.sakit + item.izin) / item.total) * 100
         return persentase < 75
       })
       .filter((item) =>
@@ -443,7 +442,10 @@ export default function ReportsPage() {
     Math.ceil(filteredPoints.length / pageSize)
   )
   const safeAttendancePage = Math.min(attendancePage, attendanceTotalPages)
-  const safeLowAttendancePage = Math.min(lowAttendancePage, lowAttendanceTotalPages)
+  const safeLowAttendancePage = Math.min(
+    lowAttendancePage,
+    lowAttendanceTotalPages
+  )
   const safePointsPage = Math.min(pointsPage, pointsTotalPages)
   const paginatedAttendance = filteredAttendance.slice(
     (safeAttendancePage - 1) * pageSize,
@@ -475,9 +477,7 @@ export default function ReportsPage() {
     filteredAttendance.length
   )
   const lowAttendanceFrom =
-    lowAttendance.length === 0
-      ? 0
-      : (safeLowAttendancePage - 1) * pageSize + 1
+    lowAttendance.length === 0 ? 0 : (safeLowAttendancePage - 1) * pageSize + 1
   const lowAttendanceTo = Math.min(
     safeLowAttendancePage * pageSize,
     lowAttendance.length
@@ -689,10 +689,7 @@ export default function ReportsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Bulan</Label>
-                <Select
-                  value={selectedMonth}
-                  onValueChange={handleMonthChange}
-                >
+                <Select value={selectedMonth} onValueChange={handleMonthChange}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Semua" />
                   </SelectTrigger>
@@ -1036,8 +1033,8 @@ export default function ReportsPage() {
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
                               <span className="inline-flex items-center gap-1 font-medium text-attendance-present">
-                                <AwardIcon className="size-3.5" />
-                                +{Math.abs(Number(item.reward_points || 0))}
+                                <AwardIcon className="size-3.5" />+
+                                {Math.abs(Number(item.reward_points || 0))}
                               </span>
                             </TableCell>
                             <TableCell className="text-right">

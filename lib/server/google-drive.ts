@@ -1,11 +1,7 @@
-const GOOGLE_DRIVE_CLIENT_ID =
-  process.env.GOOGLE_DRIVE_CLIENT_ID ?? ""
-const GOOGLE_DRIVE_CLIENT_SECRET =
-  process.env.GOOGLE_DRIVE_CLIENT_SECRET ?? ""
-const GOOGLE_DRIVE_REFRESH_TOKEN =
-  process.env.GOOGLE_DRIVE_REFRESH_TOKEN ?? ""
-const GOOGLE_DRIVE_FOLDER_ID =
-  process.env.GOOGLE_DRIVE_FOLDER_ID ?? ""
+const GOOGLE_DRIVE_CLIENT_ID = process.env.GOOGLE_DRIVE_CLIENT_ID ?? ""
+const GOOGLE_DRIVE_CLIENT_SECRET = process.env.GOOGLE_DRIVE_CLIENT_SECRET ?? ""
+const GOOGLE_DRIVE_REFRESH_TOKEN = process.env.GOOGLE_DRIVE_REFRESH_TOKEN ?? ""
+const GOOGLE_DRIVE_FOLDER_ID = process.env.GOOGLE_DRIVE_FOLDER_ID ?? ""
 
 async function getAccessToken(): Promise<string> {
   const response = await fetch("https://oauth2.googleapis.com/token", {

@@ -226,8 +226,18 @@ export const exportGradeAttendanceToExcel = async (
   workbook.modified = new Date()
 
   const monthNames = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
   ]
   const periodeLabel = `${monthNames[month - 1]} ${year}`
 
@@ -252,7 +262,12 @@ export const exportGradeAttendanceToExcel = async (
 
   const gradeOrder = ["X", "XI", "XII"]
   const sortedData = gradeOrder.map(
-    (g) => data.find((d) => d.grade.toUpperCase() === g) ?? { grade: g, percentage: 0, classes: [] }
+    (g) =>
+      data.find((d) => d.grade.toUpperCase() === g) ?? {
+        grade: g,
+        percentage: 0,
+        classes: [],
+      }
   )
 
   // --- Top 5 Kelas Terbaik ---
@@ -266,7 +281,11 @@ export const exportGradeAttendanceToExcel = async (
   top5HeaderCell.value = "5 KELAS TERBAIK"
   top5HeaderCell.font = { bold: true, size: 11 }
   top5HeaderCell.alignment = { horizontal: "left" }
-  top5HeaderCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+  top5HeaderCell.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FFE2E8F0" },
+  }
   top5HeaderCell.border = {
     top: { style: "thin" },
     bottom: { style: "thin" },
@@ -280,7 +299,11 @@ export const exportGradeAttendanceToExcel = async (
     cell.value = header
     cell.font = { bold: true }
     cell.alignment = { horizontal: "center" }
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFF1F5F9" },
+    }
     cell.border = {
       top: { style: "thin" },
       bottom: { style: "thin" },
@@ -291,17 +314,19 @@ export const exportGradeAttendanceToExcel = async (
 
   top5.forEach((cls, index) => {
     const row = worksheet.getRow(6 + index)
-    ;[index + 1, cls.name, `${cls.percentage.toFixed(2)}%`].forEach((val, colIndex) => {
-      const cell = row.getCell(colIndex + 1)
-      cell.value = val
-      cell.alignment = { horizontal: colIndex === 0 ? "center" : "left" }
-      cell.border = {
-        top: { style: "thin" },
-        bottom: { style: "thin" },
-        left: { style: "thin" },
-        right: { style: "thin" },
+    ;[index + 1, cls.name, `${cls.percentage.toFixed(2)}%`].forEach(
+      (val, colIndex) => {
+        const cell = row.getCell(colIndex + 1)
+        cell.value = val
+        cell.alignment = { horizontal: colIndex === 0 ? "center" : "left" }
+        cell.border = {
+          top: { style: "thin" },
+          bottom: { style: "thin" },
+          left: { style: "thin" },
+          right: { style: "thin" },
+        }
       }
-    })
+    )
   })
 
   // Spacer row setelah top 5
@@ -317,7 +342,11 @@ export const exportGradeAttendanceToExcel = async (
     cell.value = header
     cell.font = { bold: true }
     cell.alignment = { horizontal: "center" }
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE2E8F0" },
+    }
     cell.border = {
       top: { style: "thin" },
       bottom: { style: "thin" },
@@ -328,7 +357,11 @@ export const exportGradeAttendanceToExcel = async (
 
   sortedData.forEach((item, rowIndex) => {
     const row = worksheet.getRow(gradeSummaryStart + 1 + rowIndex)
-    ;[rowIndex + 1, `Kelas ${item.grade}`, `${item.percentage.toFixed(2)}%`].forEach((val, colIndex) => {
+    ;[
+      rowIndex + 1,
+      `Kelas ${item.grade}`,
+      `${item.percentage.toFixed(2)}%`,
+    ].forEach((val, colIndex) => {
       const cell = row.getCell(colIndex + 1)
       cell.value = val
       cell.alignment = { horizontal: colIndex === 0 ? "center" : "left" }
@@ -354,7 +387,11 @@ export const exportGradeAttendanceToExcel = async (
     const sectionCell = worksheet.getCell(currentRow, 1)
     sectionCell.value = `Kelas ${gradeItem.grade}`
     sectionCell.font = { bold: true, size: 11 }
-    sectionCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }
+    sectionCell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFE2E8F0" },
+    }
     sectionCell.alignment = { horizontal: "left" }
     sectionCell.border = {
       top: { style: "thin" },
@@ -372,7 +409,11 @@ export const exportGradeAttendanceToExcel = async (
       cell.value = header
       cell.font = { bold: true }
       cell.alignment = { horizontal: "center" }
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFF1F5F9" },
+      }
       cell.border = {
         top: { style: "thin" },
         bottom: { style: "thin" },

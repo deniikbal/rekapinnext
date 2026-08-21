@@ -28,8 +28,18 @@ function getHari(tanggal: Date): string {
 
 function getBulan(tanggal: Date): string {
   const bulan = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
   ]
   return bulan[tanggal.getMonth()]
 }
@@ -88,31 +98,28 @@ export default function SuratPerjanjianPage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchRef = useRef<HTMLDivElement>(null)
 
-  const selectStudent = useCallback(
-    (student: StudentResult) => {
-      setForm((prev) => ({
-        ...prev,
-        nama: student.name,
-        nis: student.nis ?? "",
-        nisn: student.nisn ?? "",
-        kelas: student.classroom_name ?? "",
-        tempatLahir: student.pob ?? "",
-        tanggalLahir: student.dob
-          ? new Date(student.dob).toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })
-          : "",
-        poinSaatIni: student.violation_points,
-        waliKelas: student.wali_kelas ?? "",
-        nipWaliKelas: student.nip_wali_kelas ?? "",
-      }))
-      setSearchQuery(student.name)
-      setShowResults(false)
-    },
-    []
-  )
+  const selectStudent = useCallback((student: StudentResult) => {
+    setForm((prev) => ({
+      ...prev,
+      nama: student.name,
+      nis: student.nis ?? "",
+      nisn: student.nisn ?? "",
+      kelas: student.classroom_name ?? "",
+      tempatLahir: student.pob ?? "",
+      tanggalLahir: student.dob
+        ? new Date(student.dob).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })
+        : "",
+      poinSaatIni: student.violation_points,
+      waliKelas: student.wali_kelas ?? "",
+      nipWaliKelas: student.nip_wali_kelas ?? "",
+    }))
+    setSearchQuery(student.name)
+    setShowResults(false)
+  }, [])
 
   const autoLoadStudent = useCallback(
     async (id: string) => {
@@ -155,7 +162,9 @@ export default function SuratPerjanjianPage() {
     }
     setSearching(true)
     try {
-      const res = await fetch(`/api/surat-perjanjian/student?q=${encodeURIComponent(q)}`)
+      const res = await fetch(
+        `/api/surat-perjanjian/student?q=${encodeURIComponent(q)}`
+      )
       const data = await res.json()
       setSearchResults(data.students ?? [])
       setShowResults(true)
@@ -218,8 +227,18 @@ export default function SuratPerjanjianPage() {
   }, [form])
 
   const bulanOptions = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
   ]
 
   return (

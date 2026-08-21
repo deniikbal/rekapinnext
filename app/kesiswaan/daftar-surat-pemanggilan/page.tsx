@@ -82,7 +82,8 @@ export default function DaftarSuratPemanggilanPage() {
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [totalItems, setTotalItems] = useState(0)
   const [deleting, setDeleting] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<SuratPemanggilanRecord | null>(null)
+  const [deleteTarget, setDeleteTarget] =
+    useState<SuratPemanggilanRecord | null>(null)
 
   async function loadData(
     page = currentPage,
@@ -97,9 +98,7 @@ export default function DaftarSuratPemanggilanPage() {
       })
       if (nextSearch.trim()) params.set("q", nextSearch.trim())
 
-      const res = await fetch(
-        `/api/surat-pemanggilan?${params.toString()}`
-      )
+      const res = await fetch(`/api/surat-pemanggilan?${params.toString()}`)
       if (!res.ok) throw new Error("Gagal memuat data")
       const result = (await res.json()) as ListResponse
       setRecords(result.data)
@@ -142,10 +141,9 @@ export default function DaftarSuratPemanggilanPage() {
     if (!deleteTarget) return
     setDeleting(true)
     try {
-      const res = await fetch(
-        `/api/surat-pemanggilan?id=${deleteTarget.id}`,
-        { method: "DELETE" }
-      )
+      const res = await fetch(`/api/surat-pemanggilan?id=${deleteTarget.id}`, {
+        method: "DELETE",
+      })
       if (!res.ok) {
         const err = await res.json()
         throw new Error(err.error || "Gagal menghapus")
@@ -209,10 +207,7 @@ export default function DaftarSuratPemanggilanPage() {
               />
             </div>
             <div className="md:col-span-2">
-              <Button
-                className="w-full"
-                onClick={() => void loadData(1)}
-              >
+              <Button className="w-full" onClick={() => void loadData(1)}>
                 Cari
               </Button>
             </div>
@@ -295,7 +290,7 @@ export default function DaftarSuratPemanggilanPage() {
                       <TableCell className="text-sm">
                         {record.surat_date}
                       </TableCell>
-                      <TableCell className="break-words text-sm">
+                      <TableCell className="text-sm break-words">
                         {record.surat_number}
                       </TableCell>
                       <TableCell className="text-center">
@@ -330,13 +325,8 @@ export default function DaftarSuratPemanggilanPage() {
             <div className="flex flex-col items-center gap-3 sm:flex-row">
               <p className="text-sm text-muted-foreground">
                 Menampilkan{" "}
-                <span className="font-medium text-foreground">
-                  {startItem}
-                </span>
-                –
-                <span className="font-medium text-foreground">
-                  {endItem}
-                </span>{" "}
+                <span className="font-medium text-foreground">{startItem}</span>
+                –<span className="font-medium text-foreground">{endItem}</span>{" "}
                 dari{" "}
                 <span className="font-medium text-foreground">
                   {totalItems}
@@ -413,9 +403,7 @@ export default function DaftarSuratPemanggilanPage() {
                       }
                       onClick={(event) => {
                         event.preventDefault()
-                        void loadData(
-                          Math.min(totalPages, safeCurrentPage + 1)
-                        )
+                        void loadData(Math.min(totalPages, safeCurrentPage + 1))
                       }}
                     />
                   </PaginationItem>
@@ -469,10 +457,7 @@ export default function DaftarSuratPemanggilanPage() {
   )
 }
 
-function buildPageRange(
-  current: number,
-  total: number
-): (number | "...")[] {
+function buildPageRange(current: number, total: number): (number | "...")[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
   const range: (number | "...")[] = [1]
   const left = Math.max(2, current - 1)

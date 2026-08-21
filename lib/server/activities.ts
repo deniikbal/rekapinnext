@@ -10,6 +10,7 @@ export async function ensureActivitiesTables() {
       id BIGSERIAL PRIMARY KEY,
       name TEXT NOT NULL,
       activity_date DATE NOT NULL,
+      is_all_classes BOOLEAN NOT NULL DEFAULT true,
       created_by_id TEXT NULL,
       created_by_name TEXT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -26,6 +27,21 @@ export async function ensureActivitiesTables() {
   await pool.query(`
     CREATE INDEX IF NOT EXISTS idx_activities_deleted_at
     ON activities (deleted_at)
+  `)
+
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE activities ADD COLUMN IF NOT EXISTS is_all_classes BOOLEAN NOT NULL DEFAULT true;
+    EXCEPTION WHEN duplicate_column THEN null;
+    END $$
+  `)
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS activity_classrooms (
+      activity_id BIGINT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+      classroom_id BIGINT NOT NULL REFERENCES classrooms(id) ON DELETE CASCADE,
+      PRIMARY KEY (activity_id, classroom_id)
+    )
   `)
 
   await pool.query(`

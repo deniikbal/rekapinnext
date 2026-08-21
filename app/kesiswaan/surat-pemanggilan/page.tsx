@@ -1,7 +1,12 @@
 "use client"
 
 import { useState, useCallback, useRef, useEffect } from "react"
-import { CloudUploadIcon, FileDownIcon, Loader2Icon, SearchIcon } from "lucide-react"
+import {
+  CloudUploadIcon,
+  FileDownIcon,
+  Loader2Icon,
+  SearchIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,7 +26,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-import { generateSuratPemanggilan, type SuratPemanggilanData } from "@/lib/surat-pemanggilan-pdf"
+import {
+  generateSuratPemanggilan,
+  type SuratPemanggilanData,
+} from "@/lib/surat-pemanggilan-pdf"
 
 const BK_GURU = [
   { nama: "Muhammad Heru Haerudin, S.Pd", nip: "198404192022211010" },
@@ -39,8 +47,18 @@ function getBkByClass(className: string) {
 
 function getBulan(tanggal: Date): string {
   const bulan = [
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
   ]
   return bulan[tanggal.getMonth()]
 }
@@ -106,23 +124,20 @@ export default function SuratPemanggilanPage() {
     return str.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
   }
 
-  const selectStudent = useCallback(
-    (student: StudentResult) => {
-      const titleName = toTitleCase(student.name)
-      const kelas = student.classroom_name ?? ""
-      const bk = getBkByClass(kelas)
-      setForm((prev) => ({
-        ...prev,
-        nama: titleName,
-        kelas,
-        guruBk: bk?.nama ?? "",
-        nipGuruBk: bk?.nip ?? "",
-      }))
-      setSearchQuery(titleName)
-      setShowResults(false)
-    },
-    []
-  )
+  const selectStudent = useCallback((student: StudentResult) => {
+    const titleName = toTitleCase(student.name)
+    const kelas = student.classroom_name ?? ""
+    const bk = getBkByClass(kelas)
+    setForm((prev) => ({
+      ...prev,
+      nama: titleName,
+      kelas,
+      guruBk: bk?.nama ?? "",
+      nipGuruBk: bk?.nip ?? "",
+    }))
+    setSearchQuery(titleName)
+    setShowResults(false)
+  }, [])
 
   const initialLoadDone = useRef(false)
 
@@ -217,7 +232,11 @@ export default function SuratPemanggilanPage() {
       URL.revokeObjectURL(url)
 
       const formData = new FormData()
-      formData.append("pdf", blob, `Surat_Pemanggilan_${form.nama.replace(/\s+/g, "_")}.pdf`)
+      formData.append(
+        "pdf",
+        blob,
+        `Surat_Pemanggilan_${form.nama.replace(/\s+/g, "_")}.pdf`
+      )
       formData.append("studentName", form.nama)
       formData.append("studentClass", form.kelas)
       formData.append("suratDate", form.tanggalSurat)
@@ -235,9 +254,7 @@ export default function SuratPemanggilanPage() {
 
       toast.success("Surat berhasil diupload ke Google Drive")
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Gagal memproses surat"
-      )
+      toast.error(err instanceof Error ? err.message : "Gagal memproses surat")
     } finally {
       setUploading(false)
     }
@@ -250,7 +267,8 @@ export default function SuratPemanggilanPage() {
           Surat Pemanggilan Orang Tua
         </h1>
         <p className="text-sm text-muted-foreground">
-          Cari siswa, lengkapi data pemanggilan, lalu unduh PDF surat pemanggilan.
+          Cari siswa, lengkapi data pemanggilan, lalu unduh PDF surat
+          pemanggilan.
         </p>
       </section>
 
@@ -471,11 +489,7 @@ export default function SuratPemanggilanPage() {
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="nipGuruBk">NIP Guru BK</Label>
-              <Input
-                id="nipGuruBk"
-                value={form.nipGuruBk}
-                readOnly
-              />
+              <Input id="nipGuruBk" value={form.nipGuruBk} readOnly />
             </div>
           </CardContent>
         </Card>

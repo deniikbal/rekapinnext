@@ -537,7 +537,8 @@ function DashboardSidebar({
   const isBk = role?.toLowerCase() === "guru_bk"
   const isKesiswaan = role?.toLowerCase() === "kesiswaan"
   const isKurikulum = role?.toLowerCase() === "kurikulum"
-  const canShowMaster = role !== null && !isGuru && !isBk && !isKurikulum && !isKesiswaan
+  const canShowMaster =
+    role !== null && !isGuru && !isBk && !isKurikulum && !isKesiswaan
   const canShowBk = (isAdmin || isBk) && !isKurikulum
   const canShowAdmin = (isAdmin || isKesiswaan) && !isKurikulum
   const canShowDashboardHome = !isKurikulum
@@ -551,9 +552,7 @@ function DashboardSidebar({
         )
       )
     : isKesiswaan
-      ? otherNavigation.filter(
-          (item) => item.href !== "/dashboard/rekap-guru"
-        )
+      ? otherNavigation.filter((item) => item.href !== "/dashboard/rekap-guru")
       : otherNavigation
   const isMasterActive = visibleMasterNavigation.some((item) =>
     pathname.startsWith(item.href)
@@ -856,7 +855,6 @@ function DashboardSidebar({
             </SidebarGroupContent>
           </SidebarGroup>
         ) : null}
-
       </SidebarContent>
 
       <SidebarRail />

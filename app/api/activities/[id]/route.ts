@@ -25,7 +25,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
 
     const activityResult = await pool.query(
-      `SELECT id, name, activity_date
+      `SELECT id, name, activity_date, is_all_classes
        FROM activities
        WHERE id = $1 AND deleted_at IS NULL`,
       [activityId]
@@ -33,10 +33,14 @@ export async function GET(request: NextRequest, { params }: Params) {
 
     const activity = activityResult.rows[0]
     if (!activity) {
-      return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kegiatan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
-    // Siswa aktif per kelas + status kehadiran kegiatan ini
+    const isAllClasses = Boolean(activity.is_all_classes)
+
     const studentsResult = await pool.query(
       `
       SELECT
@@ -58,10 +62,14 @@ export async function GET(request: NextRequest, { params }: Params) {
       LEFT JOIN activity_attendance aa
         ON aa.student_id = s.id AND aa.activity_id = $1
       WHERE c.deleted_at IS NULL
+        AND (
+          $2::boolean = true
+          OR c.id IN (SELECT classroom_id FROM activity_classrooms WHERE activity_id = $1)
+        )
       GROUP BY c.id, c.name
       ORDER BY c.name ASC
       `,
-      [activityId]
+      [activityId, isAllClasses]
     )
 
     const classrooms = studentsResult.rows.map((row) => ({
@@ -75,6 +83,7 @@ export async function GET(request: NextRequest, { params }: Params) {
         id: Number(activity.id),
         name: activity.name,
         activity_date: String(activity.activity_date).slice(0, 10),
+        is_all_classes: isAllClasses,
       },
       classrooms,
     })
@@ -113,7 +122,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 
     const deleted = result.rows[0]
     if (!deleted) {
-      return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kegiatan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     await writeActivityLog({

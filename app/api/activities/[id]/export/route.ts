@@ -39,7 +39,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     }
 
     const activityResult = await pool.query(
-      `SELECT id FROM activities
+      `SELECT id, is_all_classes FROM activities
        WHERE id = $1 AND deleted_at IS NULL`,
       [activityId]
     )
@@ -49,6 +49,8 @@ export async function GET(request: NextRequest, { params }: Params) {
         { status: 404 }
       )
     }
+
+    const isAllClasses = Boolean(activityResult.rows[0].is_all_classes)
 
     const attendanceResult = await pool.query<AttendanceRow>(
       `SELECT
@@ -64,8 +66,12 @@ export async function GET(request: NextRequest, { params }: Params) {
        LEFT JOIN activity_attendance aa
          ON aa.student_id = s.id AND aa.activity_id = $1
        WHERE c.deleted_at IS NULL
-       ORDER BY s.name ASC`,
-      [activityId]
+         AND (
+           $2::boolean = true
+           OR c.id IN (SELECT classroom_id FROM activity_classrooms WHERE activity_id = $1)
+         )
+       ORDER BY c.name ASC, s.name ASC`,
+      [activityId, isAllClasses]
     )
 
     const byClass = new Map<string, AttendanceRow[]>()
@@ -86,7 +92,8 @@ export async function GET(request: NextRequest, { params }: Params) {
         (r) => r.status === "Tidak Hadir"
       ).length
 
-      const sheetName = className.length > 31 ? className.slice(0, 31) : className
+      const sheetName =
+        className.length > 31 ? className.slice(0, 31) : className
       const worksheet = workbook.addWorksheet(sheetName)
 
       worksheet.columns = [

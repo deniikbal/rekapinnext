@@ -109,7 +109,9 @@ export default function ActivityAttendancePage() {
     let cancelled = false
     async function load() {
       try {
-        const res = await fetch(`/api/activities/${activityId}`, { cache: "no-store" })
+        const res = await fetch(`/api/activities/${activityId}`, {
+          cache: "no-store",
+        })
         if (res.status === 403) {
           toast.error("Tidak punya akses")
           return
@@ -318,7 +320,10 @@ export default function ActivityAttendancePage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <Select value={selectedClassId} onValueChange={handleClassChange}>
+                <Select
+                  value={selectedClassId}
+                  onValueChange={handleClassChange}
+                >
                   <SelectTrigger className="w-full md:w-64">
                     <SelectValue placeholder="Pilih kelas" />
                   </SelectTrigger>
@@ -336,10 +341,18 @@ export default function ActivityAttendancePage() {
                     <table className="w-full text-sm">
                       <thead className="sticky top-0 bg-muted/80 backdrop-blur">
                         <tr>
-                          <th className="px-4 py-2 text-left font-medium">No</th>
-                          <th className="px-4 py-2 text-left font-medium">Nama</th>
-                          <th className="px-4 py-2 text-left font-medium">NIS</th>
-                          <th className="px-4 py-2 text-right font-medium">Status</th>
+                          <th className="px-4 py-2 text-left font-medium">
+                            No
+                          </th>
+                          <th className="px-4 py-2 text-left font-medium">
+                            Nama
+                          </th>
+                          <th className="px-4 py-2 text-left font-medium">
+                            NIS
+                          </th>
+                          <th className="px-4 py-2 text-right font-medium">
+                            Status
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -350,7 +363,9 @@ export default function ActivityAttendancePage() {
                               <td className="px-4 py-2 text-muted-foreground">
                                 {index + 1}
                               </td>
-                              <td className="px-4 py-2 font-medium">{s.name}</td>
+                              <td className="px-4 py-2 font-medium">
+                                {s.name}
+                              </td>
                               <td className="px-4 py-2 text-muted-foreground">
                                 {s.nis || "-"}
                               </td>
@@ -370,7 +385,10 @@ export default function ActivityAttendancePage() {
                                         "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                                     )}
                                     onClick={() =>
-                                      setRecords((prev) => ({ ...prev, [s.id]: "Hadir" }))
+                                      setRecords((prev) => ({
+                                        ...prev,
+                                        [s.id]: "Hadir",
+                                      }))
                                     }
                                   >
                                     Hadir

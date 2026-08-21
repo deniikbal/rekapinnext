@@ -444,10 +444,7 @@ function RewardFormDialog({
                   className="pl-9"
                 />
               </div>
-              <Select
-                value={classroomId}
-                onValueChange={setClassroomId}
-              >
+              <Select value={classroomId} onValueChange={setClassroomId}>
                 <SelectTrigger className="w-44">
                   <SelectValue placeholder="Semua Kelas" />
                 </SelectTrigger>
@@ -604,10 +601,7 @@ function RewardFormDialog({
           <Button
             onClick={save}
             disabled={
-              saving ||
-              !rewardTypeId ||
-              selectedStudents.length === 0 ||
-              !date
+              saving || !rewardTypeId || selectedStudents.length === 0 || !date
             }
           >
             {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}

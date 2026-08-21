@@ -70,7 +70,10 @@ export async function POST(request: NextRequest, { params }: Params) {
       [activityId]
     )
     if (!activityResult.rows[0]) {
-      return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kegiatan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     await client.query("BEGIN")

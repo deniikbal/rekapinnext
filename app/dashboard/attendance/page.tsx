@@ -167,7 +167,8 @@ export default function AttendancePage() {
   const [sendingAlfaNotification, setSendingAlfaNotification] = useState(false)
   const [sendingDailyReport, setSendingDailyReport] = useState(false)
   const [sendingReminder, setSendingReminder] = useState(false)
-  const [sendingMissingNotification, setSendingMissingNotification] = useState(false)
+  const [sendingMissingNotification, setSendingMissingNotification] =
+    useState(false)
   const [testMode, setTestMode] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
@@ -321,7 +322,10 @@ export default function AttendancePage() {
   }
 
   const missingClassrooms = useMemo(() => {
-    const grouped = new Map<string, { classroom: string; missing: number; total: number }>()
+    const grouped = new Map<
+      string,
+      { classroom: string; missing: number; total: number }
+    >()
 
     for (const row of rows) {
       const key = row.classroom || "Belum ada kelas"
@@ -351,7 +355,8 @@ export default function AttendancePage() {
       })
       .sort((a, b) => {
         if (b.missing !== a.missing) return b.missing - a.missing
-        if (a.percentDone !== b.percentDone) return a.percentDone - b.percentDone
+        if (a.percentDone !== b.percentDone)
+          return a.percentDone - b.percentDone
         return a.classroom.localeCompare(b.classroom, "id", { numeric: true })
       })
   }, [rows])
@@ -578,7 +583,9 @@ export default function AttendancePage() {
       )
     } catch (error) {
       console.error("Error sending missing notification:", error)
-      toast.error("Terjadi kesalahan saat mengirim notifikasi siswa belum absen")
+      toast.error(
+        "Terjadi kesalahan saat mengirim notifikasi siswa belum absen"
+      )
     } finally {
       setSendingMissingNotification(false)
     }
@@ -839,7 +846,7 @@ export default function AttendancePage() {
                     ) : null}
                   </div>
 
-                   <div className="max-h-64 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-5">
+                  <div className="max-h-64 space-y-1.5 overflow-x-hidden overflow-y-auto overscroll-contain pr-5">
                     {missingClassrooms.map((item) => {
                       const isActive =
                         classroom === item.classroom && status === "Belum Absen"
@@ -849,7 +856,7 @@ export default function AttendancePage() {
                           key={item.classroom}
                           type="button"
                           className={cn(
-                            "box-border w-full min-w-0 max-w-full space-y-1.5 rounded-sm border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
+                            "box-border w-full max-w-full min-w-0 space-y-1.5 rounded-sm border bg-card px-2.5 py-2 text-left transition-colors hover:bg-muted/60",
                             isActive &&
                               "border-primary bg-primary/5 shadow-[inset_0_0_0_1px] shadow-primary"
                           )}
@@ -888,7 +895,7 @@ export default function AttendancePage() {
                                 {item.percentDone}%)
                               </p>
                             </div>
-                            <span className="shrink-0 text-sm font-semibold tabular-nums text-destructive">
+                            <span className="shrink-0 text-sm font-semibold text-destructive tabular-nums">
                               {item.missing}
                             </span>
                           </div>
@@ -1376,10 +1383,7 @@ export default function AttendancePage() {
   )
 }
 
-function getMissingSeverity(
-  missing: number,
-  total: number
-): MissingSeverity {
+function getMissingSeverity(missing: number, total: number): MissingSeverity {
   if (total > 0 && missing === total) return "not_started"
   if (missing <= 3) return "almost_done"
   return "partial"
@@ -1751,12 +1755,9 @@ function ViolationInputDialog({
         return
       }
 
-      toast.success(
-        `Pelanggaran ${ALFA_VIOLATION_TYPE.name} dicatat`,
-        {
-          description: `${student.name} · ${date}`,
-        }
-      )
+      toast.success(`Pelanggaran ${ALFA_VIOLATION_TYPE.name} dicatat`, {
+        description: `${student.name} · ${date}`,
+      })
       onOpenChange(false)
     } catch (error) {
       console.error("Error creating violation:", error)
@@ -1784,19 +1785,14 @@ function ViolationInputDialog({
                 Siswa tidak masuk tanpa keterangan
               </p>
             </div>
-            <Badge variant="outline">
-              {ALFA_VIOLATION_TYPE.points} poin
-            </Badge>
+            <Badge variant="outline">{ALFA_VIOLATION_TYPE.points} poin</Badge>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Batal
           </Button>
-          <Button
-            onClick={submit}
-            disabled={saving}
-          >
+          <Button onClick={submit} disabled={saving}>
             {saving ? <Loader2Icon className="size-4 animate-spin" /> : null}
             Simpan Pelanggaran
           </Button>

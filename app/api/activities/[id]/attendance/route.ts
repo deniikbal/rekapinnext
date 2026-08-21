@@ -116,3 +116,57 @@ export async function POST(request: NextRequest, { params }: Params) {
     client.release()
   }
 }
+
+/**
+ * Hapus kehadiran satu siswa dari kegiatan.
+ * Body: { student_id: number }
+ */
+export async function DELETE(request: NextRequest, { params }: Params) {
+  try {
+    await ensureActivitiesTables()
+
+    const actor = await requireAdmin(pool)
+    if (!actor) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+    }
+
+    const { id } = await params
+    const activityId = Number(id)
+
+    if (!activityId || Number.isNaN(activityId)) {
+      return NextResponse.json({ error: "ID tidak valid" }, { status: 400 })
+    }
+
+    const body = (await request.json()) as { student_id?: number }
+    const studentId = Number(body.student_id)
+
+    if (!studentId || Number.isNaN(studentId)) {
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
+    }
+
+    const result = await pool.query(
+      `DELETE FROM activity_attendance
+       WHERE activity_id = $1 AND student_id = $2
+       RETURNING id`,
+      [activityId, studentId]
+    )
+
+    if (!result.rowCount) {
+      return NextResponse.json(
+        { error: "Data kehadiran tidak ditemukan" },
+        { status: 404 }
+      )
+    }
+
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    console.error("Error deleting activity attendance:", error)
+    return NextResponse.json(
+      { error: "Gagal menghapus kehadiran kegiatan" },
+      { status: 500 }
+    )
+  }
+}

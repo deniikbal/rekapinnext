@@ -27,6 +27,7 @@ import {
   Clock3Icon,
   Loader2Icon,
   SaveIcon,
+  Trash2Icon,
   UserXIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -221,6 +222,29 @@ export default function ActivityAttendancePage() {
     }
   }
 
+  async function handleDeleteAttendance(studentId: number) {
+    try {
+      const res = await fetch(`/api/activities/${activityId}/attendance`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId }),
+      })
+      if (!res.ok) {
+        const data = await res.json()
+        toast.error(data.error || "Gagal menghapus kehadiran")
+        return
+      }
+      setRecords((prev) => {
+        const next = { ...prev }
+        delete next[studentId]
+        return next
+      })
+      toast.success("Kehadiran dihapus")
+    } catch {
+      toast.error("Terjadi kesalahan")
+    }
+  }
+
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
@@ -410,6 +434,18 @@ export default function ActivityAttendancePage() {
                                   >
                                     Tidak Hadir
                                   </Button>
+                                  {status && (
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-8 text-muted-foreground hover:text-destructive"
+                                      onClick={() =>
+                                        handleDeleteAttendance(s.id)
+                                      }
+                                    >
+                                      <Trash2Icon className="size-3.5" />
+                                    </Button>
+                                  )}
                                 </div>
                               </td>
                             </tr>

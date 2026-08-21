@@ -60,4 +60,23 @@ export async function ensureActivitiesTables() {
     CREATE INDEX IF NOT EXISTS idx_activity_attendance_activity
     ON activity_attendance (activity_id)
   `)
+
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE activity_attendance ADD COLUMN IF NOT EXISTS photo_url TEXT NULL;
+    EXCEPTION WHEN duplicate_column THEN null;
+    END $$
+  `)
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE activity_attendance ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION NULL;
+    EXCEPTION WHEN duplicate_column THEN null;
+    END $$
+  `)
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE activity_attendance ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION NULL;
+    EXCEPTION WHEN duplicate_column THEN null;
+    END $$
+  `)
 }

@@ -1,14 +1,16 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import {
   ArrowLeftIcon,
   CalendarCheckIcon,
+  CameraIcon,
   CheckCircle2Icon,
   ClockIcon,
   Loader2Icon,
   MapPinIcon,
+  RefreshCwIcon,
   TargetIcon,
   TrendingUpIcon,
   XCircleIcon,
@@ -117,6 +119,13 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
   >("idle")
   const [gpsError, setGpsError] = useState("")
   const [gpsDistance, setGpsDistance] = useState<number | null>(null)
+  const [cameraId, setCameraId] = useState<number | null>(null)
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [pendingLat, setPendingLat] = useState<number | null>(null)
+  const [pendingLng, setPendingLng] = useState<number | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   async function load() {
     try {
@@ -143,62 +152,113 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
     setGpsState("checking")
     setGpsError("")
     setGpsDistance(null)
-
     try {
       const position = await getCurrentPosition()
       const lat = position.coords.latitude
       const lng = position.coords.longitude
-
       const settingsRes = await fetch("/api/attendance-settings")
       const settings = await settingsRes.json()
-
       if (settings?.latitude && settings.longitude) {
-        const dist = calcDistanceMeters(
-          lat,
-          lng,
-          Number(settings.latitude),
-          Number(settings.longitude)
-        )
+        const dist = calcDistanceMeters(lat, lng, Number(settings.latitude), Number(settings.longitude))
         setGpsDistance(Math.round(dist))
-
-        if (
-          settings.is_gps_active &&
-          settings.radius !== null &&
-          dist > Number(settings.radius)
-        ) {
+        if (settings.is_gps_active && settings.radius !== null && dist > Number(settings.radius)) {
           setGpsState("outside")
-          setGpsError(
-            `Lokasi Anda di luar radius sekolah (${Math.round(dist)} m)`
-          )
+          setGpsError(`Lokasi Anda di luar radius sekolah (${Math.round(dist)} m)`)
           return
         }
       }
-
       setGpsState("inside")
-
-      const res = await fetch("/api/student-activity-attendance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_id: studentId,
-          activity_id: activityId,
-          latitude: lat,
-          longitude: lng,
-        }),
-      })
-      const data = await res.json()
-
-      if (!res.ok) {
-        throw new Error(data.error || "Gagal menyimpan kehadiran")
-      }
-
-      toast.success("Kehadiran kegiatan berhasil dicatat")
-      await load()
+      setPendingLat(lat)
+      setPendingLng(lng)
+      setCameraId(activityId)
+      setPhotoBlob(null)
+      setPhotoPreview(null)
+      setTimeout(() => startCamera(), 100)
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal mengambil lokasi"
       setGpsState("error")
       setGpsError(msg)
       toast.error(msg)
+    } finally {
+      setCheckingId(null)
+    }
+  }
+
+  async function startCamera() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false })
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        await videoRef.current.play()
+      }
+    } catch {
+      toast.error("Gagal membuka kamera. Periksa izin kamera.")
+    }
+  }
+
+  function stopCamera() {
+    if (videoRef.current?.srcObject) {
+      const s = videoRef.current.srcObject as MediaStream
+      s.getTracks().forEach((t) => t.stop())
+      videoRef.current.srcObject = null
+    }
+  }
+
+  function closeCamera() {
+    stopCamera()
+    setCameraId(null)
+    setPhotoBlob(null)
+    setPhotoPreview(null)
+    setPendingLat(null)
+    setPendingLng(null)
+  }
+
+  function capturePhoto() {
+    const v = videoRef.current
+    const c = canvasRef.current
+    if (!v || !c) return
+    c.width = v.videoWidth
+    c.height = v.videoHeight
+    const ctx = c.getContext("2d")
+    if (!ctx) return
+    ctx.drawImage(v, 0, 0)
+    c.toBlob((b) => {
+      if (!b) return
+      setPhotoBlob(b)
+      setPhotoPreview(URL.createObjectURL(b))
+      stopCamera()
+    }, "image/jpeg", 0.8)
+  }
+
+  function retakePhoto() {
+    setPhotoBlob(null)
+    if (photoPreview) URL.revokeObjectURL(photoPreview)
+    setPhotoPreview(null)
+    setTimeout(() => startCamera(), 100)
+  }
+
+  async function confirmAttendance() {
+    if (cameraId === null || pendingLat === null || pendingLng === null) return
+    if (!photoBlob) {
+      toast.error("Ambil foto wajah terlebih dahulu")
+      return
+    }
+    setCheckingId(cameraId)
+    try {
+      const fd = new FormData()
+      fd.append("student_id", String(studentId))
+      fd.append("activity_id", String(cameraId))
+      fd.append("latitude", String(pendingLat))
+      fd.append("longitude", String(pendingLng))
+      fd.append("photo", photoBlob, "selfie.jpg")
+      const res = await fetch("/api/student-activity-attendance", { method: "POST", body: fd })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal menyimpan kehadiran")
+      toast.success("Kehadiran kegiatan berhasil dicatat")
+      closeCamera()
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
     } finally {
       setCheckingId(null)
     }
@@ -496,6 +556,44 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
               </div>
             </div>
           )}
+        </div>
+      )}
+      {/* Modal Kamera */}
+      {cameraId !== null && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-4 dark:bg-zinc-900">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-sm font-bold">Foto Wajah</p>
+              <button onClick={closeCamera} className="rounded-full p-1 hover:bg-muted">
+                <XCircleIcon className="size-5" />
+              </button>
+            </div>
+            <div className="overflow-hidden rounded-xl bg-black">
+              {!photoPreview ? (
+                <video ref={videoRef} autoPlay playsInline muted className="h-64 w-full object-cover" />
+              ) : (
+                <img src={photoPreview} alt="Preview" className="h-64 w-full object-cover" />
+              )}
+              <canvas ref={canvasRef} className="hidden" />
+            </div>
+            <div className="mt-4 flex gap-2">
+              {!photoPreview ? (
+                <Button onClick={capturePhoto} className="flex-1">
+                  <CameraIcon className="size-4" /> Ambil Foto
+                </Button>
+              ) : (
+                <>
+                  <Button variant="outline" onClick={retakePhoto} className="flex-1">
+                    <RefreshCwIcon className="size-4" /> Ulangi
+                  </Button>
+                  <Button onClick={confirmAttendance} disabled={checkingId !== null} className="flex-1">
+                    {checkingId !== null ? <Loader2Icon className="size-4 animate-spin" /> : <CheckCircle2Icon className="size-4" />}
+                    Konfirmasi
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

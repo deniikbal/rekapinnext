@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-
+import { unlink } from "fs/promises"
+import path from "path"
 import { pool } from "@/lib/server/db"
 import { requireAdmin } from "@/lib/server/activity-log"
 import { ensureActivitiesTables } from "@/lib/server/activities"
@@ -13,6 +14,16 @@ const VALID_STATUSES = ["Hadir", "Tidak Hadir"]
 interface AttendanceRecord {
   student_id: number
   status: string
+}
+
+async function unlinkPhoto(photoUrl: string | null | undefined) {
+  if (!photoUrl) return
+  try {
+    const absPath = path.join(process.cwd(), "public", photoUrl)
+    await unlink(absPath)
+  } catch {
+    // file sudah tidak ada, ignore
+  }
 }
 
 /**
@@ -52,10 +63,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       const studentId = Number(record.student_id)
       const status = String(record.status)
       if (!studentId || Number.isNaN(studentId)) {
-        return NextResponse.json(
-          { error: "ID siswa tidak valid" },
-          { status: 400 }
-        )
+        return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
       }
       if (!VALID_STATUSES.includes(status)) {
         return NextResponse.json(
@@ -70,16 +78,21 @@ export async function POST(request: NextRequest, { params }: Params) {
       [activityId]
     )
     if (!activityResult.rows[0]) {
-      return NextResponse.json(
-        { error: "Kegiatan tidak ditemukan" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
     }
 
     await client.query("BEGIN")
 
     const studentIds = records.map((r) => Number(r.student_id))
     const statuses = records.map((r) => String(r.status))
+
+    // Ambil foto yang akan dihapus (status berubah dari Hadir → Tidak Hadir)
+    const toCleanup = await client.query(
+      `SELECT student_id, photo_url FROM activity_attendance
+       WHERE activity_id = $1 AND student_id = ANY($2) AND status = 'Hadir'
+         AND photo_url IS NOT NULL`,
+      [activityId, studentIds]
+    )
 
     const result = await client.query(
       `INSERT INTO activity_attendance (activity_id, student_id, status)
@@ -99,26 +112,28 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     await client.query("COMMIT")
 
-    return NextResponse.json({
-      ok: true,
-      saved: records.length,
-      inserted,
-      updated,
-    })
+    // Hapus file foto di luar transaksi (tidak kritis)
+    const idsToChange = records
+      .filter((r) => String(r.status) !== "Hadir")
+      .map((r) => Number(r.student_id))
+    for (const row of toCleanup.rows) {
+      if (idsToChange.includes(Number(row.student_id))) {
+        await unlinkPhoto(row.photo_url as string)
+      }
+    }
+
+    return NextResponse.json({ ok: true, saved: records.length, inserted, updated })
   } catch (error) {
     await client.query("ROLLBACK")
     console.error("Error saving activity attendance:", error)
-    return NextResponse.json(
-      { error: "Gagal menyimpan kehadiran kegiatan" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Gagal menyimpan kehadiran kegiatan" }, { status: 500 })
   } finally {
     client.release()
   }
 }
 
 /**
- * Hapus kehadiran satu siswa dari kegiatan.
+ * Hapus kehadiran satu siswa dari kegiatan + foto dari disk.
  * Body: { student_id: number }
  */
 export async function DELETE(request: NextRequest, { params }: Params) {
@@ -141,32 +156,24 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const studentId = Number(body.student_id)
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json(
-        { error: "ID siswa tidak valid" },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
     }
 
     const result = await pool.query(
       `DELETE FROM activity_attendance
        WHERE activity_id = $1 AND student_id = $2
-       RETURNING id`,
+       RETURNING photo_url`,
       [activityId, studentId]
     )
 
     if (!result.rowCount) {
-      return NextResponse.json(
-        { error: "Data kehadiran tidak ditemukan" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Data kehadiran tidak ditemukan" }, { status: 404 })
     }
 
+    await unlinkPhoto(result.rows[0]?.photo_url)
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error("Error deleting activity attendance:", error)
-    return NextResponse.json(
-      { error: "Gagal menghapus kehadiran kegiatan" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Gagal menghapus kehadiran kegiatan" }, { status: 500 })
   }
 }

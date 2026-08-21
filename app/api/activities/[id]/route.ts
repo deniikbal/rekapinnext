@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
+import { unlink } from "fs/promises"
+import path from "path"
 
 import { pool } from "@/lib/server/db"
 import { requireAdmin, writeActivityLog } from "@/lib/server/activity-log"
@@ -126,6 +128,18 @@ export async function DELETE(request: NextRequest, { params }: Params) {
         { error: "Kegiatan tidak ditemukan" },
         { status: 404 }
       )
+    }
+
+    // Hapus semua foto kehadiran terkait dari disk
+    const photos = await pool.query(
+      `SELECT photo_url FROM activity_attendance WHERE activity_id = $1 AND photo_url IS NOT NULL`,
+      [activityId]
+    )
+    for (const row of photos.rows) {
+      try {
+        const absPath = path.join(process.cwd(), "public", row.photo_url as string)
+        await unlink(absPath)
+      } catch { /* file sudah tidak ada */ }
     }
 
     await writeActivityLog({

@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -71,6 +81,7 @@ export default function ActivitiesPage() {
   const [classroomOptions, setClassroomOptions] = useState<ClassroomOption[]>(
     []
   )
+  const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
 
   async function load() {
     try {
@@ -153,16 +164,10 @@ export default function ActivitiesPage() {
     }
   }
 
-  async function handleDelete(id: number, activityName: string) {
-    if (
-      !window.confirm(
-        `Hapus kegiatan "${activityName}"? Data kehadirannya ikut terhapus.`
-      )
-    ) {
-      return
-    }
+  async function confirmDelete() {
+    if (!deleteTarget) return
     try {
-      const res = await fetch(`/api/activities/${id}`, { method: "DELETE" })
+      const res = await fetch(`/api/activities/${deleteTarget.id}`, { method: "DELETE" })
       if (!res.ok) {
         toast.error("Gagal menghapus kegiatan")
         return
@@ -171,10 +176,13 @@ export default function ActivitiesPage() {
       await load()
     } catch {
       toast.error("Terjadi kesalahan")
+    } finally {
+      setDeleteTarget(null)
     }
   }
 
   return (
+    <>
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
         <section className="space-y-1">
@@ -362,7 +370,9 @@ export default function ActivitiesPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => handleDelete(a.id, a.name)}
+                      onClick={() =>
+                        setDeleteTarget({ id: a.id, name: a.name })
+                      }
                     >
                       <Trash2Icon className="size-4" />
                     </Button>
@@ -374,5 +384,24 @@ export default function ActivitiesPage() {
         </Card>
       </main>
     </DashboardShell>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Kegiatan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="font-semibold text-foreground">"{deleteTarget?.name}"</span>{" "}
+              akan dihapus. Semua data kehadiran + foto siswa terkait <span className="font-semibold text-destructive">ikut terhapus permanen</span> dari server.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Ya, Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

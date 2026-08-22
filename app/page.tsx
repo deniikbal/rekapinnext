@@ -1416,7 +1416,7 @@ function AbsenMainCard({
             </span>
           </div>
 
-          <div className="mt-4 flex justify-center">
+          <div className="mt-4">
             <SchoolIllustration />
           </div>
         </>
@@ -1636,7 +1636,7 @@ function SchoolIllustration() {
       width={1280}
       height={677}
       priority
-      className="h-auto w-full max-w-[280px] object-contain"
+      className="h-auto w-full object-contain"
     />
   )
 }

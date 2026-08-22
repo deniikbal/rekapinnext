@@ -22,7 +22,7 @@ export async function GET() {
       SELECT
         a.id,
         a.name,
-        a.activity_date,
+        a.activity_date::text,
         a.is_all_classes,
         a.created_at,
         COUNT(aa.id) FILTER (WHERE aa.status = 'Hadir')::int AS total_hadir,
@@ -44,10 +44,7 @@ export async function GET() {
     const activities = result.rows.map((row) => ({
       id: Number(row.id),
       name: row.name,
-      activity_date:
-        row.activity_date instanceof Date
-          ? row.activity_date.toISOString().slice(0, 10)
-          : String(row.activity_date).slice(0, 10),
+      activity_date: String(row.activity_date).slice(0, 10),
       is_all_classes: Boolean(row.is_all_classes),
       total_hadir: Number(row.total_hadir),
       total_tidak_hadir: Number(row.total_tidak_hadir),

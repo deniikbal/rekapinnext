@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     if (!classroomId) return NextResponse.json({ error: "classroom_id wajib" }, { status: 400 })
 
     const activities = await pool.query(
-      `SELECT a.id, a.name, a.activity_date, a.is_all_classes
+      `SELECT a.id, a.name, a.activity_date::text, a.is_all_classes
        FROM activities a
        WHERE a.deleted_at IS NULL
          AND (a.is_all_classes = true OR EXISTS(
@@ -54,10 +54,7 @@ export async function GET(request: NextRequest) {
       activities: activities.rows.map((r: Record<string, unknown>) => ({
         id: Number(r.id),
         name: r.name as string,
-        activity_date:
-          r.activity_date instanceof Date
-            ? r.activity_date.toISOString().slice(0, 10)
-            : String(r.activity_date).slice(0, 10),
+        activity_date: String(r.activity_date).slice(0, 10),
         is_all_classes: Boolean(r.is_all_classes),
         stats: statsMap[Number(r.id)] || { hadir: 0, total: 0, belum: 0 },
       })),

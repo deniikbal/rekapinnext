@@ -620,14 +620,6 @@ const studentTabs = [
   { value: "home", label: "Beranda", icon: HomeIcon },
   { value: "history", label: "Riwayat", icon: HistoryIcon },
   { value: "kegiatan", label: "Kegiatan", icon: CalendarCheckIcon },
-  { value: "kelas", label: "Absen", icon: SchoolIcon, captainOnly: true },
-  {
-    value: "rekapguru",
-    label: "Guru",
-    icon: BookOpenIcon,
-    sekretarisOnly: true,
-  },
-  { value: "piket", label: "Piket", icon: ShieldAlertIcon, osisOnly: true },
   { value: "notifikasi", label: "Poin", icon: SparklesIcon },
   { value: "profile", label: "Profil", icon: UserRoundIcon },
 ] as const
@@ -740,7 +732,8 @@ function AttendanceView({
         <PointsDetailTab portal={portal} onBack={() => setActiveTab("home")} />
       ) : null}
 
-      {activeTab === "kelas" && portal.student.is_chief ? (
+      {activeTab === "kelas" &&
+      portal.student.organization_role === "sekretaris" ? (
         <CaptainTab portal={portal} onBack={() => setActiveTab("home")} />
       ) : null}
 
@@ -766,9 +759,6 @@ function AttendanceView({
       <StudentBottomNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        isCaptain={portal.student.is_chief}
-        isOsis={portal.student.organization_role === "osis"}
-        isSekretaris={portal.student.organization_role === "sekretaris"}
       />
 
       {/* Error popup */}
@@ -838,6 +828,12 @@ function HomeTab({
   banner: BannerProps
 }) {
   const hasCheckedIn = Boolean(portal.attendance)
+  const isSekretaris =
+    portal.student.organization_role === "sekretaris"
+  const isOsis = portal.student.organization_role === "osis"
+  const [activeRoleTab, setActiveRoleTab] = useState<
+    "kelas" | "rekapguru" | "piket" | null
+  >(null)
   const isHoliday =
     Boolean(portal.holiday?.isHoliday) &&
     portal.settings?.is_holiday_block_enabled !== false
@@ -861,12 +857,27 @@ function HomeTab({
     </div>
   ) : null
 
-  if (isHoliday && !hasCheckedIn) {
+  if (isHoliday && !hasCheckedIn && !activeRoleTab) {
     return (
       <div className="flex flex-col gap-6 px-6 pt-6 pb-6">
         <HolidayHero portal={portal} now={now} />
 
         {bannerBlock}
+      </div>
+    )
+  }
+
+  // Halaman peran (sekretaris) dibuka dari kartu Beranda
+  if (isSekretaris && activeRoleTab === "kelas") {
+    return <CaptainTab portal={portal} onBack={() => setActiveRoleTab(null)} />
+  }
+  if (isSekretaris && activeRoleTab === "rekapguru") {
+    return <SekretarisTab portal={portal} onBack={() => setActiveRoleTab(null)} />
+  }
+  if (isOsis && activeRoleTab === "piket") {
+    return (
+      <div className="flex min-h-svh flex-col">
+        <PiketMobile embedded />
       </div>
     )
   }
@@ -892,6 +903,14 @@ function HomeTab({
         {bannerBlock}
 
         <MonthStatsGrid summary={portal.summary} portal={portal} />
+
+        {isSekretaris || isOsis ? (
+          <RoleQuickActions
+            isSekretaris={isSekretaris}
+            isOsis={isOsis}
+            onSelect={(tab) => setActiveRoleTab(tab)}
+          />
+        ) : null}
 
         <SchoolInfoCard portal={portal} />
 
@@ -922,7 +941,98 @@ function HomeTab({
       />
 
       {bannerBlock}
+
+      {isSekretaris || isOsis ? (
+        <RoleQuickActions
+          isSekretaris={isSekretaris}
+          isOsis={isOsis}
+          onSelect={(tab) => setActiveRoleTab(tab)}
+        />
+      ) : null}
     </div>
+  )
+}
+
+// Kartu aksi cepat per peran — pengganti menu nav peran
+function RoleQuickActions({
+  isSekretaris,
+  isOsis,
+  onSelect,
+}: {
+  isSekretaris: boolean
+  isOsis: boolean
+  onSelect: (tab: "kelas" | "rekapguru" | "piket") => void
+}) {
+  const actions = [
+    ...(isSekretaris
+      ? [
+          {
+            key: "kelas" as const,
+            label: "Absen Kelas",
+            desc: "Catat kehadiran kelas",
+            icon: SchoolIcon,
+            tone: "bg-violet-500/10 text-primary",
+          },
+          {
+            key: "rekapguru" as const,
+            label: "Rekap Guru",
+            desc: "Rekap kehadiran guru",
+            icon: BookOpenIcon,
+            tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+          },
+        ]
+      : []),
+    ...(isOsis
+      ? [
+          {
+            key: "piket" as const,
+            label: "Piket OSIS",
+            desc: "Modul piket OSIS",
+            icon: ShieldAlertIcon,
+            tone: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+          },
+        ]
+      : []),
+  ]
+
+  return (
+    <section>
+      <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
+        {isSekretaris && isOsis
+          ? "Tugas Organisasi"
+          : isOsis
+            ? "Tugas OSIS"
+            : "Tugas Sekretaris"}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        {actions.map((action) => {
+          const Icon = action.icon
+          return (
+            <button
+              key={action.key}
+              type="button"
+              onClick={() => onSelect(action.key)}
+              className="flex flex-col items-start gap-2 rounded-xl border border-border/60 bg-card p-3.5 text-left transition-all hover:border-border active:scale-[0.98]"
+            >
+              <span
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-lg",
+                  action.tone
+                )}
+              >
+                <Icon className="size-4" />
+              </span>
+              <span className="text-sm font-bold tracking-tight text-foreground">
+                {action.label}
+              </span>
+              <span className="text-[11px] leading-4 font-medium text-muted-foreground">
+                {action.desc}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -3338,27 +3448,14 @@ function CaptainStudentCard({
 function StudentBottomNav({
   activeTab,
   onTabChange,
-  isCaptain,
-  isOsis,
-  isSekretaris,
 }: {
   activeTab: StudentTab
   onTabChange: (tab: StudentTab) => void
-  isCaptain: boolean
-  isOsis: boolean
-  isSekretaris: boolean
 }) {
-  const visibleTabs = studentTabs.filter((tab) => {
-    if ("captainOnly" in tab && tab.captainOnly) return isCaptain
-    if ("osisOnly" in tab && tab.osisOnly) return isOsis
-    if ("sekretarisOnly" in tab && tab.sekretarisOnly) return isSekretaris
-    return true
-  })
-
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[430px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
       <div className="pointer-events-auto flex w-full items-center justify-around border border-border/60 bg-card/85 py-1 shadow-lg shadow-foreground/5 backdrop-blur-xl">
-        {visibleTabs.map((tab) => {
+        {studentTabs.map((tab) => {
           const Icon = tab.icon
           const isActive = activeTab === tab.value
 

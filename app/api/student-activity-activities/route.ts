@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       SELECT
         a.id,
         a.name,
-        a.activity_date,
+        a.activity_date::text,
         a.is_all_classes,
         CASE WHEN aa.id IS NOT NULL THEN true ELSE false END AS already_attended,
         aa.status AS attendance_status
@@ -63,10 +63,7 @@ export async function GET(request: NextRequest) {
     const activities = activitiesResult.rows.map((row) => ({
       id: Number(row.id),
       name: row.name,
-      activity_date:
-        row.activity_date instanceof Date
-          ? row.activity_date.toISOString().slice(0, 10)
-          : String(row.activity_date).slice(0, 10),
+      activity_date: String(row.activity_date).slice(0, 10),
       is_all_classes: Boolean(row.is_all_classes),
       already_attended: Boolean(row.already_attended),
       attendance_status: row.attendance_status || null,

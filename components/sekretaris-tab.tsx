@@ -86,8 +86,8 @@ function EditorialEmptyState({
   description: string
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 border-y border-dashed border-border/60 py-10 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+      <div className="a-ico size-12 rounded-xl">
         <Icon className="size-5" />
       </div>
       <div>
@@ -102,15 +102,18 @@ function EditorialEmptyState({
 
 function SkeletonRows({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-4 py-6">
+    <div className="mt-1.5">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="flex animate-pulse items-center gap-3">
-          <div className="size-9 shrink-0 rounded-full bg-muted" />
+        <div
+          key={i}
+          className="flex animate-pulse items-center gap-3 border-b border-border py-3.5 last:border-b-0"
+        >
+          <div className="size-9 shrink-0 rounded-[10px] bg-muted" />
           <div className="flex-1 space-y-2">
             <div className="h-3.5 w-1/2 rounded bg-muted" />
             <div className="h-3 w-1/3 rounded bg-muted" />
           </div>
-          <div className="h-4 w-12 rounded bg-muted" />
+          <div className="h-3.5 w-12 rounded bg-muted" />
         </div>
       ))}
     </div>
@@ -532,73 +535,55 @@ export function SekretarisTab({
   }, [portal.today])
 
   return (
-    <div className="flex flex-col gap-6 px-6 pt-4 pb-24">
-      {/* Header */}
-      <header>
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Kembali ke beranda"
-            className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <ChevronLeftIcon className="size-4" />
-          </button>
-          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-            Sekretaris · {portal.student.classroom}
-          </p>
-          <span className="size-9" aria-hidden="true" />
-        </div>
-
-        <div className="mt-5 flex items-end justify-between gap-3 border-b border-border/80 pb-4">
-          <div>
-            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-              Rekap Kegiatan Guru
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-              Kelola jadwal & rekap
-            </h1>
-          </div>
-          <p className="max-w-[45%] text-right text-xs leading-relaxed font-medium text-muted-foreground">
-            Atur jadwal mengajar dan isi rekap harian guru
-          </p>
-        </div>
+    <div className="flex flex-col gap-3.5 px-4 pt-4 pb-24">
+      {/* Topbar */}
+      <header className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Kembali ke beranda"
+          className="flex size-9 items-center justify-center rounded-[10px] border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ChevronLeftIcon className="size-4" />
+        </button>
+        <p className="text-[15px] font-bold tracking-tight text-foreground">
+          Rekap Guru
+        </p>
+        <span className="a-mono shrink-0 rounded-md border border-border px-1.5 py-1 text-[10px] font-semibold text-muted-foreground">
+          {portal.student.classroom}
+        </span>
       </header>
 
       {/* ═══ PANEL ATAS: Atur Jadwal ═══ */}
       <section>
-        <div className="flex items-center justify-between border-b border-border/80 pb-3">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-              Atur Jadwal Mengajar
-            </p>
-            <p className="mt-0.5 text-sm font-bold text-foreground">
+            <p className="a-lbl">Atur Jadwal Mengajar</p>
+            <p className="mt-1 text-[15px] font-bold tracking-tight text-foreground">
               Guru hari {dayNames[activeDay]}
             </p>
           </div>
         </div>
 
-        {/* Day selector */}
-        <div className="mt-4 flex items-center gap-1 border-b border-border/80">
+        {/* Pilih hari */}
+        <div className="a-seg mt-2.5 grid-cols-5" role="tablist">
           {[1, 2, 3, 4, 5].map((day) => (
             <button
               key={day}
               type="button"
+              role="tab"
+              aria-selected={activeDay === day}
               onClick={() => goToDay(day)}
-              className={cn(
-                "flex flex-1 items-center justify-center border-b-2 px-1 pt-1 pb-2.5 text-[11px] font-semibold transition-colors",
-                activeDay === day
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
+              data-active={activeDay === day}
+              className="a-seg-btn py-2.5"
             >
-              {dayNames[day].slice(0, 3)}
+              <span>{dayNames[day].slice(0, 3)}</span>
             </button>
           ))}
         </div>
 
-        {/* Teacher list for selected day */}
-        <div className="pt-2">
+        {/* Daftar guru hari terpilih */}
+        <div className="a-card mt-2.5 px-5 pt-1 pb-4">
           {isLoadingSchedule ? (
             <SkeletonRows rows={2} />
           ) : daySchedule.length === 0 ? (
@@ -608,7 +593,7 @@ export function SekretarisTab({
               description={`Tambah guru yang mengajar di hari ${dayNames[activeDay]}`}
             />
           ) : (
-            <ul className="divide-y divide-border/70">
+            <ul>
               {daySchedule.map((entry) => {
                 const initial = entry.teacher_name
                   .split(" ")
@@ -618,12 +603,15 @@ export function SekretarisTab({
                   .toUpperCase()
 
                 return (
-                  <li key={entry.id} className="flex items-center gap-3 py-3">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                  <li
+                    key={entry.id}
+                    className="flex items-center gap-3 border-b border-border py-3.5 last:border-b-0"
+                  >
+                    <span className="a-ico size-8 shrink-0 text-[10px] font-bold">
                       {initial}
-                    </div>
+                    </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">
+                      <p className="truncate text-[13.5px] font-semibold text-foreground">
                         {entry.teacher_name}
                       </p>
                       {entry.subject ? (
@@ -676,31 +664,27 @@ export function SekretarisTab({
             </ul>
           )}
 
-          <Button
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={openAddTeacher}
-            className="mt-3 h-10 w-full gap-1.5 rounded-lg border-border/60 text-xs font-semibold text-foreground hover:bg-muted"
+            className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card text-xs font-bold text-foreground transition-colors hover:bg-muted"
           >
             <PlusIcon className="size-3.5" />
             Tambah Guru
-          </Button>
+          </button>
         </div>
       </section>
 
       {/* ═══ PANEL BAWAH: Isi Rekap ═══ */}
       <section>
-        <div className="border-b border-border/80 pb-3">
-          <p className="text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-            Isi Rekap Harian
-          </p>
-          <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+        <div>
+          <p className="a-lbl">Isi Rekap Harian</p>
+          <p className="mt-1 text-[11.5px] font-medium text-muted-foreground">
             Tiap guru hanya satu status per hari (Hadir / Tugas / Tdk Hadir).
           </p>
         </div>
 
-        <div className="pt-4">
+        <div className="pt-2.5">
           {/* Date picker */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
@@ -709,41 +693,29 @@ export function SekretarisTab({
                 type="date"
                 value={attendanceDate}
                 onChange={(e) => setAttendanceDate(e.target.value)}
-                className="h-11 w-full rounded-lg border border-border/60 bg-card pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                className="a-mono h-10 w-full rounded-lg border border-border bg-card pr-3 pl-9 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
               />
             </div>
-            <Button
+            <button
               type="button"
-              size="sm"
-              variant="outline"
-              className={cn(
-                "h-11 rounded-lg border-border/60 px-3 text-xs font-semibold",
-                attendanceDate === portal.today
-                  ? "border-primary/40 text-primary hover:bg-primary/5"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              data-active={attendanceDate === portal.today}
               onClick={() => setAttendanceDate(portal.today)}
+              className="a-chip h-10"
             >
               Hari ini
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              size="sm"
-              variant="outline"
-              className={cn(
-                "h-11 rounded-lg border-border/60 px-3 text-xs font-semibold",
-                attendanceDate === yesterday
-                  ? "border-primary/40 text-primary hover:bg-primary/5"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              data-active={attendanceDate === yesterday}
               onClick={() => setAttendanceDate(yesterday)}
+              className="a-chip h-10"
             >
               Kemarin
-            </Button>
+            </button>
           </div>
 
-          {/* Teacher attendance rows */}
-          <div className="mt-2">
+          {/* Daftar rekap guru */}
+          <div className="a-card mt-2.5 px-5 pt-1 pb-2">
             {isLoadingAttendance ? (
               <SkeletonRows rows={3} />
             ) : sortedAttendanceRows.length === 0 ? (
@@ -753,7 +725,7 @@ export function SekretarisTab({
                 description="Atur jadwal guru di panel atas untuk hari yang sesuai"
               />
             ) : (
-              <ul className="divide-y divide-border/70">
+              <ul>
                 {sortedAttendanceRows.map((row, index) => {
                   const currentStatus = statusMap[row.teacher_id]
                   const initial = row.teacher_name
@@ -764,20 +736,23 @@ export function SekretarisTab({
                     .toUpperCase()
 
                   return (
-                    <li key={row.teacher_id} className="py-3">
+                    <li
+                      key={row.teacher_id}
+                      className="border-b border-border py-3.5 last:border-b-0"
+                    >
                       <div className="flex items-center gap-3">
-                        <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-bold text-muted-foreground tabular-nums">
+                        <span className="a-mono w-4 shrink-0 text-center text-[11px] font-semibold text-muted-foreground">
                           {index + 1}
-                        </div>
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
+                        </span>
+                        <span className="a-ico size-8 shrink-0 text-[10px] font-bold">
                           {initial}
-                        </div>
+                        </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-foreground">
+                          <p className="truncate text-[13.5px] font-semibold text-foreground">
                             {row.teacher_name}
                           </p>
                           {row.subject ? (
-                            <p className="truncate text-[11px] font-medium text-muted-foreground">
+                            <p className="truncate text-[11.5px] font-medium text-muted-foreground">
                               {row.subject}
                             </p>
                           ) : null}
@@ -787,7 +762,7 @@ export function SekretarisTab({
                         ) : currentStatus ? (
                           <span
                             className={cn(
-                              "shrink-0 text-[11px] font-bold tracking-wide uppercase",
+                              "a-status shrink-0",
                               currentStatus === "hadir" &&
                                 "text-attendance-present",
                               currentStatus === "tugas" && "text-primary",
@@ -795,6 +770,7 @@ export function SekretarisTab({
                                 "text-destructive"
                             )}
                           >
+                            <i />
                             {currentStatus === "hadir"
                               ? "Hadir"
                               : currentStatus === "tugas"
@@ -822,16 +798,8 @@ export function SekretarisTab({
                                 onClick={() =>
                                   setStatus(row.teacher_id, status)
                                 }
-                                className={cn(
-                                  "flex h-9 items-center justify-center rounded-lg text-[11px] font-semibold transition-colors disabled:opacity-50",
-                                  isActive
-                                    ? status === "hadir"
-                                      ? "bg-attendance-present text-attendance-present-foreground"
-                                      : status === "tugas"
-                                        ? "bg-primary text-primary-foreground"
-                                        : "text-destructive-foreground bg-destructive"
-                                    : "bg-muted/60 text-muted-foreground hover:bg-muted"
-                                )}
+                                data-active={isActive}
+                                className="a-chip flex h-9 items-center justify-center rounded-lg disabled:opacity-50"
                               >
                                 {status === "hadir"
                                   ? "Hadir"
@@ -860,9 +828,9 @@ export function SekretarisTab({
           setIsAddTeacherOpen(open)
         }}
       >
-        <DialogContent className="max-w-[360px] rounded-lg">
+        <DialogContent className="max-w-[360px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-black tracking-tight">
+            <DialogTitle className="text-[15px] font-bold tracking-tight">
               Tambah Guru - {dayNames[activeDay]}
             </DialogTitle>
           </DialogHeader>
@@ -935,9 +903,9 @@ export function SekretarisTab({
                         onClick={() => addTeacher(t.id)}
                         className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                       >
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-black text-primary">
+                        <span className="a-ico size-8 shrink-0 text-[10px] font-bold">
                           {initial}
-                        </div>
+                        </span>
                         <span className="min-w-0 flex-1 truncate text-xs font-bold">
                           {t.nama}
                         </span>
@@ -965,9 +933,9 @@ export function SekretarisTab({
           if (!open) setEditEntry(null)
         }}
       >
-        <DialogContent className="max-w-[360px] rounded-lg">
+        <DialogContent className="max-w-[360px] rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-black tracking-tight">
+            <DialogTitle className="text-[15px] font-bold tracking-tight">
               Edit Jadwal
             </DialogTitle>
           </DialogHeader>
@@ -1024,16 +992,16 @@ export function SekretarisTab({
                             : "hover:bg-muted"
                         )}
                       >
-                        <div
+                        <span
                           className={cn(
-                            "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-black",
+                            "flex size-8 shrink-0 items-center justify-center rounded-[10px] border text-[10px] font-bold",
                             isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-primary/10 text-primary"
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border text-muted-foreground"
                           )}
                         >
                           {initial}
-                        </div>
+                        </span>
                         <span className="min-w-0 flex-1 truncate text-xs font-bold">
                           {t.nama}
                         </span>
@@ -1057,7 +1025,7 @@ export function SekretarisTab({
                 setEditEntry(null)
               }}
               disabled={isEditing}
-              className="flex-1 rounded-lg text-xs font-black"
+              className="flex-1 rounded-xl text-xs font-bold"
             >
               Batal
             </Button>
@@ -1065,7 +1033,7 @@ export function SekretarisTab({
               type="button"
               onClick={saveEdit}
               disabled={isEditing}
-              className="flex-1 rounded-lg text-xs font-black"
+              className="flex-1 rounded-xl text-xs font-bold"
             >
               {isEditing ? (
                 <>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next"
+import { Inter, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { QueryProvider } from "@/components/query-provider"
@@ -7,10 +8,22 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { RegisterSW } from "@/components/register-sw"
 
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+})
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0071e3",
+  themeColor: "#f4f6fb",
 }
 
 export const metadata: Metadata = {
@@ -47,7 +60,11 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("font-sans antialiased")}
+      className={cn(
+        inter.variable,
+        jetbrainsMono.variable,
+        "font-sans antialiased"
+      )}
     >
       <head>
         <meta name="application-name" content="REKAPIN" />

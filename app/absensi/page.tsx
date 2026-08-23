@@ -1,6 +1,6 @@
 "use client"
 
-import { CSSProperties, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   CalendarCheckIcon,
   CheckCircle2Icon,
@@ -15,16 +15,6 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   Pagination,
@@ -257,99 +247,99 @@ export default function AbsensiPage() {
 
   if (loading) {
     return (
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <Skeleton className="h-28 w-full" />
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-6 lg:px-8">
+        <Skeleton className="h-24 w-full rounded-2xl" />
         <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-          <Skeleton className="h-64" />
-          <Skeleton className="h-64" />
+          <Skeleton className="h-64 rounded-2xl" />
+          <Skeleton className="h-64 rounded-2xl" />
         </div>
-        <Skeleton className="h-[520px]" />
+        <Skeleton className="h-[520px] rounded-2xl" />
       </main>
     )
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-      <section className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Rekap Absensi
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Lihat rekap absensi harian siswa pada tanggal {date}.
-        </p>
-      </section>
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-6 lg:px-8">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="a-lbl">Presensi</p>
+          <h1 className="mt-1 text-[22px] font-bold tracking-tight text-foreground md:text-2xl">
+            Rekap Absensi
+          </h1>
+          <p className="mt-1 text-[13px] font-medium text-muted-foreground">
+            Rekap harian siswa ·{" "}
+            <span className="a-mono font-semibold text-foreground">{date}</span>
+          </p>
+        </div>
+        {syncing ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+            <Loader2Icon className="size-3.5 animate-spin" />
+            Memuat data...
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+            <CheckCircle2Icon className="size-3.5 text-attendance-present" />
+            Sinkron database
+          </span>
+        )}
+      </header>
 
-      <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-2.5 md:gap-3 lg:grid-cols-4">
         <StatCard
           label="Total Siswa"
           value={stats.total}
-          description="Siswa pada rekap tanggal ini"
+          description="Pada rekap tanggal ini"
           icon={UsersIcon}
-          accent="from-primary/10 to-primary/0 text-primary"
-          ringClass="ring-primary/20"
+          ico=""
         />
         <StatCard
           label="Hadir"
           value={stats.present}
           description={`${stats.percent}% dari total siswa`}
           icon={CheckCircle2Icon}
-          accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
-          ringClass="ring-indigo-500/20"
+          ico="a-ico-teal"
+          valueColor="text-attendance-present"
         />
         <StatCard
           label="Alfa"
           value={stats.absent}
           description="Siswa tanpa keterangan"
           icon={TriangleAlertIcon}
-          accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
-          ringClass="ring-amber-500/20"
+          ico="a-ico-amber"
+          valueColor="text-destructive"
         />
         <StatCard
           label="Belum Absen"
           value={stats.missing}
           description="Perlu ditindaklanjuti"
           icon={ClockIcon}
-          accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
-          ringClass="ring-teal-500/20"
+          ico="a-ico-pink"
+          valueColor="text-muted-foreground"
         />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Statistik Rekap</CardTitle>
-            <CardDescription className="flex flex-wrap items-center gap-2">
-              Klik statistik untuk memfilter data tanggal {date}.
-              {syncing ? (
-                <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <Loader2Icon className="size-3.5 animate-spin" />
-                  Memuat data...
+        <section className="a-card px-5 pt-[18px] pb-5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="a-lbl">Statistik Rekap</p>
+            <p className="a-lbl a-lbl-muted">Tap statistik untuk memfilter</p>
+          </div>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="a-bar-key">Persentase hadir</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="a-num text-[40px] text-foreground">
+                  {stats.percent}
+                  <span className="text-[22px] text-muted-foreground">%</span>
                 </span>
-              ) : null}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  Persentase hadir
-                </p>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-semibold tracking-tight">
-                    {stats.percent}%
-                  </span>
-                  <Badge variant="outline">
-                    {stats.present}/{stats.total} siswa
-                  </Badge>
-                </div>
+                <span className="a-mono rounded-md border border-border px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                  {stats.present}/{stats.total} siswa
+                </span>
               </div>
-              <Badge variant="secondary" className="w-fit">
-                <ClockIcon className="size-3.5" />
-                Sinkron database
-              </Badge>
             </div>
-            <Progress value={stats.percent} />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          </div>
+          <Progress value={stats.percent} className="mt-4" />
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               <StatPill
                 label="Hadir"
                 value={stats.present}
@@ -390,76 +380,77 @@ export default function AbsensiPage() {
                 onSelect={handleStatFilter}
               />
             </div>
-          </CardContent>
-        </Card>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <CardTitle>Kelas Belum Absen</CardTitle>
-                <CardDescription>
-                  Daftar kelas yang masih memiliki siswa belum absen.
-                </CardDescription>
-              </div>
-              <Badge
-                variant={missingClassrooms.length ? "destructive" : "secondary"}
-              >
-                {missingClassrooms.length} kelas
-              </Badge>
+        <section className="a-card px-5 pt-[18px] pb-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <p className="a-lbl">Kelas Belum Absen</p>
+              <p className="mt-1 text-[11.5px] font-medium text-muted-foreground">
+                Kelas yang masih punya siswa belum absen.
+              </p>
             </div>
-          </CardHeader>
-          <CardContent>
-            {missingClassrooms.length === 0 ? (
-              <div className="flex min-h-40 items-center justify-center rounded-sm border bg-muted/40 p-4 text-center">
-                <div className="space-y-2">
-                  <CheckCircle2Icon className="mx-auto size-8 text-primary" />
-                  <p className="font-medium">Semua kelas sudah absen</p>
-                  <p className="text-sm text-muted-foreground">
-                    Tidak ada siswa berstatus belum absen pada tanggal ini.
-                  </p>
-                </div>
+            <span
+              className={cn(
+                "a-mono shrink-0 rounded-md border px-1.5 py-1 text-[10px] font-semibold",
+                missingClassrooms.length
+                  ? "border-destructive/30 text-destructive"
+                  : "border-border text-muted-foreground"
+              )}
+            >
+              {missingClassrooms.length} kelas
+            </span>
+          </div>
+          {missingClassrooms.length === 0 ? (
+            <div className="mt-3 mb-2 flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-8 text-center">
+              <span className="a-ico a-ico-teal size-11 rounded-xl">
+                <CheckCircle2Icon className="size-5" />
+              </span>
+              <div>
+                <p className="text-[13px] font-bold text-foreground">
+                  Semua kelas sudah absen
+                </p>
+                <p className="mt-1 text-[11.5px] font-medium text-muted-foreground">
+                  Tidak ada siswa berstatus belum absen pada tanggal ini.
+                </p>
               </div>
-            ) : (
-              <div className="max-h-64 space-y-2 overflow-auto pr-1">
-                {missingClassrooms.map((item) => (
-                  <div
-                    key={item.classroom}
-                    className="flex items-center justify-between gap-3 rounded-sm border bg-card p-3"
-                  >
-                    <div>
-                      <p className="font-medium">{item.classroom}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {item.total - item.missing}/{item.total} siswa sudah
-                        absen
-                      </p>
-                    </div>
-                    <Badge variant="destructive">{item.missing} belum</Badge>
+            </div>
+          ) : (
+            <ul className="mt-1">
+              {missingClassrooms.map((item) => (
+                <li
+                  key={item.classroom}
+                  className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-foreground">
+                      {item.classroom}
+                    </p>
+                    <p className="mt-0.5 text-[11.5px] font-medium text-muted-foreground">
+                      <span className="a-mono">{item.total - item.missing}</span>
+                      /{item.total} siswa sudah absen
+                    </p>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <span className="a-status shrink-0 text-destructive">
+                    <i />
+                    <span className="a-mono">{item.missing}</span> belum
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </section>
 
-      <Card>
-        <CardHeader className="border-b">
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2">
-                <CardTitle>Daftar Absensi Siswa</CardTitle>
-                <Badge variant="secondary" className="font-normal">
-                  {filteredRows.length} hasil
-                </Badge>
-              </div>
-              <CardDescription>
-                Filter data berdasarkan nama, NIS, kelas, tanggal, atau status
-                kehadiran.
-              </CardDescription>
-            </div>
+      <section className="a-card mt-1">
+        <div className="border-b border-border px-5 pt-[18px] pb-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="a-lbl">Daftar Absensi Siswa</p>
+            <p className="a-mono text-[11px] font-semibold text-muted-foreground">
+              {filteredRows.length} hasil
+            </p>
           </div>
-          <div className="mt-4 grid gap-3 md:grid-cols-[1fr_160px_160px_160px_auto_auto_auto]">
+          <div className="mt-3.5 grid gap-2.5 md:grid-cols-[1fr_150px_150px_150px_auto_auto_auto]">
             <div className="relative">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -530,57 +521,64 @@ export default function AbsensiPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button
+            <button
               type="button"
-              variant="outline"
+              data-active={date === getTodayDateInJakarta()}
               onClick={() => {
                 setDate(getTodayDateInJakarta())
                 setCurrentPage(1)
               }}
+              className="a-chip h-10 self-center"
             >
               Hari Ini
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="outline"
-              size="icon"
               onClick={() => loadAttendance(true)}
               disabled={syncing}
               aria-label="Refresh data"
+              className="flex size-10 shrink-0 items-center justify-center self-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
             >
               <RefreshCwIcon
                 className={cn("size-4", syncing && "animate-spin")}
               />
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="outline"
-              className="gap-2"
               onClick={resetFilters}
               disabled={!hasActiveFilter}
+              className="flex h-10 shrink-0 items-center gap-1.5 self-center rounded-xl border border-border bg-card px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
             >
-              <RotateCcwIcon className="size-4" />
+              <RotateCcwIcon className="size-3.5" />
               Reset
-            </Button>
+            </button>
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="relative overflow-hidden rounded-sm border">
-            {syncing ? (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-sm">
-                <div className="flex items-center gap-2 rounded-sm border bg-card px-4 py-2 text-sm shadow-sm">
-                  <Loader2Icon className="size-4 animate-spin text-primary" />
-                  Memuat rekap tanggal terpilih...
-                </div>
+        </div>
+        {/* Tabel */}
+          {syncing ? (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
+              <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium shadow-[var(--shadow-card)]">
+                <Loader2Icon className="size-4 animate-spin text-c-navy" />
+                Memuat rekap tanggal terpilih...
               </div>
-            ) : null}
-            <Table className={cn(syncing && "opacity-50")}>
+            </div>
+          ) : null}
+          <div className="overflow-x-auto">
+            <Table className="w-full min-w-[560px]">
               <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead>Nama Siswa</TableHead>
-                  <TableHead>Kelas</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Jam Absen</TableHead>
+                <TableRow className="border-b border-border bg-secondary/50 hover:bg-secondary/50">
+                  <TableHead className="h-10 rounded-tl-lg text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
+                    Nama Siswa
+                  </TableHead>
+                  <TableHead className="h-10 text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
+                    Kelas
+                  </TableHead>
+                  <TableHead className="h-10 text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
+                    Status
+                  </TableHead>
+                  <TableHead className="h-10 rounded-tr-lg text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
+                    Jam Absen
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -588,9 +586,9 @@ export default function AbsensiPage() {
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={4} className="h-48 text-center">
                       <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
-                        <div className="rounded-full bg-muted p-4">
-                          <CalendarCheckIcon className="size-7" />
-                        </div>
+                        <span className="a-ico size-12 rounded-xl">
+                          <CalendarCheckIcon className="size-5" />
+                        </span>
                         <div className="space-y-1">
                           <div className="font-medium text-foreground">
                             {hasActiveFilter
@@ -604,14 +602,13 @@ export default function AbsensiPage() {
                           </p>
                         </div>
                         {hasActiveFilter ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
+                          <button
+                            type="button"
                             onClick={resetFilters}
+                            className="a-chip h-9"
                           >
-                            <RotateCcwIcon className="size-4" />
                             Reset filter
-                          </Button>
+                          </button>
                         ) : null}
                       </div>
                     </TableCell>
@@ -620,27 +617,34 @@ export default function AbsensiPage() {
                   paginatedRows.map((row) => (
                     <TableRow
                       key={row.student_id}
-                      className="transition-colors hover:bg-muted/40"
+                      className="border-b border-border/70 transition-colors last:border-b-0 hover:bg-muted/30"
                     >
-                      <TableCell>
-                        <div className="font-medium">{row.name}</div>
-                        <div className="text-sm text-muted-foreground">
+                      <TableCell className="py-3">
+                        <div className="text-[13px] font-semibold text-foreground">
+                          {row.name}
+                        </div>
+                        <div className="a-mono mt-0.5 text-[11px] font-medium text-muted-foreground">
                           NIS {row.nis || "-"}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div>{row.classroom || "Belum ada kelas"}</div>
-                        <div className="text-sm text-muted-foreground">
+                      <TableCell className="py-3">
+                        <div className="text-[13px] font-medium text-foreground">
+                          {row.classroom || "Belum ada kelas"}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] font-medium text-muted-foreground">
                           {row.homeroom || "-"}
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="py-3">
                         <StatusBadge status={row.status} />
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell
+                        colSpan={1}
+                        className="a-mono py-3 text-[12.5px] font-medium text-muted-foreground"
+                      >
                         {row.status === "Belum Absen"
-                          ? "-"
-                          : row.attendance_time || "-"}
+                          ? "—"
+                          : row.attendance_time || "—"}
                       </TableCell>
                     </TableRow>
                   ))
@@ -648,23 +652,10 @@ export default function AbsensiPage() {
               </TableBody>
             </Table>
           </div>
-        </CardContent>
-        <CardFooter className="flex flex-col items-center justify-between gap-3 md:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-5 py-4 md:flex-row">
           <div className="flex flex-col items-center gap-3 sm:flex-row">
-            <p className="text-sm text-muted-foreground">
-              Menampilkan{" "}
-              <span className="font-medium text-foreground">
-                {paginationFrom}
-              </span>
-              –
-              <span className="font-medium text-foreground">
-                {paginationTo}
-              </span>{" "}
-              dari{" "}
-              <span className="font-medium text-foreground">
-                {filteredRows.length}
-              </span>{" "}
-              entri.
+            <p className="a-mono text-[11.5px] font-medium text-muted-foreground">
+              {paginationFrom}–{paginationTo} dari {filteredRows.length} entri
             </p>
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Per halaman</span>
@@ -746,8 +737,8 @@ export default function AbsensiPage() {
               </PaginationContent>
             </Pagination>
           ) : null}
-        </CardFooter>
-      </Card>
+        </div>
+      </section>
     </main>
   )
 }
@@ -757,55 +748,38 @@ function StatCard({
   value,
   description,
   icon: Icon,
-  accent,
-  ringClass,
+  ico,
+  valueColor = "text-foreground",
 }: {
   label: string
   value: number
   description: string
   icon: React.ComponentType<{ className?: string }>
-  accent: string
-  ringClass: string
+  ico?: string
+  valueColor?: string
 }) {
   return (
-    <Card
-      className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-md",
-        ringClass
-      )}
-    >
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
-          accent
-        )}
-      />
-      <CardHeader className="relative">
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {label}
-            </p>
-            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
-              {value.toLocaleString("id-ID")}
-            </p>
-          </div>
-          <div
+    <div className="a-card px-4 pt-[15px] pb-3.5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="a-bar-key">{label}</p>
+          <p
             className={cn(
-              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
-              accent
-                .split(" ")
-                .find((className) => className.startsWith("text-")) ?? ""
+              "a-num mt-1.5 text-[26px]",
+              value > 0 ? valueColor : "text-muted-foreground"
             )}
           >
-            <Icon className="size-4" />
-          </div>
+            {value.toLocaleString("id-ID")}
+          </p>
         </div>
-      </CardHeader>
-      <CardContent className="relative">
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </CardContent>
-    </Card>
+        <span className={cn(ico || "a-ico", "shrink-0")}>
+          <Icon className="size-4" />
+        </span>
+      </div>
+      <p className="mt-1.5 text-[11px] font-medium leading-4 text-muted-foreground">
+        {description}
+      </p>
+    </div>
   )
 }
 
@@ -817,22 +791,16 @@ function statusColorToken(status: AttendanceStatus) {
   return undefined
 }
 
-function statusStyle(status: AttendanceStatus): CSSProperties | undefined {
-  const token = statusColorToken(status)
-  if (!token) return undefined
-
-  return {
-    borderColor: `var(${token})`,
-    backgroundColor: `color-mix(in oklch, var(${token}) 14%, transparent)`,
-    color: `var(${token})`,
-  }
-}
-
 function StatusBadge({ status }: { status: AttendanceStatus }) {
+  const token = statusColorToken(status)
   return (
-    <Badge variant="outline" style={statusStyle(status)}>
+    <span
+      className="a-status"
+      style={token ? { color: `var(${token})` } : undefined}
+    >
+      <i />
       {status}
-    </Badge>
+    </span>
   )
 }
 
@@ -878,26 +846,37 @@ function StatPill({
             : undefined
 
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
       aria-pressed={active}
       className={cn(
-        "h-auto flex-col gap-1 rounded-sm border-2 bg-card p-3 text-center hover:bg-muted/60",
-        active && "bg-muted ring-2 ring-ring/30"
+        "flex flex-col items-center gap-1 rounded-xl border bg-card px-2 pt-3 pb-2.5 text-center transition-colors active:scale-[0.98]",
+        active ? "border-c-navy/50 bg-secondary/60" : "border-border"
       )}
-      style={borderColor ? { borderColor } : undefined}
+      style={
+        !active && borderColor ? { borderColor } : undefined
+      }
       onClick={() => onSelect(statusValue)}
     >
-      <span className="text-sm font-normal text-muted-foreground">{label}</span>
+      <span className="a-bar-key">{label}</span>
       <span
         className={cn(
-          "text-2xl font-semibold tracking-tight text-foreground",
-          tone === "alpha" && "text-destructive"
+          "a-mono text-[22px] leading-none font-bold tracking-tight",
+          value === 0
+            ? "text-muted-foreground"
+            : tone === "present"
+              ? "text-attendance-present"
+              : tone === "sick"
+                ? "text-attendance-sick"
+                : tone === "permission"
+                  ? "text-attendance-permission"
+                  : tone === "alpha"
+                    ? "text-destructive"
+                    : "text-foreground"
         )}
       >
         {value}
       </span>
-    </Button>
+    </button>
   )
 }

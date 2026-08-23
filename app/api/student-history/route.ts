@@ -7,6 +7,7 @@ type AttendanceHistoryRow = {
   date: string
   late_minutes: number | null
   attendance_time: string | null
+  photo_url: string | null
   created_at: string | null
   updated_at: string | null
 }
@@ -59,6 +60,7 @@ export async function GET(request: NextRequest) {
           status,
           to_char((date + interval '7 hours')::date, 'YYYY-MM-DD') AS date,
           late_minutes,
+          photo_url,
           CASE
             WHEN date::time <> time '00:00' THEN to_char(date + interval '7 hours', 'HH24:MI')
             ELSE to_char(COALESCE(updated_at, created_at) + interval '7 hours', 'HH24:MI')
@@ -84,6 +86,7 @@ export async function GET(request: NextRequest) {
         date: row.date,
         late_minutes: row.late_minutes,
         attendance_time: row.attendance_time,
+        photo_url: row.photo_url,
         created_at: row.created_at,
         updated_at: row.updated_at,
       })),

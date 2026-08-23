@@ -1,33 +1,24 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import Image from "next/image"
 import {
-  AlertTriangleIcon,
   CheckCircle2Icon,
   ChevronDownIcon,
   ChevronRightIcon,
-  ClipboardCheckIcon,
   ClockIcon,
-  FilterIcon,
   Loader2Icon,
   LockIcon,
   MoreVerticalIcon,
-  PlusIcon,
-  RefreshCwIcon,
   SearchIcon,
   SendIcon,
   ShieldAlertIcon,
   ShirtIcon,
   SparklesIcon,
   Trash2Icon,
-  UserCheckIcon,
-  UserIcon,
   XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   AlertDialog,
@@ -601,53 +592,30 @@ export function PiketMobile({
           "mx-auto flex w-full max-w-[440px] flex-col bg-background",
           embedded
             ? "min-h-0 flex-1 pb-6"
-            : "min-h-svh pb-24 sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:rounded-[2.5rem] sm:border sm:shadow-2xl sm:shadow-foreground/10"
+            : "min-h-svh pb-24 sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:rounded-3xl sm:border"
         )}
       >
-        {/* Visual Hero Banner with Glassmorphic Elements */}
-        <div
-          className={cn(
-            "relative overflow-hidden bg-gradient-to-br from-primary via-primary/95 to-primary/80 px-5 pt-5 pb-8 text-primary-foreground shadow-lg",
-            embedded
-              ? "rounded-b-[2rem]"
-              : "rounded-b-[2rem] sm:rounded-t-[2.5rem]"
-          )}
-        >
-          {/* Decorative Glowing Orbs */}
-          <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-10 -left-10 size-40 rounded-full bg-black/10 blur-xl" />
-
-          {/* Top Bar Header */}
-          <div className="relative mb-4 flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 shadow-xs backdrop-blur-md">
-              <Image
-                src="/logo.png"
-                alt=""
-                width={18}
-                height={18}
-                className="size-4.5 object-contain"
-              />
-              <span className="text-[11px] font-bold tracking-tight text-white">
-                {SCHOOL_INFO.name}
-              </span>
-            </div>
-
-            {/* Quick Action Dropdown */}
+        {/* Topbar gaya Mockup A */}
+        <div className="flex flex-col gap-3.5 px-4 pt-4">
+          <header className="flex items-center justify-between gap-3">
+            <span className="a-ico a-ico-amber shrink-0">
+              <ShieldAlertIcon className="size-4" />
+            </span>
+            <p className="text-[15px] font-bold tracking-tight text-foreground">
+              Piket OSIS
+            </p>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   aria-label="Menu Opsi WA"
-                  className="flex size-9 items-center justify-center rounded-full border border-white/20 bg-white/15 text-white shadow-xs backdrop-blur-md transition hover:bg-white/25 active:scale-95"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  <MoreVerticalIcon className="size-4.5" />
+                  <MoreVerticalIcon className="size-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-56 rounded-sm p-1.5 shadow-xl"
-              >
-                <DropdownMenuLabel className="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+                <DropdownMenuLabel className="a-lbl px-2.5 py-1.5">
                   Kirim Rekap WhatsApp
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -658,11 +626,11 @@ export function PiketMobile({
                     setPinError("")
                     setIsPinDialogOpen(true)
                   }}
-                  className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold"
                 >
-                  <div className="flex size-7 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600">
+                  <span className="a-ico a-ico-teal size-7 rounded-lg">
                     <SendIcon className="size-3.5" />
-                  </div>
+                  </span>
                   <span>Kirim ke Grup WA</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -673,122 +641,111 @@ export function PiketMobile({
                     setPinError("")
                     setIsPinDialogOpen(true)
                   }}
-                  className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-xs font-semibold"
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold"
                 >
-                  <div className="flex size-7 items-center justify-center rounded-sm bg-blue-500/10 text-blue-600">
+                  <span className="a-ico a-ico-blue size-7 rounded-lg">
                     {isSendingToWalikelas ? (
                       <Loader2Icon className="size-3.5 animate-spin" />
                     ) : (
                       <SendIcon className="size-3.5" />
                     )}
-                  </div>
+                  </span>
                   <span>Kirim ke Walikelas</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
+          </header>
 
-          {/* Main Hero Header Title */}
-          <div className="relative flex items-end justify-between gap-3 pt-2">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase opacity-90">
-                <ShieldAlertIcon className="size-4 text-emerald-300" />
-                <span>Piket OSIS Digital</span>
+          {/* Kartu ringkas hari ini */}
+          <section className="a-card">
+            <div className="flex items-start justify-between gap-4 px-5 pt-[15px] pb-3.5">
+              <div className="min-w-0">
+                <p className="a-lbl">
+                  {selectedStudent
+                    ? "Pilih Pelanggaran"
+                    : activeTab === "home" || embedded
+                      ? "Catat Pelanggaran"
+                      : "Rekap Pelanggaran"}
+                </p>
+                <p className="mt-1.5 text-[17px] font-bold tracking-tight text-foreground">
+                  {SCHOOL_INFO.name}
+                </p>
+                <p className="mt-1 text-[11.5px] font-medium text-muted-foreground">
+                  {todayLabel}
+                </p>
               </div>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {selectedStudent
-                  ? "Pilih Pelanggaran"
-                  : activeTab === "home" || embedded
-                    ? "Catat Pelanggaran"
-                    : "Rekap Pelanggaran"}
-              </h1>
-              <p className="mt-1 text-[11px] font-medium text-white/80">
-                {todayLabel}
-              </p>
-            </div>
-
-            {/* Quick Stat Pill */}
-            <div className="flex flex-col items-end gap-1">
-              <div className="flex items-center gap-1.5 rounded-sm border border-white/20 bg-white/15 px-3 py-2 text-center shadow-xs backdrop-blur-md">
-                <span className="text-2xl leading-none font-black text-white tabular-nums">
+              <div className="shrink-0 text-right">
+                <p className="a-lbl">Tercatat</p>
+                <p className="a-num mt-1.5 text-[30px] text-foreground">
                   {todayRecap.length}
-                </span>
-                <span className="text-[10px] font-bold tracking-wider text-white/80 uppercase">
-                  Siswa
-                </span>
+                </p>
+                <p className="a-bar-key mt-0.5">Siswa</p>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Tab Selector when embedded */}
-        {embedded && (
-          <div className="px-5 pt-3">
-            <div className="flex rounded-sm bg-muted/60 p-1">
+          {/* Tab Selector when embedded */}
+          {embedded && (
+            <div className="a-seg grid-cols-2" role="tablist">
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "home"}
+                data-active={activeTab === "home"}
                 onClick={() => {
                   setActiveTab("home")
                   setSelectedStudent(null)
                 }}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-sm py-2 text-xs font-bold transition-all",
-                  activeTab === "home"
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
+                className="a-seg-btn"
               >
-                <ClipboardCheckIcon className="size-4" />
                 <span>Input Pelanggaran</span>
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "rekap"}
+                data-active={activeTab === "rekap"}
                 onClick={() => setActiveTab("rekap")}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-sm py-2 text-xs font-bold transition-all",
-                  activeTab === "rekap"
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
+                className="a-seg-btn"
               >
-                <ClockIcon className="size-4" />
-                <span>Rekap Hari Ini ({todayRecap.length})</span>
+                <span>Rekap Hari Ini</span>
+                <span>{todayRecap.length}</span>
               </button>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Body Content Container */}
-        <div className="flex-1 px-5 pt-4">
+        <div className="flex-1 px-4 pt-5">
           {activeTab === "home" ? (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {!selectedStudent ? (
                 <>
-                  {/* Search and Class Filter Bar */}
+                  {/* Cari siswa + filter kelas */}
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
-                      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4.5 -translate-y-1/2 text-muted-foreground" />
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                       <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Cari nama atau NIS siswa..."
+                        placeholder="Cari nama atau NIS..."
                         autoFocus={!embedded}
-                        className="h-11 w-full rounded-sm border border-border/80 bg-card pr-9 pl-10 text-xs font-semibold shadow-xs transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                        className="h-11 w-full rounded-xl border border-border bg-card pr-9 pl-9 text-sm font-medium text-foreground placeholder:text-muted-foreground/70 focus:ring-1 focus:ring-primary focus:outline-none"
                       />
                       {search ? (
                         <button
                           type="button"
                           onClick={() => setSearch("")}
                           aria-label="Bersihkan pencarian"
-                          className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted"
+                          className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-muted-foreground hover:bg-muted"
                         >
                           <XIcon className="size-3.5" />
                         </button>
                       ) : null}
                     </div>
 
-                    <div className="relative">
+                    <div className="relative shrink-0">
                       <select
                         value={selectedClassroomId}
                         onChange={(e) =>
@@ -798,7 +755,7 @@ export function PiketMobile({
                               : Number(e.target.value)
                           )
                         }
-                        className="h-11 max-w-[130px] appearance-none rounded-sm border border-border/80 bg-card pr-7 pl-3 text-xs font-bold shadow-xs transition focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
+                        className="h-11 max-w-[124px] appearance-none rounded-xl border border-border bg-card pr-7 pl-3 text-xs font-semibold text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
                       >
                         <option value="all">Semua Kelas</option>
                         {classrooms.map((c) => (
@@ -811,278 +768,252 @@ export function PiketMobile({
                     </div>
                   </div>
 
-                  {/* Student Search Results */}
+                  {/* Hasil pencarian siswa */}
                   {filteredStudents.length > 0 ? (
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between px-1">
-                        <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                          Ditemukan {filteredStudents.length} Siswa
+                    <section>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="a-lbl">
+                          {filteredStudents.length} Siswa Ditemukan
                         </p>
-                        <span className="text-[10px] text-muted-foreground">
-                          Klik untuk pilih
-                        </span>
+                        <p className="a-lbl a-lbl-muted">Tap untuk pilih</p>
                       </div>
-                      <ul className="flex flex-col gap-2">
-                        {filteredStudents.map((s) => (
-                          <li key={s.id}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedStudent(s)
-                                setSearch("")
-                              }}
-                              className="group flex w-full items-center gap-3 rounded-sm border border-border/60 bg-card p-3 text-left shadow-xs transition hover:border-primary/50 hover:bg-accent/40 hover:shadow-md active:scale-[0.98]"
-                            >
-                              <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10 text-xs font-extrabold text-primary transition-transform group-hover:scale-105">
-                                {s.name
-                                  .split(" ")
-                                  .slice(0, 2)
-                                  .map((w) => w[0])
-                                  .join("")
-                                  .toUpperCase()}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-extrabold tracking-tight text-foreground group-hover:text-primary">
-                                  {s.name}
-                                </p>
-                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                  <Badge className="rounded-sm bg-muted px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
+                      <div className="a-card mt-2.5 px-5 pt-1 pb-2">
+                        <ul>
+                          {filteredStudents.map((s) => (
+                            <li key={s.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedStudent(s)
+                                  setSearch("")
+                                }}
+                                className="flex w-full items-center gap-3 border-b border-border py-3.5 text-left last:border-b-0"
+                              >
+                                <span className="a-ico size-9 shrink-0 text-[10px] font-bold">
+                                  {s.name
+                                    .split(" ")
+                                    .slice(0, 2)
+                                    .map((w) => w[0])
+                                    .join("")
+                                    .toUpperCase()}
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-[13.5px] font-semibold text-foreground">
+                                    {s.name}
+                                  </p>
+                                  <p className="mt-0.5 truncate text-[11.5px] font-medium text-muted-foreground">
                                     {s.classroom_id
                                       ? classroomMap.get(s.classroom_id)
-                                      : "Tanpa Kelas"}
-                                  </Badge>
-                                  <span className="text-[10px] font-medium text-muted-foreground">
-                                    NIS: {s.nis || "-"}
-                                  </span>
-                                  {showStats && (s.late_count ?? 0) > 0 && (
-                                    <Badge className="rounded-sm border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-400">
-                                      {s.late_count}x Terlambat
-                                    </Badge>
-                                  )}
-                                  {showStats && (s.total_points ?? 0) > 0 && (
-                                    <Badge className="rounded-sm border border-rose-500/30 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-700 dark:text-rose-400">
-                                      {s.total_points} Poin
-                                    </Badge>
-                                  )}
+                                      : "Tanpa Kelas"}{" "}
+                                    · NIS {s.nis || "-"}
+                                  </p>
+                                  {showStats &&
+                                  ((s.late_count ?? 0) > 0 ||
+                                    (s.total_points ?? 0) > 0) ? (
+                                    <div className="mt-1 flex items-center gap-3">
+                                      {(s.late_count ?? 0) > 0 ? (
+                                        <span className="a-status text-attendance-sick">
+                                          <i />
+                                          {s.late_count}x Telat
+                                        </span>
+                                      ) : null}
+                                      {(s.total_points ?? 0) > 0 ? (
+                                        <span className="a-status text-destructive">
+                                          <i />
+                                          {s.total_points} Poin
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  ) : null}
                                 </div>
-                              </div>
-                              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : search.length >= 2 ? (
-                    <div className="flex flex-col items-center gap-2 py-10 text-center">
-                      <div className="flex size-12 items-center justify-center rounded-sm bg-muted text-muted-foreground">
-                        <SearchIcon className="size-5" />
+                                <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      <p className="text-xs font-extrabold">
-                        Siswa tidak ditemukan
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Pastikan ejaan nama atau NIS sudah benar
-                      </p>
+                    </section>
+                  ) : search.length >= 2 ? (
+                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                      <span className="a-ico size-12 rounded-xl">
+                        <SearchIcon className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-foreground">
+                          Siswa tidak ditemukan
+                        </p>
+                        <p className="mt-1 max-w-60 text-xs leading-relaxed font-medium text-muted-foreground">
+                          Pastikan ejaan nama atau NIS sudah benar
+                        </p>
+                      </div>
                     </div>
                   ) : selectedClassroomId === "all" ? (
-                    <div className="flex flex-col items-center gap-3 rounded-sm border border-dashed border-border/80 bg-card/50 px-4 py-8 text-center">
-                      <div className="flex size-12 items-center justify-center rounded-sm bg-primary/10 text-primary">
+                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                      <span className="a-ico size-12 rounded-xl">
                         <SearchIcon className="size-5" />
-                      </div>
+                      </span>
                       <div>
-                        <p className="text-xs font-extrabold">
+                        <p className="text-sm font-bold text-foreground">
                           Pencarian Siswa
                         </p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
+                        <p className="mt-1 max-w-60 text-xs leading-relaxed font-medium text-muted-foreground">
                           Ketik nama/NIS di atas atau filter kelas untuk
                           mencatat pelanggaran.
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col items-center gap-2 py-8 text-center">
-                      <p className="text-xs font-semibold text-muted-foreground">
+                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                      <span className="a-ico size-12 rounded-xl">
+                        <SearchIcon className="size-5" />
+                      </span>
+                      <p className="text-sm font-bold text-foreground">
                         Tidak ada siswa di kelas ini
                       </p>
                     </div>
                   )}
                 </>
               ) : (
-                /* Selected Student Form UI */
-                <div className="flex flex-col gap-4">
-                  {/* Selected Student Card */}
-                  <div className="relative overflow-hidden rounded-sm border border-primary/30 bg-card p-4 shadow-md ring-2 ring-primary/10">
-                    <div className="pointer-events-none absolute -top-8 -right-8 size-28 rounded-full bg-primary/5" />
-                    <div className="relative flex items-center gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground shadow-xs">
-                        <span className="text-sm font-black">
-                          {selectedStudent.name
-                            .split(" ")
-                            .slice(0, 2)
-                            .map((w) => w[0])
-                            .join("")
-                            .toUpperCase()}
-                        </span>
-                      </div>
+                <div className="flex flex-col gap-3">
+                  {/* Kartu siswa terpilih */}
+                  <div className="a-card px-4 pt-4 pb-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-c-navy text-xs font-bold text-white">
+                        {selectedStudent.name
+                          .split(" ")
+                          .slice(0, 2)
+                          .map((w) => w[0])
+                          .join("")
+                          .toUpperCase()}
+                      </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-black tracking-tight text-foreground">
+                        <p className="truncate text-[14px] font-bold tracking-tight text-foreground">
                           {selectedStudent.name}
                         </p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <Badge className="rounded-sm border border-primary/20 bg-primary/15 px-1.5 py-0.5 text-[9px] font-extrabold text-primary">
-                            {selectedStudent.classroom_id
-                              ? classroomMap.get(selectedStudent.classroom_id)
-                              : "Tanpa Kelas"}
-                          </Badge>
-                          <span className="text-[10px] font-medium text-muted-foreground">
-                            NIS: {selectedStudent.nis || "-"}
-                          </span>
-                          {showStats && (
-                            <>
-                              <Badge className="rounded-sm border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700 dark:text-amber-400">
-                                {selectedStudent.late_count ?? 0}x Terlambat
-                              </Badge>
-                              <Badge className="rounded-sm border border-rose-500/30 bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-rose-700 dark:text-rose-400">
-                                {selectedStudent.total_points ?? 0} Poin Total
-                              </Badge>
-                            </>
-                          )}
-                        </div>
+                        <p className="mt-0.5 truncate text-[11.5px] font-medium text-muted-foreground">
+                          {selectedStudent.classroom_id
+                            ? classroomMap.get(selectedStudent.classroom_id)
+                            : "Tanpa Kelas"}{" "}
+                          · NIS {selectedStudent.nis || "-"}
+                        </p>
+                        {showStats ? (
+                          <div className="mt-1.5 flex items-center gap-3">
+                            <span className="a-status text-attendance-sick">
+                              <i />
+                              {selectedStudent.late_count ?? 0}x Telat
+                            </span>
+                            <span className="a-status text-destructive">
+                              <i />
+                              {selectedStudent.total_points ?? 0} Poin Total
+                            </span>
+                          </div>
+                        ) : null}
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      <button
+                        type="button"
+                        aria-label="Ganti siswa"
+                        className="flex size-8 shrink-0 items-center justify-center rounded-[10px] border border-border text-muted-foreground transition-colors hover:border-destructive/40 hover:text-destructive"
                         onClick={() => setSelectedStudent(null)}
                       >
                         <XIcon className="size-4" />
-                      </Button>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Violation Options Grid */}
-                  <div className="flex items-center justify-between px-1">
-                    <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                      Pilih Jenis Pelanggaran
-                    </p>
-                    <span className="text-[10px] text-muted-foreground">
-                      Tap untuk simpan
-                    </span>
+                  {/* Jenis pelanggaran */}
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="a-lbl">Pilih Jenis Pelanggaran</p>
+                    <p className="a-lbl a-lbl-muted">Tap untuk simpan</p>
                   </div>
 
-                  <div className="flex flex-col gap-2.5">
+                  <div className="a-card px-4 pt-1 pb-2">
                     {quickTypes.map((type) => {
                       const loading = isPending === type.id
                       const nameLower = type.name.toLowerCase()
-                      const style = nameLower.includes("berhias")
-                        ? {
-                            icon: SparklesIcon,
-                            iconBg:
-                              "bg-pink-500/10 text-pink-600 dark:text-pink-400",
-                            border: "hover:border-pink-500/40",
-                          }
+                      const ico = nameLower.includes("berhias")
+                        ? "a-ico a-ico-pink"
                         : nameLower.includes("seragam")
-                          ? {
-                              icon: ShirtIcon,
-                              iconBg:
-                                "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-                              border: "hover:border-blue-500/40",
-                            }
-                          : {
-                              icon: ClockIcon,
-                              iconBg:
-                                "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-                              border: "hover:border-amber-500/40",
-                            }
-                      const Icon = style.icon
+                          ? "a-ico a-ico-blue"
+                          : "a-ico a-ico-amber"
+                      const Icon = nameLower.includes("berhias")
+                        ? SparklesIcon
+                        : nameLower.includes("seragam")
+                          ? ShirtIcon
+                          : ClockIcon
                       return (
                         <button
                           key={type.id}
                           type="button"
                           disabled={isPending !== null}
                           onClick={() => handleLogViolation(type.id)}
-                          className={cn(
-                            "group flex items-center gap-3.5 rounded-sm border border-border/70 bg-card p-3.5 text-left shadow-xs transition hover:shadow-md active:scale-[0.98] disabled:opacity-50",
-                            style.border
-                          )}
+                          className="flex w-full items-center gap-3 border-b border-border py-3.5 text-left disabled:opacity-50"
                         >
-                          <div
-                            className={cn(
-                              "flex size-11 shrink-0 items-center justify-center rounded-sm transition-transform group-hover:scale-110",
-                              style.iconBg
-                            )}
-                          >
+                          <span className={cn(ico, "size-10 shrink-0")}>
                             {loading ? (
                               <Loader2Icon className="size-5 animate-spin" />
                             ) : (
                               <Icon className="size-5" />
                             )}
-                          </div>
+                          </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-black tracking-tight text-foreground group-hover:text-primary">
+                            <p className="truncate text-[13.5px] font-semibold text-foreground">
                               {type.name}
                             </p>
                             {type.category_name && (
-                              <p className="text-[10px] font-medium text-muted-foreground">
+                              <p className="mt-0.5 truncate text-[11.5px] font-medium text-muted-foreground">
                                 {type.category_name}
                               </p>
                             )}
                           </div>
-                          <Badge className="shrink-0 rounded-full border border-rose-500/20 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-black text-rose-600 tabular-nums dark:text-rose-400">
-                            +{type.points} Poin
-                          </Badge>
+                          <span className="a-status shrink-0 text-destructive">
+                            <i />
+                            <span className="a-mono">+{type.points}</span>
+                          </span>
                         </button>
                       )
                     })}
                   </div>
 
-                  <Button
-                    variant="outline"
-                    className="mx-auto mt-2 h-9 rounded-full px-5 text-[11px] font-bold text-muted-foreground"
+                  <button
+                    type="button"
                     onClick={() => setSelectedStudent(null)}
+                    className="mx-auto mt-1 flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    <XIcon className="mr-1.5 size-3.5" />
+                    <XIcon className="size-3.5" />
                     Pilih Siswa Lain
-                  </Button>
+                  </button>
                 </div>
               )}
             </div>
           ) : (
-            /* Rekap Tab UI */
-            <div className="flex flex-col gap-4">
-              {/* Summary Cards */}
-              <div className="grid grid-cols-3 gap-2">
+            <div className="flex flex-col gap-3">
+              {/* Ringkasan per jenis */}
+              <div className="grid grid-cols-3 gap-2.5">
                 {quickTypes.map((type) => {
                   const isActive = filterTypeId === type.id
                   const nameLower = type.name.toLowerCase()
                   const style = nameLower.includes("berhias")
                     ? {
                         icon: SparklesIcon,
-                        iconBg:
-                          "bg-pink-500/10 text-pink-600 dark:text-pink-400",
-                        activeBorder:
-                          "border-pink-500/50 ring-2 ring-pink-500/20 bg-pink-500/5",
+                        ico: "a-ico a-ico-pink",
+                        activeCard: "border-c-navy/40",
                         label: "Berhias",
-                        valueColor: "text-pink-600 dark:text-pink-400",
+                        valueColor: "text-destructive",
                       }
                     : nameLower.includes("seragam")
                       ? {
                           icon: ShirtIcon,
-                          iconBg:
-                            "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-                          activeBorder:
-                            "border-blue-500/50 ring-2 ring-blue-500/20 bg-blue-500/5",
+                          ico: "a-ico a-ico-blue",
+                          activeCard: "border-c-navy/40",
                           label: "Seragam",
-                          valueColor: "text-blue-600 dark:text-blue-400",
+                          valueColor: "text-attendance-permission",
                         }
                       : {
                           icon: ClockIcon,
-                          iconBg:
-                            "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-                          activeBorder:
-                            "border-amber-500/50 ring-2 ring-amber-500/20 bg-amber-500/5",
+                          ico: "a-ico a-ico-amber",
+                          activeCard: "border-c-navy/40",
                           label: "Terlambat",
-                          valueColor: "text-amber-600 dark:text-amber-400",
+                          valueColor: "text-attendance-sick",
                         }
                   const Icon = style.icon
                   const count = violationSummary.get(type.id) || 0
@@ -1106,32 +1037,24 @@ export function PiketMobile({
                           setExpandedClasses(expanded)
                         }
                       }}
+                      data-active={isActive}
                       className={cn(
-                        "flex flex-col items-center gap-1 rounded-sm border border-border/70 bg-card p-3 text-center shadow-xs transition active:scale-[0.98]",
-                        isActive
-                          ? style.activeBorder
-                          : "hover:border-border hover:shadow-md"
+                        "flex flex-col items-center gap-1 rounded-xl border bg-card px-2 pt-3 pb-2.5 text-center transition-colors active:scale-[0.98]",
+                        isActive ? style.activeCard : "border-border"
                       )}
                     >
-                      <div
-                        className={cn(
-                          "flex size-8 items-center justify-center rounded-sm",
-                          style.iconBg
-                        )}
-                      >
+                      <span className={cn(style.ico, "size-8")}>
                         <Icon className="size-4" />
-                      </div>
+                      </span>
                       <p
                         className={cn(
-                          "text-xl leading-tight font-black tabular-nums",
-                          style.valueColor
+                          "a-mono mt-1 text-[22px] leading-none font-bold tracking-tight",
+                          count > 0 ? style.valueColor : "text-muted-foreground"
                         )}
                       >
                         {count}
                       </p>
-                      <p className="text-[9px] font-extrabold tracking-wider text-muted-foreground uppercase">
-                        {style.label}
-                      </p>
+                      <p className="a-bar-key">{style.label}</p>
                     </button>
                   )
                 })}
@@ -1139,39 +1062,39 @@ export function PiketMobile({
 
               {/* Grouped List by Class */}
               {Object.keys(groupedRecap).length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-sm border border-dashed border-border/70 bg-card/50 py-12 text-center">
-                  <div className="flex size-14 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600">
-                    <CheckCircle2Icon className="size-6" />
+                <div className="mt-1 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                  <span className="a-ico a-ico-teal size-12 rounded-xl">
+                    <CheckCircle2Icon className="size-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">
+                      Tidak Ada Pelanggaran
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed font-medium text-muted-foreground">
+                      Semua siswa tertib hari ini.
+                    </p>
                   </div>
-                  <p className="text-xs font-extrabold">
-                    Tidak Ada Pelanggaran
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Semua siswa tertib hari ini 🎉
-                  </p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between px-1">
-                    <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                      Rekap Per Kelas ({Object.keys(groupedRecap).length} Kelas)
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="a-lbl">
+                      Rekap Per Kelas ({Object.keys(groupedRecap).length}{" "}
+                      Kelas)
                     </p>
-                    {filterTypeId && (
+                    {filterTypeId ? (
                       <button
                         type="button"
                         onClick={() => setFilterTypeId(null)}
-                        className="text-[10px] font-bold text-primary hover:underline"
+                        className="a-lbl text-primary"
                       >
-                        Reset Filter
+                        Reset filter
                       </button>
-                    )}
+                    ) : null}
                   </div>
 
                   {Object.entries(groupedRecap).map(([className, entries]) => (
-                    <div
-                      key={className}
-                      className="overflow-hidden rounded-sm border border-border/70 bg-card shadow-xs transition hover:border-border"
-                    >
+                    <div key={className} className="a-card">
                       <div className="flex items-stretch">
                         <button
                           type="button"
@@ -1181,20 +1104,20 @@ export function PiketMobile({
                               [className]: !prev[className],
                             }))
                           }
-                          className="flex flex-1 items-center justify-between px-4 py-3 text-left transition hover:bg-muted/30"
+                          className="flex flex-1 items-center justify-between px-5 py-3.5 text-left"
                         >
-                          <div className="flex items-center gap-2.5">
-                            <p className="text-xs font-black tracking-tight text-foreground">
+                          <span className="flex min-w-0 items-center gap-2">
+                            <p className="truncate text-[13px] font-bold tracking-tight text-foreground">
                               {className}
                             </p>
-                            <Badge className="rounded-full border border-rose-500/20 bg-rose-500/10 px-2 py-0.5 text-[10px] font-extrabold text-rose-600 dark:text-rose-400">
-                              {entries.length} Catatan
-                            </Badge>
-                          </div>
+                            <span className="a-mono shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[9.5px] font-semibold text-muted-foreground">
+                              {entries.length} catatan
+                            </span>
+                          </span>
                           {expandedClasses[className] ? (
-                            <ChevronDownIcon className="size-4 text-muted-foreground" />
+                            <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                           ) : (
-                            <ChevronRightIcon className="size-4 text-muted-foreground" />
+                            <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                           )}
                         </button>
                         {lateRecap.some(
@@ -1211,7 +1134,7 @@ export function PiketMobile({
                               setPinError("")
                               setIsPinDialogOpen(true)
                             }}
-                            className="flex items-center gap-1 border-l border-border/60 px-3 text-[10px] font-bold text-blue-600 transition hover:bg-blue-500/10 disabled:opacity-50"
+                            className="flex items-center gap-1 border-l border-border px-3 text-[10px] font-semibold text-attendance-permission transition hover:bg-muted disabled:opacity-50"
                             title={`Kirim rekap terlambat kelas ${className} ke walikelas`}
                           >
                             {isSendingWAClass === className ? (
@@ -1224,44 +1147,37 @@ export function PiketMobile({
                       </div>
 
                       {expandedClasses[className] && (
-                        <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
+                        <ul className="border-t border-border">
                           {entries.map((v) => (
                             <li
                               key={v.id}
-                              className="flex items-center justify-between gap-3 px-4 py-2.5 transition hover:bg-muted/40"
+                              className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 last:border-b-0"
                             >
                               <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <p className="truncate text-xs font-bold text-foreground">
-                                    {v.student_name}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    <p className="truncate text-[12.5px] font-semibold text-foreground">
+                                      {v.student_name}
+                                    </p>
+                                    {showStats &&
+                                      (() => {
+                                        const st = studentMap.get(v.student_id)
+                                        const lateCount = st?.late_count ?? 0
+                                        return lateCount > 0 ? (
+                                          <span className="a-status text-attendance-sick">
+                                            <i />
+                                            {lateCount}x Telat
+                                          </span>
+                                        ) : null
+                                      })()}
+                                  </div>
+                                  <p className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+                                    {v.violation_name} ·{" "}
+                                    <span className="a-mono font-semibold text-destructive">
+                                      +{v.points} poin
+                                    </span>
                                   </p>
-                                  {showStats &&
-                                    (() => {
-                                      const st = studentMap.get(v.student_id)
-                                      const lateCount = st?.late_count ?? 0
-                                      const totalPoints = st?.total_points ?? 0
-                                      return (
-                                        <>
-                                          {lateCount > 0 && (
-                                            <Badge className="rounded-sm border border-amber-500/30 bg-amber-500/15 px-1.5 py-0 text-[9px] font-bold text-amber-700 dark:text-amber-400">
-                                              {lateCount}x Terlambat
-                                            </Badge>
-                                          )}
-                                          {totalPoints > 0 && (
-                                            <Badge className="rounded-sm border border-rose-500/30 bg-rose-500/15 px-1.5 py-0 text-[9px] font-bold text-rose-700 dark:text-rose-400">
-                                              {totalPoints} Poin
-                                            </Badge>
-                                          )}
-                                        </>
-                                      )
-                                    })()}
                                 </div>
-                                <p className="mt-0.5 text-[10px] font-medium text-muted-foreground">
-                                  {v.violation_name} ·{" "}
-                                  <span className="font-bold text-rose-600 dark:text-rose-400">
-                                    +{v.points} Poin
-                                  </span>
-                                </p>
                               </div>
                               <button
                                 type="button"
@@ -1272,7 +1188,7 @@ export function PiketMobile({
                                   })
                                 }
                                 aria-label={`Hapus ${v.student_name}`}
-                                className="flex size-7 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-600"
+                                className="flex size-7 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                               >
                                 <Trash2Icon className="size-3.5" />
                               </button>
@@ -1290,38 +1206,37 @@ export function PiketMobile({
 
         {/* Bottom Floating Navigation for Standalone Mobile mode */}
         {!embedded && (
-          <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[440px] justify-center px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-            <div className="flex w-full items-center gap-1.5 rounded-full border border-border/80 bg-card/90 p-1.5 shadow-xl shadow-foreground/10 backdrop-blur-md">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("home")
-                  setSelectedStudent(null)
-                }}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-xs font-black transition-all",
-                  activeTab === "home"
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ClipboardCheckIcon className="size-4" />
-                <span>Piket</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("rekap")}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-xs font-black transition-all",
-                  activeTab === "rekap"
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                <ClockIcon className="size-4" />
-                <span>Rekap ({todayRecap.length})</span>
-              </button>
-            </div>
+          <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[440px] grid grid-cols-2 gap-1.5 border-t border-border bg-card/95 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] backdrop-blur-xl">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "home"}
+              data-active={activeTab === "home"}
+              onClick={() => {
+                setActiveTab("home")
+                setSelectedStudent(null)
+              }}
+              className={cn(
+                "a-seg-btn mx-auto w-full max-w-[180px]",
+                activeTab === "home" && "bg-card"
+              )}
+            >
+              <span>Piket</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "rekap"}
+              data-active={activeTab === "rekap"}
+              onClick={() => setActiveTab("rekap")}
+              className={cn(
+                "a-seg-btn mx-auto w-full max-w-[180px]",
+                activeTab === "rekap" && "bg-card"
+              )}
+            >
+              <span>Rekap</span>
+              <span>{todayRecap.length}</span>
+            </button>
           </nav>
         )}
 
@@ -1330,9 +1245,9 @@ export function PiketMobile({
           open={!!deleteConfirm}
           onOpenChange={(open) => !open && setDeleteConfirm(null)}
         >
-          <AlertDialogContent className="max-w-[340px] rounded-sm">
+          <AlertDialogContent className="max-w-[340px] rounded-2xl">
             <AlertDialogHeader>
-              <AlertDialogTitle className="text-base font-extrabold">
+              <AlertDialogTitle className="text-[15px] font-bold tracking-tight">
                 Batalkan Catatan
               </AlertDialogTitle>
               <AlertDialogDescription className="text-xs">
@@ -1344,12 +1259,12 @@ export function PiketMobile({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="gap-2 sm:gap-0">
-              <AlertDialogCancel className="h-9 rounded-sm text-xs font-bold">
+              <AlertDialogCancel className="h-9 rounded-xl text-xs font-bold">
                 Batal
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleDelete}
-                className="text-destructive-foreground h-9 rounded-sm bg-destructive text-xs font-bold hover:bg-destructive/90"
+                className="text-destructive-foreground h-9 rounded-xl bg-destructive text-xs font-bold hover:bg-destructive/90"
               >
                 Hapus Catatan
               </AlertDialogAction>
@@ -1359,12 +1274,12 @@ export function PiketMobile({
 
         {/* PIN Verification Dialog */}
         <Dialog open={isPinDialogOpen} onOpenChange={setIsPinDialogOpen}>
-          <DialogContent className="max-w-[320px] rounded-sm p-5">
+          <DialogContent className="max-w-[320px] rounded-2xl p-5">
             <DialogHeader className="items-center text-center">
-              <div className="flex size-11 items-center justify-center rounded-sm bg-primary/10 text-primary">
+              <span className="a-ico size-11 rounded-xl">
                 <LockIcon className="size-5" />
-              </div>
-              <DialogTitle className="mt-2 text-base font-extrabold">
+              </span>
+              <DialogTitle className="mt-2 text-[15px] font-bold tracking-tight">
                 Verifikasi PIN
               </DialogTitle>
               <DialogDescription className="text-xs">
@@ -1408,14 +1323,14 @@ export function PiketMobile({
                     setPinPendingAction(null)
                     setPinPendingClass(null)
                   }}
-                  className="h-10 flex-1 rounded-sm text-xs font-bold"
+                  className="h-10 flex-1 rounded-xl text-xs font-bold"
                 >
                   Batal
                 </Button>
                 <Button
                   type="submit"
                   disabled={!pinInput}
-                  className="h-10 flex-1 rounded-sm text-xs font-bold"
+                  className="h-10 flex-1 rounded-xl text-xs font-bold"
                 >
                   Verifikasi
                 </Button>
@@ -1426,9 +1341,9 @@ export function PiketMobile({
 
         {/* WA Groups Selector Dialog */}
         <Dialog open={isWADialogOpen} onOpenChange={setIsWADialogOpen}>
-          <DialogContent className="max-w-[360px] rounded-sm p-5">
+          <DialogContent className="max-w-[360px] rounded-2xl p-5">
             <DialogHeader>
-              <DialogTitle className="text-base font-extrabold">
+              <DialogTitle className="text-[15px] font-bold tracking-tight">
                 Pilih Grup WhatsApp
               </DialogTitle>
               <DialogDescription className="text-xs">
@@ -1451,12 +1366,12 @@ export function PiketMobile({
                       type="button"
                       disabled={isSendingWA}
                       onClick={() => handleSendWA(group.jid)}
-                      className="flex w-full items-center gap-3 rounded-sm border border-border/70 p-3 text-left transition hover:bg-accent active:scale-[0.98] disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-xl border border-border p-3 text-left transition hover:bg-muted active:scale-[0.98] disabled:opacity-50"
                     >
-                      <div className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-emerald-500/10 text-emerald-600">
+                      <span className="a-ico a-ico-teal size-8 shrink-0">
                         <SendIcon className="size-4" />
-                      </div>
-                      <p className="min-w-0 flex-1 truncate text-xs font-bold text-foreground">
+                      </span>
+                      <p className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
                         {group.name}
                       </p>
                     </button>

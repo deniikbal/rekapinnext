@@ -4,6 +4,7 @@ import path from "path"
 import { pool } from "@/lib/server/db"
 
 import { getHolidayInfo } from "@/lib/server/holidays"
+import { uploadToDrive } from "@/lib/server/google-drive"
 
 type AttendanceSettings = {
   latitude: string | null
@@ -133,6 +134,35 @@ export async function POST(request: NextRequest) {
         const fileName = `${studentId}_${Date.now()}.jpg`
         await writeFile(path.join(uploadDir, fileName), buffer)
         photoUrl = `/uploads/student-attendance/${fileName}`
+
+        // Foto absensi PERTAMA siswa → jadikan foto profil (disimpan di Google Drive).
+        // Absensi berikutnya hanya disimpan di VPS.
+        const prof = await pool.query(
+          `SELECT photo FROM students WHERE id = $1 LIMIT 1`,
+          [studentId]
+        )
+        if (prof.rows[0] && !prof.rows[0].photo) {
+          try {
+            const drive = await uploadToDrive(
+              buffer,
+              `profil_${studentId}_${Date.now()}.jpg`,
+              "image/jpeg"
+            )
+            // Thumbnail w400 cukup untuk avatar
+            const thumbUrl = `https://drive.google.com/thumbnail?id=${drive.fileId}&sz=w400`
+            await pool.query(
+              `UPDATE students SET photo = $1, updated_at = now() WHERE id = $2`,
+              [thumbUrl, studentId]
+            )
+          } catch (driveErr) {
+            console.error("Gagal upload foto profil ke Drive:", driveErr)
+            // Gagal Drive → fallback pakai file lokal sebagai foto profil
+            await pool.query(
+              `UPDATE students SET photo = $1, updated_at = now() WHERE id = $2`,
+              [photoUrl, studentId]
+            ).catch(() => {})
+          }
+        }
       } catch (photoErr) {
         console.error("Gagal simpan foto absensi:", photoErr)
         // Foto gagal → tetap lanjut absen tanpa foto

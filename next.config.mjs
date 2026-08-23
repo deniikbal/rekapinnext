@@ -2,6 +2,13 @@ import withSerwistInit from "@serwist/next"
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      // Folder statis /public/mockup tidak punya index otomatis di Next —
+      // arahkan URL pendek ke file index.html-nya.
+      { source: "/mockup", destination: "/mockup/index.html", permanent: false },
+    ]
+  },
   async headers() {
     return [
       {

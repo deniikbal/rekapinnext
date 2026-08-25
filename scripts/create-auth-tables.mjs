@@ -1,7 +1,8 @@
 import { config } from "dotenv"
 import pg from "pg"
 
-config({ path: ".env.local" })
+config({ path: ".env" })
+config({ path: ".env.local", override: true })
 
 const { Pool } = pg
 
@@ -11,7 +12,8 @@ if (!process.env.DATABASE_URL) {
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL })
 
-const sql = `
+const sql = `SET search_path TO public;
+
 CREATE TABLE IF NOT EXISTS "user" (
   "id" text PRIMARY KEY,
   "name" text NOT NULL,

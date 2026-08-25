@@ -34,7 +34,12 @@ export async function GET(request: NextRequest) {
       string,
       {
         percentage: number
-        classes: { name: string; percentage: number; alfa: number }[]
+        classes: {
+          classroomId: number
+          name: string
+          percentage: number
+          alfa: number
+        }[]
       }
     > = {}
 
@@ -51,6 +56,7 @@ export async function GET(request: NextRequest) {
         gradeMap[grade] = { percentage: 0, classes: [] }
       }
       gradeMap[grade].classes.push({
+        classroomId: Number(row.classroom_id),
         name: row.classroom_name,
         percentage,
         alfa,

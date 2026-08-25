@@ -23,7 +23,6 @@ import { toast } from "sonner"
 import { AttendanceByGrade } from "@/components/attendance-by-grade"
 import { AttendanceNonAlfaByGrade } from "@/components/attendance-non-alfa-by-grade"
 import { AttendanceAlfaTop } from "@/components/attendance-alfa-top"
-import { StudentAlfaAccordion } from "@/components/student-alfa-accordion"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -139,6 +138,15 @@ type LateDaily = {
   lateCount: number
   studentsCount: number
   details: LateDailyDetail[]
+}
+
+type LateDailyResponse = {
+  today: LateDaily | null
+  data: LateDaily[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
 }
 
 type LateClassroomDetail = {
@@ -331,7 +339,8 @@ export default function DashboardPage() {
   const [attendanceData, setAttendanceData] = useState<WeeklyAttendanceTrend[]>(
     []
   )
-  const [lateDailyData, setLateDailyData] = useState<LateDaily[]>([])
+  const [lateDailyData, setLateDailyData] = useState<LateDailyResponse | null>(null)
+  const [lateDailyPage, setLateDailyPage] = useState(1)
   const [lateClassrooms, setLateClassrooms] = useState<LateClassroom[]>([])
   const [topPointData, setTopPointData] = useState<TopPointResponse | null>(
     null
@@ -642,14 +651,15 @@ export default function DashboardPage() {
 
   const stats = getDashboardStatCards(dashboardStats)
   const maxLateCount = Math.max(
-    ...lateDailyData.map((item) => item.lateCount),
+    ...(lateDailyData?.data ?? []).map((item) => item.lateCount),
+    lateDailyData?.today?.lateCount ?? 0,
     1
   )
-  const totalLateViolations = lateDailyData.reduce(
+  const totalLateViolations = (lateDailyData?.data ?? []).reduce(
     (sum, item) => sum + item.lateCount,
     0
   )
-  const totalLateStudents = lateDailyData.reduce(
+  const totalLateStudents = (lateDailyData?.data ?? []).reduce(
     (sum, item) => sum + item.studentsCount,
     0
   )
@@ -661,12 +671,14 @@ export default function DashboardPage() {
       setIsLateDailyLoading(true)
       try {
         const res = await fetch(
-          `/api/dashboard/late-daily?month=${lateMonth}&year=${lateYear}`
+          `/api/dashboard/late-daily?month=${lateMonth}&year=${lateYear}&page=${lateDailyPage}&pageSize=7`
         )
-        const json = res.ok ? await res.json() : []
+        const json: LateDailyResponse | null = res.ok
+          ? await res.json()
+          : null
         if (!cancelled) setLateDailyData(json)
       } catch {
-        if (!cancelled) setLateDailyData([])
+        if (!cancelled) setLateDailyData(null)
       } finally {
         if (!cancelled) setIsLateDailyLoading(false)
       }
@@ -678,7 +690,7 @@ export default function DashboardPage() {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [lateMonth, lateYear])
+  }, [lateMonth, lateYear, lateDailyPage])
 
   useEffect(() => {
     let cancelled = false
@@ -895,7 +907,10 @@ export default function DashboardPage() {
               </div>
               <NativeSelect
                 value={lateMonth}
-                onChange={(e) => setLateMonth(Number(e.target.value))}
+                onChange={(e) => {
+                  setLateMonth(Number(e.target.value))
+                  setLateDailyPage(1)
+                }}
                 className="w-full sm:w-auto"
               >
                 {months.map((name, i) => (
@@ -913,7 +928,7 @@ export default function DashboardPage() {
                   <Skeleton className="h-10 w-full" />
                   <Skeleton className="h-10 w-full" />
                 </div>
-              ) : lateDailyData.length === 0 ? (
+              ) : !lateDailyData || (lateDailyData.data.length === 0 && !lateDailyData.today) ? (
                 <div className="flex h-[260px] items-center justify-center rounded-sm border border-dashed bg-muted/30 text-center text-sm font-medium text-muted-foreground">
                   Belum ada pelanggaran terlambat bulan ini.
                 </div>
@@ -925,7 +940,7 @@ export default function DashboardPage() {
                         Total Pelanggaran
                       </p>
                       <p className="mt-1 text-2xl font-black text-destructive tabular-nums">
-                        {formatNumber(totalLateViolations)}x
+                        {formatNumber(totalLateViolations + (lateDailyData.today?.lateCount ?? 0))}x
                       </p>
                     </div>
                     <div className="rounded-sm border bg-muted/30 p-3">
@@ -933,33 +948,92 @@ export default function DashboardPage() {
                         Siswa Terlambat
                       </p>
                       <p className="mt-1 text-2xl font-black tabular-nums">
-                        {formatNumber(totalLateStudents)}
+                        {formatNumber(totalLateStudents + (lateDailyData.today?.studentsCount ?? 0))}
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-3">
-                    {lateDailyData.map((item) => (
-                      <div key={item.date} className="space-y-1.5">
+                    {lateDailyData.today && (
+                      <div className="rounded-sm border border-primary/30 bg-primary/5 p-3 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <Badge variant="default" className="text-[10px]">
+                            Hari Ini
+                          </Badge>
+                          <span className="truncate text-sm font-bold">
+                            {lateDailyData.today.day}, {formatShortDateID(lateDailyData.today.date)}
+                          </span>
+                        </div>
                         <div className="flex items-center justify-between gap-3 text-sm">
-                          <span className="truncate font-bold">
-                            {item.day}, {formatShortDateID(item.date)}
+                          <span className="text-xs text-muted-foreground">
+                            {formatNumber(lateDailyData.today.studentsCount)} siswa
                           </span>
                           <button
                             type="button"
-                            onClick={() => setSelectedLateDay(item)}
+                            onClick={() => setSelectedLateDay(lateDailyData.today)}
                             className="shrink-0 text-xs font-black text-destructive underline-offset-4 hover:underline"
                           >
-                            {formatNumber(item.lateCount)} siswa
+                            {formatNumber(lateDailyData.today.lateCount)} kasus
                           </button>
                         </div>
                         <Progress
-                          value={(item.lateCount / maxLateCount) * 100}
+                          value={(lateDailyData.today.lateCount / maxLateCount) * 100}
                           className="h-2"
                         />
                       </div>
-                    ))}
+                    )}
+
+                    {lateDailyData.data
+                      .filter((item) => item.date !== lateDailyData.today?.date)
+                      .map((item) => (
+                        <div key={item.date} className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-3 text-sm">
+                            <span className="truncate font-bold">
+                              {item.day}, {formatShortDateID(item.date)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLateDay(item)}
+                              className="shrink-0 text-xs font-black text-destructive underline-offset-4 hover:underline"
+                            >
+                              {formatNumber(item.lateCount)} siswa
+                            </button>
+                          </div>
+                          <Progress
+                            value={(item.lateCount / maxLateCount) * 100}
+                            className="h-2"
+                          />
+                        </div>
+                      ))}
                   </div>
+
+                  {lateDailyData.totalPages > 1 && (
+                    <div className="flex items-center justify-between border-t pt-3">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        Halaman {lateDailyData.page} dari {lateDailyData.totalPages} · {formatNumber(lateDailyData.total)} hari
+                      </p>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          disabled={lateDailyData.page <= 1}
+                          onClick={() => setLateDailyPage((p) => Math.max(1, p - 1))}
+                          aria-label="Halaman sebelumnya"
+                        >
+                          <ChevronLeftIcon className="size-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          disabled={lateDailyData.page >= lateDailyData.totalPages}
+                          onClick={() => setLateDailyPage((p) => Math.min(lateDailyData.totalPages, p + 1))}
+                          aria-label="Halaman berikutnya"
+                        >
+                          <ChevronRightIcon className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -970,7 +1044,6 @@ export default function DashboardPage() {
           <AttendanceByGrade />
           <AttendanceNonAlfaByGrade />
           <AttendanceAlfaTop />
-          <StudentAlfaAccordion />
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">

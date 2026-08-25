@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { Loader2Icon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -10,8 +11,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
 const months = [
@@ -29,7 +45,19 @@ const months = [
   "Desember",
 ]
 
-type AlfaClass = { name: string; percentage: number; alfa: number }
+type AlfaStudent = {
+  studentId: number
+  studentName: string
+  nis: string | null
+  alfaCount: number
+}
+
+type AlfaClass = {
+  classroomId: number
+  name: string
+  percentage: number
+  alfa: number
+}
 
 type GradeAttendance = {
   grade: string
@@ -43,6 +71,9 @@ export function AttendanceAlfaTop() {
   const [year] = useState(now.getFullYear())
   const [data, setData] = useState<GradeAttendance[]>([])
   const [loading, setLoading] = useState(true)
+  const [selectedClass, setSelectedClass] = useState<AlfaClass | null>(null)
+  const [alfaStudents, setAlfaStudents] = useState<AlfaStudent[]>([])
+  const [alfaStudentsLoading, setAlfaStudentsLoading] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -69,6 +100,32 @@ export function AttendanceAlfaTop() {
     }
   }, [month, year])
 
+  useEffect(() => {
+    if (!selectedClass) {
+      setAlfaStudents([])
+      return
+    }
+    let cancelled = false
+    async function loadStudents() {
+      setAlfaStudentsLoading(true)
+      try {
+        const res = await fetch(
+          `/api/attendance-by-grade/students?classroom_id=${selectedClass!.classroomId}&month=${month}&year=${year}`
+        )
+        const json: AlfaStudent[] = res.ok ? await res.json() : []
+        if (!cancelled) setAlfaStudents(json)
+      } catch {
+        if (!cancelled) setAlfaStudents([])
+      } finally {
+        if (!cancelled) setAlfaStudentsLoading(false)
+      }
+    }
+    void Promise.resolve().then(loadStudents)
+    return () => {
+      cancelled = true
+    }
+  }, [selectedClass, month, year])
+
   const top5Alfa = useMemo(() => {
     return data
       .flatMap((item) => item.classes)
@@ -80,6 +137,7 @@ export function AttendanceAlfaTop() {
   const totalAlfa = top5Alfa.reduce((sum, cls) => sum + cls.alfa, 0)
 
   return (
+    <>
     <Card>
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
@@ -134,16 +192,18 @@ export function AttendanceAlfaTop() {
                     Kehadiran {cls.percentage.toFixed(2)}% · {cls.alfa} alfa
                   </p>
                 </div>
-                <span
+                <button
+                  type="button"
+                  onClick={() => setSelectedClass(cls)}
                   className={cn(
-                    "shrink-0 rounded-full px-2.5 py-1 text-sm font-black tabular-nums",
+                    "shrink-0 rounded-full px-2.5 py-1 text-sm font-black tabular-nums underline-offset-4 hover:underline",
                     index === 0
                       ? "bg-destructive/10 text-destructive"
                       : "bg-muted text-muted-foreground"
                   )}
                 >
                   {cls.alfa} alfa
-                </span>
+                </button>
               </div>
             ))}
 
@@ -165,5 +225,56 @@ export function AttendanceAlfaTop() {
         )}
       </CardContent>
     </Card>
+
+    <Dialog
+      open={!!selectedClass}
+      onOpenChange={(open) => !open && setSelectedClass(null)}
+    >
+      <DialogContent className="grid max-h-[85vh] grid-rows-[auto_minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            Daftar Siswa Alfa {selectedClass?.name}
+          </DialogTitle>
+          <DialogDescription>
+            Rekap siswa dengan absen alfa bulan {months[month - 1]} {year}.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="min-h-0 overflow-y-auto rounded-sm border">
+          {alfaStudentsLoading ? (
+            <div className="flex h-32 items-center justify-center text-muted-foreground">
+              <Loader2Icon className="size-5 animate-spin" />
+            </div>
+          ) : alfaStudents.length === 0 ? (
+            <p className="p-6 text-center text-sm text-muted-foreground">
+              Tidak ada siswa alfa di kelas ini.
+            </p>
+          ) : (
+            <Table>
+              <TableHeader className="sticky top-0 z-10 bg-background">
+                <TableRow>
+                  <TableHead>Nama Siswa</TableHead>
+                  <TableHead>NIS</TableHead>
+                  <TableHead className="text-right">Jumlah Alfa</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {alfaStudents.map((student) => (
+                  <TableRow key={student.studentId}>
+                    <TableCell className="font-medium">
+                      {student.studentName}
+                    </TableCell>
+                    <TableCell>{student.nis || "-"}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">
+                      {student.alfaCount}x
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }

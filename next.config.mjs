@@ -21,9 +21,16 @@ const nextConfig = {  async headers() {
 
 /** @type {import('@serwist/next').WithSerwistInit} */
 const withSerwist = withSerwistInit({
-  cacheOnNavigation: true,
+  // cacheOnNavigation: SW auto-reload tab saat navigasi -> loop refresh.
+  // Matikan agar tab tidak refresh sendiri.
+  cacheOnNavigation: false,
+  reloadOnOnline: false,
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
+  // Jangan ikut-kan /uploads/* ke precache (foto siswa berubah-ubah tiap kali upload,
+  // bikin hash SW berubah terus dan tab di-reload otomatis).
+  // Hanya file statis yang stabil: icon, manifest, js/css.
+  globPublicPatterns: ["icons/*", "icons/**", "favicon.ico", "robots.txt"],
 })
 
 export default withSerwist(nextConfig)

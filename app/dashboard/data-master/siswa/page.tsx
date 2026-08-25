@@ -37,7 +37,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -201,6 +201,7 @@ export default function DataSiswaPage() {
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [deletedPageSize, setDeletedPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  const [photoViewer, setPhotoViewer] = useState<{ url: string; name: string } | null>(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
@@ -1511,7 +1512,20 @@ export default function DataSiswaPage() {
                               </TableCell>
                               <TableCell>
                                 <div className="flex items-center gap-3">
+                                  <button
+                                    type="button"
+                                    onClick={
+                                      student.photo
+                                        ? () => setPhotoViewer({ url: student.photo!, name: student.name })
+                                        : undefined
+                                    }
+                                    aria-label={student.photo ? `Lihat foto ${student.name}` : undefined}
+                                    className={student.photo ? "rounded-full transition active:scale-95 cursor-zoom-in" : "cursor-default"}
+                                  >
                                   <Avatar size="sm">
+                                    {student.photo ? (
+                                      <AvatarImage src={student.photo} alt={student.name} />
+                                    ) : null}
                                     <AvatarFallback
                                       className={cn(
                                         "text-xs font-medium",
@@ -1523,6 +1537,7 @@ export default function DataSiswaPage() {
                                       {getInitials(student.name)}
                                     </AvatarFallback>
                                   </Avatar>
+                                    </button>
                                   <div className="min-w-0">
                                     <p className="truncate font-medium">
                                       {student.name}
@@ -2936,6 +2951,25 @@ export default function DataSiswaPage() {
                 : `Update ${validNisImportRows.length.toLocaleString("id-ID")} NIS`}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Viewer foto profil besar */}
+      <Dialog open={Boolean(photoViewer)} onOpenChange={(open) => { if (!open) setPhotoViewer(null) }}>
+        <DialogContent showCloseButton className="max-w-sm rounded-2xl p-3 sm:p-4">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Foto profil {photoViewer?.name}</DialogTitle>
+            <DialogDescription>{photoViewer?.name}</DialogDescription>
+          </DialogHeader>
+          {photoViewer ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={photoViewer.url}
+              alt={`Foto profil ${photoViewer.name}`}
+              className="mx-auto aspect-square w-full max-w-[360px] rounded-xl object-cover"
+            />
+          ) : null}
+          <p className="pt-2 text-center text-sm font-semibold">{photoViewer?.name}</p>
         </DialogContent>
       </Dialog>
     </DashboardShell>

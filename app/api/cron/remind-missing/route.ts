@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 
 import { pool } from "@/lib/server/db"
+import { getHolidayInfo } from "@/lib/server/holidays"
 import { getWhatsAppSettings, sendWhatsAppMessage } from "@/lib/server/whatsapp"
 
 const DEFAULT_TARGET_GROUP = "120363429134103810@g.us"
@@ -55,6 +56,16 @@ export async function GET(request: NextRequest) {
 
   try {
     const date = getJakartaDate()
+
+    // Lewati hari libur / akhir pekan — tidak ada absensi, tidak perlu pengingat
+    const holidayInfo = await getHolidayInfo(date)
+    if (holidayInfo.isHoliday || holidayInfo.isWeekend) {
+      return NextResponse.json({
+        success: true,
+        skipped: true,
+        reason: holidayInfo.name ? `Hari libur: ${holidayInfo.name}` : "Akhir pekan",
+      })
+    }
 
     const result = await pool.query<{
       classroom: string

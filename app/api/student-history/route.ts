@@ -80,6 +80,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       month,
       summary: normalizeSummary(history.rows),
+      holidays: await getMonthHolidays(month),
       history: history.rows.map((row) => ({
         id: row.id,
         status: normalizeStatus(row.status),
@@ -124,6 +125,27 @@ function normalizeStatus(status: string | null) {
   if (value === "alfa") return "Alfa"
   if (value === "libur") return "Libur"
   return status || "Belum"
+}
+
+async function getMonthHolidays(month: string): Promise<{ date: string; name: string }[]> {
+  // month = "YYYY-MM" -> range 1 s/d akhir bulan (WIB)
+  const [y, m] = month.split("-").map(Number)
+  if (!y || !m) return []
+  const start = `${month}-01`
+  const endDate = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const end = `${month}-${String(endDate).padStart(2, "0")}`
+  const r = await pool.query<{ holiday_date: string; name: string }>(
+    `
+      SELECT to_char(holiday_date, 'YYYY-MM-DD') AS holiday_date, name
+      FROM national_holidays
+      WHERE holiday_date BETWEEN $1::date AND $2::date
+        AND is_active = true
+        AND deleted_at IS NULL
+      ORDER BY holiday_date ASC
+    `,
+    [start, end],
+  )
+  return r.rows.map((row) => ({ date: row.holiday_date, name: row.name }))
 }
 
 function getJakartaMonth() {

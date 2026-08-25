@@ -788,6 +788,18 @@ export function SekretarisTab({
                         {(["hadir", "tugas", "tidak_hadir"] as const).map(
                           (status) => {
                             const isActive = currentStatus === status
+                            const tone =
+                              status === "hadir"
+                                ? "!text-attendance-present !bg-attendance-present/10 border-attendance-present/40 hover:border-attendance-present"
+                                : status === "tugas"
+                                  ? "!text-primary !bg-primary/10 border-primary/40 hover:border-primary"
+                                  : "!text-destructive !bg-destructive/10 border-destructive/40 hover:border-destructive"
+                            const solid =
+                              status === "hadir"
+                                ? "!bg-attendance-present !text-attendance-present-foreground shadow-sm"
+                                : status === "tugas"
+                                  ? "!bg-primary !text-primary-foreground shadow-sm"
+                                  : "!bg-destructive !text-destructive-foreground shadow-sm"
                             return (
                               <button
                                 key={status}
@@ -799,7 +811,10 @@ export function SekretarisTab({
                                   setStatus(row.teacher_id, status)
                                 }
                                 data-active={isActive}
-                                className="a-chip flex h-9 items-center justify-center rounded-lg disabled:opacity-50"
+                                className={cn(
+                                  "a-chip flex h-9 items-center justify-center rounded-lg transition-colors disabled:opacity-50",
+                                  isActive ? cn(solid, "!border-transparent") : tone
+                                )}
                               >
                                 {status === "hadir"
                                   ? "Hadir"

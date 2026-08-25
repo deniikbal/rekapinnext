@@ -2551,7 +2551,12 @@ export default function RekapGuruPage() {
                                         status: "hadir",
                                       })
                                     }
-                                    className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-attendance-present/10 hover:text-attendance-present"
+                                    className={cn(
+                                      "rounded-sm px-1.5 py-0.5 text-sm font-semibold tabular-nums transition-colors",
+                                      ts.hadir > 0
+                                        ? "text-attendance-present hover:bg-attendance-present/10"
+                                        : "text-muted-foreground/50 hover:bg-attendance-present/10 hover:text-attendance-present"
+                                    )}
                                     title={`Lihat detail ${ts.hadir} hadir`}
                                   >
                                     {formatNumber(ts.hadir)}
@@ -2566,7 +2571,12 @@ export default function RekapGuruPage() {
                                         status: "tugas",
                                       })
                                     }
-                                    className="rounded-sm px-1.5 py-0.5 text-sm font-medium tabular-nums transition-colors hover:bg-primary/10 hover:text-primary"
+                                    className={cn(
+                                      "rounded-sm px-1.5 py-0.5 text-sm font-semibold tabular-nums transition-colors",
+                                      ts.tugas > 0
+                                        ? "text-primary hover:bg-primary/10"
+                                        : "text-muted-foreground/50 hover:bg-primary/10 hover:text-primary"
+                                    )}
                                     title={`Lihat detail ${ts.tugas} tugas`}
                                   >
                                     {formatNumber(ts.tugas)}
@@ -2585,7 +2595,7 @@ export default function RekapGuruPage() {
                                       "rounded-sm px-1.5 py-0.5 text-sm font-semibold tabular-nums transition-colors",
                                       ts.tidak_hadir > 0
                                         ? "text-destructive hover:bg-destructive/10"
-                                        : "font-medium text-foreground hover:bg-destructive/10 hover:text-destructive"
+                                        : "text-muted-foreground/50 hover:bg-destructive/10 hover:text-destructive"
                                     )}
                                     title={`Lihat detail ${ts.tidak_hadir} tidak hadir`}
                                   >

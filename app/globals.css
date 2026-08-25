@@ -296,6 +296,47 @@
   }
 }
 
+/* === Animasi transisi antar tab portal siswa === */
+@keyframes tab-enter-from-right {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes tab-enter-from-left {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes tab-exit-to-right {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(30px); }
+}
+@keyframes tab-exit-to-left {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-30px); }
+}
+
+/* Kelas dipakai oleh AnimatedTabContent */
+.tab-enter-right {
+  animation: tab-enter-from-right 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+.tab-enter-left {
+  animation: tab-enter-from-left 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+.tab-exit-right {
+  animation: tab-exit-to-right 0.18s cubic-bezier(0.55, 0.085, 0.68, 0.53) both;
+}
+.tab-exit-left {
+  animation: tab-exit-to-left 0.18s cubic-bezier(0.55, 0.085, 0.68, 0.53) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-enter-right,
+  .tab-enter-left,
+  .tab-exit-right,
+  .tab-exit-left {
+    animation: none;
+  }
+}
+
 /* === Mockup A "Kartu Absen" — utilities dipakai semua tab === */
 @layer components {
   /* label kecil uppercase */
@@ -567,7 +608,7 @@
   .a-tab-ind {
     position: relative;
   }
-  .a-tab-ind::after {
+  .a-tab-ind[data-active="true"]::after {
     content: "";
     position: absolute;
     left: 50%;

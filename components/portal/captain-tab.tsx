@@ -402,7 +402,7 @@ export function CaptainTab({
         </div>
       ) : null}
 
-      {/* Daftar siswa */}
+      {/* Daftar siswa — kartu per-baris ala Mockup A */}
       {isLoading ? (
         <SkeletonRows rows={4} />
       ) : filteredClassmates.length === 0 ? (
@@ -420,7 +420,7 @@ export function CaptainTab({
           }
         />
       ) : (
-        <ul>
+        <div className="flex flex-col gap-1.5">
           {filteredClassmates.map((c) => (
             <CaptainStudentCard
               key={c.id}
@@ -429,7 +429,7 @@ export function CaptainTab({
               onSetStatus={(status) => setStatus(c.id, status)}
             />
           ))}
-        </ul>
+        </div>
       )}
 
       {/* Bar simpan */}
@@ -491,40 +491,51 @@ export function CaptainStudentCard({
   const isNew = currentStatus && !existing
 
   return (
-    <li
+    <article
       className={cn(
-        "border-b border-border py-3.5 last:border-b-0",
-        isChanged || isNew ? "border-l-2 border-l-primary pl-3" : ""
+        "a-card relative flex flex-col gap-2 p-2.5 transition-colors",
+        (isChanged || isNew) &&
+          "ring-2 ring-primary/40 ring-offset-1 ring-offset-background"
       )}
     >
+      {/* Header: avatar + nama + status pill */}
       <div className="flex items-center gap-3">
-        <span className="a-ico size-9 shrink-0 text-[11px] font-bold">
+        <span className="a-ico size-10 shrink-0 text-[12px] font-bold">
           {initial}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold text-foreground">
+          <p className="truncate text-[13.5px] font-bold text-foreground">
             {classmate.name}
           </p>
-          <p className="a-mono mt-0.5 truncate text-[11.5px] text-muted-foreground">
+          <p className="a-mono mt-0.5 truncate text-[11px] text-muted-foreground">
             {classmate.nis}
             {classmate.attendance_time
-              ? ` · ${classmate.attendance_time} WIB`
-              : null}
+              ? ` · absen ${classmate.attendance_time} WIB`
+              : " · belum absen"}
           </p>
         </div>
         {activeMeta && activeStatus ? (
           <span
             className={cn(
-              "a-status shrink-0",
-              statTextClass[captainToneKey[activeStatus]]
+              "shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider",
+              `border-attendance-${captainToneKey[activeStatus]}/35`,
+              statTextClass[captainToneKey[activeStatus]],
+              "bg-attendance-" + captainToneKey[activeStatus] + "/8"
             )}
           >
-            <i />
+            <i className="size-1.5 rounded-full bg-current" />
             {activeMeta.label}
           </span>
-        ) : null}
+        ) : (
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-dashed border-border bg-muted/40 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <i className="size-1.5 rounded-full bg-muted-foreground/50" />
+            Belum
+          </span>
+        )}
       </div>
-      <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+
+      {/* 4 status buttons — segmented */}
+      <div className="grid grid-cols-4 gap-1.5">
         {captainStatusOptions.map((opt) => {
           const isActive = activeStatus === opt.value
           const Icon = opt.icon
@@ -535,10 +546,10 @@ export function CaptainStudentCard({
               onClick={() => onSetStatus(opt.value)}
               data-active={isActive}
               className={cn(
-                "a-chip flex h-9 items-center justify-center gap-1 rounded-lg",
+                "flex h-9 items-center justify-center gap-1 rounded-lg border text-[11px] font-bold transition-colors",
                 isActive
                   ? cn("!border-transparent", opt.activeTone)
-                  : cn("border-current/40 hover:bg-muted", opt.textTone)
+                  : cn("bg-card border-border/70 hover:bg-muted", opt.textTone)
               )}
             >
               <Icon className="size-3.5" />
@@ -547,7 +558,18 @@ export function CaptainStudentCard({
           )
         })}
       </div>
-    </li>
+
+      {/* Changed indicator — bottom strip */}
+      {(isChanged || isNew) && (
+        <span
+          className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground shadow-sm"
+          aria-label="Belum disimpan"
+          title="Belum disimpan"
+        >
+          •
+        </span>
+      )}
+    </article>
   )
 }
 

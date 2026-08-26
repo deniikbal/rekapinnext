@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import { Loader2Icon } from "lucide-react"
+import { Fragment, useEffect, useMemo, useState } from "react"
+import { CalendarIcon, ChevronDownIcon, ChevronUpIcon, Loader2Icon } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -52,6 +52,12 @@ type AlfaStudent = {
   alfaCount: number
 }
 
+type AlfaDate = {
+  date: string
+  status: string
+  description: string | null
+}
+
 type AlfaClass = {
   classroomId: number
   name: string
@@ -74,6 +80,9 @@ export function AttendanceAlfaTop() {
   const [selectedClass, setSelectedClass] = useState<AlfaClass | null>(null)
   const [alfaStudents, setAlfaStudents] = useState<AlfaStudent[]>([])
   const [alfaStudentsLoading, setAlfaStudentsLoading] = useState(false)
+  const [expandedStudentId, setExpandedStudentId] = useState<number | null>(null)
+  const [alfaDates, setAlfaDates] = useState<AlfaDate[]>([])
+  const [alfaDatesLoading, setAlfaDatesLoading] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -103,6 +112,7 @@ export function AttendanceAlfaTop() {
   useEffect(() => {
     if (!selectedClass) {
       setAlfaStudents([])
+      setExpandedStudentId(null)
       return
     }
     let cancelled = false
@@ -125,6 +135,32 @@ export function AttendanceAlfaTop() {
       cancelled = true
     }
   }, [selectedClass, month, year])
+
+  useEffect(() => {
+    if (expandedStudentId === null) {
+      setAlfaDates([])
+      return
+    }
+    let cancelled = false
+    async function loadDates() {
+      setAlfaDatesLoading(true)
+      try {
+        const res = await fetch(
+          `/api/attendance-by-grade/student-dates?student_id=${expandedStudentId}&month=${month}&year=${year}`
+        )
+        const json: AlfaDate[] = res.ok ? await res.json() : []
+        if (!cancelled) setAlfaDates(json)
+      } catch {
+        if (!cancelled) setAlfaDates([])
+      } finally {
+        if (!cancelled) setAlfaDatesLoading(false)
+      }
+    }
+    void Promise.resolve().then(loadDates)
+    return () => {
+      cancelled = true
+    }
+  }, [expandedStudentId, month, year])
 
   const top5Alfa = useMemo(() => {
     return data
@@ -258,17 +294,85 @@ export function AttendanceAlfaTop() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {alfaStudents.map((student) => (
-                  <TableRow key={student.studentId}>
-                    <TableCell className="font-medium">
-                      {student.studentName}
-                    </TableCell>
-                    <TableCell>{student.nis || "-"}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {student.alfaCount}x
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {alfaStudents.map((student) => {
+                  const isOpen = expandedStudentId === student.studentId
+                  return (
+                    <Fragment key={student.studentId}>
+                      <TableRow
+                        onClick={() =>
+                          setExpandedStudentId(isOpen ? null : student.studentId)
+                        }
+                        className={cn(
+                          "cursor-pointer transition-colors hover:bg-muted/50",
+                          isOpen && "bg-muted/40"
+                        )}
+                      >
+                        <TableCell className="font-medium">
+                          <span className="inline-flex items-center gap-2">
+                            {isOpen ? (
+                              <ChevronUpIcon className="size-4 text-primary" />
+                            ) : (
+                              <ChevronDownIcon className="size-4 text-muted-foreground" />
+                            )}
+                            {student.studentName}
+                          </span>
+                        </TableCell>
+                        <TableCell>{student.nis || "-"}</TableCell>
+                        <TableCell className="text-right font-semibold tabular-nums">
+                          {student.alfaCount}x
+                        </TableCell>
+                      </TableRow>
+                      {isOpen ? (
+                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+                          <TableCell colSpan={3} className="p-0">
+                            <div className="border-t border-dashed bg-background/60 px-4 py-3">
+                              {alfaDatesLoading ? (
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  <Loader2Icon className="size-3.5 animate-spin" />
+                                  Memuat tanggal alfa...
+                                </div>
+                              ) : alfaDates.length === 0 ? (
+                                <p className="text-xs text-muted-foreground">
+                                  Tidak ada catatan alfa.
+                                </p>
+                              ) : (
+                                <div className="flex flex-col gap-2">
+                                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    <CalendarIcon className="size-3" />
+                                    {alfaDates.length} hari alfa di bulan ini
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {alfaDates.map((d) => {
+                                      const dt = new Date(d.date + "T00:00:00")
+                                      const day = dt.getDate()
+                                      const monthShort = dt.toLocaleDateString(
+                                        "id-ID",
+                                        { month: "short" }
+                                      )
+                                      return (
+                                        <div
+                                          key={d.date}
+                                          className="flex flex-col items-center rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1 text-destructive"
+                                        >
+                                          <span className="text-sm font-black tabular-nums leading-none">
+                                            {day}
+                                          </span>
+                                          <span className="text-[9px] font-semibold uppercase tracking-wider leading-none mt-0.5">
+                                            {monthShort}
+                                          </span>
+                                        </div>
+                                      )
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ) : null}
+                    </Fragment>
+                  )
+                })}
               </TableBody>
             </Table>
           )}

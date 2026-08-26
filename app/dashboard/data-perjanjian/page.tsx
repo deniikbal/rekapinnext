@@ -14,7 +14,15 @@ import {
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -610,6 +618,21 @@ export default function DataPerjanjianPage() {
             </section>
 
             {/* Daftar */}
+            <Card>
+              <CardHeader className="border-b">
+                <div className="flex items-center gap-2">
+                  <FileSignatureIcon className="size-4 text-muted-foreground" />
+                  <CardTitle>Daftar Siswa Perjanjian</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {filteredRecords.length} hasil
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Klik baris untuk edit, tindak lanjut, atau hapus perjanjian
+                  siswa.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
             {filteredRecords.length === 0 ? (
               <EmptyState
                 searching={Boolean(search) || filter !== "semua"}
@@ -735,6 +758,8 @@ export default function DataPerjanjianPage() {
                 </div>
               </div>
             ) : null}
+              </CardContent>
+            </Card>
           </>
         )}
       </main>

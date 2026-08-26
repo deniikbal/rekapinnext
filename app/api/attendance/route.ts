@@ -35,6 +35,7 @@ const attendanceSelect = `
   a.late_minutes,
   a.latitude,
   a.longitude,
+  a.photo_url,
   a.operator_id,
   u.name AS operator_name
 `

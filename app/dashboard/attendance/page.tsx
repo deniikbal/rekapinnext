@@ -129,6 +129,7 @@ type AttendanceRow = {
   late_minutes: number | null
   latitude: string | null
   longitude: string | null
+  photo_url: string | null
   operator_id: string | null
   operator_name: string | null
 }
@@ -1180,6 +1181,7 @@ export default function AttendancePage() {
                     </TableHead>
                     <TableHead>Nama Siswa</TableHead>
                     <TableHead>Kelas</TableHead>
+                    <TableHead className="w-20">Foto Absen</TableHead>
                     <TableHead>Input Absensi</TableHead>
                     <TableHead>Jam Absen</TableHead>
                     <TableHead className="text-right">Aksi</TableHead>
@@ -1188,7 +1190,7 @@ export default function AttendancePage() {
                 <TableBody>
                   {paginatedRows.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={6} className="h-48 text-center">
+                      <TableCell colSpan={7} className="h-48 text-center">
                         <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                           <div className="rounded-full bg-muted p-4">
                             <CalendarCheckIcon className="size-7" />
@@ -1249,6 +1251,9 @@ export default function AttendancePage() {
                           <div className="text-sm text-muted-foreground">
                             {row.homeroom || "-"}
                           </div>
+                        </TableCell>
+                        <TableCell>
+                          <AttendancePhotoCell photoUrl={row.photo_url} name={row.name} date={date} />
                         </TableCell>
                         <TableCell>
                           <AttendanceButtons
@@ -1530,6 +1535,56 @@ function StatPill({
         {value}
       </span>
     </Button>
+  )
+}
+
+function AttendancePhotoCell({
+  photoUrl,
+  name,
+  date,
+}: {
+  photoUrl: string | null
+  name: string
+  date: string
+}) {
+  if (!photoUrl) {
+    return <span className="text-muted-foreground">-</span>
+  }
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="relative inline-block size-10 overflow-hidden rounded-sm border bg-muted ring-1 ring-foreground/10 transition-colors hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Lihat foto absen ${name}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photoUrl}
+            alt={`Foto absen ${name}`}
+            className="size-full object-cover"
+            loading="lazy"
+          />
+        </button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Foto Absen · {name}</DialogTitle>
+          <DialogDescription>
+            Bukti foto yang terekam saat siswa melakukan absensi pada tanggal {date}.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="overflow-hidden rounded-sm border bg-muted">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photoUrl}
+            alt={`Foto absen ${name}`}
+            className="mx-auto max-h-[70vh] w-auto object-contain"
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

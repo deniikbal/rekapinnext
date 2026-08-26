@@ -5,6 +5,7 @@ import {
   ArrowUpDownIcon,
   CheckCircleIcon,
   FileSignatureIcon,
+  FilterIcon,
   Loader2Icon,
   PlusIcon,
   SearchIcon,
@@ -517,6 +518,18 @@ export default function DataPerjanjianPage() {
           <>
             {/* Status strip */}
             {records.length > 0 ? (
+              <Card>
+                <CardHeader className="border-b">
+                  <div className="flex items-center gap-2">
+                    <ShieldAlertIcon className="size-4 text-muted-foreground" />
+                    <CardTitle>Ringkasan Status Perjanjian</CardTitle>
+                  </div>
+                  <CardDescription>
+                    Klik status untuk memfilter daftar siswa. Klik lagi untuk
+                    mengembalikan ke semua.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
               <section aria-label="Ringkasan status">
                 <div className="flex h-1 w-full overflow-hidden rounded-full bg-muted">
                   <div
@@ -572,10 +585,23 @@ export default function DataPerjanjianPage() {
                   ))}
                 </div>
               </section>
+                </CardContent>
+              </Card>
             ) : null}
 
             {/* Toolbar — selalu terlihat saat ada data atau sedang mencari */}
-            <section className="flex flex-col gap-2 border-y border-border/70 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <Card>
+              <CardHeader className="border-b">
+                <div className="flex items-center gap-2">
+                  <FilterIcon className="size-4 text-muted-foreground" />
+                  <CardTitle>Pencarian &amp; Filter</CardTitle>
+                </div>
+                <CardDescription>
+                  Cari siswa berdasarkan nama/kelas, atau filter per kelas.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+            <section className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative sm:w-80">
                   <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -616,6 +642,8 @@ export default function DataPerjanjianPage() {
                 dari {records.length} perjanjian
               </p>
             </section>
+              </CardContent>
+            </Card>
 
             {/* Daftar */}
             <Card>

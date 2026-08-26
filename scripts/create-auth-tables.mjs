@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS "user" (
   "email" text NOT NULL UNIQUE,
   "email_verified" boolean NOT NULL DEFAULT false,
   "image" text,
+  "role" text NOT NULL DEFAULT 'user',
   "created_at" timestamp NOT NULL DEFAULT now(),
   "updated_at" timestamp NOT NULL DEFAULT now()
 );

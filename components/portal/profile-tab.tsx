@@ -7,6 +7,7 @@ import {
   BadgeCheckIcon,
   BookOpenIcon,
   Building2Icon,
+  CalendarCheckIcon,
   CameraIcon,
   CheckCircle2Icon,
   CheckIcon,
@@ -19,8 +20,6 @@ import {
   PhoneIcon,
   SchoolIcon,
   ShieldCheckIcon,
-  SparklesIcon,
-  StarIcon,
   TrendingUpIcon,
   UserIcon,
   XIcon,
@@ -144,8 +143,9 @@ export function StudentProfileTab({
   }, [portal.student.id, portal.today])
 
   return (
+    // Layout: 6 section, RHYTHM 2 (variasi section, tidak monoton).
     <div className="flex flex-1 flex-col gap-3.5 px-4 pt-3 pb-6">
-      {/* Topbar */}
+      {/* Section 0: topbar minimal — 1 tombol kembali, 1 label, 1 spacer (R-05). */}
       <header className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -161,7 +161,7 @@ export function StudentProfileTab({
         <span className="size-9" aria-hidden="true" />
       </header>
 
-      {/* 1) Header banner bergaya portrait */}
+      {/* Section 1: hero — focal point pertama, identity (foto + nama + role). */}
       <ProfileHero
         portal={portal}
         initials={initials}
@@ -171,7 +171,7 @@ export function StudentProfileTab({
         onPhotoFile={handlePhotoChange}
       />
 
-      {/* 2) Statistik donut ring 4 status */}
+      {/* Section 2: donut ring — komposisi visual dari 4 status, rate% jadi focal point kedua. */}
       <DonutStats
         hadir={summary.hadir}
         sakit={summary.sakit}
@@ -181,17 +181,18 @@ export function StudentProfileTab({
         rate={attendanceRate}
       />
 
-      {/* 3) Capaian otomatis */}
+      {/* Section 3: capaian — reinforce perilaku baik dari data (maks 3 item, R-14). */}
       {achievements.length > 0 ? <AchievementsCard items={achievements} /> : null}
 
-      {/* 4) Riwayat singkat 4 terakhir */}
+      {/* Section 4: riwayat singkat 4 terakhir — preview dari tab Riwayat. */}
       <RecentHistory
         loading={recentLoading}
         items={recent}
+        today={portal.today}
         onSeeAll={onGoHistory}
       />
 
-      {/* 5) Data diri */}
+      {/* Section 5: data diri — facts yang tidak berubah; phone inline edit (R-26: ada behavior). */}
       <section>
         <p className="a-lbl">Data Diri</p>
         <div className="a-card mt-2 px-5 pt-1 pb-2">
@@ -224,7 +225,7 @@ export function StudentProfileTab({
         </div>
       </section>
 
-      {/* 6) Footer logout kartu informatif */}
+      {/* Section 6: logout — destructive, ditaruh terakhir agar tidak salah tap (R-31). */}
       <button
         type="button"
         onClick={onLogout}
@@ -270,24 +271,19 @@ function ProfileHero({
         ? "Pengurus OSIS"
         : null
 
+  // Hero: focal point pertama, identity (foto + nama + role).
+  // Solid surface (R-01): gradient = AI default. bg-card polos, ring primary jadi identity motif.
   return (
     <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-card">
-      {/* Latar gradient + blur */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-12 -right-10 size-44 rounded-full bg-primary/10 blur-2xl" />
-        <div className="absolute -bottom-16 -left-10 size-44 rounded-full bg-primary/8 blur-2xl" />
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/8 via-transparent to-transparent" />
-      </div>
-
       <div className="relative flex flex-col items-center gap-3 px-5 pt-6 pb-5 text-center">
         {/* Foto lingkaran */}
         <div className="relative">
-          <div className="flex size-[88px] items-center justify-center overflow-hidden rounded-full border-[3px] border-primary bg-secondary shadow-lg shadow-primary/15">
+          <div className="flex size-[88px] items-center justify-center overflow-hidden rounded-full border-[3px] border-primary bg-secondary">
             {portal.student.photo ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={portal.student.photo}
-                alt={portal.student.name}
+                alt={`Foto profil ${portal.student.name}`}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -311,7 +307,7 @@ function ProfileHero({
             onClick={onPickPhoto}
             disabled={uploading}
             aria-label={portal.student.photo ? "Ganti foto profil" : "Tambah foto profil"}
-            className="absolute right-0 bottom-0 flex size-7 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-sm transition active:scale-95 disabled:opacity-50"
+            className="absolute right-0 bottom-0 flex size-10 items-center justify-center rounded-full border-[3px] border-card bg-primary text-primary-foreground transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
           >
             {portal.student.photo ? (
               <PencilIcon className="size-3" />
@@ -422,7 +418,7 @@ function DonutStats({
             <span className="text-[26px] leading-none font-black tracking-tight text-foreground tabular-nums">
               {rate}%
             </span>
-            <span className="mt-1 text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="mt-1 text-[10px] font-medium text-muted-foreground">
               hadir
             </span>
           </div>
@@ -450,10 +446,9 @@ function DonutStats({
         </div>
       </div>
 
-      {/* Verdict + total */}
+      {/* Verdict + total — R-06: TrendingUp misleading untuk status (bukan tren) */}
       <div className="mt-4 flex items-center justify-between border-t border-border/70 pt-3">
-        <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-muted-foreground">
-          <TrendingUpIcon className="size-3.5" />
+        <span className="text-[11.5px] font-semibold text-muted-foreground">
           Status kamu
         </span>
         <span className={cn("text-[12px] font-bold", verdict.color)}>{verdict.label}</span>
@@ -464,7 +459,7 @@ function DonutStats({
 
 // ─── 3) Capaian otomatis ────────────────────────────────────────
 type Achievement = {
-  icon: typeof StarIcon
+  icon: typeof ShieldCheckIcon
   title: string
   desc: string
   tone: "good" | "neutral" | "warn"
@@ -482,39 +477,39 @@ function buildAchievements(
     out.push({
       icon: ShieldCheckIcon,
       title: "20 hari tanpa alfa",
-      desc: "Disiplin penuh bulan ini",
+      desc: "Disiplin penuh tercatat bulan ini",
       tone: "good",
     })
   } else if (s.alfa === 0 && total > 0) {
     out.push({
       icon: ShieldCheckIcon,
-      title: "Tanpa alfa",
-      desc: "Tidak pernah absen tanpa keterangan",
+      title: "Tanpa alfa bulan ini",
+      desc: "Tidak ada absen tanpa keterangan",
       tone: "good",
     })
   }
 
-  if (rate >= 95) {
+  if (rate === 100) {
     out.push({
       icon: AwardIcon,
-      title: "Tingkat kehadiran ≥ 95%",
-      desc: `Persentase hadir ${rate}%`,
+      title: "Hadir 100% bulan ini",
+      desc: `Semua ${total} hari tercatat hadir`,
       tone: "good",
     })
-  } else if (rate === 100) {
+  } else if (rate >= 95) {
     out.push({
-      icon: SparklesIcon,
-      title: "Hadir sempurna",
-      desc: "100% hari ini tercatat hadir",
+      icon: AwardIcon,
+      title: `Tingkat kehadiran ${rate}%`,
+      desc: "Di atas rata-rata, lanjutkan",
       tone: "good",
     })
   }
 
   if (s.hadir >= 10) {
     out.push({
-      icon: StarIcon,
-      title: `${s.hadir} hari hadir`,
-      desc: "Terus pertahankan ya!",
+      icon: CalendarCheckIcon,
+      title: `${s.hadir} hari hadir tercatat`,
+      desc: "Total hari masuk bulan ini",
       tone: "good",
     })
   }
@@ -522,18 +517,17 @@ function buildAchievements(
   if (s.alfa >= 3) {
     out.push({
       icon: TrendingUpIcon,
-      title: "Perlu lebih disiplin",
-      desc: `${s.alfa} hari alfa bulan ini`,
+      title: `${s.alfa} hari alfa bulan ini`,
+      desc: "Lebih disiplin mulai besok",
       tone: "warn",
     })
   }
 
-  // Netral
   if (out.length === 0) {
     out.push({
       icon: HistoryIcon,
-      title: "Catatan masih singkat",
-      desc: "Terus hadir untuk membuka lebih banyak pencapaian",
+      title: "Belum ada catatan bulan ini",
+      desc: "Absen pertama akan tercatat di sini",
       tone: "neutral",
     })
   }
@@ -542,14 +536,15 @@ function buildAchievements(
 }
 
 function AchievementsCard({ items }: { items: Achievement[] }) {
+  // Section 3: capaian — reinforce perilaku baik dari data, max 3 item (R-14).
+  // Tidak ada dekorasi icon di header (R-09): "Sparkles" = AI tell.
   return (
     <section>
       <div className="flex items-end justify-between px-1">
         <p className="a-lbl">Capaian</p>
-        <SparklesIcon className="size-3.5 text-muted-foreground/60" />
       </div>
       <div className="a-card mt-2 divide-y divide-border/70">
-        {items.map((a) => {
+        {items.map((a, idx) => {
           const Icon = a.icon
           const toneClass =
             a.tone === "good"
@@ -557,8 +552,17 @@ function AchievementsCard({ items }: { items: Achievement[] }) {
               : a.tone === "warn"
                 ? "bg-destructive/10 text-destructive"
                 : "bg-muted text-muted-foreground"
+          // C-4: 1 item lebih rapat, 2-3 item lebih lega (RHYTHM 2).
+          const pyClass = items.length === 1 ? "py-2.5" : "py-3"
           return (
-            <div key={a.title} className="flex items-center gap-3 px-4 py-3">
+            <div
+              key={a.title}
+              className={cn(
+                "flex items-center gap-3 px-4",
+                pyClass,
+                idx === items.length - 1 && "last:border-b-0"
+              )}
+            >
               <span
                 className={cn(
                   "flex size-9 shrink-0 items-center justify-center rounded-[10px]",
@@ -587,10 +591,12 @@ function AchievementsCard({ items }: { items: Achievement[] }) {
 function RecentHistory({
   loading,
   items,
+  today,
   onSeeAll,
 }: {
   loading: boolean
   items: StudentHistoryEntry[] | null
+  today: string  // YYYY-MM-DD dari portal.today (WIB, dari API)
   onSeeAll: () => void
 }) {
   return (
@@ -602,7 +608,7 @@ function RecentHistory({
           onClick={onSeeAll}
           className="text-[11px] font-semibold text-primary hover:underline"
         >
-          Lihat semua →
+          Lihat semua
         </button>
       </div>
       <div className="a-card mt-2 divide-y divide-border/70">
@@ -617,14 +623,14 @@ function RecentHistory({
             Belum ada catatan bulan ini
           </div>
         ) : (
-          items.map((entry) => <RecentRow key={entry.id} entry={entry} />)
+          items.map((entry) => <RecentRow key={entry.id} entry={entry} today={today} />)
         )}
       </div>
     </section>
   )
 }
 
-function RecentRow({ entry }: { entry: StudentHistoryEntry }) {
+function RecentRow({ entry, today }: { entry: StudentHistoryEntry; today: string }) {
   const meta = getHistoryMeta(entry)
   const toneClass =
     meta.tone === "present"
@@ -642,7 +648,7 @@ function RecentRow({ entry }: { entry: StudentHistoryEntry }) {
         : meta.tone === "permission"
           ? "bg-attendance-permission"
           : "bg-destructive"
-  const date = formatRecentDate(entry.date)
+  const date = formatRecentDate(entry.date, today)
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       <span className={cn("size-2 shrink-0 rounded-full", dotColor)} />
@@ -659,20 +665,21 @@ function RecentRow({ entry }: { entry: StudentHistoryEntry }) {
   )
 }
 
-function formatRecentDate(dateStr: string): string {
-  const today = new Date()
-  const [y, m, d] = dateStr.split("-").map(Number)
-  const entry = new Date(Date.UTC(y, m - 1, d))
-  const diffMs = today.getTime() - entry.getTime()
-  const diffDays = Math.floor(diffMs / 86_400_000)
+function formatRecentDate(dateStr: string, todayStr: string): string {
+  // Compare pakai string YYYY-MM-DD, bukan millis (timezone-safe).
+  // dateStr = "2026-08-26" (WIB date dari API)
+  // todayStr = "2026-08-27" (WIB today dari portal.today)
+  const today = new Date(todayStr + "T00:00:00")
+  const entry = new Date(dateStr + "T00:00:00")
+  const diffDays = Math.round((today.getTime() - entry.getTime()) / 86_400_000)
   if (diffDays === 0) return "Hari ini"
   if (diffDays === 1) return "Kemarin"
-  if (diffDays < 7) return `${diffDays} hari lalu`
+  if (diffDays > 1 && diffDays < 7) return `${diffDays} hari lalu`
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
     timeZone: "Asia/Jakarta",
-  }).format(entry)
+  }).format(new Date(dateStr + "T00:00:00+07:00"))
 }
 
 // ─── 5) Data diri rows ──────────────────────────────────────────
@@ -784,7 +791,7 @@ function PhoneInfoRow({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="08xxxxxxxxxx"
-            className="h-10 text-sm"
+            className="h-10 rounded-md text-sm"
             autoFocus
           />
           {error ? (

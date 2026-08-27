@@ -230,7 +230,13 @@ export function StudentHistoryTab({
         <div className="a-perf" />
 
         {/* Peta kehadiran harian - kalender mingguan interaktif */}
-        <CalendarMap dayCells={dayCells} filter={filter} onPick={setFilter} selectedMonth={selectedMonth} />
+        <CalendarMap
+          dayCells={dayCells}
+          filter={filter}
+          onPick={setFilter}
+          selectedMonth={selectedMonth}
+          today={portal.today}
+        />
 
         {/* Streak & ringkasan komposisi */}
         <StreakStrip dayCells={dayCells} summary={summary} />
@@ -526,16 +532,21 @@ function CalendarMap({
   filter,
   onPick,
   selectedMonth,
+  today,
 }: {
   dayCells: { day: number; tone: StatTone | null; label: string }[]
   filter: HistoryFilter
   onPick: (f: HistoryFilter) => void
   selectedMonth: string
+  today: string  // YYYY-MM-DD dari portal.today (WIB, dari API)
 }) {
   // Hitung offset: hari ke-1 bulan ini jatuh pada kolom ke berapa (Senin=0)
   const [y, m] = selectedMonth.split("-").map(Number)
   const firstWeekday = new Date(Date.UTC(y, (m || 1) - 1, 1)).getUTCDay() // 0=Min..6=Sab
   const colOffset = (firstWeekday + 6) % 7 // ISO: Senin=0
+
+  // Today day-of-month kalau bulan yang dipilih = bulan today
+  const todayDay = today.startsWith(selectedMonth) ? Number(today.slice(8, 10)) : null
 
   const dayHeaders = ["S", "S", "R", "K", "J", "S", "M"]
 
@@ -587,6 +598,7 @@ function CalendarMap({
                 return <div key={ci} className="aspect-square" />
               }
               const holiday = isHolidayCell(cell.tone)
+              const isToday = cell.day === todayDay
               return (
                 <button
                   key={ci}
@@ -595,9 +607,13 @@ function CalendarMap({
                   title={`${cell.day} — ${cell.label}`}
                   data-active={holiday ? "true" : "false"}
                   className={cn(
-                    "relative aspect-square overflow-hidden rounded-md border text-[10px] font-bold leading-none transition active:scale-95",
+                    "relative aspect-square overflow-hidden rounded-md text-[10px] font-bold leading-none transition active:scale-95",
+                    // Hari ini: ring primary + border solid, override status border.
+                    isToday
+                      ? "border-2 border-primary shadow-sm shadow-primary/40"
+                      : "border",
                     holiday
-                      ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
                       : cell.tone === null
                         ? "border-border bg-muted/40 text-muted-foreground/60"
                         : cn(
@@ -610,7 +626,13 @@ function CalendarMap({
                   <span className="absolute top-0.5 left-0.5 text-[9px] tabular-nums">
                     {cell.day}
                   </span>
-                  {holiday ? (
+                  {isToday ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0.5 right-0.5 size-1.5 rounded-full bg-primary ring-2 ring-card"
+                    />
+                  ) : null}
+                  {holiday && !isToday ? (
                     <CalendarDaysIcon className="absolute bottom-0.5 right-0.5 size-3" />
                   ) : null}
                 </button>

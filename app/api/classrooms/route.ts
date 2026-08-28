@@ -38,7 +38,16 @@ export async function GET() {
       LEFT JOIN students s ON s.classroom_id = c.id AND s.deleted_at IS NULL AND s.status = 'aktif'
       WHERE c.deleted_at IS NULL
       GROUP BY c.id
-      ORDER BY c.name ASC
+      ORDER BY
+        -- Natural sort: pisah jadi prefix text + angka supaya "X 2" < "X 10".
+        -- "XI MIPA 1" -> prefix "XI MIPA " (text) + angka 1.
+        -- Kalau tidak ada angka (mis. nama kelas tanpa nomor), fallback ke name ASC.
+        regexp_replace(c.name, '[0-9].*$', ''),
+        COALESCE(
+          (regexp_match(c.name, '([0-9]+)'))[1]::int,
+          0
+        ),
+        c.name ASC
     `)
 
     return NextResponse.json(result.rows)

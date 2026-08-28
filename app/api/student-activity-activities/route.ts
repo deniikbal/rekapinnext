@@ -43,6 +43,8 @@ export async function GET(request: NextRequest) {
         a.name,
         a.activity_date::text,
         a.is_all_classes,
+        a.start_time,
+        a.end_time,
         CASE WHEN aa.id IS NOT NULL THEN true ELSE false END AS already_attended,
         aa.status AS attendance_status
       FROM activities a
@@ -65,6 +67,8 @@ export async function GET(request: NextRequest) {
       name: row.name,
       activity_date: String(row.activity_date).slice(0, 10),
       is_all_classes: Boolean(row.is_all_classes),
+      start_time: row.start_time ? String(row.start_time).slice(0, 5) : null,
+      end_time: row.end_time ? String(row.end_time).slice(0, 5) : null,
       already_attended: Boolean(row.already_attended),
       attendance_status: row.attendance_status || null,
     }))

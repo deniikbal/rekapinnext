@@ -36,6 +36,21 @@ export async function ensureActivitiesTables() {
     END $$
   `)
 
+  // Window absen (nullable). NULL = kegiatan full-day (default), backend skip validasi.
+  // Validasi pakai Asia/Jakarta: server (UTC) + interval '7 hours' -> WIB.
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE activities ADD COLUMN IF NOT EXISTS start_time TIME NULL;
+    EXCEPTION WHEN duplicate_column THEN null;
+    END $$
+  `)
+  await pool.query(`
+    DO $$ BEGIN
+      ALTER TABLE activities ADD COLUMN IF NOT EXISTS end_time TIME NULL;
+    EXCEPTION WHEN duplicate_column THEN null;
+    END $$
+  `)
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS activity_classrooms (
       activity_id BIGINT NOT NULL REFERENCES activities(id) ON DELETE CASCADE,

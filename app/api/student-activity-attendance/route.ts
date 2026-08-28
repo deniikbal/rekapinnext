@@ -68,11 +68,58 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Siswa tidak ditemukan atau tidak aktif" }, { status: 404 })
     }
     const classroomId = student.rows[0].classroom_id
-    const activity = await client.query(`SELECT id, is_all_classes FROM activities WHERE id = $1 AND deleted_at IS NULL`, [activityId])
+    const activity = await client.query(`SELECT id, is_all_classes, start_time, end_time FROM activities WHERE id = $1 AND deleted_at IS NULL`, [activityId])
     if (!activity.rows[0]) {
       return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
     }
-    if (!activity.rows[0].is_all_classes) {
+
+    // Validasi window absen (Asia/Jakarta). NULL = full day, skip.
+    // activity_date + start_time/end_time (WIB) di-cast ke timestamp WIB, bandingkan dengan now() (UTC) + 7 jam.
+    const a = activity.rows[0]
+    if (a.start_time || a.end_time) {
+      const win = await client.query(
+        `SELECT
+           to_char(
+             (date_trunc('day', (a.activity_date + interval '7 hours'))::date
+              + ($1::time)::interval
+             ) - interval '7 hours',
+             'YYYY-MM-DD"T"HH24:MI:SS'
+           ) AS window_start_utc,
+           to_char(
+             (date_trunc('day', (a.activity_date + interval '7 hours'))::date
+              + ($2::time)::interval
+             ) - interval '7 hours',
+             'YYYY-MM-DD"T"HH24:MI:SS'
+           ) AS window_end_utc
+         FROM activities a
+         WHERE a.id = $3`,
+        [a.start_time ?? "00:00", a.end_time ?? "23:59:59", activityId]
+      )
+      if (win.rows[0]) {
+        const startUtc = new Date(win.rows[0].window_start_utc + "Z")
+        const endUtc = new Date(win.rows[0].window_end_utc + "Z")
+        const now = new Date()
+        if (now < startUtc) {
+          return NextResponse.json(
+            {
+              error: `Absen belum dibuka. Mulai pukul ${a.start_time} WIB`,
+              code: "WINDOW_NOT_OPEN",
+            },
+            { status: 403 }
+          )
+        }
+        if (now > endUtc) {
+          return NextResponse.json(
+            {
+              error: `Absen sudah ditutup. Berakhir pukul ${a.end_time} WIB`,
+              code: "WINDOW_CLOSED",
+            },
+            { status: 403 }
+          )
+        }
+      }
+    }
+    if (!a.is_all_classes) {
       const ca = await client.query(`SELECT 1 FROM activity_classrooms WHERE activity_id = $1 AND classroom_id = $2`, [activityId, classroomId])
       if (!ca.rows[0]) {
         return NextResponse.json({ error: "Kegiatan ini tidak berlaku untuk kelas Anda" }, { status: 403 })

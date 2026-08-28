@@ -24,6 +24,8 @@ export async function GET() {
         a.name,
         a.activity_date::text,
         a.is_all_classes,
+        a.start_time,
+        a.end_time,
         a.created_at,
         COUNT(aa.id) FILTER (WHERE aa.status = 'Hadir')::int AS total_hadir,
         COUNT(aa.id) FILTER (WHERE aa.status = 'Tidak Hadir')::int AS total_tidak_hadir,
@@ -31,7 +33,11 @@ export async function GET() {
         COALESCE(
           STRING_AGG(DISTINCT c.name, ', ' ORDER BY c.name) FILTER (WHERE c.name IS NOT NULL),
           ''
-        ) AS classroom_names
+        ) AS classroom_names,
+        COALESCE(
+          ARRAY_AGG(DISTINCT ac.classroom_id) FILTER (WHERE ac.classroom_id IS NOT NULL),
+          ARRAY[]::bigint[]
+        ) AS classroom_ids
       FROM activities a
       LEFT JOIN activity_attendance aa ON aa.activity_id = a.id
       LEFT JOIN activity_classrooms ac ON ac.activity_id = a.id
@@ -46,10 +52,13 @@ export async function GET() {
       name: row.name,
       activity_date: String(row.activity_date).slice(0, 10),
       is_all_classes: Boolean(row.is_all_classes),
+      start_time: row.start_time ? String(row.start_time).slice(0, 5) : null,
+      end_time: row.end_time ? String(row.end_time).slice(0, 5) : null,
       total_hadir: Number(row.total_hadir),
       total_tidak_hadir: Number(row.total_tidak_hadir),
       total_terisi: Number(row.total_terisi),
       classroom_names: row.classroom_names || "",
+      classroom_ids: (row.classroom_ids || []).map((v: unknown) => Number(v)),
     }))
 
     return NextResponse.json({ activities })
@@ -81,6 +90,22 @@ export async function POST(request: NextRequest) {
           .map(Number)
           .filter((n: number) => !Number.isNaN(n) && n > 0)
       : []
+    // Window absen (nullable, format HH:MM 24 jam). NULL = full day.
+    const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/
+    const startTimeRaw = body.start_time
+    const endTimeRaw = body.end_time
+    const startTime =
+      typeof startTimeRaw === "string" && timeRe.test(startTimeRaw)
+        ? startTimeRaw
+        : null
+    const endTime =
+      typeof endTimeRaw === "string" && timeRe.test(endTimeRaw) ? endTimeRaw : null
+    if (startTime && endTime && startTime >= endTime) {
+      return NextResponse.json(
+        { error: "Jam mulai harus lebih awal dari jam akhir" },
+        { status: 400 }
+      )
+    }
 
     if (!name) {
       return NextResponse.json(
@@ -106,10 +131,10 @@ export async function POST(request: NextRequest) {
     await client.query("BEGIN")
 
     const result = await client.query(
-      `INSERT INTO activities (name, activity_date, is_all_classes, created_by_id, created_by_name)
-       VALUES ($1, $2::date, $3, $4, $5)
-       RETURNING id, name, activity_date, is_all_classes`,
-      [name, activityDate, isAllClasses, actor.id, actor.name]
+      `INSERT INTO activities (name, activity_date, is_all_classes, start_time, end_time, created_by_id, created_by_name)
+       VALUES ($1, $2::date, $3, $4, $5, $6, $7)
+       RETURNING id, name, activity_date, is_all_classes, start_time, end_time`,
+      [name, activityDate, isAllClasses, startTime, endTime, actor.id, actor.name]
     )
 
     const created = result.rows[0]
@@ -143,6 +168,8 @@ export async function POST(request: NextRequest) {
         name: created.name,
         activity_date: String(created.activity_date).slice(0, 10),
         is_all_classes: Boolean(created.is_all_classes),
+        start_time: created.start_time,
+        end_time: created.end_time,
       },
     })
   } catch (error) {

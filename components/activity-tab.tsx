@@ -22,6 +22,8 @@ interface ActivityItem {
   name: string
   activity_date: string
   is_all_classes: boolean
+  start_time: string | null
+  end_time: string | null
   already_attended: boolean
   attendance_status: string | null
 }
@@ -69,6 +71,31 @@ function isMasaLalu(dateStr: string) {
 function isMasaDepan(dateStr: string) {
   const today = new Date().toISOString().split("T")[0]
   return dateStr > today
+}
+
+// Window status kegiatan untuk "hari ini" (return null kalau kegiatan bukan hari ini).
+// todayStr + nowHHMM supaya render pure (tidak pakai Date.now() — biar tidak re-render tiap detik).
+function activityWindowStatus(
+  activityDate: string,
+  startTime: string | null,
+  endTime: string | null,
+  nowHHMM: string,
+): { state: "open" | "upcoming" | "closed"; start: string; end: string } | null {
+  if (!isHariIni(activityDate)) return null
+  if (!startTime && !endTime) return null  // full-day
+  const start = startTime ?? "00:00"
+  const end = endTime ?? "23:59"
+  if (nowHHMM < start) return { state: "upcoming", start, end }
+  if (nowHHMM > end) return { state: "closed", start, end }
+  return { state: "open", start, end }
+}
+
+function currentJakartaHHMM(): string {
+  // Asia/Jakarta = UTC+7, no DST.
+  const now = new Date()
+  const utc = now.getTime() + now.getTimezoneOffset() * 60_000
+  const wib = new Date(utc + 7 * 3600_000)
+  return wib.toTimeString().slice(0, 5)
 }
 
 function getCurrentPosition(): Promise<GeolocationPosition> {
@@ -120,6 +147,8 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [pendingLat, setPendingLat] = useState<number | null>(null)
   const [pendingLng, setPendingLng] = useState<number | null>(null)
+  // HH:MM Jakarta untuk hitung window absen. Update tiap 30 detik.
+  const [nowHHMM, setNowHHMM] = useState(() => currentJakartaHHMM())
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
@@ -142,6 +171,14 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
   useEffect(() => {
     void load()
   }, [studentId])
+
+  // Tick jam Jakarta tiap 30 detik — biar status "Tunggu / Tutup / Buka" update otomatis.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setNowHHMM(currentJakartaHHMM())
+    }, 30_000)
+    return () => window.clearInterval(id)
+  }, [])
 
   async function handleCheckIn(activityId: number) {
     setCheckingId(activityId)
@@ -357,6 +394,12 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
                     tone="today"
                     checking={checkingId === a.id}
                     onCheckIn={() => handleCheckIn(a.id)}
+                    windowStatus={activityWindowStatus(
+                      a.activity_date,
+                      a.start_time,
+                      a.end_time,
+                      nowHHMM
+                    )}
                   />
                 ))}
               </div>
@@ -624,6 +667,7 @@ function ActivityRow({
   checking,
   onCheckIn,
   checked,
+  windowStatus,
 }: {
   name: string
   dateLabel: string
@@ -632,6 +676,7 @@ function ActivityRow({
   checking?: boolean
   onCheckIn?: () => void
   checked?: boolean
+  windowStatus?: { state: "open" | "upcoming" | "closed"; start: string; end: string } | null
 }) {
   const dotClass =
     tone === "done"
@@ -641,6 +686,17 @@ function ActivityRow({
         : tone === "late"
           ? "bg-destructive"
           : "bg-attendance-permission"
+
+  // Tombol disabled kalau ada window dan belum/sudah lewat.
+  // "upcoming" = belum mulai (info: mulai jam X)
+  // "closed" = sudah lewat (info: berakhir jam Y)
+  const isWindowBlocked = !checked && windowStatus != null && windowStatus.state !== "open"
+  const windowInfo =
+    windowStatus && windowStatus.state === "upcoming"
+      ? `Mulai pukul ${windowStatus.start}`
+      : windowStatus && windowStatus.state === "closed"
+        ? `Berakhir pukul ${windowStatus.end}`
+        : null
 
   return (
     <div className="flex items-center gap-3 px-4 py-3">
@@ -664,6 +720,16 @@ function ActivityRow({
         <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
           {dateLabel}
         </p>
+        {windowInfo ? (
+          <p
+            className={cn(
+              "mt-0.5 truncate text-[10.5px] font-bold uppercase tracking-wider",
+              windowStatus?.state === "closed" ? "text-destructive" : "text-attendance-permission"
+            )}
+          >
+            {windowInfo}
+          </p>
+        ) : null}
       </div>
 
       {/* Action */}
@@ -675,18 +741,31 @@ function ActivityRow({
       ) : (
         <button
           type="button"
-          disabled={checking}
+          disabled={Boolean(checking) || isWindowBlocked}
           onClick={onCheckIn}
-          className="flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 text-[10.5px] font-bold uppercase tracking-wider text-primary-foreground transition active:scale-[0.97] disabled:opacity-50"
+          className={cn(
+            "flex h-8 items-center gap-1 rounded-md px-2.5 text-[10.5px] font-bold uppercase tracking-wider transition active:scale-[0.97] disabled:opacity-50",
+            isWindowBlocked
+              ? "bg-muted text-muted-foreground"
+              : "bg-primary text-primary-foreground"
+          )}
         >
           {checking ? (
             <Loader2Icon className="size-3 animate-spin" />
+          ) : windowStatus?.state === "upcoming" ? (
+            <ClockIcon className="size-3" />
+          ) : windowStatus?.state === "closed" ? (
+            <XCircleIcon className="size-3" />
           ) : tone === "upcoming" ? (
             <ClockIcon className="size-3" />
           ) : (
             <MapPinIcon className="size-3" />
           )}
-          Absen
+          {windowStatus?.state === "upcoming"
+            ? "Tunggu"
+            : windowStatus?.state === "closed"
+              ? "Tutup"
+              : "Absen"}
         </button>
       )}
     </div>

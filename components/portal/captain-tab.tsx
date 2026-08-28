@@ -15,7 +15,11 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { formatShortDate, statBarClass, statTextClass } from "@/lib/portal-utils"
+import {
+  formatShortDate,
+  statBarClass,
+  statTextClass,
+} from "@/lib/portal-utils"
 import type { StatTone, StudentPortal } from "@/types/portal"
 
 // Bentuk lokal mengikuti payload /api/student-captain (attendance_status);
@@ -285,7 +289,8 @@ export function CaptainTab({
                 className={cn(
                   "a-bar-track mt-2 block",
                   filter === opt.value && "h-[4px]",
-                  stats[opt.value] > 0 && statBarClass[captainToneKey[opt.value]]
+                  stats[opt.value] > 0 &&
+                    statBarClass[captainToneKey[opt.value]]
                 )}
               />
             </button>
@@ -391,11 +396,7 @@ export function CaptainTab({
             Tandai Semua Hadir ({stats.belum})
           </button>
           {markedCount > 0 ? (
-            <button
-              type="button"
-              onClick={clearAll}
-              className="a-chip h-10"
-            >
+            <button type="button" onClick={clearAll} className="a-chip h-10">
               Reset
             </button>
           ) : null}
@@ -517,7 +518,7 @@ export function CaptainStudentCard({
         {activeMeta && activeStatus ? (
           <span
             className={cn(
-              "shrink-0 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider",
+              "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold tracking-wider uppercase",
               `border-attendance-${captainToneKey[activeStatus]}/35`,
               statTextClass[captainToneKey[activeStatus]],
               "bg-attendance-" + captainToneKey[activeStatus] + "/8"
@@ -527,7 +528,7 @@ export function CaptainStudentCard({
             {activeMeta.label}
           </span>
         ) : (
-          <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-dashed border-border bg-muted/40 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-border bg-muted/40 px-2 py-0.5 text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
             <i className="size-1.5 rounded-full bg-muted-foreground/50" />
             Belum
           </span>
@@ -549,7 +550,7 @@ export function CaptainStudentCard({
                 "flex h-9 items-center justify-center gap-1 rounded-lg border text-[11px] font-bold transition-colors",
                 isActive
                   ? cn("!border-transparent", opt.activeTone)
-                  : cn("bg-card border-border/70 hover:bg-muted", opt.textTone)
+                  : cn("border-border/70 bg-card hover:bg-muted", opt.textTone)
               )}
             >
               <Icon className="size-3.5" />

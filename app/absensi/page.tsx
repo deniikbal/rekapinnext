@@ -339,47 +339,47 @@ export default function AbsensiPage() {
             </div>
           </div>
           <Progress value={stats.percent} className="mt-4" />
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-              <StatPill
-                label="Hadir"
-                value={stats.present}
-                tone="present"
-                statusValue="Hadir"
-                active={status === "Hadir"}
-                onSelect={handleStatFilter}
-              />
-              <StatPill
-                label="Sakit"
-                value={stats.sick}
-                tone="sick"
-                statusValue="Sakit"
-                active={status === "Sakit"}
-                onSelect={handleStatFilter}
-              />
-              <StatPill
-                label="Izin"
-                value={stats.permission}
-                tone="permission"
-                statusValue="Izin"
-                active={status === "Izin"}
-                onSelect={handleStatFilter}
-              />
-              <StatPill
-                label="Alfa"
-                value={stats.absent}
-                tone="alpha"
-                statusValue="Alfa"
-                active={status === "Alfa"}
-                onSelect={handleStatFilter}
-              />
-              <StatPill
-                label="Belum"
-                value={stats.missing}
-                statusValue="Belum Absen"
-                active={status === "Belum Absen"}
-                onSelect={handleStatFilter}
-              />
-            </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <StatPill
+              label="Hadir"
+              value={stats.present}
+              tone="present"
+              statusValue="Hadir"
+              active={status === "Hadir"}
+              onSelect={handleStatFilter}
+            />
+            <StatPill
+              label="Sakit"
+              value={stats.sick}
+              tone="sick"
+              statusValue="Sakit"
+              active={status === "Sakit"}
+              onSelect={handleStatFilter}
+            />
+            <StatPill
+              label="Izin"
+              value={stats.permission}
+              tone="permission"
+              statusValue="Izin"
+              active={status === "Izin"}
+              onSelect={handleStatFilter}
+            />
+            <StatPill
+              label="Alfa"
+              value={stats.absent}
+              tone="alpha"
+              statusValue="Alfa"
+              active={status === "Alfa"}
+              onSelect={handleStatFilter}
+            />
+            <StatPill
+              label="Belum"
+              value={stats.missing}
+              statusValue="Belum Absen"
+              active={status === "Belum Absen"}
+              onSelect={handleStatFilter}
+            />
+          </div>
         </section>
 
         <section className="a-card px-5 pt-[18px] pb-3">
@@ -427,7 +427,9 @@ export default function AbsensiPage() {
                       {item.classroom}
                     </p>
                     <p className="mt-0.5 text-[11.5px] font-medium text-muted-foreground">
-                      <span className="a-mono">{item.total - item.missing}</span>
+                      <span className="a-mono">
+                        {item.total - item.missing}
+                      </span>
                       /{item.total} siswa sudah absen
                     </p>
                   </div>
@@ -555,103 +557,103 @@ export default function AbsensiPage() {
           </div>
         </div>
         {/* Tabel */}
-          {syncing ? (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
-              <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium shadow-[var(--shadow-card)]">
-                <Loader2Icon className="size-4 animate-spin text-c-navy" />
-                Memuat rekap tanggal terpilih...
-              </div>
+        {syncing ? (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium shadow-[var(--shadow-card)]">
+              <Loader2Icon className="size-4 animate-spin text-c-navy" />
+              Memuat rekap tanggal terpilih...
             </div>
-          ) : null}
-          <div className="overflow-x-auto">
-            <Table className="w-full min-w-[560px]">
-              <TableHeader>
-                <TableRow className="border-b border-border bg-secondary/50 hover:bg-secondary/50">
-                  <TableHead className="h-10 rounded-tl-lg text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
-                    Nama Siswa
-                  </TableHead>
-                  <TableHead className="h-10 text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
-                    Kelas
-                  </TableHead>
-                  <TableHead className="h-10 text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
-                    Status
-                  </TableHead>
-                  <TableHead className="h-10 rounded-tr-lg text-[10.5px] font-bold tracking-[0.08em] text-ink-3 uppercase">
-                    Jam Absen
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedRows.length === 0 ? (
-                  <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={4} className="h-48 text-center">
-                      <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
-                        <span className="a-ico size-12 rounded-xl">
-                          <CalendarCheckIcon className="size-5" />
-                        </span>
-                        <div className="space-y-1">
-                          <div className="font-medium text-foreground">
-                            {hasActiveFilter
-                              ? "Tidak ada hasil yang cocok"
-                              : "Belum ada data absensi"}
-                          </div>
-                          <p className="text-sm">
-                            {hasActiveFilter
-                              ? "Coba ubah kata kunci atau atur ulang filter."
-                              : "Data absensi akan tampil setelah dimuat."}
-                          </p>
+          </div>
+        ) : null}
+        <div className="overflow-x-auto">
+          <Table className="w-full min-w-[560px]">
+            <TableHeader>
+              <TableRow className="border-b border-border bg-secondary/50 hover:bg-secondary/50">
+                <TableHead className="text-ink-3 h-10 rounded-tl-lg text-[10.5px] font-bold tracking-[0.08em] uppercase">
+                  Nama Siswa
+                </TableHead>
+                <TableHead className="text-ink-3 h-10 text-[10.5px] font-bold tracking-[0.08em] uppercase">
+                  Kelas
+                </TableHead>
+                <TableHead className="text-ink-3 h-10 text-[10.5px] font-bold tracking-[0.08em] uppercase">
+                  Status
+                </TableHead>
+                <TableHead className="text-ink-3 h-10 rounded-tr-lg text-[10.5px] font-bold tracking-[0.08em] uppercase">
+                  Jam Absen
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {paginatedRows.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={4} className="h-48 text-center">
+                    <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                      <span className="a-ico size-12 rounded-xl">
+                        <CalendarCheckIcon className="size-5" />
+                      </span>
+                      <div className="space-y-1">
+                        <div className="font-medium text-foreground">
+                          {hasActiveFilter
+                            ? "Tidak ada hasil yang cocok"
+                            : "Belum ada data absensi"}
                         </div>
-                        {hasActiveFilter ? (
-                          <button
-                            type="button"
-                            onClick={resetFilters}
-                            className="a-chip h-9"
-                          >
-                            Reset filter
-                          </button>
-                        ) : null}
+                        <p className="text-sm">
+                          {hasActiveFilter
+                            ? "Coba ubah kata kunci atau atur ulang filter."
+                            : "Data absensi akan tampil setelah dimuat."}
+                        </p>
+                      </div>
+                      {hasActiveFilter ? (
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="a-chip h-9"
+                        >
+                          Reset filter
+                        </button>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedRows.map((row) => (
+                  <TableRow
+                    key={row.student_id}
+                    className="border-b border-border/70 transition-colors last:border-b-0 hover:bg-muted/30"
+                  >
+                    <TableCell className="py-3">
+                      <div className="text-[13px] font-semibold text-foreground">
+                        {row.name}
+                      </div>
+                      <div className="a-mono mt-0.5 text-[11px] font-medium text-muted-foreground">
+                        NIS {row.nis || "-"}
                       </div>
                     </TableCell>
-                  </TableRow>
-                ) : (
-                  paginatedRows.map((row) => (
-                    <TableRow
-                      key={row.student_id}
-                      className="border-b border-border/70 transition-colors last:border-b-0 hover:bg-muted/30"
+                    <TableCell className="py-3">
+                      <div className="text-[13px] font-medium text-foreground">
+                        {row.classroom || "Belum ada kelas"}
+                      </div>
+                      <div className="mt-0.5 text-[11.5px] font-medium text-muted-foreground">
+                        {row.homeroom || "-"}
+                      </div>
+                    </TableCell>
+                    <TableCell className="py-3">
+                      <StatusBadge status={row.status} />
+                    </TableCell>
+                    <TableCell
+                      colSpan={1}
+                      className="a-mono py-3 text-[12.5px] font-medium text-muted-foreground"
                     >
-                      <TableCell className="py-3">
-                        <div className="text-[13px] font-semibold text-foreground">
-                          {row.name}
-                        </div>
-                        <div className="a-mono mt-0.5 text-[11px] font-medium text-muted-foreground">
-                          NIS {row.nis || "-"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-3">
-                        <div className="text-[13px] font-medium text-foreground">
-                          {row.classroom || "Belum ada kelas"}
-                        </div>
-                        <div className="mt-0.5 text-[11.5px] font-medium text-muted-foreground">
-                          {row.homeroom || "-"}
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-3">
-                        <StatusBadge status={row.status} />
-                      </TableCell>
-                      <TableCell
-                        colSpan={1}
-                        className="a-mono py-3 text-[12.5px] font-medium text-muted-foreground"
-                      >
-                        {row.status === "Belum Absen"
-                          ? "—"
-                          : row.attendance_time || "—"}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+                      {row.status === "Belum Absen"
+                        ? "—"
+                        : row.attendance_time || "—"}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
         <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-5 py-4 md:flex-row">
           <div className="flex flex-col items-center gap-3 sm:flex-row">
             <p className="a-mono text-[11.5px] font-medium text-muted-foreground">
@@ -776,7 +778,7 @@ function StatCard({
           <Icon className="size-4" />
         </span>
       </div>
-      <p className="mt-1.5 text-[11px] font-medium leading-4 text-muted-foreground">
+      <p className="mt-1.5 text-[11px] leading-4 font-medium text-muted-foreground">
         {description}
       </p>
     </div>
@@ -853,9 +855,7 @@ function StatPill({
         "flex flex-col items-center gap-1 rounded-xl border bg-card px-2 pt-3 pb-2.5 text-center transition-colors active:scale-[0.98]",
         active ? "border-c-navy/50 bg-secondary/60" : "border-border"
       )}
-      style={
-        !active && borderColor ? { borderColor } : undefined
-      }
+      style={!active && borderColor ? { borderColor } : undefined}
       onClick={() => onSelect(statusValue)}
     >
       <span className="a-bar-key">{label}</span>

@@ -614,7 +614,10 @@ export function PiketMobile({
                   <MoreVerticalIcon className="size-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl p-1.5">
+              <DropdownMenuContent
+                align="end"
+                className="w-56 rounded-xl p-1.5"
+              >
                 <DropdownMenuLabel className="a-lbl px-2.5 py-1.5">
                   Kirim Rekap WhatsApp
                 </DropdownMenuLabel>
@@ -1079,8 +1082,7 @@ export function PiketMobile({
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="a-lbl">
-                      Rekap Per Kelas ({Object.keys(groupedRecap).length}{" "}
-                      Kelas)
+                      Rekap Per Kelas ({Object.keys(groupedRecap).length} Kelas)
                     </p>
                     {filterTypeId ? (
                       <button
@@ -1206,7 +1208,7 @@ export function PiketMobile({
 
         {/* Bottom Floating Navigation for Standalone Mobile mode */}
         {!embedded && (
-          <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[440px] grid grid-cols-2 gap-1.5 border-t border-border bg-card/95 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] backdrop-blur-xl">
+          <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto grid w-full max-w-[440px] grid-cols-2 gap-1.5 border-t border-border bg-card/95 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+8px)] backdrop-blur-xl">
             <button
               type="button"
               role="tab"

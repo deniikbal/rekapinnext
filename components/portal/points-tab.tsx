@@ -40,7 +40,7 @@ export function PointsDetailTab({
       setIsLoading(true)
       try {
         const res = await fetch(
-          `/api/reports/student-detail?student_id=${portal.student.id}`,
+          `/api/reports/student-detail?student_id=${portal.student.id}`
         )
         if (cancelled || !res.ok) return
         const json = await res.json()
@@ -61,8 +61,12 @@ export function PointsDetailTab({
   const totalReward = data?.rewards.reduce((s, r) => s + r.points, 0) ?? 0
   // Pelanggaran negatif, reward positif; total = reward - violation
   const totalPoints = totalReward - totalViolation
-  const totalEntries = (data?.violations.length ?? 0) + (data?.rewards.length ?? 0)
-  const compliance = totalEntries > 0 ? Math.round((data!.rewards.length / totalEntries) * 100) : 0
+  const totalEntries =
+    (data?.violations.length ?? 0) + (data?.rewards.length ?? 0)
+  const compliance =
+    totalEntries > 0
+      ? Math.round((data!.rewards.length / totalEntries) * 100)
+      : 0
 
   const combinedEntries = useMemo(() => {
     const items: {
@@ -91,7 +95,7 @@ export function PointsDetailTab({
       })
     }
     items.sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
     )
     return items
   }, [data])
@@ -166,7 +170,13 @@ export function PointsDetailTab({
         <SkeletonRows rows={4} />
       ) : filteredEntries.length === 0 ? (
         <EditorialEmptyState
-          icon={filter === "reward" ? TrophyIcon : filter === "pelanggaran" ? TriangleAlertIcon : SparklesIcon}
+          icon={
+            filter === "reward"
+              ? TrophyIcon
+              : filter === "pelanggaran"
+                ? TriangleAlertIcon
+                : SparklesIcon
+          }
           title={
             filter === "pelanggaran"
               ? "Tidak ada pelanggaran"
@@ -213,10 +223,16 @@ function PointsHero({
   // Donut: 2 segmen reward (hijau) & violation (merah) proporsional thd totalEntries
   const r = 36
   const c = 2 * Math.PI * r
-  const rewardLen = totalEntries > 0 ? (totalReward > 0 ? (totalReward / totalEntries) * c : 0) : 0
+  const rewardLen =
+    totalEntries > 0
+      ? totalReward > 0
+        ? (totalReward / totalEntries) * c
+        : 0
+      : 0
   // violation points direpresentasikan sebagai proporsi dari sum reward+violation
   const sum = totalReward + totalViolation
-  const violationLen = totalEntries > 0 && sum > 0 ? (totalViolation / sum) * c : 0
+  const violationLen =
+    totalEntries > 0 && sum > 0 ? (totalViolation / sum) * c : 0
 
   const verdictClass =
     verdict.tone === "good"
@@ -229,7 +245,12 @@ function PointsHero({
     <section className="a-card p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="a-lbl">Poin Total</p>
-        <span className={cn("flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider", verdictClass)}>
+        <span
+          className={cn(
+            "flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase",
+            verdictClass
+          )}
+        >
           {verdict.tone === "good" ? (
             <TrendingUpIcon className="size-2.5" />
           ) : verdict.tone === "warn" ? (
@@ -246,11 +267,21 @@ function PointsHero({
         <div className="relative size-[120px] shrink-0">
           {totalEntries > 0 ? (
             <svg viewBox="0 0 90 90" className="size-full -rotate-90">
-              <circle cx="45" cy="45" r={r} fill="none" strokeWidth="10" className="stroke-muted" />
+              <circle
+                cx="45"
+                cy="45"
+                r={r}
+                fill="none"
+                strokeWidth="10"
+                className="stroke-muted"
+              />
               {rewardLen > 0 ? (
                 <circle
-                  cx="45" cy="45" r={r}
-                  fill="none" strokeWidth="10"
+                  cx="45"
+                  cy="45"
+                  r={r}
+                  fill="none"
+                  strokeWidth="10"
                   strokeDasharray={`${rewardLen} ${c - rewardLen}`}
                   stroke="#10b981"
                   className="transition-all"
@@ -258,8 +289,11 @@ function PointsHero({
               ) : null}
               {violationLen > 0 ? (
                 <circle
-                  cx="45" cy="45" r={r}
-                  fill="none" strokeWidth="10"
+                  cx="45"
+                  cy="45"
+                  r={r}
+                  fill="none"
+                  strokeWidth="10"
                   strokeDasharray={`${violationLen} ${c - violationLen}`}
                   strokeDashoffset={-rewardLen}
                   stroke="#ef4444"
@@ -276,13 +310,13 @@ function PointsHero({
                   ? "text-attendance-present"
                   : totalPoints < 0
                     ? "text-destructive"
-                    : "text-foreground",
+                    : "text-foreground"
               )}
             >
               {totalPoints > 0 ? "+" : ""}
               {totalPoints}
             </span>
-            <span className="mt-1 text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="mt-1 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
               total
             </span>
           </div>
@@ -293,7 +327,7 @@ function PointsHero({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-attendance-present" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Reward
               </span>
             </div>
@@ -304,7 +338,7 @@ function PointsHero({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-destructive" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Pelanggaran
               </span>
             </div>
@@ -312,9 +346,9 @@ function PointsHero({
               −{totalViolation}
             </p>
           </div>
-          <div className="min-w-0 col-span-2 border-t border-border/70 pt-2.5">
+          <div className="col-span-2 min-w-0 border-t border-border/70 pt-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Catatan
               </span>
               <span className="text-[12px] font-bold text-foreground tabular-nums">
@@ -322,7 +356,7 @@ function PointsHero({
               </span>
             </div>
             <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Rasio reward
               </span>
               <span className="text-[12px] font-bold text-attendance-present tabular-nums">
@@ -380,33 +414,54 @@ function PointEntryRow({
   const Icon = isViolation ? TriangleAlertIcon : AwardIcon
   const sign = isViolation ? "−" : "+"
   const toneClass = isViolation ? "text-destructive" : "text-attendance-present"
-  const iconBg = isViolation ? "bg-destructive/10 text-destructive" : "bg-attendance-present/10 text-attendance-present"
+  const iconBg = isViolation
+    ? "bg-destructive/10 text-destructive"
+    : "bg-attendance-present/10 text-attendance-present"
 
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       {/* Icon */}
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[10px]", iconBg)}>
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-[10px]",
+          iconBg
+        )}
+      >
         <Icon className="size-4" />
       </span>
 
       {/* Date block */}
       <div className="flex shrink-0 flex-col items-center leading-none">
-        <span className="text-[15px] font-black text-foreground tabular-nums">{day}</span>
-        <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="text-[15px] font-black text-foreground tabular-nums">
+          {day}
+        </span>
+        <span className="mt-0.5 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
           {month}
         </span>
       </div>
 
       {/* Name */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12.5px] font-bold text-foreground">{entry.name}</p>
-        <span className={cn("text-[10px] font-semibold uppercase tracking-wider", toneClass)}>
+        <p className="truncate text-[12.5px] font-bold text-foreground">
+          {entry.name}
+        </p>
+        <span
+          className={cn(
+            "text-[10px] font-semibold tracking-wider uppercase",
+            toneClass
+          )}
+        >
           {isViolation ? "Pelanggaran" : "Reward"}
         </span>
       </div>
 
       {/* Points */}
-      <span className={cn("shrink-0 text-[15px] font-black tabular-nums", toneClass)}>
+      <span
+        className={cn(
+          "shrink-0 text-[15px] font-black tabular-nums",
+          toneClass
+        )}
+      >
         {sign}
         {Math.abs(entry.points)}
       </span>
@@ -442,7 +497,7 @@ function EditorialEmptyState({
       <div
         className={cn(
           "flex size-12 items-center justify-center rounded-xl bg-muted",
-          tone !== "muted" && toneClass,
+          tone !== "muted" && toneClass
         )}
       >
         <Icon className="size-5" />

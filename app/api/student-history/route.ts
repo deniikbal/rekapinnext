@@ -127,7 +127,9 @@ function normalizeStatus(status: string | null) {
   return status || "Belum"
 }
 
-async function getMonthHolidays(month: string): Promise<{ date: string; name: string }[]> {
+async function getMonthHolidays(
+  month: string
+): Promise<{ date: string; name: string }[]> {
   // month = "YYYY-MM" -> range 1 s/d akhir bulan (WIB)
   const [y, m] = month.split("-").map(Number)
   if (!y || !m) return []
@@ -143,7 +145,7 @@ async function getMonthHolidays(month: string): Promise<{ date: string; name: st
         AND deleted_at IS NULL
       ORDER BY holiday_date ASC
     `,
-    [start, end],
+    [start, end]
   )
   return r.rows.map((row) => ({ date: row.holiday_date, name: row.name }))
 }

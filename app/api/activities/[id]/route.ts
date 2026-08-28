@@ -142,7 +142,9 @@ export async function PUT(request: NextRequest, { params }: Params) {
         ? startTimeRaw
         : null
     const endTime =
-      typeof endTimeRaw === "string" && timeRe.test(endTimeRaw) ? endTimeRaw : null
+      typeof endTimeRaw === "string" && timeRe.test(endTimeRaw)
+        ? endTimeRaw
+        : null
     if (startTime && endTime && startTime >= endTime) {
       return NextResponse.json(
         { error: "Jam mulai harus lebih awal dari jam akhir" },
@@ -242,7 +244,9 @@ export async function PUT(request: NextRequest, { params }: Params) {
         start_time: updated.start_time
           ? String(updated.start_time).slice(0, 5)
           : null,
-        end_time: updated.end_time ? String(updated.end_time).slice(0, 5) : null,
+        end_time: updated.end_time
+          ? String(updated.end_time).slice(0, 5)
+          : null,
       },
     })
   } catch (error) {
@@ -296,9 +300,15 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     )
     for (const row of photos.rows) {
       try {
-        const absPath = path.join(process.cwd(), "public", row.photo_url as string)
+        const absPath = path.join(
+          process.cwd(),
+          "public",
+          row.photo_url as string
+        )
         await unlink(absPath)
-      } catch { /* file sudah tidak ada */ }
+      } catch {
+        /* file sudah tidak ada */
+      }
     }
 
     await writeActivityLog({

@@ -99,7 +99,9 @@ export async function POST(request: NextRequest) {
         ? startTimeRaw
         : null
     const endTime =
-      typeof endTimeRaw === "string" && timeRe.test(endTimeRaw) ? endTimeRaw : null
+      typeof endTimeRaw === "string" && timeRe.test(endTimeRaw)
+        ? endTimeRaw
+        : null
     if (startTime && endTime && startTime >= endTime) {
       return NextResponse.json(
         { error: "Jam mulai harus lebih awal dari jam akhir" },
@@ -134,7 +136,15 @@ export async function POST(request: NextRequest) {
       `INSERT INTO activities (name, activity_date, is_all_classes, start_time, end_time, created_by_id, created_by_name)
        VALUES ($1, $2::date, $3, $4, $5, $6, $7)
        RETURNING id, name, activity_date, is_all_classes, start_time, end_time`,
-      [name, activityDate, isAllClasses, startTime, endTime, actor.id, actor.name]
+      [
+        name,
+        activityDate,
+        isAllClasses,
+        startTime,
+        endTime,
+        actor.id,
+        actor.name,
+      ]
     )
 
     const created = result.rows[0]

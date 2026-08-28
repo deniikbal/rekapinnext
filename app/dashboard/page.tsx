@@ -339,7 +339,9 @@ export default function DashboardPage() {
   const [attendanceData, setAttendanceData] = useState<WeeklyAttendanceTrend[]>(
     []
   )
-  const [lateDailyData, setLateDailyData] = useState<LateDailyResponse | null>(null)
+  const [lateDailyData, setLateDailyData] = useState<LateDailyResponse | null>(
+    null
+  )
   const [lateDailyPage, setLateDailyPage] = useState(1)
   const [lateClassrooms, setLateClassrooms] = useState<LateClassroom[]>([])
   const [topPointData, setTopPointData] = useState<TopPointResponse | null>(
@@ -673,9 +675,7 @@ export default function DashboardPage() {
         const res = await fetch(
           `/api/dashboard/late-daily?month=${lateMonth}&year=${lateYear}&page=${lateDailyPage}&pageSize=7`
         )
-        const json: LateDailyResponse | null = res.ok
-          ? await res.json()
-          : null
+        const json: LateDailyResponse | null = res.ok ? await res.json() : null
         if (!cancelled) setLateDailyData(json)
       } catch {
         if (!cancelled) setLateDailyData(null)
@@ -928,7 +928,8 @@ export default function DashboardPage() {
                   <Skeleton className="h-10 w-full" />
                   <Skeleton className="h-10 w-full" />
                 </div>
-              ) : !lateDailyData || (lateDailyData.data.length === 0 && !lateDailyData.today) ? (
+              ) : !lateDailyData ||
+                (lateDailyData.data.length === 0 && !lateDailyData.today) ? (
                 <div className="flex h-[260px] items-center justify-center rounded-sm border border-dashed bg-muted/30 text-center text-sm font-medium text-muted-foreground">
                   Belum ada pelanggaran terlambat bulan ini.
                 </div>
@@ -940,7 +941,11 @@ export default function DashboardPage() {
                         Total Pelanggaran
                       </p>
                       <p className="mt-1 text-2xl font-black text-destructive tabular-nums">
-                        {formatNumber(totalLateViolations + (lateDailyData.today?.lateCount ?? 0))}x
+                        {formatNumber(
+                          totalLateViolations +
+                            (lateDailyData.today?.lateCount ?? 0)
+                        )}
+                        x
                       </p>
                     </div>
                     <div className="rounded-sm border bg-muted/30 p-3">
@@ -948,36 +953,45 @@ export default function DashboardPage() {
                         Siswa Terlambat
                       </p>
                       <p className="mt-1 text-2xl font-black tabular-nums">
-                        {formatNumber(totalLateStudents + (lateDailyData.today?.studentsCount ?? 0))}
+                        {formatNumber(
+                          totalLateStudents +
+                            (lateDailyData.today?.studentsCount ?? 0)
+                        )}
                       </p>
                     </div>
                   </div>
 
                   <div className="space-y-3">
                     {lateDailyData.today && (
-                      <div className="rounded-sm border border-primary/30 bg-primary/5 p-3 space-y-1.5">
+                      <div className="space-y-1.5 rounded-sm border border-primary/30 bg-primary/5 p-3">
                         <div className="flex items-center justify-between gap-2">
                           <Badge variant="default" className="text-[10px]">
                             Hari Ini
                           </Badge>
                           <span className="truncate text-sm font-bold">
-                            {lateDailyData.today.day}, {formatShortDateID(lateDailyData.today.date)}
+                            {lateDailyData.today.day},{" "}
+                            {formatShortDateID(lateDailyData.today.date)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-3 text-sm">
                           <span className="text-xs text-muted-foreground">
-                            {formatNumber(lateDailyData.today.studentsCount)} siswa
+                            {formatNumber(lateDailyData.today.studentsCount)}{" "}
+                            siswa
                           </span>
                           <button
                             type="button"
-                            onClick={() => setSelectedLateDay(lateDailyData.today)}
+                            onClick={() =>
+                              setSelectedLateDay(lateDailyData.today)
+                            }
                             className="shrink-0 text-xs font-black text-destructive underline-offset-4 hover:underline"
                           >
                             {formatNumber(lateDailyData.today.lateCount)} kasus
                           </button>
                         </div>
                         <Progress
-                          value={(lateDailyData.today.lateCount / maxLateCount) * 100}
+                          value={
+                            (lateDailyData.today.lateCount / maxLateCount) * 100
+                          }
                           className="h-2"
                         />
                       </div>
@@ -1010,14 +1024,18 @@ export default function DashboardPage() {
                   {lateDailyData.totalPages > 1 && (
                     <div className="flex items-center justify-between border-t pt-3">
                       <p className="text-xs font-medium text-muted-foreground">
-                        Halaman {lateDailyData.page} dari {lateDailyData.totalPages} · {formatNumber(lateDailyData.total)} hari
+                        Halaman {lateDailyData.page} dari{" "}
+                        {lateDailyData.totalPages} ·{" "}
+                        {formatNumber(lateDailyData.total)} hari
                       </p>
                       <div className="flex items-center gap-1">
                         <Button
                           variant="outline"
                           size="icon-sm"
                           disabled={lateDailyData.page <= 1}
-                          onClick={() => setLateDailyPage((p) => Math.max(1, p - 1))}
+                          onClick={() =>
+                            setLateDailyPage((p) => Math.max(1, p - 1))
+                          }
                           aria-label="Halaman sebelumnya"
                         >
                           <ChevronLeftIcon className="size-4" />
@@ -1025,8 +1043,14 @@ export default function DashboardPage() {
                         <Button
                           variant="outline"
                           size="icon-sm"
-                          disabled={lateDailyData.page >= lateDailyData.totalPages}
-                          onClick={() => setLateDailyPage((p) => Math.min(lateDailyData.totalPages, p + 1))}
+                          disabled={
+                            lateDailyData.page >= lateDailyData.totalPages
+                          }
+                          onClick={() =>
+                            setLateDailyPage((p) =>
+                              Math.min(lateDailyData.totalPages, p + 1)
+                            )
+                          }
                           aria-label="Halaman berikutnya"
                         >
                           <ChevronRightIcon className="size-4" />

@@ -1,6 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type TouchEvent,
+} from "react"
 import { Loader2Icon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -10,7 +17,11 @@ interface PullToRefreshProps {
   children: ReactNode
 }
 
-export function PullToRefresh({ onRefresh, refreshing, children }: PullToRefreshProps) {
+export function PullToRefresh({
+  onRefresh,
+  refreshing,
+  children,
+}: PullToRefreshProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [pullDistance, setPullDistance] = useState(0)
   const startY = useRef(0)
@@ -57,14 +68,25 @@ export function PullToRefresh({ onRefresh, refreshing, children }: PullToRefresh
         {refreshing ? (
           <Loader2Icon className="size-5 animate-spin text-primary" />
         ) : pullDistance >= threshold ? (
-          <span className="text-xs font-medium text-primary">Lepaskan untuk refresh</span>
+          <span className="text-xs font-medium text-primary">
+            Lepaskan untuk refresh
+          </span>
         ) : pullDistance > 5 ? (
-          <span className="text-xs text-muted-foreground" style={{ opacity: pullDistance / threshold }}>
+          <span
+            className="text-xs text-muted-foreground"
+            style={{ opacity: pullDistance / threshold }}
+          >
             Tarik ke bawah
           </span>
         ) : null}
       </div>
-      <div className="transition-transform duration-200" style={{ transform: pullDistance > 0 ? `translateY(${pullDistance}px)` : undefined }}>
+      <div
+        className="transition-transform duration-200"
+        style={{
+          transform:
+            pullDistance > 0 ? `translateY(${pullDistance}px)` : undefined,
+        }}
+      >
         {children}
       </div>
     </div>

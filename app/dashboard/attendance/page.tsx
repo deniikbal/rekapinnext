@@ -1253,7 +1253,11 @@ export default function AttendancePage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <AttendancePhotoCell photoUrl={row.photo_url} name={row.name} date={date} />
+                          <AttendancePhotoCell
+                            photoUrl={row.photo_url}
+                            name={row.name}
+                            date={date}
+                          />
                         </TableCell>
                         <TableCell>
                           <AttendanceButtons
@@ -1556,7 +1560,7 @@ function AttendancePhotoCell({
       <DialogTrigger asChild>
         <button
           type="button"
-          className="relative inline-block size-10 overflow-hidden rounded-sm border bg-muted ring-1 ring-foreground/10 transition-colors hover:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative inline-block size-10 overflow-hidden rounded-sm border bg-muted ring-1 ring-foreground/10 transition-colors hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label={`Lihat foto absen ${name}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1572,7 +1576,8 @@ function AttendancePhotoCell({
         <DialogHeader>
           <DialogTitle>Foto Absen · {name}</DialogTitle>
           <DialogDescription>
-            Bukti foto yang terekam saat siswa melakukan absensi pada tanggal {date}.
+            Bukti foto yang terekam saat siswa melakukan absensi pada tanggal{" "}
+            {date}.
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-hidden rounded-sm border bg-muted">

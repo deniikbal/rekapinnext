@@ -32,9 +32,17 @@ export async function POST(request: NextRequest) {
       const photo = fd.get("photo") as File | null
       if (photo && photo.size > 0) {
         if (photo.size > 5 * 1024 * 1024) {
-          return NextResponse.json({ error: "Foto maksimal 5MB" }, { status: 400 })
+          return NextResponse.json(
+            { error: "Foto maksimal 5MB" },
+            { status: 400 }
+          )
         }
-        const dir = path.join(process.cwd(), "public", "uploads", "activity-attendance")
+        const dir = path.join(
+          process.cwd(),
+          "public",
+          "uploads",
+          "activity-attendance"
+        )
         await mkdir(dir, { recursive: true })
         const ext = photo.name.split(".").pop() || "jpg"
         const fname = `${activityId}_${studentId}_${Date.now()}.${ext}`
@@ -51,13 +59,22 @@ export async function POST(request: NextRequest) {
     }
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
     if (!activityId || Number.isNaN(activityId)) {
-      return NextResponse.json({ error: "ID kegiatan tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID kegiatan tidak valid" },
+        { status: 400 }
+      )
     }
     if (Number.isNaN(latitude) || Number.isNaN(longitude)) {
-      return NextResponse.json({ error: "Lokasi GPS wajib diizinkan sebelum absen" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Lokasi GPS wajib diizinkan sebelum absen" },
+        { status: 400 }
+      )
     }
 
     const student = await client.query(
@@ -65,12 +82,21 @@ export async function POST(request: NextRequest) {
       [studentId]
     )
     if (!student.rowCount) {
-      return NextResponse.json({ error: "Siswa tidak ditemukan atau tidak aktif" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan atau tidak aktif" },
+        { status: 404 }
+      )
     }
     const classroomId = student.rows[0].classroom_id
-    const activity = await client.query(`SELECT id, is_all_classes, start_time, end_time FROM activities WHERE id = $1 AND deleted_at IS NULL`, [activityId])
+    const activity = await client.query(
+      `SELECT id, is_all_classes, start_time, end_time FROM activities WHERE id = $1 AND deleted_at IS NULL`,
+      [activityId]
+    )
     if (!activity.rows[0]) {
-      return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kegiatan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     // Validasi window absen (Asia/Jakarta). NULL = full day, skip.
@@ -120,9 +146,15 @@ export async function POST(request: NextRequest) {
       }
     }
     if (!a.is_all_classes) {
-      const ca = await client.query(`SELECT 1 FROM activity_classrooms WHERE activity_id = $1 AND classroom_id = $2`, [activityId, classroomId])
+      const ca = await client.query(
+        `SELECT 1 FROM activity_classrooms WHERE activity_id = $1 AND classroom_id = $2`,
+        [activityId, classroomId]
+      )
       if (!ca.rows[0]) {
-        return NextResponse.json({ error: "Kegiatan ini tidak berlaku untuk kelas Anda" }, { status: 403 })
+        return NextResponse.json(
+          { error: "Kegiatan ini tidak berlaku untuk kelas Anda" },
+          { status: 403 }
+        )
       }
     }
     const settingsResult = await client.query<AttendanceSettings>(
@@ -130,15 +162,31 @@ export async function POST(request: NextRequest) {
     )
     const settings = settingsResult.rows[0]
     const distance = getDistance(settings, latitude, longitude)
-    if (settings?.is_gps_active && typeof distance === "number" && settings.radius !== null && distance > Number(settings.radius)) {
-      return NextResponse.json({ error: `Lokasi Anda di luar radius sekolah (${Math.round(distance)} m dari titik sekolah)` }, { status: 400 })
+    if (
+      settings?.is_gps_active &&
+      typeof distance === "number" &&
+      settings.radius !== null &&
+      distance > Number(settings.radius)
+    ) {
+      return NextResponse.json(
+        {
+          error: `Lokasi Anda di luar radius sekolah (${Math.round(distance)} m dari titik sekolah)`,
+        },
+        { status: 400 }
+      )
     }
 
     await client.query("BEGIN")
-    const existing = await client.query(`SELECT id FROM activity_attendance WHERE activity_id = $1 AND student_id = $2`, [activityId, studentId])
+    const existing = await client.query(
+      `SELECT id FROM activity_attendance WHERE activity_id = $1 AND student_id = $2`,
+      [activityId, studentId]
+    )
     if (existing.rows[0]) {
       await client.query("ROLLBACK")
-      return NextResponse.json({ error: "Anda sudah mengisi kehadiran untuk kegiatan ini" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Anda sudah mengisi kehadiran untuk kegiatan ini" },
+        { status: 400 }
+      )
     }
     const result = await client.query(
       `INSERT INTO activity_attendance (activity_id, student_id, status, photo_url, latitude, longitude)
@@ -161,13 +209,20 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     await client.query("ROLLBACK")
     console.error("Error submitting student activity attendance:", error)
-    return NextResponse.json({ error: "Gagal menyimpan kehadiran kegiatan" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal menyimpan kehadiran kegiatan" },
+      { status: 500 }
+    )
   } finally {
     client.release()
   }
 }
 
-function getDistance(settings: AttendanceSettings | undefined, latitude: number, longitude: number) {
+function getDistance(
+  settings: AttendanceSettings | undefined,
+  latitude: number,
+  longitude: number
+) {
   if (!settings?.latitude || !settings.longitude) return null
   const targetLatitude = Number(settings.latitude)
   const targetLongitude = Number(settings.longitude)
@@ -177,7 +232,12 @@ function getDistance(settings: AttendanceSettings | undefined, latitude: number,
   const phi2 = (targetLatitude * Math.PI) / 180
   const deltaPhi = ((targetLatitude - latitude) * Math.PI) / 180
   const deltaLambda = ((targetLongitude - longitude) * Math.PI) / 180
-  const a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) + Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2)
+  const a =
+    Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+    Math.cos(phi1) *
+      Math.cos(phi2) *
+      Math.sin(deltaLambda / 2) *
+      Math.sin(deltaLambda / 2)
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
   return earthRadius * c
 }

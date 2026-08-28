@@ -63,7 +63,10 @@ export async function POST(request: NextRequest, { params }: Params) {
       const studentId = Number(record.student_id)
       const status = String(record.status)
       if (!studentId || Number.isNaN(studentId)) {
-        return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+        return NextResponse.json(
+          { error: "ID siswa tidak valid" },
+          { status: 400 }
+        )
       }
       if (!VALID_STATUSES.includes(status)) {
         return NextResponse.json(
@@ -78,7 +81,10 @@ export async function POST(request: NextRequest, { params }: Params) {
       [activityId]
     )
     if (!activityResult.rows[0]) {
-      return NextResponse.json({ error: "Kegiatan tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Kegiatan tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     await client.query("BEGIN")
@@ -122,11 +128,19 @@ export async function POST(request: NextRequest, { params }: Params) {
       }
     }
 
-    return NextResponse.json({ ok: true, saved: records.length, inserted, updated })
+    return NextResponse.json({
+      ok: true,
+      saved: records.length,
+      inserted,
+      updated,
+    })
   } catch (error) {
     await client.query("ROLLBACK")
     console.error("Error saving activity attendance:", error)
-    return NextResponse.json({ error: "Gagal menyimpan kehadiran kegiatan" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal menyimpan kehadiran kegiatan" },
+      { status: 500 }
+    )
   } finally {
     client.release()
   }
@@ -156,7 +170,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const studentId = Number(body.student_id)
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
 
     const result = await pool.query(
@@ -167,13 +184,19 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     )
 
     if (!result.rowCount) {
-      return NextResponse.json({ error: "Data kehadiran tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Data kehadiran tidak ditemukan" },
+        { status: 404 }
+      )
     }
 
     await unlinkPhoto(result.rows[0]?.photo_url)
     return NextResponse.json({ ok: true })
   } catch (error) {
     console.error("Error deleting activity attendance:", error)
-    return NextResponse.json({ error: "Gagal menghapus kehadiran kegiatan" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal menghapus kehadiran kegiatan" },
+      { status: 500 }
+    )
   }
 }

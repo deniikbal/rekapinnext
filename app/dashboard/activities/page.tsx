@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { MultiSelect } from "@/components/ui/multi-select"
 import {
   Card,
   CardContent,
@@ -46,7 +47,6 @@ import {
   Trash2Icon,
   UserXIcon,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
 
 interface Activity {
   id: number
@@ -98,7 +98,10 @@ export default function ActivitiesPage() {
   const [classroomOptions, setClassroomOptions] = useState<ClassroomOption[]>(
     []
   )
-  const [deleteTarget, setDeleteTarget] = useState<{ id: number; name: string } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: number
+    name: string
+  } | null>(null)
   // Edit state — paralel dengan form create, hydrated saat editTarget di-set.
   const [editTarget, setEditTarget] = useState<Activity | null>(null)
   const [editName, setEditName] = useState("")
@@ -132,7 +135,10 @@ export default function ActivitiesPage() {
       if (!res.ok) return
       const data = await res.json()
       const list: ClassroomOption[] = (Array.isArray(data) ? data : []).map(
-        (c: { id: number; name: string }) => ({ id: c.id, name: c.name })
+        (c: { id: number | string; name: string }) => ({
+          id: Number(c.id),
+          name: c.name,
+        })
       )
       setClassroomOptions(list)
     } catch {
@@ -144,12 +150,6 @@ export default function ActivitiesPage() {
     void load()
     void loadClassrooms()
   }, [])
-
-  function toggleClassroom(id: number) {
-    setSelectedClassroomIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    )
-  }
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
@@ -163,7 +163,9 @@ export default function ActivitiesPage() {
     }
     if (useTimeWindow) {
       if (!startTime || !endTime) {
-        toast.error("Jam mulai dan jam akhir wajib diisi jika waktu absen diatur")
+        toast.error(
+          "Jam mulai dan jam akhir wajib diisi jika waktu absen diatur"
+        )
         return
       }
       if (startTime >= endTime) {
@@ -209,7 +211,9 @@ export default function ActivitiesPage() {
   async function confirmDelete() {
     if (!deleteTarget) return
     try {
-      const res = await fetch(`/api/activities/${deleteTarget.id}`, { method: "DELETE" })
+      const res = await fetch(`/api/activities/${deleteTarget.id}`, {
+        method: "DELETE",
+      })
       if (!res.ok) {
         toast.error("Gagal menghapus kegiatan")
         return
@@ -258,7 +262,9 @@ export default function ActivitiesPage() {
     }
     if (editUseTimeWindow) {
       if (!editStartTime || !editEndTime) {
-        toast.error("Jam mulai dan jam akhir wajib diisi jika waktu absen diatur")
+        toast.error(
+          "Jam mulai dan jam akhir wajib diisi jika waktu absen diatur"
+        )
         return
       }
       if (editStartTime >= editEndTime) {
@@ -297,270 +303,277 @@ export default function ActivitiesPage() {
 
   return (
     <>
-    <DashboardShell>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Absensi Kegiatan
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Catat kehadiran siswa pada kegiatan sekolah (upacara, class meeting,
-            PHBI, dan lain-lain) — cukup status Hadir / Tidak Hadir.
-          </p>
-        </section>
+      <DashboardShell>
+        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
+          <section className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+              Absensi Kegiatan
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Catat kehadiran siswa pada kegiatan sekolah (upacara, class
+              meeting, PHBI, dan lain-lain) — cukup status Hadir / Tidak Hadir.
+            </p>
+          </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <FlagIcon className="size-4" /> Buat Kegiatan Baru
-            </CardTitle>
-            <CardDescription>Contoh: Upacara 17 Agustus 2026</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreate} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-4 md:flex-row md:items-end">
-                <div className="grid flex-1 gap-2">
-                  <Label htmlFor="activity-name">Nama Kegiatan</Label>
-                  <Input
-                    id="activity-name"
-                    placeholder="Misal: Upacara 17 Agustus"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="activity-date">Tanggal</Label>
-                  <Input
-                    id="activity-date"
-                    type="date"
-                    value={activityDate}
-                    onChange={(e) => setActivityDate(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Label>Ruang Lingkup Kelas</Label>
-                <div className="flex gap-4">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="class-scope"
-                      checked={isAllClasses}
-                      onChange={() => setIsAllClasses(true)}
-                      className="accent-primary"
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FlagIcon className="size-4" /> Buat Kegiatan Baru
+              </CardTitle>
+              <CardDescription>Contoh: Upacara 17 Agustus 2026</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreate} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-4 md:flex-row md:items-end">
+                  <div className="grid flex-1 gap-2">
+                    <Label htmlFor="activity-name">Nama Kegiatan</Label>
+                    <Input
+                      id="activity-name"
+                      placeholder="Misal: Upacara 17 Agustus"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
                     />
-                    Semua Kelas
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="class-scope"
-                      checked={!isAllClasses}
-                      onChange={() => setIsAllClasses(false)}
-                      className="accent-primary"
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="activity-date">Tanggal</Label>
+                    <Input
+                      id="activity-date"
+                      type="date"
+                      value={activityDate}
+                      onChange={(e) => setActivityDate(e.target.value)}
                     />
-                    Kelas Tertentu
-                  </label>
+                  </div>
                 </div>
 
-                {!isAllClasses && (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                    {classroomOptions.map((c) => (
-                      <label
-                        key={c.id}
-                        className={cn(
-                          "flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm transition-colors",
-                          selectedClassroomIds.includes(c.id)
-                            ? "border-primary bg-primary/5"
-                            : "hover:bg-muted/50"
-                        )}
-                      >
-                        <Checkbox
-                          checked={selectedClassroomIds.includes(c.id)}
-                          onCheckedChange={() => toggleClassroom(c.id)}
-                        />
-                        {c.name}
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Window absen (opsional). Centang untuk aktifkan + isi jam. */}
-              <div className="space-y-3 rounded-lg border border-dashed border-border/70 p-3">
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                  <Checkbox
-                    checked={useTimeWindow}
-                    onCheckedChange={(v) => setUseTimeWindow(Boolean(v))}
-                  />
-                  <ClockIcon className="size-4 text-muted-foreground" />
-                  Atur jam mulai & akhir absen
-                </label>
-                {useTimeWindow ? (
-                  <div className="grid grid-cols-2 gap-3 pl-7">
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="activity-start" className="text-xs">
-                        Mulai
-                      </Label>
-                      <Input
-                        id="activity-start"
-                        type="time"
-                        value={startTime}
-                        onChange={(e) => setStartTime(e.target.value)}
+                <div className="space-y-3">
+                  <Label>Ruang Lingkup Kelas</Label>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="class-scope"
+                        checked={isAllClasses}
+                        onChange={() => setIsAllClasses(true)}
+                        className="accent-primary"
                       />
-                    </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="activity-end" className="text-xs">
-                        Berakhir
-                      </Label>
-                      <Input
-                        id="activity-end"
-                        type="time"
-                        value={endTime}
-                        onChange={(e) => setEndTime(e.target.value)}
+                      Semua Kelas
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="class-scope"
+                        checked={!isAllClasses}
+                        onChange={() => setIsAllClasses(false)}
+                        className="accent-primary"
                       />
-                    </div>
-                    <p className="col-span-2 text-[11px] text-muted-foreground">
-                      Siswa hanya bisa absen di jam tersebut. Kosongkan untuk absen seharian.
-                    </p>
+                      Kelas Tertentu
+                    </label>
                   </div>
-                ) : null}
-              </div>
 
-              <div>
-                <Button type="submit" disabled={saving}>
-                  {saving ? (
-                    <Loader2Icon className="size-4 animate-spin" />
-                  ) : (
-                    <FlagIcon className="size-4" />
+                  {!isAllClasses && (
+                    <MultiSelect
+                      options={classroomOptions.map((c) => ({
+                        label: c.name,
+                        value: c.id,
+                      }))}
+                      value={selectedClassroomIds}
+                      onChange={(v) => setSelectedClassroomIds(v.map(Number))}
+                      placeholder="Pilih kelas..."
+                      searchPlaceholder="Cari kelas..."
+                      emptyMessage="Kelas tidak ditemukan."
+                    />
                   )}
-                  Buat Kegiatan
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Daftar Kegiatan</CardTitle>
-            <CardDescription>
-              Klik &quot;Input Kehadiran&quot; untuk mendata siswa pada kegiatan
-              tersebut.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {loading ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2Icon className="size-4 animate-spin" /> Memuat...
-              </div>
-            ) : activities.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Belum ada kegiatan. Buat kegiatan pertama di atas.
-              </p>
-            ) : (
-              activities.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex flex-col gap-3 rounded-lg border p-4 md:flex-row md:items-center md:justify-between"
-                >
-                  <div className="space-y-1">
-                    <p className="font-medium">{a.name}</p>
-                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <CalendarDaysIcon className="size-3.5" />
-                      {formatTanggal(a.activity_date)}
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <Badge
-                        variant="secondary"
-                        className="gap-1 text-emerald-600 dark:text-emerald-400"
-                      >
-                        <CheckCircle2Icon className="size-3" />
-                        Hadir: {a.total_hadir}
-                      </Badge>
-                      <Badge
-                        variant="secondary"
-                        className="gap-1 text-red-600 dark:text-red-400"
-                      >
-                        <UserXIcon className="size-3" />
-                        Tidak Hadir: {a.total_tidak_hadir}
-                      </Badge>
-                      <Badge variant="outline">
-                        Terdata: {a.total_terisi} siswa
-                      </Badge>
-                    </div>
-                    {a.is_all_classes ? (
-                      <Badge variant="outline" className="mt-1">
-                        Semua Kelas
-                      </Badge>
-                    ) : a.classroom_names ? (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {a.classroom_names.split(", ").map((cls) => (
-                          <Badge
-                            key={cls}
-                            variant="secondary"
-                            className="text-xs"
-                          >
-                            {cls}
-                          </Badge>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    <Button size="sm" variant="outline" asChild>
-                      <a href={`/api/activities/${a.id}/export`} download>
-                        <DownloadIcon className="size-4" /> Export
-                      </a>
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        router.push(`/dashboard/activities/${a.id}`)
-                      }
-                    >
-                      Input Kehadiran
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEditDialog(a)}
-                      aria-label={`Edit kegiatan ${a.name}`}
-                    >
-                      <PencilIcon className="size-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() =>
-                        setDeleteTarget({ id: a.id, name: a.name })
-                      }
-                      aria-label={`Hapus kegiatan ${a.name}`}
-                    >
-                      <Trash2Icon className="size-4" />
-                    </Button>
-                  </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-      </main>
-    </DashboardShell>
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}>
+                {/* Window absen (opsional). Centang untuk aktifkan + isi jam. */}
+                <div className="space-y-3 rounded-lg border border-dashed border-border/70 p-3">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                    <Checkbox
+                      checked={useTimeWindow}
+                      onCheckedChange={(v) => setUseTimeWindow(Boolean(v))}
+                    />
+                    <ClockIcon className="size-4 text-muted-foreground" />
+                    Atur jam mulai & akhir absen
+                  </label>
+                  {useTimeWindow ? (
+                    <div className="grid grid-cols-2 gap-3 pl-7">
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="activity-start" className="text-xs">
+                          Mulai
+                        </Label>
+                        <Input
+                          id="activity-start"
+                          type="time"
+                          value={startTime}
+                          onChange={(e) => setStartTime(e.target.value)}
+                        />
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="activity-end" className="text-xs">
+                          Berakhir
+                        </Label>
+                        <Input
+                          id="activity-end"
+                          type="time"
+                          value={endTime}
+                          onChange={(e) => setEndTime(e.target.value)}
+                        />
+                      </div>
+                      <p className="col-span-2 text-[11px] text-muted-foreground">
+                        Siswa hanya bisa absen di jam tersebut. Kosongkan untuk
+                        absen seharian.
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div>
+                  <Button type="submit" disabled={saving}>
+                    {saving ? (
+                      <Loader2Icon className="size-4 animate-spin" />
+                    ) : (
+                      <FlagIcon className="size-4" />
+                    )}
+                    Buat Kegiatan
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Daftar Kegiatan</CardTitle>
+              <CardDescription>
+                Klik &quot;Input Kehadiran&quot; untuk mendata siswa pada
+                kegiatan tersebut.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {loading ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2Icon className="size-4 animate-spin" /> Memuat...
+                </div>
+              ) : activities.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Belum ada kegiatan. Buat kegiatan pertama di atas.
+                </p>
+              ) : (
+                activities.map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex flex-col gap-3 rounded-lg border p-4 md:flex-row md:items-center md:justify-between"
+                  >
+                    <div className="space-y-1">
+                      <p className="font-medium">{a.name}</p>
+                      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <CalendarDaysIcon className="size-3.5" />
+                        {formatTanggal(a.activity_date)}
+                      </p>
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <Badge
+                          variant="secondary"
+                          className="gap-1 text-emerald-600 dark:text-emerald-400"
+                        >
+                          <CheckCircle2Icon className="size-3" />
+                          Hadir: {a.total_hadir}
+                        </Badge>
+                        <Badge
+                          variant="secondary"
+                          className="gap-1 text-red-600 dark:text-red-400"
+                        >
+                          <UserXIcon className="size-3" />
+                          Tidak Hadir: {a.total_tidak_hadir}
+                        </Badge>
+                        <Badge variant="outline">
+                          Terdata: {a.total_terisi} siswa
+                        </Badge>
+                      </div>
+                      {a.is_all_classes ? (
+                        <Badge variant="outline" className="mt-1">
+                          Semua Kelas
+                        </Badge>
+                      ) : a.classroom_names ? (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {a.classroom_names.split(", ").map((cls) => (
+                            <Badge
+                              key={cls}
+                              variant="secondary"
+                              className="text-xs"
+                            >
+                              {cls}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <Button size="sm" variant="outline" asChild>
+                        <a href={`/api/activities/${a.id}/export`} download>
+                          <DownloadIcon className="size-4" /> Export
+                        </a>
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          router.push(`/dashboard/activities/${a.id}`)
+                        }
+                      >
+                        Input Kehadiran
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openEditDialog(a)}
+                        aria-label={`Edit kegiatan ${a.name}`}
+                      >
+                        <PencilIcon className="size-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setDeleteTarget({ id: a.id, name: a.name })
+                        }
+                        aria-label={`Hapus kegiatan ${a.name}`}
+                      >
+                        <Trash2Icon className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </main>
+      </DashboardShell>
+
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Kegiatan?</AlertDialogTitle>
             <AlertDialogDescription>
-              <span className="font-semibold text-foreground">"{deleteTarget?.name}"</span>{" "}
-              akan dihapus. Semua data kehadiran + foto siswa terkait <span className="font-semibold text-destructive">ikut terhapus permanen</span> dari server.
+              <span className="font-semibold text-foreground">
+                "{deleteTarget?.name}"
+              </span>{" "}
+              akan dihapus. Semua data kehadiran + foto siswa terkait{" "}
+              <span className="font-semibold text-destructive">
+                ikut terhapus permanen
+              </span>{" "}
+              dari server.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="text-destructive-foreground bg-destructive hover:bg-destructive/90"
+            >
               Ya, Hapus
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -578,7 +591,8 @@ export default function ActivitiesPage() {
           <DialogHeader>
             <DialogTitle>Edit Kegiatan</DialogTitle>
             <DialogDescription>
-              Ubah nama, tanggal, kelas, atau jam mulai &amp; akhir absen. Kehadiran siswa yang sudah masuk tetap tersimpan.
+              Ubah nama, tanggal, kelas, atau jam mulai &amp; akhir absen.
+              Kehadiran siswa yang sudah masuk tetap tersimpan.
             </DialogDescription>
           </DialogHeader>
 
@@ -628,34 +642,17 @@ export default function ActivitiesPage() {
                 </div>
 
                 {!editIsAllClasses ? (
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                    {classroomOptions.map((c) => {
-                      const checked = editClassroomIds.includes(c.id)
-                      return (
-                        <label
-                          key={c.id}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm transition-colors",
-                            checked
-                              ? "border-primary bg-primary/5"
-                              : "hover:bg-muted/50"
-                          )}
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={() => {
-                              setEditClassroomIds((prev) =>
-                                prev.includes(c.id)
-                                  ? prev.filter((x) => x !== c.id)
-                                  : [...prev, c.id]
-                              )
-                            }}
-                          />
-                          {c.name}
-                        </label>
-                      )
-                    })}
-                  </div>
+                  <MultiSelect
+                    options={classroomOptions.map((c) => ({
+                      label: c.name,
+                      value: c.id,
+                    }))}
+                    value={editClassroomIds}
+                    onChange={(v) => setEditClassroomIds(v.map(Number))}
+                    placeholder="Pilih kelas..."
+                    searchPlaceholder="Cari kelas..."
+                    emptyMessage="Kelas tidak ditemukan."
+                  />
                 ) : null}
               </div>
 
@@ -694,7 +691,8 @@ export default function ActivitiesPage() {
                       />
                     </div>
                     <p className="col-span-2 text-[11px] text-muted-foreground">
-                      Siswa hanya bisa absen di jam tersebut. Kosongkan untuk absen seharian.
+                      Siswa hanya bisa absen di jam tersebut. Kosongkan untuk
+                      absen seharian.
                     </p>
                   </div>
                 ) : null}
@@ -703,11 +701,17 @@ export default function ActivitiesPage() {
           ) : null}
 
           <DialogFooter>
-            <Button variant="outline" onClick={closeEditDialog} disabled={editSaving}>
+            <Button
+              variant="outline"
+              onClick={closeEditDialog}
+              disabled={editSaving}
+            >
               Batal
             </Button>
             <Button onClick={submitEdit} disabled={editSaving}>
-              {editSaving ? <Loader2Icon className="size-4 animate-spin" /> : null}
+              {editSaving ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
               Simpan Perubahan
             </Button>
           </DialogFooter>

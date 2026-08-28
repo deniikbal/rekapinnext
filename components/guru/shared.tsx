@@ -99,7 +99,12 @@ export type PointRow = {
   total_points: number
 }
 
-export type DetailEntry = { id: number; name: string; points: number; date: string }
+export type DetailEntry = {
+  id: number
+  name: string
+  points: number
+  date: string
+}
 
 export type RewardType = {
   id: number
@@ -111,7 +116,6 @@ export type RewardType = {
 
 export type Category = { id: number; name: string }
 
-
 export function barWidth(
   s: { hadir: number; sakit: number; izin: number; alfa: number },
   k: "hadir" | "sakit" | "izin" | "alfa",
@@ -119,7 +123,6 @@ export function barWidth(
 ) {
   return total > 0 ? (s[k] / total) * 100 : 0
 }
-
 
 export const isPerfect = (s: {
   hadir: number
@@ -134,7 +137,6 @@ export const hasRemark = (s: {
   izin: number
   alfa: number
 }) => s.izin > 0 || s.sakit > 0
-
 
 export function pointLabel(value: number) {
   return value > 0 ? `+${value}` : `${value}`
@@ -193,7 +195,6 @@ export function parseJakartaDate(value: string) {
 
   return new Date()
 }
-
 
 // ─── Clock hook ───
 export function useClockTime() {
@@ -257,7 +258,10 @@ export function TeacherBottomNav({
               className="a-tab-ind relative flex flex-col items-center gap-[3px] py-[3px]"
               data-active={isActive}
             >
-              <Icon className="size-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
+              <Icon
+                className="size-[18px]"
+                strokeWidth={isActive ? 2.2 : 1.8}
+              />
               <span className="text-[10px] font-semibold">{item.label}</span>
             </button>
           )

@@ -48,11 +48,12 @@ export function TeacherProfileTab({
   session: TeacherSession
   onLogout: () => void
 }) {
-  const initials = session.name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("") || "GR"
+  const initials =
+    session.name
+      .split(" ")
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? "")
+      .join("") || "GR"
   const firstName = session.name.split(" ")[0] ?? session.name
   const isWali = Boolean(session.classroom_id && session.classroom_name)
 
@@ -97,25 +98,38 @@ export function TeacherProfileTab({
         // 1. Siswa di kelas wali (jika ada)
         if (session.classroom_id) {
           requests.push(
-            fetch(`/api/attendance-by-grade?month=${new Date().getMonth() + 1}&year=${new Date().getFullYear()}`)
+            fetch(
+              `/api/attendance-by-grade?month=${new Date().getMonth() + 1}&year=${new Date().getFullYear()}`
+            )
               .then((r) => (r.ok ? r.json() : []))
-              .then((rows: { classes: { classroomId: number; name: string }[] }[]) => {
-                if (cancelled) return
-                const cls = rows
-                  .flatMap((r) => r.classes)
-                  .find((c) => c.classroomId === session.classroom_id)
-                if (cls) {
-                  // Hitung dari students via API terpisah
-                  fetch(`/api/teacher-students?classroom_id=${session.classroom_id}`)
-                    .then((r) => (r.ok ? r.json() : []))
-                    .then((students: unknown[]) => {
-                      if (!cancelled) {
-                        setStats((s) => ({ ...s, studentCount: Array.isArray(students) ? students.length : 0 }))
-                      }
-                    })
-                    .catch(() => {})
+              .then(
+                (
+                  rows: { classes: { classroomId: number; name: string }[] }[]
+                ) => {
+                  if (cancelled) return
+                  const cls = rows
+                    .flatMap((r) => r.classes)
+                    .find((c) => c.classroomId === session.classroom_id)
+                  if (cls) {
+                    // Hitung dari students via API terpisah
+                    fetch(
+                      `/api/teacher-students?classroom_id=${session.classroom_id}`
+                    )
+                      .then((r) => (r.ok ? r.json() : []))
+                      .then((students: unknown[]) => {
+                        if (!cancelled) {
+                          setStats((s) => ({
+                            ...s,
+                            studentCount: Array.isArray(students)
+                              ? students.length
+                              : 0,
+                          }))
+                        }
+                      })
+                      .catch(() => {})
+                  }
                 }
-              })
+              )
               .catch(() => {})
           )
         }
@@ -132,9 +146,7 @@ export function TeacherProfileTab({
   }, [session.classroom_id])
 
   // Verdict untuk banner
-  const verdict = isWali
-    ? "Wali Kelas Aktif"
-    : "Guru Mata Pelajaran"
+  const verdict = isWali ? "Wali Kelas Aktif" : "Guru Mata Pelajaran"
 
   const handleLogout = () => {
     toast.success("Berhasil keluar", {
@@ -192,7 +204,7 @@ export function TeacherProfileTab({
             <p className="a-mono mt-1 text-[11.5px] font-medium text-muted-foreground">
               NIP {session.nip}
             </p>
-            <span className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider text-primary">
+            <span className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10.5px] font-bold tracking-wider text-primary uppercase">
               <ShieldCheckIcon className="size-3" />
               {verdict}
             </span>
@@ -291,7 +303,7 @@ export function TeacherProfileTab({
           onClick={handleLogout}
           className="a-card group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-destructive/5"
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive group-hover:text-destructive-foreground">
+          <span className="group-hover:text-destructive-foreground flex size-10 shrink-0 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 text-destructive transition-colors group-hover:bg-destructive">
             <LogOutIcon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
@@ -349,7 +361,7 @@ function StatBlock({
     <div className="flex-1 px-3 py-3 text-center">
       <p
         className={cn(
-          "inline-flex items-center justify-center gap-1 text-[10px] font-bold uppercase tracking-wider",
+          "inline-flex items-center justify-center gap-1 text-[10px] font-bold tracking-wider uppercase",
           toneClass
         )}
       >

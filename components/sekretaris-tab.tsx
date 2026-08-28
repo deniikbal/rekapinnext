@@ -813,7 +813,9 @@ export function SekretarisTab({
                                 data-active={isActive}
                                 className={cn(
                                   "a-chip flex h-9 items-center justify-center rounded-lg transition-colors disabled:opacity-50",
-                                  isActive ? cn(solid, "!border-transparent") : tone
+                                  isActive
+                                    ? cn(solid, "!border-transparent")
+                                    : tone
                                 )}
                               >
                                 {status === "hadir"

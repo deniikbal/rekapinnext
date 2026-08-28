@@ -12,16 +12,25 @@ export async function POST(request: NextRequest) {
     const photo = form.get("photo")
 
     if (!studentId || Number.isNaN(studentId)) {
-      return NextResponse.json({ error: "ID siswa tidak valid" }, { status: 400 })
+      return NextResponse.json(
+        { error: "ID siswa tidak valid" },
+        { status: 400 }
+      )
     }
     if (!(photo instanceof File) || photo.size === 0) {
       return NextResponse.json({ error: "Foto wajib dipilih" }, { status: 400 })
     }
     if (!ALLOWED.includes(photo.type)) {
-      return NextResponse.json({ error: "Format harus JPG, PNG, atau WebP" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Format harus JPG, PNG, atau WebP" },
+        { status: 400 }
+      )
     }
     if (photo.size > MAX_SIZE) {
-      return NextResponse.json({ error: "Ukuran foto maksimal 5 MB" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Ukuran foto maksimal 5 MB" },
+        { status: 400 }
+      )
     }
 
     const before = await pool.query(
@@ -30,7 +39,10 @@ export async function POST(request: NextRequest) {
       [studentId]
     )
     if (!before.rowCount) {
-      return NextResponse.json({ error: "Siswa tidak ditemukan" }, { status: 404 })
+      return NextResponse.json(
+        { error: "Siswa tidak ditemukan" },
+        { status: 404 }
+      )
     }
     const oldPhoto: string | null = before.rows[0].photo
 
@@ -42,10 +54,10 @@ export async function POST(request: NextRequest) {
     )
     const thumbUrl = `https://drive.google.com/thumbnail?id=${drive.fileId}&sz=w400`
 
-    await pool.query(`UPDATE students SET photo = $1, updated_at = now() WHERE id = $2`, [
-      thumbUrl,
-      studentId,
-    ])
+    await pool.query(
+      `UPDATE students SET photo = $1, updated_at = now() WHERE id = $2`,
+      [thumbUrl, studentId]
+    )
 
     // Hapus file lama dari Drive bila masih milik kita (URL thumbnail lama)
     if (oldPhoto) {
@@ -62,6 +74,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, photo: thumbUrl })
   } catch (e) {
     console.error("student-photo error:", e)
-    return NextResponse.json({ error: "Gagal mengunggah foto profil" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal mengunggah foto profil" },
+      { status: 500 }
+    )
   }
 }

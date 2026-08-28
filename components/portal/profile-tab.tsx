@@ -98,13 +98,18 @@ export function StudentProfileTab({
       const form = new FormData()
       form.append("student_id", String(portal.student.id))
       form.append("photo", file)
-      const res = await fetch("/api/student-photo", { method: "POST", body: form })
+      const res = await fetch("/api/student-photo", {
+        method: "POST",
+        body: form,
+      })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal mengunggah foto")
       onPhotoChange(data.photo)
       toast.success("Foto profil berhasil diperbarui.")
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Gagal mengunggah foto profil")
+      toast.error(
+        e instanceof Error ? e.message : "Gagal mengunggah foto profil"
+      )
     } finally {
       setUploadingPhoto(false)
       if (fileInputRef.current) fileInputRef.current.value = ""
@@ -182,7 +187,9 @@ export function StudentProfileTab({
       />
 
       {/* Section 3: capaian — reinforce perilaku baik dari data (maks 3 item, R-14). */}
-      {achievements.length > 0 ? <AchievementsCard items={achievements} /> : null}
+      {achievements.length > 0 ? (
+        <AchievementsCard items={achievements} />
+      ) : null}
 
       {/* Section 4: riwayat singkat 4 terakhir — preview dari tab Riwayat. */}
       <RecentHistory
@@ -206,7 +213,11 @@ export function StudentProfileTab({
             label="NISN"
             value={portal.student.nis}
           />
-          <PhoneInfoRow phone={portal.student.phone} onSave={onPhoneChange} studentId={portal.student.id} />
+          <PhoneInfoRow
+            phone={portal.student.phone}
+            onSave={onPhoneChange}
+            studentId={portal.student.id}
+          />
           <ProfileInfoRow
             icon={BookOpenIcon}
             label="Kelas"
@@ -235,7 +246,9 @@ export function StudentProfileTab({
           <LogOutIcon className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-destructive">Keluar Akun</span>
+          <span className="block text-sm font-bold text-destructive">
+            Keluar Akun
+          </span>
           <span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">
             Login kembali dengan NIS
           </span>
@@ -287,7 +300,9 @@ function ProfileHero({
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-2xl font-black text-primary">{initials}</span>
+              <span className="text-2xl font-black text-primary">
+                {initials}
+              </span>
             )}
             {uploading ? (
               <div className="absolute inset-0 flex items-center justify-center bg-black/55">
@@ -306,7 +321,9 @@ function ProfileHero({
             type="button"
             onClick={onPickPhoto}
             disabled={uploading}
-            aria-label={portal.student.photo ? "Ganti foto profil" : "Tambah foto profil"}
+            aria-label={
+              portal.student.photo ? "Ganti foto profil" : "Tambah foto profil"
+            }
             className="absolute right-0 bottom-0 flex size-10 items-center justify-center rounded-full border-[3px] border-card bg-primary text-primary-foreground transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
           >
             {portal.student.photo ? (
@@ -318,7 +335,7 @@ function ProfileHero({
         </div>
 
         {/* Nama & role */}
-        <div className="min-w-0 w-full">
+        <div className="w-full min-w-0">
           <h2 className="text-[18px] leading-tight font-bold tracking-tight text-foreground">
             {portal.student.name}
           </h2>
@@ -397,7 +414,14 @@ function DonutStats({
         <div className="relative size-[120px] shrink-0">
           {total > 0 ? (
             <svg viewBox="0 0 90 90" className="size-full -rotate-90">
-              <circle cx="45" cy="45" r={r} fill="none" strokeWidth="10" className="stroke-muted" />
+              <circle
+                cx="45"
+                cy="45"
+                r={r}
+                fill="none"
+                strokeWidth="10"
+                className="stroke-muted"
+              />
               {segments.map((s) => (
                 <circle
                   key={s.key}
@@ -433,7 +457,7 @@ function DonutStats({
               <div key={k} className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className={cn("size-1.5 rounded-full", cfg.bg)} />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                     {cfg.label}
                   </span>
                 </div>
@@ -451,7 +475,9 @@ function DonutStats({
         <span className="text-[11.5px] font-semibold text-muted-foreground">
           Status kamu
         </span>
-        <span className={cn("text-[12px] font-bold", verdict.color)}>{verdict.label}</span>
+        <span className={cn("text-[12px] font-bold", verdict.color)}>
+          {verdict.label}
+        </span>
       </div>
     </section>
   )
@@ -468,7 +494,7 @@ type Achievement = {
 function buildAchievements(
   s: { hadir: number; sakit: number; izin: number; alfa: number },
   total: number,
-  rate: number,
+  rate: number
 ): Achievement[] {
   const out: Achievement[] = []
   if (total === 0) return out
@@ -566,7 +592,7 @@ function AchievementsCard({ items }: { items: Achievement[] }) {
               <span
                 className={cn(
                   "flex size-9 shrink-0 items-center justify-center rounded-[10px]",
-                  toneClass,
+                  toneClass
                 )}
               >
                 <Icon className="size-4" />
@@ -596,7 +622,7 @@ function RecentHistory({
 }: {
   loading: boolean
   items: StudentHistoryEntry[] | null
-  today: string  // YYYY-MM-DD dari portal.today (WIB, dari API)
+  today: string // YYYY-MM-DD dari portal.today (WIB, dari API)
   onSeeAll: () => void
 }) {
   return (
@@ -623,14 +649,22 @@ function RecentHistory({
             Belum ada catatan bulan ini
           </div>
         ) : (
-          items.map((entry) => <RecentRow key={entry.id} entry={entry} today={today} />)
+          items.map((entry) => (
+            <RecentRow key={entry.id} entry={entry} today={today} />
+          ))
         )}
       </div>
     </section>
   )
 }
 
-function RecentRow({ entry, today }: { entry: StudentHistoryEntry; today: string }) {
+function RecentRow({
+  entry,
+  today,
+}: {
+  entry: StudentHistoryEntry
+  today: string
+}) {
   const meta = getHistoryMeta(entry)
   const toneClass =
     meta.tone === "present"
@@ -658,7 +692,12 @@ function RecentRow({ entry, today }: { entry: StudentHistoryEntry; today: string
           {meta.timeLabel}
         </p>
       </div>
-      <span className={cn("text-[11px] font-bold uppercase tracking-wider", toneClass)}>
+      <span
+        className={cn(
+          "text-[11px] font-bold tracking-wider uppercase",
+          toneClass
+        )}
+      >
         {meta.label}
       </span>
     </div>
@@ -698,7 +737,9 @@ export function ProfileInfoRow({
         <Icon className="size-3.5 shrink-0" />
         {label}
       </span>
-      <span className="text-[12.5px] font-semibold text-foreground">{value}</span>
+      <span className="text-[12.5px] font-semibold text-foreground">
+        {value}
+      </span>
     </div>
   )
 }
@@ -825,7 +866,7 @@ function PhoneInfoRow({
         <p
           className={cn(
             "py-1.5 text-[12.5px] font-semibold",
-            phone ? "text-foreground" : "text-muted-foreground",
+            phone ? "text-foreground" : "text-muted-foreground"
           )}
         >
           {phone || "Belum ada nomor — ketuk Tambah"}

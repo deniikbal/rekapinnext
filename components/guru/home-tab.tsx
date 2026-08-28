@@ -2,14 +2,36 @@
 
 // ─── Home tab portal guru ──────
 import { useEffect, useMemo, useState } from "react"
-import { BellIcon, CalendarCheckIcon, CalendarDaysIcon, CheckCircle2Icon, ChevronLeftIcon, ClockIcon, EditIcon, HandIcon, HeartPulseIcon, Loader2Icon, MailIcon, PlusIcon, SearchIcon, UsersIcon, XCircleIcon } from "lucide-react"
+import {
+  BellIcon,
+  CalendarCheckIcon,
+  CalendarDaysIcon,
+  CheckCircle2Icon,
+  ChevronLeftIcon,
+  ClockIcon,
+  EditIcon,
+  HandIcon,
+  HeartPulseIcon,
+  Loader2Icon,
+  MailIcon,
+  PlusIcon,
+  SearchIcon,
+  UsersIcon,
+  XCircleIcon,
+} from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { TeacherSession, StudentStatus } from "@/components/guru/shared"
 import { statusConfig } from "@/components/guru/shared"
 import { toast } from "sonner"
-import { type Status, statusBarColor, splitClock, getJakartaDate, formatShortDate } from "@/components/guru/shared"
+import {
+  type Status,
+  statusBarColor,
+  splitClock,
+  getJakartaDate,
+  formatShortDate,
+} from "@/components/guru/shared"
 
 export function TeacherHomeTab({ session }: { session: TeacherSession }) {
   const [students, setStudents] = useState<StudentStatus[]>([])
@@ -112,7 +134,6 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
         }))
       : []
 
-
   const allDone = stats.belum === 0 && stats.total > 0
   const statusPill = allDone
     ? { label: "Semua siswa sudah absen", icon: CheckCircle2Icon }
@@ -136,12 +157,16 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
             {initials}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-primary/70">Selamat bertugas,</p>
+            <p className="text-[12px] font-medium text-primary/70">
+              Selamat bertugas,
+            </p>
             <h1 className="text-[19px] leading-tight font-bold tracking-tight text-foreground">
               {session.name}
             </h1>
             <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
-              {session.classroom_name ? `Wali Kelas ${session.classroom_name}` : "Guru"}
+              {session.classroom_name
+                ? `Wali Kelas ${session.classroom_name}`
+                : "Guru"}
               {" · "}
               {formatShortDate(getJakartaDate())}
             </p>
@@ -155,7 +180,12 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
           className="flex w-full items-center justify-between px-5 py-2.5 text-left transition-colors hover:bg-muted/30"
         >
           <span className="flex items-center gap-2 text-xs font-bold text-foreground">
-            <CheckCircle2Icon className={cn("size-4", allDone ? "text-attendance-present" : "text-primary")} />
+            <CheckCircle2Icon
+              className={cn(
+                "size-4",
+                allDone ? "text-attendance-present" : "text-primary"
+              )}
+            />
             {statusPill.label}
           </span>
           <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
@@ -170,12 +200,25 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
           <div className="flex items-center gap-4">
             <div className="relative flex size-[74px] shrink-0 items-center justify-center">
               <svg viewBox="0 0 40 40" className="size-full -rotate-90">
-                <circle cx="20" cy="20" r="16.5" fill="none" strokeWidth="4" className="stroke-border/70" />
                 <circle
-                  cx="20" cy="20" r="16.5" fill="none" strokeWidth="4"
+                  cx="20"
+                  cy="20"
+                  r="16.5"
+                  fill="none"
+                  strokeWidth="4"
+                  className="stroke-border/70"
+                />
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="16.5"
+                  fill="none"
+                  strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray={`${(progress / 100) * 103.7} 103.7`}
-                  className={allDone ? "stroke-attendance-present" : "stroke-primary"}
+                  className={
+                    allDone ? "stroke-attendance-present" : "stroke-primary"
+                  }
                   style={{ transition: "stroke-dasharray 0.5s ease" }}
                 />
               </svg>
@@ -183,7 +226,7 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
                 <span className="text-[17px] leading-none font-black tracking-tight text-foreground tabular-nums">
                   {progress}%
                 </span>
-                <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="mt-0.5 text-[8px] font-semibold tracking-wider text-muted-foreground uppercase">
                   tercatat
                 </span>
               </div>
@@ -193,7 +236,12 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
                 Absensi · {formatShortDate(date)}
               </p>
               <p className="mt-1 flex items-center gap-1.5 text-sm font-bold text-foreground">
-                <CheckCircle2Icon className={cn("size-4 shrink-0", allDone ? "text-attendance-present" : "text-primary")} />
+                <CheckCircle2Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    allDone ? "text-attendance-present" : "text-primary"
+                  )}
+                />
                 {statusPill.label}
               </p>
               <p className="mt-1 text-[11px] font-medium text-muted-foreground tabular-nums">
@@ -219,19 +267,25 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
         {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
           const cfg = statusConfig[k]
           const isActive = filter === k
-          const pct = stats.total > 0 ? Math.round((stats[k] / stats.total) * 100) : 0
+          const pct =
+            stats.total > 0 ? Math.round((stats[k] / stats.total) * 100) : 0
           return (
             <button
               key={k}
               type="button"
               onClick={() => setFilter(isActive ? "all" : k)}
               aria-pressed={isActive}
-              className={cn("px-2 py-3 text-center transition-colors", isActive ? "bg-muted/50" : "hover:bg-muted/20")}
+              className={cn(
+                "px-2 py-3 text-center transition-colors",
+                isActive ? "bg-muted/50" : "hover:bg-muted/20"
+              )}
             >
               <p
                 className={cn(
                   "text-[21px] leading-none font-black tracking-tight tabular-nums",
-                  isActive || stats[k] > 0 ? cfg.text : "text-muted-foreground/60"
+                  isActive || stats[k] > 0
+                    ? cfg.text
+                    : "text-muted-foreground/60"
                 )}
               >
                 {stats[k]}
@@ -301,12 +355,21 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
           )}
         >
           <span className="flex items-center gap-2.5 text-xs font-bold text-foreground">
-            <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-[9px]", filter === "belum" ? "bg-primary text-primary-foreground" : "bg-destructive/10 text-destructive")}>
+            <span
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-[9px]",
+                filter === "belum"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-destructive/10 text-destructive"
+              )}
+            >
               <ClockIcon className="size-3.5" />
             </span>
             Belum absen hari ini
           </span>
-          <span className="text-base leading-none font-black text-destructive tabular-nums">{stats.belum}</span>
+          <span className="text-base leading-none font-black text-destructive tabular-nums">
+            {stats.belum}
+          </span>
         </button>
       ) : null}
 

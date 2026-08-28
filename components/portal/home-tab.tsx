@@ -120,7 +120,10 @@ const summaryTone: Record<(typeof summaryItems)[number]["key"], StatTone> = {
 }
 
 import { HolidayHero } from "@/components/portal/attendance-section"
-import { AbsenHeader, AbsenMainCard } from "@/components/portal/attendance-section"
+import {
+  AbsenHeader,
+  AbsenMainCard,
+} from "@/components/portal/attendance-section"
 import { CaptainTab } from "@/components/portal/captain-tab"
 import { PullToRefresh } from "@/components/portal/pull-to-refresh"
 import { EditorialEmptyState } from "@/components/portal/shared"
@@ -154,8 +157,7 @@ export function HomeTab({
   banner: BannerProps
 }) {
   const hasCheckedIn = Boolean(portal.attendance)
-  const isSekretaris =
-    portal.student.organization_role === "sekretaris"
+  const isSekretaris = portal.student.organization_role === "sekretaris"
   const isOsis = portal.student.organization_role === "osis"
   const [activeRoleTab, setActiveRoleTab] = useState<
     "kelas" | "rekapguru" | "piket" | null
@@ -194,7 +196,9 @@ export function HomeTab({
     return <CaptainTab portal={portal} onBack={() => setActiveRoleTab(null)} />
   }
   if (isSekretaris && activeRoleTab === "rekapguru") {
-    return <SekretarisTab portal={portal} onBack={() => setActiveRoleTab(null)} />
+    return (
+      <SekretarisTab portal={portal} onBack={() => setActiveRoleTab(null)} />
+    )
   }
   if (isOsis && activeRoleTab === "piket") {
     return (
@@ -207,25 +211,65 @@ export function HomeTab({
   if (hasCheckedIn) {
     return (
       <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
-      <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
-        <GreetingHeader
-          portal={portal}
-          initials={initials}
-          onOpenProfile={onOpenProfile}
-        />
+        <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
+          <GreetingHeader
+            portal={portal}
+            initials={initials}
+            onOpenProfile={onOpenProfile}
+          />
 
-        <HeroStatusCard
+          <HeroStatusCard
+            portal={portal}
+            now={now}
+            hasCheckedIn={hasCheckedIn}
+            isHoliday={isHoliday}
+            attendanceTime={attendanceTime}
+            lateMinutes={lateMinutes}
+          />
+
+          {bannerBlock}
+
+          <MonthStatsGrid summary={portal.summary} portal={portal} />
+
+          {isSekretaris || isOsis ? (
+            <RoleQuickActions
+              isSekretaris={isSekretaris}
+              isOsis={isOsis}
+              onSelect={(tab) => setActiveRoleTab(tab)}
+            />
+          ) : null}
+
+          <SchoolInfoCard portal={portal} />
+
+          <RecentActivityCard
+            entries={historyData?.history.slice(0, 5) ?? []}
+            onSeeAll={onOpenHistory}
+          />
+        </div>
+      </PullToRefresh>
+    )
+  }
+
+  return (
+    <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
+      <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
+        <AbsenHeader />
+
+        <AbsenMainCard
           portal={portal}
           now={now}
           hasCheckedIn={hasCheckedIn}
           isHoliday={isHoliday}
           attendanceTime={attendanceTime}
           lateMinutes={lateMinutes}
+          isCheckingIn={isCheckingIn}
+          locationState={locationState}
+          locationDistance={locationDistance}
+          onCheckLocation={onCheckLocation}
+          onCheckIn={onCheckIn}
         />
 
         {bannerBlock}
-
-        <MonthStatsGrid summary={portal.summary} portal={portal} />
 
         {isSekretaris || isOsis ? (
           <RoleQuickActions
@@ -234,48 +278,8 @@ export function HomeTab({
             onSelect={(tab) => setActiveRoleTab(tab)}
           />
         ) : null}
-
-        <SchoolInfoCard portal={portal} />
-
-        <RecentActivityCard
-          entries={historyData?.history.slice(0, 5) ?? []}
-          onSeeAll={onOpenHistory}
-        />
       </div>
-      </PullToRefresh>
-    )
-  }
-
-  return (
-    <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
-    <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
-      <AbsenHeader />
-
-      <AbsenMainCard
-        portal={portal}
-        now={now}
-        hasCheckedIn={hasCheckedIn}
-        isHoliday={isHoliday}
-        attendanceTime={attendanceTime}
-        lateMinutes={lateMinutes}
-        isCheckingIn={isCheckingIn}
-        locationState={locationState}
-        locationDistance={locationDistance}
-        onCheckLocation={onCheckLocation}
-        onCheckIn={onCheckIn}
-      />
-
-      {bannerBlock}
-
-      {isSekretaris || isOsis ? (
-        <RoleQuickActions
-          isSekretaris={isSekretaris}
-          isOsis={isOsis}
-          onSelect={(tab) => setActiveRoleTab(tab)}
-        />
-      ) : null}
-    </div>
-      </PullToRefresh>
+    </PullToRefresh>
   )
 }
 
@@ -377,7 +381,10 @@ export function GreetingHeader({
         >
           <Avatar className="size-14 ring-2 ring-primary ring-offset-2 ring-offset-background">
             {portal.student.photo ? (
-              <AvatarImage src={portal.student.photo} alt={portal.student.name} />
+              <AvatarImage
+                src={portal.student.photo}
+                alt={portal.student.name}
+              />
             ) : null}
             <AvatarFallback className="bg-c-navy-soft text-xs font-bold text-c-navy">
               {initials}
@@ -386,7 +393,9 @@ export function GreetingHeader({
         </button>
 
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-primary/70">Selamat datang,</p>
+          <p className="text-[13px] font-medium text-primary/70">
+            Selamat datang,
+          </p>
           <h1 className="mt-0.5 truncate text-[19px] font-bold tracking-tight text-foreground">
             {portal.student.name}
           </h1>
@@ -562,7 +571,11 @@ export function MonthStatsGrid({
 
   const monthLabel = formatMonthLabel(selectedMonth)
   const canGoNext = selectedMonth < currentMonth
-  const totalDays = (monthSummary?.hadir || 0) + (monthSummary?.sakit || 0) + (monthSummary?.izin || 0) + (monthSummary?.alfa || 0)
+  const totalDays =
+    (monthSummary?.hadir || 0) +
+    (monthSummary?.sakit || 0) +
+    (monthSummary?.izin || 0) +
+    (monthSummary?.alfa || 0)
 
   return (
     <section className="a-card">
@@ -620,10 +633,30 @@ export function MonthStatsGrid({
                   </p>
                   <p className="a-bar-key mt-0.5">{item.label}</p>
                   <svg className="mt-2 size-6 -rotate-90" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-muted/15" />
-                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      className="text-muted/15"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="9"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
                       strokeDasharray={`${totalDays > 0 ? (count / totalDays) * 56.55 : 0} ${56.55}`}
-                      className={cn(!isEmpty ? statTextClass[summaryTone[item.key]] : "text-muted-foreground")} />
+                      className={cn(
+                        !isEmpty
+                          ? statTextClass[summaryTone[item.key]]
+                          : "text-muted-foreground"
+                      )}
+                    />
                   </svg>
                 </div>
               )
@@ -668,7 +701,6 @@ export function SchoolInfoCard({ portal }: { portal: StudentPortal }) {
             </span>
           </div>
         ))}
-      
       </div>
     </section>
   )

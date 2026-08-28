@@ -530,61 +530,66 @@ export default function DataPerjanjianPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-              <section aria-label="Ringkasan status">
-                <div className="flex h-1 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="bg-attendance-present transition-all duration-500"
-                    style={{
-                      width: `${(summary.aman / records.length) * 100}%`,
-                    }}
-                  />
-                  <div
-                    className="bg-destructive transition-all duration-500"
-                    style={{
-                      width: `${(summary.bahaya / records.length) * 100}%`,
-                    }}
-                  />
-                  <div
-                    className="bg-muted-foreground/30 transition-all duration-500"
-                    style={{
-                      width: `${(summary.selesai / records.length) * 100}%`,
-                    }}
-                  />
-                  <div
-                    className="bg-primary transition-all duration-500"
-                    style={{
-                      width: `${(summary.tertindak / records.length) * 100}%`,
-                    }}
-                  />
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1.5">
-                  <SummaryItem
-                    label="Total"
-                    value={records.length}
-                    active={filter === "semua"}
-                    onClick={() => {
-                      setFilter("semua")
-                      setCurrentPage(1)
-                    }}
-                  />
-                  {(
-                    ["aman", "bahaya", "selesai", "tertindak"] as StatusKey[]
-                  ).map((key) => (
-                    <SummaryItem
-                      key={key}
-                      label={statusMeta[key].label}
-                      value={summary[key]}
-                      dotClass={statusMeta[key].dot}
-                      valueClass={statusMeta[key].text}
-                      active={filter === key}
-                      onClick={() => {
-                        setFilter((prev) => (prev === key ? "semua" : key))
-                        setCurrentPage(1)
-                      }}
-                    />
-                  ))}
-                </div>
-              </section>
+                  <section aria-label="Ringkasan status">
+                    <div className="flex h-1 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="bg-attendance-present transition-all duration-500"
+                        style={{
+                          width: `${(summary.aman / records.length) * 100}%`,
+                        }}
+                      />
+                      <div
+                        className="bg-destructive transition-all duration-500"
+                        style={{
+                          width: `${(summary.bahaya / records.length) * 100}%`,
+                        }}
+                      />
+                      <div
+                        className="bg-muted-foreground/30 transition-all duration-500"
+                        style={{
+                          width: `${(summary.selesai / records.length) * 100}%`,
+                        }}
+                      />
+                      <div
+                        className="bg-primary transition-all duration-500"
+                        style={{
+                          width: `${(summary.tertindak / records.length) * 100}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1.5">
+                      <SummaryItem
+                        label="Total"
+                        value={records.length}
+                        active={filter === "semua"}
+                        onClick={() => {
+                          setFilter("semua")
+                          setCurrentPage(1)
+                        }}
+                      />
+                      {(
+                        [
+                          "aman",
+                          "bahaya",
+                          "selesai",
+                          "tertindak",
+                        ] as StatusKey[]
+                      ).map((key) => (
+                        <SummaryItem
+                          key={key}
+                          label={statusMeta[key].label}
+                          value={summary[key]}
+                          dotClass={statusMeta[key].dot}
+                          valueClass={statusMeta[key].text}
+                          active={filter === key}
+                          onClick={() => {
+                            setFilter((prev) => (prev === key ? "semua" : key))
+                            setCurrentPage(1)
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
                 </CardContent>
               </Card>
             ) : null}
@@ -601,47 +606,47 @@ export default function DataPerjanjianPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-            <section className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative sm:w-80">
-                  <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={search}
-                    onChange={(e) => {
-                      setSearch(e.target.value)
-                      setCurrentPage(1)
-                    }}
-                    placeholder="Cari nama atau kelas..."
-                    className="h-8 border-transparent bg-muted/60 pl-8 text-sm shadow-none focus-visible:border-border focus-visible:bg-background"
-                  />
-                </div>
-                <Select
-                  value={classFilter}
-                  onValueChange={(v) => {
-                    setClassFilter(v)
-                    setCurrentPage(1)
-                  }}
-                >
-                  <SelectTrigger className="h-8 w-[140px] bg-muted/60 text-xs">
-                    <SelectValue placeholder="Semua Kelas" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="semua">Semua Kelas</SelectItem>
-                    {uniqueClasses.map((cls) => (
-                      <SelectItem key={cls} value={cls}>
-                        {cls}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="text-[11px] text-muted-foreground tabular-nums">
-                <span className="font-semibold text-foreground">
-                  {filteredRecords.length}
-                </span>{" "}
-                dari {records.length} perjanjian
-              </p>
-            </section>
+                <section className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative sm:w-80">
+                      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value)
+                          setCurrentPage(1)
+                        }}
+                        placeholder="Cari nama atau kelas..."
+                        className="h-8 border-transparent bg-muted/60 pl-8 text-sm shadow-none focus-visible:border-border focus-visible:bg-background"
+                      />
+                    </div>
+                    <Select
+                      value={classFilter}
+                      onValueChange={(v) => {
+                        setClassFilter(v)
+                        setCurrentPage(1)
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-[140px] bg-muted/60 text-xs">
+                        <SelectValue placeholder="Semua Kelas" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="semua">Semua Kelas</SelectItem>
+                        {uniqueClasses.map((cls) => (
+                          <SelectItem key={cls} value={cls}>
+                            {cls}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
+                    <span className="font-semibold text-foreground">
+                      {filteredRecords.length}
+                    </span>{" "}
+                    dari {records.length} perjanjian
+                  </p>
+                </section>
               </CardContent>
             </Card>
 
@@ -661,131 +666,133 @@ export default function DataPerjanjianPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-            {filteredRecords.length === 0 ? (
-              <EmptyState
-                searching={Boolean(search) || filter !== "semua"}
-                onCreate={openCreate}
-              />
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {paginatedRecords.map((record) => (
-                  <PerjanjianRow
-                    key={record.id}
-                    record={record}
-                    onEdit={() => openEdit(record)}
-                    onDelete={() => setDeleteTarget(record)}
-                    onResolve={() => openResolve(record)}
+                {filteredRecords.length === 0 ? (
+                  <EmptyState
+                    searching={Boolean(search) || filter !== "semua"}
+                    onCreate={openCreate}
                   />
-                ))}
-              </ul>
-            )}
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {paginatedRecords.map((record) => (
+                      <PerjanjianRow
+                        key={record.id}
+                        record={record}
+                        onEdit={() => openEdit(record)}
+                        onDelete={() => setDeleteTarget(record)}
+                        onResolve={() => openResolve(record)}
+                      />
+                    ))}
+                  </ul>
+                )}
 
-            {sortedRecords.length > 0 ? (
-              <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-3 md:flex-row">
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  Menampilkan{" "}
-                  <span className="font-medium text-foreground">
-                    {paginationFrom}
-                  </span>
-                  –
-                  <span className="font-medium text-foreground">
-                    {paginationTo}
-                  </span>{" "}
-                  dari{" "}
-                  <span className="font-medium text-foreground">
-                    {sortedRecords.length}
-                  </span>{" "}
-                  entri
-                </p>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      Per halaman
-                    </span>
-                    <Select
-                      value={String(pageSize)}
-                      onValueChange={(v) => {
-                        if (!v) return
-                        setPageSize(
-                          Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]
-                        )
-                        setCurrentPage(1)
-                      }}
-                    >
-                      <SelectTrigger className="h-8 w-[80px]">
-                        <SelectValue placeholder={String(pageSize)} />
-                      </SelectTrigger>
-                      <SelectContent align="end">
-                        {PAGE_SIZE_OPTIONS.map((option) => (
-                          <SelectItem key={option} value={String(option)}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                {sortedRecords.length > 0 ? (
+                  <div className="flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-3 md:flex-row">
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      Menampilkan{" "}
+                      <span className="font-medium text-foreground">
+                        {paginationFrom}
+                      </span>
+                      –
+                      <span className="font-medium text-foreground">
+                        {paginationTo}
+                      </span>{" "}
+                      dari{" "}
+                      <span className="font-medium text-foreground">
+                        {sortedRecords.length}
+                      </span>{" "}
+                      entri
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          Per halaman
+                        </span>
+                        <Select
+                          value={String(pageSize)}
+                          onValueChange={(v) => {
+                            if (!v) return
+                            setPageSize(
+                              Number(v) as (typeof PAGE_SIZE_OPTIONS)[number]
+                            )
+                            setCurrentPage(1)
+                          }}
+                        >
+                          <SelectTrigger className="h-8 w-[80px]">
+                            <SelectValue placeholder={String(pageSize)} />
+                          </SelectTrigger>
+                          <SelectContent align="end">
+                            {PAGE_SIZE_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={String(option)}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
 
-                  {totalPages > 1 ? (
-                    <Pagination className="mx-0 w-auto">
-                      <PaginationContent>
-                        <PaginationItem>
-                          <PaginationPrevious
-                            href="#"
-                            text="Sebelumnya"
-                            className={
-                              safeCurrentPage === 1
-                                ? "pointer-events-none opacity-50"
-                                : undefined
-                            }
-                            onClick={(event) => {
-                              event.preventDefault()
-                              setCurrentPage((page) => Math.max(1, page - 1))
-                            }}
-                          />
-                        </PaginationItem>
-                        {pageRange.map((page, index) =>
-                          page === "..." ? (
-                            <PaginationItem key={`ellipsis-${index}`}>
-                              <PaginationEllipsis />
-                            </PaginationItem>
-                          ) : (
-                            <PaginationItem key={page}>
-                              <PaginationLink
+                      {totalPages > 1 ? (
+                        <Pagination className="mx-0 w-auto">
+                          <PaginationContent>
+                            <PaginationItem>
+                              <PaginationPrevious
                                 href="#"
-                                isActive={page === safeCurrentPage}
+                                text="Sebelumnya"
+                                className={
+                                  safeCurrentPage === 1
+                                    ? "pointer-events-none opacity-50"
+                                    : undefined
+                                }
                                 onClick={(event) => {
                                   event.preventDefault()
-                                  setCurrentPage(page)
+                                  setCurrentPage((page) =>
+                                    Math.max(1, page - 1)
+                                  )
                                 }}
-                              >
-                                {page}
-                              </PaginationLink>
+                              />
                             </PaginationItem>
-                          )
-                        )}
-                        <PaginationItem>
-                          <PaginationNext
-                            href="#"
-                            text="Berikutnya"
-                            className={
-                              safeCurrentPage === totalPages
-                                ? "pointer-events-none opacity-50"
-                                : undefined
-                            }
-                            onClick={(event) => {
-                              event.preventDefault()
-                              setCurrentPage((page) =>
-                                Math.min(totalPages, page + 1)
+                            {pageRange.map((page, index) =>
+                              page === "..." ? (
+                                <PaginationItem key={`ellipsis-${index}`}>
+                                  <PaginationEllipsis />
+                                </PaginationItem>
+                              ) : (
+                                <PaginationItem key={page}>
+                                  <PaginationLink
+                                    href="#"
+                                    isActive={page === safeCurrentPage}
+                                    onClick={(event) => {
+                                      event.preventDefault()
+                                      setCurrentPage(page)
+                                    }}
+                                  >
+                                    {page}
+                                  </PaginationLink>
+                                </PaginationItem>
                               )
-                            }}
-                          />
-                        </PaginationItem>
-                      </PaginationContent>
-                    </Pagination>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
+                            )}
+                            <PaginationItem>
+                              <PaginationNext
+                                href="#"
+                                text="Berikutnya"
+                                className={
+                                  safeCurrentPage === totalPages
+                                    ? "pointer-events-none opacity-50"
+                                    : undefined
+                                }
+                                onClick={(event) => {
+                                  event.preventDefault()
+                                  setCurrentPage((page) =>
+                                    Math.min(totalPages, page + 1)
+                                  )
+                                }}
+                              />
+                            </PaginationItem>
+                          </PaginationContent>
+                        </Pagination>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           </>

@@ -201,7 +201,10 @@ export default function DataSiswaPage() {
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [deletedPageSize, setDeletedPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
-  const [photoViewer, setPhotoViewer] = useState<{ url: string; name: string } | null>(null)
+  const [photoViewer, setPhotoViewer] = useState<{
+    url: string
+    name: string
+  } | null>(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
@@ -1516,28 +1519,43 @@ export default function DataSiswaPage() {
                                     type="button"
                                     onClick={
                                       student.photo
-                                        ? () => setPhotoViewer({ url: student.photo!, name: student.name })
+                                        ? () =>
+                                            setPhotoViewer({
+                                              url: student.photo!,
+                                              name: student.name,
+                                            })
                                         : undefined
                                     }
-                                    aria-label={student.photo ? `Lihat foto ${student.name}` : undefined}
-                                    className={student.photo ? "rounded-full transition active:scale-95 cursor-zoom-in" : "cursor-default"}
+                                    aria-label={
+                                      student.photo
+                                        ? `Lihat foto ${student.name}`
+                                        : undefined
+                                    }
+                                    className={
+                                      student.photo
+                                        ? "cursor-zoom-in rounded-full transition active:scale-95"
+                                        : "cursor-default"
+                                    }
                                   >
-                                  <Avatar size="sm">
-                                    {student.photo ? (
-                                      <AvatarImage src={student.photo} alt={student.name} />
-                                    ) : null}
-                                    <AvatarFallback
-                                      className={cn(
-                                        "text-xs font-medium",
-                                        student.gender === "L"
-                                          ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
-                                          : "bg-pink-500/15 text-pink-700 dark:text-pink-300"
-                                      )}
-                                    >
-                                      {getInitials(student.name)}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                    </button>
+                                    <Avatar size="sm">
+                                      {student.photo ? (
+                                        <AvatarImage
+                                          src={student.photo}
+                                          alt={student.name}
+                                        />
+                                      ) : null}
+                                      <AvatarFallback
+                                        className={cn(
+                                          "text-xs font-medium",
+                                          student.gender === "L"
+                                            ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                                            : "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+                                        )}
+                                      >
+                                        {getInitials(student.name)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  </button>
                                   <div className="min-w-0">
                                     <p className="truncate font-medium">
                                       {student.name}
@@ -2955,8 +2973,16 @@ export default function DataSiswaPage() {
       </Dialog>
 
       {/* Viewer foto profil besar */}
-      <Dialog open={Boolean(photoViewer)} onOpenChange={(open) => { if (!open) setPhotoViewer(null) }}>
-        <DialogContent showCloseButton className="max-w-sm rounded-2xl p-3 sm:p-4">
+      <Dialog
+        open={Boolean(photoViewer)}
+        onOpenChange={(open) => {
+          if (!open) setPhotoViewer(null)
+        }}
+      >
+        <DialogContent
+          showCloseButton
+          className="max-w-sm rounded-2xl p-3 sm:p-4"
+        >
           <DialogHeader className="sr-only">
             <DialogTitle>Foto profil {photoViewer?.name}</DialogTitle>
             <DialogDescription>{photoViewer?.name}</DialogDescription>
@@ -2969,7 +2995,9 @@ export default function DataSiswaPage() {
               className="mx-auto aspect-square w-full max-w-[360px] rounded-xl object-cover"
             />
           ) : null}
-          <p className="pt-2 text-center text-sm font-semibold">{photoViewer?.name}</p>
+          <p className="pt-2 text-center text-sm font-semibold">
+            {photoViewer?.name}
+          </p>
         </DialogContent>
       </Dialog>
     </DashboardShell>

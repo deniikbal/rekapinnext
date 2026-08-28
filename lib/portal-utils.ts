@@ -1,5 +1,10 @@
 // Helper fungsi portal siswa — konstanta, format, geo, date
-import type { StatTone, HistoryTone, StudentHistoryEntry, Attendance } from "@/types/portal"
+import type {
+  StatTone,
+  HistoryTone,
+  StudentHistoryEntry,
+  Attendance,
+} from "@/types/portal"
 
 export const storageKey = "rekapin_student_session"
 
@@ -15,7 +20,10 @@ export const summaryItems = [
   { key: "alfa", label: "Alfa" },
 ] as const
 
-export const summaryTone: Record<(typeof summaryItems)[number]["key"], StatTone> = {
+export const summaryTone: Record<
+  (typeof summaryItems)[number]["key"],
+  StatTone
+> = {
   hadir: "present",
   sakit: "sick",
   izin: "permission",
@@ -70,7 +78,15 @@ export function toneToStat(tone: StatTone | null): StatTone {
 export function getHistoryMeta(entry: StudentHistoryEntry): HistoryTone {
   const status = entry.status.toLowerCase()
   const tone: StatTone | null =
-    status === "hadir" ? "present" : status === "sakit" ? "sick" : status === "izin" ? "permission" : status === "alfa" ? "absent" : null
+    status === "hadir"
+      ? "present"
+      : status === "sakit"
+        ? "sick"
+        : status === "izin"
+          ? "permission"
+          : status === "alfa"
+            ? "absent"
+            : null
   const label = entry.status
   const timeLabel = entry.attendance_time
     ? entry.late_minutes != null && entry.late_minutes > 0
@@ -83,7 +99,7 @@ export function getHistoryMeta(entry: StudentHistoryEntry): HistoryTone {
 export function buildDayCells(
   month: string,
   history: StudentHistoryEntry[],
-  holidays: { date: string; name: string }[] = [],
+  holidays: { date: string; name: string }[] = []
 ) {
   const [year, mon] = month.split("-").map(Number)
   const daysInMonth = new Date(Date.UTC(year, mon, 0)).getUTCDate()
@@ -115,7 +131,15 @@ export function buildDayCells(
     }
     const status = entry.status.toLowerCase()
     const tone: StatTone | null =
-      status === "hadir" ? "present" : status === "sakit" ? "sick" : status === "izin" ? "permission" : status === "alfa" ? "absent" : null
+      status === "hadir"
+        ? "present"
+        : status === "sakit"
+          ? "sick"
+          : status === "izin"
+            ? "permission"
+            : status === "alfa"
+              ? "absent"
+              : null
     return { day, tone, label: entry.status }
   })
 }
@@ -127,14 +151,24 @@ export function splitEntryDate(value: string) {
   const base = new Date(`${raw}T00:00:00+07:00`)
   return {
     day: String(d).padStart(2, "0"),
-    month: new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "Asia/Jakarta" }).format(base).replace(".", ""),
-    weekday: new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "Asia/Jakarta" }).format(base),
+    month: new Intl.DateTimeFormat("id-ID", {
+      month: "short",
+      timeZone: "Asia/Jakarta",
+    })
+      .format(base)
+      .replace(".", ""),
+    weekday: new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      timeZone: "Asia/Jakarta",
+    }).format(base),
     year: y,
     monthNum: m,
   }
 }
 
-export function getTodayAttendanceTime(attendance: Attendance | null): string | null {
+export function getTodayAttendanceTime(
+  attendance: Attendance | null
+): string | null {
   if (!attendance?.attendance_time) return null
   return attendance.attendance_time
 }
@@ -147,13 +181,21 @@ export function formatAttendanceTime(dateStr: string | null): string {
 export function formatMonthLabel(month: string): string {
   const [y, m] = month.split("-").map(Number)
   const d = new Date(y, m - 1, 1)
-  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(d)
+  return new Intl.DateTimeFormat("id-ID", {
+    month: "long",
+    year: "numeric",
+  }).format(d)
 }
 
 export function formatShortDate(dateStr: string): string {
   const [y, m, d] = dateStr.split("-").map(Number)
   const base = new Date(Date.UTC(y, m - 1, d))
-  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }).format(base)
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(base)
 }
 
 export function parseJakartaDate(dateStr: string): Date {
@@ -161,7 +203,11 @@ export function parseJakartaDate(dateStr: string): Date {
   return new Date(Date.UTC(y, m - 1, d, 0, 0, 0))
 }
 
-export function splitClock(date: Date): { hour: string; minute: string; second: string } {
+export function splitClock(date: Date): {
+  hour: string
+  minute: string
+  second: string
+} {
   const h = String(date.getHours()).padStart(2, "0")
   const m = String(date.getMinutes()).padStart(2, "0")
   const s = String(date.getSeconds()).padStart(2, "0")
@@ -169,11 +215,18 @@ export function splitClock(date: Date): { hour: string; minute: string; second: 
 }
 
 export function formatTimeInJakarta(date: Date): string {
-  return date.toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" })
+  return date.toLocaleString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: "Asia/Jakarta",
+  })
 }
 
 export function isMidnightInJakarta(date: Date): boolean {
-  return date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0
+  return (
+    date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0
+  )
 }
 
 export function addHours(date: Date, hours: number): Date {
@@ -195,25 +248,41 @@ export function addMonths(month: string, delta: number): string {
 
 export function getCurrentPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000,
+    })
   })
 }
 
 export function getGeoErrorMessage(error: GeolocationPositionError): string {
   switch (error.code) {
-    case error.PERMISSION_DENIED: return "Akses lokasi ditolak. Izinkan akses lokasi di pengaturan browser."
-    case error.POSITION_UNAVAILABLE: return "Lokasi tidak tersedia. Coba di luar ruangan."
-    case error.TIMEOUT: return "Waktu permintaan lokasi habis. Coba lagi."
-    default: return "Gagal mendapatkan lokasi."
+    case error.PERMISSION_DENIED:
+      return "Akses lokasi ditolak. Izinkan akses lokasi di pengaturan browser."
+    case error.POSITION_UNAVAILABLE:
+      return "Lokasi tidak tersedia. Coba di luar ruangan."
+    case error.TIMEOUT:
+      return "Waktu permintaan lokasi habis. Coba lagi."
+    default:
+      return "Gagal mendapatkan lokasi."
   }
 }
 
-export function calcDistanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
+export function calcDistanceMeters(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
   const R = 6371000
   const dLat = ((lat2 - lat1) * Math.PI) / 180
   const dLng = ((lng2 - lng1) * Math.PI) / 180
   const a =
-    Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) ** 2
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 

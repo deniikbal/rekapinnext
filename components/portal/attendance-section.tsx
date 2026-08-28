@@ -18,8 +18,14 @@ import {
 
 import { cn } from "@/lib/utils"
 import { SCHOOL_INFO, formatShortDate, splitClock } from "@/lib/portal-utils"
-import type { StudentPortal, LocationState, StatTone, HistoryTone, StudentHistoryEntry, HistoryFilter } from "@/types/portal"
-
+import type {
+  StudentPortal,
+  LocationState,
+  StatTone,
+  HistoryTone,
+  StudentHistoryEntry,
+  HistoryFilter,
+} from "@/types/portal"
 
 export function AbsenHeader() {
   return (
@@ -203,9 +209,7 @@ export function AbsenMainCard({
               className="a-btn flex w-full items-center justify-center gap-2 transition-transform active:scale-[0.99]"
             >
               <LocateFixedIcon className="size-4" />
-              {locationState === "outside"
-                ? "Cek Lokasi"
-                : "Cek Lokasi"}
+              {locationState === "outside" ? "Cek Lokasi" : "Cek Lokasi"}
             </button>
           )}
         </div>
@@ -214,7 +218,13 @@ export function AbsenMainCard({
   )
 }
 
-export function HolidayHero({ portal, now }: { portal: StudentPortal; now: Date }) {
+export function HolidayHero({
+  portal,
+  now,
+}: {
+  portal: StudentPortal
+  now: Date
+}) {
   const { hour, minute, second } = useMemo(() => splitClock(now), [now])
   const isWeekend = Boolean(portal.holiday?.isWeekend)
   const holidayName =
@@ -486,7 +496,11 @@ export function SelfieCameraModal({
       setStarting(true)
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: { ideal: 1080 }, height: { ideal: 1440 } },
+          video: {
+            facingMode: "user",
+            width: { ideal: 1080 },
+            height: { ideal: 1440 },
+          },
           audio: false,
         })
         if (cancelled) {
@@ -507,7 +521,9 @@ export function SelfieCameraModal({
           })
         }
       } catch {
-        setCamError("Tidak bisa membuka kamera. Izinkan akses kamera di browser Anda.")
+        setCamError(
+          "Tidak bisa membuka kamera. Izinkan akses kamera di browser Anda."
+        )
       } finally {
         setStarting(false)
       }
@@ -526,10 +542,18 @@ export function SelfieCameraModal({
     try {
       const track = streamRef.current?.getVideoTracks()[0]
       if (track && "ImageCapture" in window) {
-        const ic = new (window as unknown as { ImageCapture: new (t: MediaStreamTrack) => { takePhoto?: () => Promise<Blob> } }).ImageCapture(track)
+        const ic = new (
+          window as unknown as {
+            ImageCapture: new (t: MediaStreamTrack) => {
+              takePhoto?: () => Promise<Blob>
+            }
+          }
+        ).ImageCapture(track)
         void ic.takePhoto?.().catch(() => {})
       }
-    } catch { /* fallback ke grabFrame di bawah */ }
+    } catch {
+      /* fallback ke grabFrame di bawah */
+    }
     const canvas = document.createElement("canvas")
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
@@ -557,8 +581,6 @@ export function SelfieCameraModal({
       0.92
     )
   }
-
-
 
   if (!open) return null
 
@@ -621,7 +643,8 @@ export function SelfieCameraModal({
         {!camError ? (
           <>
             <p className="mb-4 text-center text-[11.5px] font-medium text-white/70">
-              Posisikan wajah di dalam garis, lalu ketuk tombol kamera — foto langsung dikirim
+              Posisikan wajah di dalam garis, lalu ketuk tombol kamera — foto
+              langsung dikirim
             </p>
             <div className="flex items-center justify-center">
               <button

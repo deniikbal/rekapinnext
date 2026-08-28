@@ -13,11 +13,7 @@ import {
   ZoomInIcon,
 } from "lucide-react"
 
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { cn } from "@/lib/utils"
 import type {
   HistoryFilter,
@@ -361,12 +357,12 @@ export function HistoryCard({
         {/* Tanggal */}
         <div
           className={cn(
-            "flex size-11 shrink-0 flex-col items-center justify-center rounded-[10px] font-black tabular-nums leading-none",
-            dateBoxClass,
+            "flex size-11 shrink-0 flex-col items-center justify-center rounded-[10px] leading-none font-black tabular-nums",
+            dateBoxClass
           )}
         >
           <span className="text-[15px]">{day}</span>
-          <span className="mt-0.5 text-[8.5px] font-semibold uppercase tracking-wider opacity-80">
+          <span className="mt-0.5 text-[8.5px] font-semibold tracking-wider uppercase opacity-80">
             {month}
           </span>
         </div>
@@ -387,12 +383,12 @@ export function HistoryCard({
         {/* Status chip */}
         <span
           className={cn(
-            "shrink-0 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wider",
+            "shrink-0 rounded-md px-2 py-1 text-[10px] font-bold tracking-wider uppercase",
             statTextClass[stat],
             stat === "present" && "bg-attendance-present/10",
             stat === "sick" && "bg-attendance-sick/10",
             stat === "permission" && "bg-attendance-permission/10",
-            stat === "absent" && "bg-destructive/10",
+            stat === "absent" && "bg-destructive/10"
           )}
         >
           {meta.label}
@@ -406,7 +402,7 @@ export function HistoryCard({
             aria-label="Lihat foto presensi"
             className={cn(
               "size-12 shrink-0 overflow-hidden rounded-[10px] border bg-secondary transition active:scale-95",
-              photoBorderClass,
+              photoBorderClass
             )}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -421,7 +417,7 @@ export function HistoryCard({
           <div
             className={cn(
               "flex size-12 shrink-0 items-center justify-center rounded-[10px] border bg-muted text-muted-foreground",
-              photoBorderClass,
+              photoBorderClass
             )}
             aria-label="Tanpa foto presensi"
           >
@@ -434,10 +430,16 @@ export function HistoryCard({
 }
 
 /* Viewer foto layar penuh (dipakai HistoryCard) */
-export function PhotoViewer({ url, onClose }: { url: string; onClose: () => void }) {
+export function PhotoViewer({
+  url,
+  onClose,
+}: {
+  url: string
+  onClose: () => void
+}) {
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 px-6 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+24px)]"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/95 px-6 pt-[calc(env(safe-area-inset-top)+24px)] pb-[calc(env(safe-area-inset-bottom)+24px)]"
       onClick={onClose}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -453,7 +455,13 @@ export function PhotoViewer({ url, onClose }: { url: string; onClose: () => void
   )
 }
 
-export function StatusLegend({ label, tone }: { label: string; tone: StatTone }) {
+export function StatusLegend({
+  label,
+  tone,
+}: {
+  label: string
+  tone: StatTone
+}) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
       <span
@@ -538,7 +546,7 @@ function CalendarMap({
   filter: HistoryFilter
   onPick: (f: HistoryFilter) => void
   selectedMonth: string
-  today: string  // YYYY-MM-DD dari portal.today (WIB, dari API)
+  today: string // YYYY-MM-DD dari portal.today (WIB, dari API)
 }) {
   // Hitung offset: hari ke-1 bulan ini jatuh pada kolom ke berapa (Senin=0)
   const [y, m] = selectedMonth.split("-").map(Number)
@@ -546,16 +554,18 @@ function CalendarMap({
   const colOffset = (firstWeekday + 6) % 7 // ISO: Senin=0
 
   // Today day-of-month kalau bulan yang dipilih = bulan today
-  const todayDay = today.startsWith(selectedMonth) ? Number(today.slice(8, 10)) : null
+  const todayDay = today.startsWith(selectedMonth)
+    ? Number(today.slice(8, 10))
+    : null
 
   const dayHeaders = ["S", "S", "R", "K", "J", "S", "M"]
 
-  const cells: (typeof dayCells[number] | null)[] = [
+  const cells: ((typeof dayCells)[number] | null)[] = [
     ...Array.from({ length: colOffset }, () => null),
     ...dayCells,
   ]
 
-  const weeks: (typeof cells[number])[][] = []
+  const weeks: (typeof cells)[number][][] = []
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
 
   function toneToFilter(t: StatTone | null): HistoryFilter {
@@ -582,7 +592,7 @@ function CalendarMap({
         {dayHeaders.map((d, i) => (
           <div
             key={i}
-            className="text-center text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground"
+            className="text-center text-[9.5px] font-bold tracking-wider text-muted-foreground uppercase"
           >
             {d}
           </div>
@@ -607,7 +617,7 @@ function CalendarMap({
                   title={`${cell.day} — ${cell.label}`}
                   data-active={holiday ? "true" : "false"}
                   className={cn(
-                    "relative aspect-square overflow-hidden rounded-md text-[10px] font-bold leading-none transition active:scale-95",
+                    "relative aspect-square overflow-hidden rounded-md text-[10px] leading-none font-bold transition active:scale-95",
                     // Hari ini: ring primary + border solid, override status border.
                     isToday
                       ? "border-2 border-primary shadow-sm shadow-primary/40"
@@ -618,9 +628,11 @@ function CalendarMap({
                         ? "border-border bg-muted/40 text-muted-foreground/60"
                         : cn(
                             "border-transparent",
-                            statBarClass[cell.tone as Exclude<StatTone, "holiday">],
-                            "text-white",
-                          ),
+                            statBarClass[
+                              cell.tone as Exclude<StatTone, "holiday">
+                            ],
+                            "text-white"
+                          )
                   )}
                 >
                   <span className="absolute top-0.5 left-0.5 text-[9px] tabular-nums">
@@ -629,11 +641,11 @@ function CalendarMap({
                   {isToday ? (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0.5 right-0.5 size-1.5 rounded-full bg-primary ring-2 ring-card"
+                      className="absolute right-0.5 bottom-0.5 size-1.5 rounded-full bg-primary ring-2 ring-card"
                     />
                   ) : null}
                   {holiday && !isToday ? (
-                    <CalendarDaysIcon className="absolute bottom-0.5 right-0.5 size-3" />
+                    <CalendarDaysIcon className="absolute right-0.5 bottom-0.5 size-3" />
                   ) : null}
                 </button>
               )
@@ -678,7 +690,8 @@ function StreakStrip({
   let current = 0
   for (let i = dayCells.length - 1; i >= 0; i--) {
     if (dayCells[i].tone === "present") current++
-    else if (dayCells[i].tone === null) continue // hari tanpa catatan tidak memutus
+    else if (dayCells[i].tone === null)
+      continue // hari tanpa catatan tidak memutus
     else break
   }
 
@@ -696,7 +709,8 @@ function StreakStrip({
     }
   }
 
-  const totalCatatan = summary.hadir + summary.sakit + summary.izin + summary.alfa
+  const totalCatatan =
+    summary.hadir + summary.sakit + summary.izin + summary.alfa
   const pct = (n: number) =>
     totalCatatan > 0 ? Math.round((n / totalCatatan) * 100) : 0
 
@@ -704,7 +718,7 @@ function StreakStrip({
     <div className="border-t border-border/70 px-5 pt-3.5 pb-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-attendance-permission/25 bg-attendance-permission/8 px-3 py-2.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-attendance-permission">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-attendance-permission uppercase">
             <FlameIcon className="size-3" />
             Streak saat ini
           </div>
@@ -716,7 +730,7 @@ function StreakStrip({
           </p>
         </div>
         <div className="rounded-xl border border-primary/25 bg-primary/8 px-3 py-2.5">
-          <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+          <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-primary uppercase">
             <TrophyIcon className="size-3" />
             Streak terbaik
           </div>

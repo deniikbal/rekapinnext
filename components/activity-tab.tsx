@@ -79,10 +79,14 @@ function activityWindowStatus(
   activityDate: string,
   startTime: string | null,
   endTime: string | null,
-  nowHHMM: string,
-): { state: "open" | "upcoming" | "closed"; start: string; end: string } | null {
+  nowHHMM: string
+): {
+  state: "open" | "upcoming" | "closed"
+  start: string
+  end: string
+} | null {
   if (!isHariIni(activityDate)) return null
-  if (!startTime && !endTime) return null  // full-day
+  if (!startTime && !endTime) return null // full-day
   const start = startTime ?? "00:00"
   const end = endTime ?? "23:59"
   if (nowHHMM < start) return { state: "upcoming", start, end }
@@ -116,7 +120,7 @@ function calcDistanceMeters(
   lat1: number,
   lon1: number,
   lat2: number,
-  lon2: number,
+  lon2: number
 ): number {
   const earthRadius = 6371e3
   const phi1 = (lat1 * Math.PI) / 180
@@ -156,7 +160,7 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
     try {
       const res = await fetch(
         `/api/student-activity-activities?student_id=${studentId}`,
-        { cache: "no-store" },
+        { cache: "no-store" }
       )
       if (!res.ok) return
       const data = await res.json()
@@ -196,7 +200,7 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
           lat,
           lng,
           Number(settings.latitude),
-          Number(settings.longitude),
+          Number(settings.longitude)
         )
         setGpsDistance(Math.round(dist))
         if (
@@ -205,7 +209,9 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
           dist > Number(settings.radius)
         ) {
           setGpsState("outside")
-          setGpsError(`Lokasi Anda di luar radius sekolah (${Math.round(dist)} m)`)
+          setGpsError(
+            `Lokasi Anda di luar radius sekolah (${Math.round(dist)} m)`
+          )
           return
         }
       }
@@ -275,7 +281,7 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
         stopCamera()
       },
       "image/jpeg",
-      0.8,
+      0.8
     )
   }
 
@@ -319,13 +325,16 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
   const attended = activities.filter((a) => a.already_attended)
   const unattended = activities.filter((a) => !a.already_attended)
   const todayActivities = unattended.filter((a) => isHariIni(a.activity_date))
-  const upcomingActivities = unattended.filter((a) => isMasaDepan(a.activity_date))
+  const upcomingActivities = unattended.filter((a) =>
+    isMasaDepan(a.activity_date)
+  )
   const pastUnattended = unattended.filter((a) => isMasaLalu(a.activity_date))
 
   const totalKegiatan = activities.length
   const totalHadir = attended.length
   const totalBelum = unattended.length
-  const persentase = totalKegiatan > 0 ? Math.round((totalHadir / totalKegiatan) * 100) : 0
+  const persentase =
+    totalKegiatan > 0 ? Math.round((totalHadir / totalKegiatan) * 100) : 0
   const todayCount = todayActivities.length
 
   return (
@@ -359,7 +368,9 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
             <CalendarCheckIcon className="size-5" />
           </div>
           <div>
-            <p className="text-sm font-bold text-foreground">Belum ada kegiatan</p>
+            <p className="text-sm font-bold text-foreground">
+              Belum ada kegiatan
+            </p>
             <p className="mx-auto mt-1 max-w-60 text-xs leading-relaxed font-medium text-muted-foreground">
               Kegiatan untuk kelas Anda akan muncul di sini.
             </p>
@@ -483,7 +494,9 @@ export function ActivityTab({ studentId, onBack }: ActivityTabProps) {
               <XCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
               <div>
                 <p className="text-xs font-bold text-destructive">
-                  {gpsState === "outside" ? "Lokasi di luar radius" : "GPS tidak dapat dibaca"}
+                  {gpsState === "outside"
+                    ? "Lokasi di luar radius"
+                    : "GPS tidak dapat dibaca"}
                 </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed font-medium text-destructive/80">
                   {gpsError}
@@ -573,7 +586,7 @@ function ActivityHero({
       <div className="flex items-start justify-between gap-3">
         <p className="a-lbl">Kehadiran Kegiatan</p>
         {todayCount > 0 ? (
-          <span className="flex items-center gap-1 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
+          <span className="flex items-center gap-1 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-primary-foreground uppercase">
             <SparklesIcon className="size-2.5" />
             {todayCount} hari ini
           </span>
@@ -584,10 +597,20 @@ function ActivityHero({
         {/* Ring */}
         <div className="relative size-[120px] shrink-0">
           <svg viewBox="0 0 90 90" className="size-full -rotate-90">
-            <circle cx="45" cy="45" r="36" fill="none" strokeWidth="10" className="stroke-muted" />
             <circle
-              cx="45" cy="45" r="36"
-              fill="none" strokeWidth="10"
+              cx="45"
+              cy="45"
+              r="36"
+              fill="none"
+              strokeWidth="10"
+              className="stroke-muted"
+            />
+            <circle
+              cx="45"
+              cy="45"
+              r="36"
+              fill="none"
+              strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={`${(persentase / 100) * 226.2} 226.2`}
               className={cn("transition-all", ringClass)}
@@ -597,7 +620,7 @@ function ActivityHero({
             <span className="text-[26px] leading-none font-black tracking-tight text-foreground tabular-nums">
               {persentase}%
             </span>
-            <span className="mt-1 text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="mt-1 text-[9px] font-semibold tracking-wider text-muted-foreground uppercase">
               hadir
             </span>
           </div>
@@ -608,7 +631,7 @@ function ActivityHero({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-attendance-present" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Hadir
               </span>
             </div>
@@ -619,7 +642,7 @@ function ActivityHero({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="size-1.5 rounded-full bg-attendance-permission" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Belum
               </span>
             </div>
@@ -627,9 +650,9 @@ function ActivityHero({
               {belum}
             </p>
           </div>
-          <div className="min-w-0 col-span-2 border-t border-border/70 pt-2.5">
+          <div className="col-span-2 min-w-0 border-t border-border/70 pt-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 Total kegiatan
               </span>
               <span className="text-[12px] font-bold text-foreground tabular-nums">
@@ -644,10 +667,16 @@ function ActivityHero({
       <div className="mt-4 border-t border-border/70 pt-3">
         <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full">
           {hadirW > 0 ? (
-            <div className="h-full bg-attendance-present first:rounded-l-full" style={{ width: `${hadirW}%` }} />
+            <div
+              className="h-full bg-attendance-present first:rounded-l-full"
+              style={{ width: `${hadirW}%` }}
+            />
           ) : null}
           {belumW > 0 ? (
-            <div className="h-full bg-attendance-permission last:rounded-r-full" style={{ width: `${belumW}%` }} />
+            <div
+              className="h-full bg-attendance-permission last:rounded-r-full"
+              style={{ width: `${belumW}%` }}
+            />
           ) : null}
         </div>
         <p className="mt-2 text-[11px] font-medium text-muted-foreground">
@@ -676,7 +705,11 @@ function ActivityRow({
   checking?: boolean
   onCheckIn?: () => void
   checked?: boolean
-  windowStatus?: { state: "open" | "upcoming" | "closed"; start: string; end: string } | null
+  windowStatus?: {
+    state: "open" | "upcoming" | "closed"
+    start: string
+    end: string
+  } | null
 }) {
   const dotClass =
     tone === "done"
@@ -690,7 +723,8 @@ function ActivityRow({
   // Tombol disabled kalau ada window dan belum/sudah lewat.
   // "upcoming" = belum mulai (info: mulai jam X)
   // "closed" = sudah lewat (info: berakhir jam Y)
-  const isWindowBlocked = !checked && windowStatus != null && windowStatus.state !== "open"
+  const isWindowBlocked =
+    !checked && windowStatus != null && windowStatus.state !== "open"
   const windowInfo =
     windowStatus && windowStatus.state === "upcoming"
       ? `Mulai pukul ${windowStatus.start}`
@@ -705,7 +739,7 @@ function ActivityRow({
 
       {/* Tanggal mini */}
       <div className="hidden flex-col items-center leading-none sm:flex">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground tabular-nums">
+        <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase tabular-nums">
           {/* ex: 25 AGU */}
           {dateShort.split(" ")[0]}
         </span>
@@ -716,15 +750,19 @@ function ActivityRow({
 
       {/* Name + date */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12.5px] font-bold text-foreground">{name}</p>
+        <p className="truncate text-[12.5px] font-bold text-foreground">
+          {name}
+        </p>
         <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">
           {dateLabel}
         </p>
         {windowInfo ? (
           <p
             className={cn(
-              "mt-0.5 truncate text-[10.5px] font-bold uppercase tracking-wider",
-              windowStatus?.state === "closed" ? "text-destructive" : "text-attendance-permission"
+              "mt-0.5 truncate text-[10.5px] font-bold tracking-wider uppercase",
+              windowStatus?.state === "closed"
+                ? "text-destructive"
+                : "text-attendance-permission"
             )}
           >
             {windowInfo}
@@ -734,7 +772,7 @@ function ActivityRow({
 
       {/* Action */}
       {checked ? (
-        <span className="flex items-center gap-1 rounded-md bg-attendance-present/10 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wider text-attendance-present">
+        <span className="flex items-center gap-1 rounded-md bg-attendance-present/10 px-2 py-1 text-[10.5px] font-bold tracking-wider text-attendance-present uppercase">
           <CheckCircle2Icon className="size-3" />
           Hadir
         </span>
@@ -744,7 +782,7 @@ function ActivityRow({
           disabled={Boolean(checking) || isWindowBlocked}
           onClick={onCheckIn}
           className={cn(
-            "flex h-8 items-center gap-1 rounded-md px-2.5 text-[10.5px] font-bold uppercase tracking-wider transition active:scale-[0.97] disabled:opacity-50",
+            "flex h-8 items-center gap-1 rounded-md px-2.5 text-[10.5px] font-bold tracking-wider uppercase transition active:scale-[0.97] disabled:opacity-50",
             isWindowBlocked
               ? "bg-muted text-muted-foreground"
               : "bg-primary text-primary-foreground"
@@ -816,7 +854,11 @@ function CameraModal({
             />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={photoPreview} alt="Preview" className="h-64 w-full object-cover" />
+            <img
+              src={photoPreview}
+              alt="Preview"
+              className="h-64 w-full object-cover"
+            />
           )}
           <canvas ref={canvasRef} className="hidden" />
         </div>

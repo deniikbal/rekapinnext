@@ -2,10 +2,32 @@
 
 // ─── Rekap tab portal guru ──────
 import { useEffect, useMemo, useState } from "react"
-import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, CalendarDaysIcon, CalendarCheckIcon, ChevronLeftIcon, ClockIcon, HistoryIcon, Loader2Icon, SearchIcon, SparklesIcon, UsersIcon, XCircleIcon } from "lucide-react"
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowUpIcon,
+  CalendarDaysIcon,
+  CalendarCheckIcon,
+  ChevronLeftIcon,
+  ClockIcon,
+  HistoryIcon,
+  Loader2Icon,
+  SearchIcon,
+  SparklesIcon,
+  UsersIcon,
+  XCircleIcon,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { TeacherSession } from "@/components/guru/shared"
-import { statusConfig, statusBarColor, barWidth, isPerfect, hasRemark, formatShortDate, getJakartaDate } from "@/components/guru/shared"
+import {
+  statusConfig,
+  statusBarColor,
+  barWidth,
+  isPerfect,
+  hasRemark,
+  formatShortDate,
+  getJakartaDate,
+} from "@/components/guru/shared"
 
 export function TeacherRekapTab({ session }: { session: TeacherSession }) {
   const today = getJakartaDate()
@@ -184,7 +206,9 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
             <HistoryIcon className="size-6" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-primary/70">Rekap Absensi</p>
+            <p className="text-[12px] font-medium text-primary/70">
+              Rekap Absensi
+            </p>
             <h1 className="truncate text-[19px] leading-tight font-bold tracking-tight text-foreground">
               {session.classroom_name || "Kelas"}
             </h1>
@@ -234,7 +258,14 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
           {/* Donut ring */}
           <div className="relative flex size-[74px] shrink-0 items-center justify-center">
             <svg viewBox="0 0 40 40" className="size-full -rotate-90">
-              <circle cx="20" cy="20" r="16.5" fill="none" strokeWidth="4" className="stroke-border/70" />
+              <circle
+                cx="20"
+                cy="20"
+                r="16.5"
+                fill="none"
+                strokeWidth="4"
+                className="stroke-border/70"
+              />
               <circle
                 cx="20"
                 cy="20"
@@ -244,7 +275,11 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
                 strokeLinecap="round"
                 strokeDasharray={`${(attendanceRate / 100) * 103.7} 103.7`}
                 className={
-                  attendanceRate >= 75 ? "stroke-attendance-present" : attendanceRate >= 50 ? "stroke-primary" : "stroke-destructive"
+                  attendanceRate >= 75
+                    ? "stroke-attendance-present"
+                    : attendanceRate >= 50
+                      ? "stroke-primary"
+                      : "stroke-destructive"
                 }
                 style={{ transition: "stroke-dasharray 0.5s ease" }}
               />
@@ -253,7 +288,7 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
               <span className="text-[17px] leading-none font-black tracking-tight text-foreground tabular-nums">
                 {attendanceRate}%
               </span>
-              <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="mt-0.5 text-[8px] font-semibold tracking-wider text-muted-foreground uppercase">
                 hadir
               </span>
             </div>
@@ -292,11 +327,24 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
             {(["hadir", "sakit", "izin", "alfa"] as const).map((k) => {
               const cfg = statusConfig[k]
               return (
-                <div key={k} className="rounded-lg border border-border/60 bg-secondary/50 px-2 py-1.5">
-                  <p className={cn("text-[15px] leading-none font-black tabular-nums", cfg.text)}>
+                <div
+                  key={k}
+                  className="rounded-lg border border-border/60 bg-secondary/50 px-2 py-1.5"
+                >
+                  <p
+                    className={cn(
+                      "text-[15px] leading-none font-black tabular-nums",
+                      cfg.text
+                    )}
+                  >
                     {totals[k]}
                   </p>
-                  <p className={cn("mt-1 text-[9px] font-semibold uppercase", cfg.text)}>
+                  <p
+                    className={cn(
+                      "mt-1 text-[9px] font-semibold uppercase",
+                      cfg.text
+                    )}
+                  >
                     {cfg.label}
                   </p>
                 </div>
@@ -371,13 +419,32 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
       {/* Filter status — segmented control */}
       <section>
         <p className="a-lbl">Filter Siswa</p>
-        <div className="a-seg grid-cols-4 mt-2" role="group" aria-label="Filter status siswa">
+        <div
+          className="a-seg mt-2 grid-cols-4"
+          role="group"
+          aria-label="Filter status siswa"
+        >
           {(
             [
               { key: "all", label: "Semua", value: data.length, dot: null },
-              { key: "perfect", label: "Sempurna", value: counts.perfect, dot: "bg-attendance-present" },
-              { key: "izin", label: "Izin/Skt", value: counts.izin, dot: "bg-primary" },
-              { key: "alfa", label: "Alfa", value: counts.alfa, dot: "bg-destructive" },
+              {
+                key: "perfect",
+                label: "Sempurna",
+                value: counts.perfect,
+                dot: "bg-attendance-present",
+              },
+              {
+                key: "izin",
+                label: "Izin/Skt",
+                value: counts.izin,
+                dot: "bg-primary",
+              },
+              {
+                key: "alfa",
+                label: "Alfa",
+                value: counts.alfa,
+                dot: "bg-destructive",
+              },
             ] as const
           ).map((c) => (
             <button
@@ -389,7 +456,9 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
               className="a-seg-btn"
             >
               <span className="flex items-center justify-center gap-1">
-                {c.dot ? <i className={cn("size-1.5 rounded-full", c.dot)} /> : null}
+                {c.dot ? (
+                  <i className={cn("size-1.5 rounded-full", c.dot)} />
+                ) : null}
                 {c.label}
               </span>
               <span>{c.value}</span>
@@ -432,7 +501,7 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
                   className={cn(
                     "a-chip flex h-8 shrink-0 items-center justify-center gap-1 !rounded-lg transition-colors",
                     isActive &&
-                      "!bg-primary !text-primary-foreground !border-transparent shadow-sm"
+                      "!border-transparent !bg-primary !text-primary-foreground shadow-sm"
                   )}
                 >
                   {Icon ? <Icon className="size-3" /> : null}
@@ -488,7 +557,6 @@ export function TeacherRekapTab({ session }: { session: TeacherSession }) {
             return (
               <li key={s.id} className="py-2.5">
                 <div className="flex items-center gap-2.5">
-
                   <div
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",

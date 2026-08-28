@@ -95,7 +95,12 @@ export type StatTone = "present" | "sick" | "permission" | "absent" | "holiday"
 
 export type HistoryFilter = "semua" | "hadir" | "sakit" | "izin" | "alfa"
 
-export type PointEntry = { id: number; name: string; points: number; date: string }
+export type PointEntry = {
+  id: number
+  name: string
+  points: number
+  date: string
+}
 export type PointsDetail = { violations: PointEntry[]; rewards: PointEntry[] }
 export type PointFilter = "semua" | "pelanggaran" | "reward"
 
@@ -109,6 +114,16 @@ export type Classmate = {
 }
 
 export type CaptainStatus = "hadir" | "sakit" | "izin" | "alfa" | "belum"
-export type CaptainFilter = "all" | "hadir" | "sakit" | "izin" | "alfa" | "belum"
+export type CaptainFilter =
+  | "all"
+  | "hadir"
+  | "sakit"
+  | "izin"
+  | "alfa"
+  | "belum"
 
-export type HistoryTone = { label: string; tone: StatTone | null; timeLabel: string }
+export type HistoryTone = {
+  label: string
+  tone: StatTone | null
+  timeLabel: string
+}

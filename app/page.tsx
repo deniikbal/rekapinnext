@@ -6,15 +6,39 @@ import { toast } from "sonner"
 import { CheckCircle2Icon } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import type { BannerProps, LocationState, StudentHistoryResponse, StudentPortal, StudentTab } from "@/types/portal"
-import { addMonths, calcDistanceMeters, getCurrentPosition, getGeoErrorMessage, getTodayDateInJakarta, storageKey } from "@/lib/portal-utils"
+import type {
+  BannerProps,
+  LocationState,
+  StudentHistoryResponse,
+  StudentPortal,
+  StudentTab,
+} from "@/types/portal"
+import {
+  addMonths,
+  calcDistanceMeters,
+  getCurrentPosition,
+  getGeoErrorMessage,
+  getTodayDateInJakarta,
+  storageKey,
+} from "@/lib/portal-utils"
 
 import { LoginView } from "@/components/portal/login-view"
 import { HomeTab } from "@/components/portal/home-tab"
-import { AbsenMainCard, AbsenHeader, HolidayHero, SelfieCameraModal } from "@/components/portal/attendance-section"
+import {
+  AbsenMainCard,
+  AbsenHeader,
+  HolidayHero,
+  SelfieCameraModal,
+} from "@/components/portal/attendance-section"
 import { StudentHistoryTab } from "@/components/portal/history-tab"
 import { PointsDetailTab } from "@/components/portal/points-tab"
 import { StudentProfileTab } from "@/components/portal/profile-tab"
@@ -22,20 +46,41 @@ import { CaptainTab } from "@/components/portal/captain-tab"
 import { StudentBottomNav } from "@/components/portal/shared"
 import { AnimatedTab } from "@/components/portal/animated-tab"
 
-const PiketMobile = dynamic(() => import("@/components/piket-mobile").then((m) => m.PiketMobile), {
-  ssr: false,
-  loading: () => <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">Memuat modul piket...</div>,
-})
+const PiketMobile = dynamic(
+  () => import("@/components/piket-mobile").then((m) => m.PiketMobile),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">
+        Memuat modul piket...
+      </div>
+    ),
+  }
+)
 
-const SekretarisTab = dynamic(() => import("@/components/sekretaris-tab").then((m) => m.SekretarisTab), {
-  ssr: false,
-  loading: () => <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">Memuat...</div>,
-})
+const SekretarisTab = dynamic(
+  () => import("@/components/sekretaris-tab").then((m) => m.SekretarisTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">
+        Memuat...
+      </div>
+    ),
+  }
+)
 
-const ActivityTab = dynamic(() => import("@/components/activity-tab").then((m) => m.ActivityTab), {
-  ssr: false,
-  loading: () => <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">Memuat kegiatan...</div>,
-})
+const ActivityTab = dynamic(
+  () => import("@/components/activity-tab").then((m) => m.ActivityTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">
+        Memuat kegiatan...
+      </div>
+    ),
+  }
+)
 
 const studentTabs: { key: StudentTab; label: string; icon: string }[] = [
   { key: "home", label: "Beranda", icon: "🏠" },
@@ -58,7 +103,8 @@ export default function Home() {
     locationStateRef.current = locationState
   }, [locationState])
   const [locationDistance, setLocationDistance] = useState<number | null>(null)
-  const [verifiedPosition, setVerifiedPosition] = useState<GeolocationCoordinates | null>(null)
+  const [verifiedPosition, setVerifiedPosition] =
+    useState<GeolocationCoordinates | null>(null)
   const [cameraOpen, setCameraOpen] = useState(false)
 
   // Restore session: dari localStorage, lalu segarkan data dari server (silent)
@@ -69,7 +115,9 @@ export default function Home() {
       const parsed = JSON.parse(saved) as StudentPortal
       setPortal(parsed)
       void login(parsed.student.nis, { silent: true })
-    } catch { /* skip */ }
+    } catch {
+      /* skip */
+    }
   }, [])
 
   // Auto-check lokasi setiap beranda dibuka/di-refresh (selama belum absen & bukan libur)
@@ -158,7 +206,12 @@ export default function Home() {
         setLocationDistance(null)
         return true
       }
-      const distance = calcDistanceMeters(latitude, longitude, Number(settings.latitude), Number(settings.longitude))
+      const distance = calcDistanceMeters(
+        latitude,
+        longitude,
+        Number(settings.latitude),
+        Number(settings.longitude)
+      )
       setLocationDistance(Math.round(distance))
       const withinRadius =
         !settings.is_gps_active ||
@@ -169,7 +222,11 @@ export default function Home() {
     } catch (err) {
       setVerifiedPosition(null)
       setLocationState("error")
-      setError(err instanceof GeolocationPositionError ? getGeoErrorMessage(err) : "Gagal mendapatkan lokasi.")
+      setError(
+        err instanceof GeolocationPositionError
+          ? getGeoErrorMessage(err)
+          : "Gagal mendapatkan lokasi."
+      )
       return false
     }
   }
@@ -178,7 +235,9 @@ export default function Home() {
     if (!portal) return
     // Wajib cek lokasi dulu
     if (locationState !== "inside" || !verifiedPosition) {
-      setError("Cek lokasi dulu. Jika Anda berada dalam area sekolah, tombol Absen akan aktif.")
+      setError(
+        "Cek lokasi dulu. Jika Anda berada dalam area sekolah, tombol Absen akan aktif."
+      )
       return
     }
     setCameraOpen(true)
@@ -199,7 +258,10 @@ export default function Home() {
       form.append("latitude", String(verifiedPosition.latitude))
       form.append("longitude", String(verifiedPosition.longitude))
       if (photoBlob) form.append("photo", photoBlob, "selfie.jpg")
-      const res = await fetch("/api/student-attendance", { method: "POST", body: form })
+      const res = await fetch("/api/student-attendance", {
+        method: "POST",
+        body: form,
+      })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal menyimpan absensi")
       await login(portal.student.nis, { silent: true })
@@ -210,7 +272,11 @@ export default function Home() {
         { description: new Date().toLocaleTimeString("id-ID") + " WIB" }
       )
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Gagal mengambil lokasi atau menyimpan absensi")
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Gagal mengambil lokasi atau menyimpan absensi"
+      )
     } finally {
       setIsCheckingIn(false)
     }
@@ -224,30 +290,47 @@ export default function Home() {
         error={error}
         message={message}
         onNisChange={setNis}
-        onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); login(nis) }}
+        onSubmit={(e: FormEvent<HTMLFormElement>) => {
+          e.preventDefault()
+          login(nis)
+        }}
       />
     )
   }
 
-  return <AttendanceView
-    portal={portal}
-    isCheckingIn={isCheckingIn}
-    onCheckIn={handleCheckIn}
-    onCheckLocation={handleCheckLocation}
-    onUpdateStudent={(patch2) =>
-      setPortal((prev) => (prev ? { ...prev, ...patch2, student: { ...prev.student, ...patch2.student } } : prev))
-    }
-    locationState={locationState}
-    locationDistance={locationDistance}
-    onLogout={handleLogout}
-    onPhoneChange={(phone) => {
-      if (portal) setPortal({ ...portal, student: { ...portal.student, phone } })
-    }}
-    banner={{ message, onDismiss: () => setMessage("") }}
-    onPhotoConfirm={handlePhotoConfirm}
-    cameraOpen={cameraOpen}
-    onCameraCancel={() => { setCameraOpen(false); setVerifiedPosition(null) }}
-  />
+  return (
+    <AttendanceView
+      portal={portal}
+      isCheckingIn={isCheckingIn}
+      onCheckIn={handleCheckIn}
+      onCheckLocation={handleCheckLocation}
+      onUpdateStudent={(patch2) =>
+        setPortal((prev) =>
+          prev
+            ? {
+                ...prev,
+                ...patch2,
+                student: { ...prev.student, ...patch2.student },
+              }
+            : prev
+        )
+      }
+      locationState={locationState}
+      locationDistance={locationDistance}
+      onLogout={handleLogout}
+      onPhoneChange={(phone) => {
+        if (portal)
+          setPortal({ ...portal, student: { ...portal.student, phone } })
+      }}
+      banner={{ message, onDismiss: () => setMessage("") }}
+      onPhotoConfirm={handlePhotoConfirm}
+      cameraOpen={cameraOpen}
+      onCameraCancel={() => {
+        setCameraOpen(false)
+        setVerifiedPosition(null)
+      }}
+    />
+  )
 }
 
 function AttendanceView({
@@ -269,7 +352,9 @@ function AttendanceView({
   isCheckingIn: boolean
   onCheckIn: () => void
   onCheckLocation: () => void
-  onUpdateStudent: (patch2: { student: Partial<StudentPortal["student"]> }) => void
+  onUpdateStudent: (patch2: {
+    student: Partial<StudentPortal["student"]>
+  }) => void
   locationState: LocationState
   locationDistance: number | null
   onLogout: () => void
@@ -281,7 +366,9 @@ function AttendanceView({
 }) {
   const [now, setNow] = useState(() => new Date())
   const [activeTab, setActiveTab] = useState<StudentTab>("home")
-  const [historyData, setHistoryData] = useState<StudentHistoryResponse | null>(null)
+  const [historyData, setHistoryData] = useState<StudentHistoryResponse | null>(
+    null
+  )
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
@@ -292,15 +379,26 @@ function AttendanceView({
     let cancelled = false
     async function loadHistory() {
       try {
-        const res = await fetch(`/api/student-history?student_id=${portal.student.id}&month=${portal.today.slice(0, 7)}`)
+        const res = await fetch(
+          `/api/student-history?student_id=${portal.student.id}&month=${portal.today.slice(0, 7)}`
+        )
         const data = await res.json()
         if (cancelled || !res.ok) return
         setHistoryData(data)
-      } catch { /* skip */ }
+      } catch {
+        /* skip */
+      }
     }
     void loadHistory()
-    return () => { cancelled = true }
-  }, [portal.student.id, portal.today, portal.attendance?.id, portal.attendance?.updated_at])
+    return () => {
+      cancelled = true
+    }
+  }, [
+    portal.student.id,
+    portal.today,
+    portal.attendance?.id,
+    portal.attendance?.updated_at,
+  ])
 
   const initials = useMemo(() => {
     const parts = portal.student.name.split(" ").filter(Boolean)
@@ -334,7 +432,9 @@ function AttendanceView({
               portal={portal}
               now={now}
               hasCheckedIn={Boolean(portal.attendance)}
-              isHoliday={Boolean(portal.holiday?.isHoliday || portal.holiday?.isWeekend)}
+              isHoliday={Boolean(
+                portal.holiday?.isHoliday || portal.holiday?.isWeekend
+              )}
               attendanceTime={portal.attendance?.attendance_time ?? null}
               lateMinutes={portal.attendance?.late_minutes ?? 0}
               isCheckingIn={isCheckingIn}
@@ -348,9 +448,15 @@ function AttendanceView({
             ) : null}
           </div>
         ) : activeTab === "history" ? (
-          <StudentHistoryTab portal={portal} onBack={() => setActiveTab("home")} />
+          <StudentHistoryTab
+            portal={portal}
+            onBack={() => setActiveTab("home")}
+          />
         ) : activeTab === "points" ? (
-          <PointsDetailTab portal={portal} onBack={() => setActiveTab("home")} />
+          <PointsDetailTab
+            portal={portal}
+            onBack={() => setActiveTab("home")}
+          />
         ) : activeTab === "profile" ? (
           <StudentProfileTab
             portal={portal}
@@ -362,10 +468,17 @@ function AttendanceView({
             onGoHistory={() => setActiveTab("history")}
           />
         ) : activeTab === "kegiatan" ? (
-          <ActivityTab studentId={portal.student.id} onBack={() => setActiveTab("home")} />
+          <ActivityTab
+            studentId={portal.student.id}
+            onBack={() => setActiveTab("home")}
+          />
         ) : activeTab === "notifikasi" ? (
-          <PointsDetailTab portal={portal} onBack={() => setActiveTab("home")} />
-        ) : activeTab === "kelas" && portal.student.organization_role === "sekretaris" ? (
+          <PointsDetailTab
+            portal={portal}
+            onBack={() => setActiveTab("home")}
+          />
+        ) : activeTab === "kelas" &&
+          portal.student.organization_role === "sekretaris" ? (
           <SekretarisTab portal={portal} onBack={() => setActiveTab("home")} />
         ) : activeTab === "piket" ? (
           <PiketMobile embedded />
@@ -379,12 +492,23 @@ function AttendanceView({
       {banner.message ? (
         <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-[430px] items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[var(--shadow-card)]">
           <CheckCircle2Icon className="mt-0.5 size-5 shrink-0 text-attendance-present" />
-          <p className="text-[13px] font-medium leading-5 text-foreground">{banner.message}</p>
-          <button onClick={banner.onDismiss} className="text-xs font-bold text-primary hover:underline">Tutup</button>
+          <p className="text-[13px] leading-5 font-medium text-foreground">
+            {banner.message}
+          </p>
+          <button
+            onClick={banner.onDismiss}
+            className="text-xs font-bold text-primary hover:underline"
+          >
+            Tutup
+          </button>
         </div>
       ) : null}
 
-      <SelfieCameraModal open={cameraOpen} onConfirm={onPhotoConfirm} onCancel={onCameraCancel} />
+      <SelfieCameraModal
+        open={cameraOpen}
+        onConfirm={onPhotoConfirm}
+        onCancel={onCameraCancel}
+      />
     </div>
   )
 }

@@ -81,7 +81,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({
         success: true,
         skipped: true,
-        reason: holidayInfo.name ? `Hari libur: ${holidayInfo.name}` : "Akhir pekan",
+        reason: holidayInfo.name
+          ? `Hari libur: ${holidayInfo.name}`
+          : "Akhir pekan",
       })
     }
 

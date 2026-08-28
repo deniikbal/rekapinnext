@@ -6,10 +6,12 @@ export async function GET(request: NextRequest) {
   try {
     await ensureActivitiesTables()
     const classroomId = Number(request.nextUrl.searchParams.get("classroom_id"))
-    if (!classroomId) return NextResponse.json({ error: "classroom_id wajib" }, { status: 400 })
+    if (!classroomId)
+      return NextResponse.json({ error: "classroom_id wajib" }, { status: 400 })
 
     const activities = await pool.query(
-      `SELECT a.id, a.name, a.activity_date::text, a.is_all_classes
+      `SELECT a.id, a.name, a.activity_date::text, a.is_all_classes,
+              a.start_time, a.end_time
        FROM activities a
        WHERE a.deleted_at IS NULL
          AND (a.is_all_classes = true OR EXISTS(
@@ -42,7 +44,10 @@ export async function GET(request: NextRequest) {
       [ids, classroomId]
     )
 
-    const statsMap: Record<number, { hadir: number; total: number; belum: number }> = {}
+    const statsMap: Record<
+      number,
+      { hadir: number; total: number; belum: number }
+    > = {}
     for (const row of statsRows.rows) {
       const aid = Number(row.activity_id)
       const total = Number(row.total)
@@ -56,11 +61,16 @@ export async function GET(request: NextRequest) {
         name: r.name as string,
         activity_date: String(r.activity_date).slice(0, 10),
         is_all_classes: Boolean(r.is_all_classes),
+        start_time: r.start_time ? String(r.start_time).slice(0, 5) : null,
+        end_time: r.end_time ? String(r.end_time).slice(0, 5) : null,
         stats: statsMap[Number(r.id)] || { hadir: 0, total: 0, belum: 0 },
       })),
     })
   } catch (e) {
     console.error("guru-kegiatan error:", e)
-    return NextResponse.json({ error: "Gagal memuat kegiatan" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal memuat kegiatan" },
+      { status: 500 }
+    )
   }
 }

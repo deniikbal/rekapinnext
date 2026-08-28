@@ -12,7 +12,10 @@ export async function GET(request: NextRequest) {
     const month = searchParams.get("month") || String(now.getMonth() + 1)
     const year = searchParams.get("year") || String(now.getFullYear())
     const page = Math.max(1, Number(searchParams.get("page") || 1))
-    const pageSize = Math.min(31, Math.max(1, Number(searchParams.get("pageSize") || 7)))
+    const pageSize = Math.min(
+      31,
+      Math.max(1, Number(searchParams.get("pageSize") || 7))
+    )
     const todayJakarta = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Jakarta",
       year: "numeric",

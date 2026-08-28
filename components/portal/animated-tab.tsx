@@ -7,7 +7,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import type { StudentTab } from "@/types/portal"
 
-const TAB_ORDER: StudentTab[] = ["home", "attendance", "history", "points", "profile"]
+const TAB_ORDER: StudentTab[] = [
+  "home",
+  "attendance",
+  "history",
+  "points",
+  "profile",
+]
 
 export function AnimatedTab({
   active,

@@ -2,19 +2,69 @@
 
 // ─── Poin tab portal guru ──────
 import { useEffect, useMemo, useState } from "react"
-import { AlertCircleIcon, ArrowDownIcon, ArrowUpIcon, CalendarDaysIcon, ChevronLeftIcon, ClockIcon, Loader2Icon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon, TrophyIcon, UsersIcon, XCircleIcon } from "lucide-react"
+import {
+  AlertCircleIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CalendarDaysIcon,
+  ChevronLeftIcon,
+  ClockIcon,
+  Loader2Icon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  Trash2Icon,
+  TrophyIcon,
+  UsersIcon,
+  XCircleIcon,
+} from "lucide-react"
 import { toast } from "sonner"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import type { TeacherSession } from "@/components/guru/shared"
-import { pointLabel, getJakartaDate, formatDateID, type PointRow, type DetailEntry, type RewardType, type Category } from "@/components/guru/shared"
+import {
+  pointLabel,
+  getJakartaDate,
+  formatDateID,
+  type PointRow,
+  type DetailEntry,
+  type RewardType,
+  type Category,
+} from "@/components/guru/shared"
 
 export function TeacherPoinTab({ session }: { session: TeacherSession }) {
   const [data, setData] = useState<PointRow[]>([])
@@ -224,7 +274,9 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
             <TrophyIcon className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-primary/70">Poin Kelas</p>
+            <p className="text-[11px] font-medium text-primary/70">
+              Poin Kelas
+            </p>
             <h1 className="truncate text-[17px] leading-tight font-bold tracking-tight text-foreground">
               {session.classroom_name || "Kelas"}
             </h1>
@@ -236,19 +288,36 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
         <div className="a-perf" />
         <div className="grid grid-cols-4 divide-x divide-border/70">
           <div className="px-2 py-2.5 text-center">
-            <p className="a-mono text-[15px] leading-none font-bold tracking-tight text-foreground tabular-nums">{data.length}</p>
+            <p className="a-mono text-[15px] leading-none font-bold tracking-tight text-foreground tabular-nums">
+              {data.length}
+            </p>
             <p className="a-bar-key mt-1">Siswa</p>
           </div>
           <div className="px-2 py-2.5 text-center">
-            <p className="a-mono text-[15px] leading-none font-bold tracking-tight text-attendance-present tabular-nums">+{totals.reward}</p>
+            <p className="a-mono text-[15px] leading-none font-bold tracking-tight text-attendance-present tabular-nums">
+              +{totals.reward}
+            </p>
             <p className="a-bar-key mt-1">Reward</p>
           </div>
           <div className="px-2 py-2.5 text-center">
-            <p className="a-mono text-[15px] leading-none font-bold tracking-tight text-destructive tabular-nums">-{totals.violation}</p>
+            <p className="a-mono text-[15px] leading-none font-bold tracking-tight text-destructive tabular-nums">
+              -{totals.violation}
+            </p>
             <p className="a-bar-key mt-1">Vio</p>
           </div>
-          <div className="px-2 py-2.5 text-center min-w-0">
-            <p className={cn("a-mono truncate text-[15px] leading-none font-bold tracking-tight tabular-nums", totals.total > 0 ? "text-attendance-present" : totals.total < 0 ? "text-destructive" : "text-foreground")}>{pointLabel(totals.total)}</p>
+          <div className="min-w-0 px-2 py-2.5 text-center">
+            <p
+              className={cn(
+                "a-mono truncate text-[15px] leading-none font-bold tracking-tight tabular-nums",
+                totals.total > 0
+                  ? "text-attendance-present"
+                  : totals.total < 0
+                    ? "text-destructive"
+                    : "text-foreground"
+              )}
+            >
+              {pointLabel(totals.total)}
+            </p>
             <p className="a-bar-key mt-1">Net</p>
           </div>
         </div>
@@ -260,10 +329,21 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
           {/* Donut ring: reward vs pelanggaran */}
           <div className="relative flex size-[74px] shrink-0 items-center justify-center">
             <svg viewBox="0 0 40 40" className="size-full -rotate-90">
-              <circle cx="20" cy="20" r="16.5" fill="none" strokeWidth="4" className="stroke-border/70" />
+              <circle
+                cx="20"
+                cy="20"
+                r="16.5"
+                fill="none"
+                strokeWidth="4"
+                className="stroke-border/70"
+              />
               {rewardShare > 0 && (
                 <circle
-                  cx="20" cy="20" r="16.5" fill="none" strokeWidth="4"
+                  cx="20"
+                  cy="20"
+                  r="16.5"
+                  fill="none"
+                  strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray={`${(rewardShare / 100) * 103.7} 103.7`}
                   className="stroke-attendance-present"
@@ -272,7 +352,11 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
               )}
               {violationShare > 0 && (
                 <circle
-                  cx="20" cy="20" r="16.5" fill="none" strokeWidth="4"
+                  cx="20"
+                  cy="20"
+                  r="16.5"
+                  fill="none"
+                  strokeWidth="4"
                   strokeDasharray={`${(violationShare / 100) * 103.7} 103.7`}
                   strokeDashoffset={`${-(rewardShare / 100) * 103.7}`}
                   className="stroke-destructive"
@@ -284,12 +368,16 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
               <span
                 className={cn(
                   "text-[17px] leading-none font-black tracking-tight tabular-nums",
-                  totals.total > 0 ? "text-attendance-present" : totals.total < 0 ? "text-destructive" : "text-foreground"
+                  totals.total > 0
+                    ? "text-attendance-present"
+                    : totals.total < 0
+                      ? "text-destructive"
+                      : "text-foreground"
                 )}
               >
                 {pointLabel(totals.total)}
               </span>
-              <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="mt-0.5 text-[8px] font-semibold tracking-wider text-muted-foreground uppercase">
                 net
               </span>
             </div>
@@ -303,14 +391,18 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
                 <i className="size-1.5 rounded-full bg-attendance-present" />
                 Reward
               </span>
-              <span className="text-[10px] text-muted-foreground tabular-nums">{rewardShare.toFixed(0)}%</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums">
+                {rewardShare.toFixed(0)}%
+              </span>
             </div>
             <div className="mt-1 flex items-center gap-1.5">
               <span className="flex items-center gap-1 text-sm font-bold text-destructive">
                 <i className="size-1.5 rounded-full bg-destructive" />
                 Pelanggaran
               </span>
-              <span className="text-[10px] text-muted-foreground tabular-nums">{violationShare.toFixed(0)}%</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums">
+                {violationShare.toFixed(0)}%
+              </span>
             </div>
           </div>
         </div>
@@ -318,16 +410,28 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
         {/* Jumlah siswa per kategori */}
         <div className="grid grid-cols-3 gap-2 px-4 pt-3.5 pb-4">
           <div className="rounded-lg border border-attendance-present/20 bg-attendance-present/10 px-2 py-2 text-center">
-            <p className="text-[17px] leading-none font-bold text-attendance-present tabular-nums">{counts.pos}</p>
-            <p className="mt-1 text-[10px] font-semibold text-attendance-present/80">Positif</p>
+            <p className="text-[17px] leading-none font-bold text-attendance-present tabular-nums">
+              {counts.pos}
+            </p>
+            <p className="mt-1 text-[10px] font-semibold text-attendance-present/80">
+              Positif
+            </p>
           </div>
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 px-2 py-2 text-center">
-            <p className="text-[17px] leading-none font-bold text-destructive tabular-nums">{counts.neg}</p>
-            <p className="mt-1 text-[10px] font-semibold text-destructive/80">Negatif</p>
+            <p className="text-[17px] leading-none font-bold text-destructive tabular-nums">
+              {counts.neg}
+            </p>
+            <p className="mt-1 text-[10px] font-semibold text-destructive/80">
+              Negatif
+            </p>
           </div>
           <div className="rounded-lg border border-border bg-secondary/50 px-2 py-2 text-center">
-            <p className="text-[17px] leading-none font-bold text-foreground tabular-nums">{counts.zero}</p>
-            <p className="mt-1 text-[10px] font-semibold text-muted-foreground">Netral</p>
+            <p className="text-[17px] leading-none font-bold text-foreground tabular-nums">
+              {counts.zero}
+            </p>
+            <p className="mt-1 text-[10px] font-semibold text-muted-foreground">
+              Netral
+            </p>
           </div>
         </div>
       </section>
@@ -335,13 +439,32 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
       {/* Filter poin — segmented control */}
       <section>
         <p className="a-lbl">Filter Poin</p>
-        <div className="a-seg grid-cols-4 mt-2" role="group" aria-label="Filter poin siswa">
+        <div
+          className="a-seg mt-2 grid-cols-4"
+          role="group"
+          aria-label="Filter poin siswa"
+        >
           {(
             [
               { key: "all", label: "Semua", value: data.length, dot: null },
-              { key: "pos", label: "Positif", value: counts.pos, dot: "bg-attendance-present" },
-              { key: "neg", label: "Negatif", value: counts.neg, dot: "bg-destructive" },
-              { key: "zero", label: "Netral", value: counts.zero, dot: "bg-muted-foreground" },
+              {
+                key: "pos",
+                label: "Positif",
+                value: counts.pos,
+                dot: "bg-attendance-present",
+              },
+              {
+                key: "neg",
+                label: "Negatif",
+                value: counts.neg,
+                dot: "bg-destructive",
+              },
+              {
+                key: "zero",
+                label: "Netral",
+                value: counts.zero,
+                dot: "bg-muted-foreground",
+              },
             ] as const
           ).map((c) => (
             <button
@@ -353,7 +476,9 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
               className="a-seg-btn"
             >
               <span className="flex items-center justify-center gap-1">
-                {c.dot ? <i className={cn("size-1.5 rounded-full", c.dot)} /> : null}
+                {c.dot ? (
+                  <i className={cn("size-1.5 rounded-full", c.dot)} />
+                ) : null}
                 {c.label}
               </span>
               <span>{c.value}</span>
@@ -396,7 +521,7 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   className={cn(
                     "a-chip flex h-8 shrink-0 items-center justify-center gap-1 !rounded-lg transition-colors",
                     isActive &&
-                      "!bg-primary !text-primary-foreground !border-transparent shadow-sm"
+                      "!border-transparent !bg-primary !text-primary-foreground shadow-sm"
                   )}
                 >
                   {Icon ? <Icon className="size-3" /> : null}
@@ -418,7 +543,9 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
           <TrophyIcon className="size-9 text-muted-foreground/40" />
           <div>
             <p className="text-sm font-bold text-foreground">Belum ada data</p>
-            <p className="mt-1 text-xs text-muted-foreground">Poin pelanggaran & penghargaan akan muncul di sini</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Poin pelanggaran & penghargaan akan muncul di sini
+            </p>
           </div>
         </div>
       ) : filtered.length === 0 ? (
@@ -428,7 +555,10 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
             <p className="text-sm font-bold text-foreground">Tidak ada siswa</p>
             <button
               type="button"
-              onClick={() => { setQuery(""); setFilter("all") }}
+              onClick={() => {
+                setQuery("")
+                setFilter("all")
+              }}
               className="mt-2 text-xs font-semibold text-primary hover:underline"
             >
               Reset filter
@@ -456,7 +586,6 @@ export function TeacherPoinTab({ session }: { session: TeacherSession }) {
                   }}
                   className="flex w-full cursor-pointer items-center gap-2.5 py-2.5 text-left transition-colors hover:bg-muted/30 active:scale-[0.99]"
                 >
-
                   <div
                     className={cn(
                       "flex size-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",

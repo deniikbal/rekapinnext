@@ -6,7 +6,10 @@ export async function GET(request: NextRequest) {
     const activityId = Number(request.nextUrl.searchParams.get("activity_id"))
     const classroomId = Number(request.nextUrl.searchParams.get("classroom_id"))
     if (!activityId || !classroomId) {
-      return NextResponse.json({ error: "activity_id & classroom_id wajib" }, { status: 400 })
+      return NextResponse.json(
+        { error: "activity_id & classroom_id wajib" },
+        { status: 400 }
+      )
     }
 
     const rows = await pool.query(
@@ -38,13 +41,17 @@ export async function GET(request: NextRequest) {
         photo_url: (r.photo_url as string) || null,
         latitude: r.latitude != null ? Number(r.latitude) : null,
         longitude: r.longitude != null ? Number(r.longitude) : null,
-        attendance_time: r.attendance_time instanceof Date
-          ? r.attendance_time.toISOString()
-          : (r.attendance_time as string | null),
+        attendance_time:
+          r.attendance_time instanceof Date
+            ? r.attendance_time.toISOString()
+            : (r.attendance_time as string | null),
       })),
     })
   } catch (e) {
     console.error("guru-kegiatan-detail error:", e)
-    return NextResponse.json({ error: "Gagal memuat detail kegiatan" }, { status: 500 })
+    return NextResponse.json(
+      { error: "Gagal memuat detail kegiatan" },
+      { status: 500 }
+    )
   }
 }

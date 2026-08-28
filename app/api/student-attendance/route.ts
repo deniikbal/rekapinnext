@@ -129,7 +129,12 @@ export async function POST(request: NextRequest) {
     if (photoFile) {
       try {
         const buffer = Buffer.from(await photoFile.arrayBuffer())
-        const uploadDir = path.join(process.cwd(), "public", "uploads", "student-attendance")
+        const uploadDir = path.join(
+          process.cwd(),
+          "public",
+          "uploads",
+          "student-attendance"
+        )
         await mkdir(uploadDir, { recursive: true })
         const fileName = `${studentId}_${Date.now()}.jpg`
         await writeFile(path.join(uploadDir, fileName), buffer)
@@ -157,10 +162,12 @@ export async function POST(request: NextRequest) {
           } catch (driveErr) {
             console.error("Gagal upload foto profil ke Drive:", driveErr)
             // Gagal Drive → fallback pakai file lokal sebagai foto profil
-            await pool.query(
-              `UPDATE students SET photo = $1, updated_at = now() WHERE id = $2`,
-              [photoUrl, studentId]
-            ).catch(() => {})
+            await pool
+              .query(
+                `UPDATE students SET photo = $1, updated_at = now() WHERE id = $2`,
+                [photoUrl, studentId]
+              )
+              .catch(() => {})
           }
         }
       } catch (photoErr) {
@@ -210,7 +217,13 @@ export async function POST(request: NextRequest) {
             updated_at,
             to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
         `,
-        [lateMinutes, String(latitude), String(longitude), existing.rows[0].id, photoUrl]
+        [
+          lateMinutes,
+          String(latitude),
+          String(longitude),
+          existing.rows[0].id,
+          photoUrl,
+        ]
       )
     } else {
       try {
@@ -230,7 +243,13 @@ export async function POST(request: NextRequest) {
               updated_at,
               to_char(date + interval '7 hours', 'HH24:MI') AS attendance_time
           `,
-          [studentId, lateMinutes, String(latitude), String(longitude), photoUrl]
+          [
+            studentId,
+            lateMinutes,
+            String(latitude),
+            String(longitude),
+            photoUrl,
+          ]
         )
       } catch (insertErr) {
         if (

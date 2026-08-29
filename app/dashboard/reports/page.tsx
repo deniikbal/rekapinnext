@@ -7,8 +7,10 @@ import {
   DownloadIcon,
   FileTextIcon,
   Loader2Icon,
+  MessageCircleIcon,
   RotateCcwIcon,
   SearchIcon,
+  SendIcon,
   ShieldAlertIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -166,6 +168,45 @@ export default function ReportsPage() {
   const [attendancePage, setAttendancePage] = useState(1)
   const [lowAttendancePage, setLowAttendancePage] = useState(1)
   const [pointsPage, setPointsPage] = useState(1)
+
+  // Laporan Bulanan state (tab monthly-report)
+  // Default: bulan sebelumnya dalam zona Asia/Jakarta, supaya konsisten dengan cron.
+  const todayJakartaForState = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+  const tjYearS = Number(todayJakartaForState.slice(0, 4))
+  const tjMonthS = Number(todayJakartaForState.slice(5, 7))
+  const defaultMrMonth = tjMonthS === 1 ? 12 : tjMonthS - 1
+  const defaultMrYear = tjMonthS === 1 ? tjYearS - 1 : tjYearS
+  const [mrClassroomId, setMrClassroomId] = useState<string>("")
+  const [mrMonth, setMrMonth] = useState(defaultMrMonth)
+  const [mrYear, setMrYear] = useState(defaultMrYear)
+  const [mrLoading, setMrLoading] = useState(false)
+  const [mrSending, setMrSending] = useState(false)
+  const [mrPreview, setMrPreview] = useState<{
+    period: string
+    range: { start: string; end: string }
+    classroom: { id: number; name: string; wali: string | null; wa: string | null }
+    summary: {
+      total_siswa: number
+      total_hadir: number
+      total_sakit: number
+      total_izin: number
+      total_alfa: number
+    }
+    rows: {
+      studentId: number
+      nis: string
+      name: string
+      hadir: number
+      sakit: number
+      izin: number
+      alfa: number
+    }[]
+  } | null>(null)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [selectedStudent, setSelectedStudent] = useState<PointReport | null>(
@@ -510,6 +551,92 @@ export default function ReportsPage() {
     setPointsPage(1)
   }
 
+  // Laporan Bulanan: fetch preview rekap dari API
+  const loadMonthlyPreview = async () => {
+    if (!mrClassroomId) {
+      toast.error("Pilih kelas dulu")
+      return
+    }
+    setMrLoading(true)
+    try {
+      const res = await fetch(
+        `/api/reports/monthly-attendance?classroom_id=${mrClassroomId}&month=${mrMonth}&year=${mrYear}&action=preview`,
+        { cache: "no-store" },
+      )
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal memuat rekap")
+      setMrPreview(data)
+      toast.success("Rekap dimuat")
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "Gagal"
+      toast.error(reason)
+    } finally {
+      setMrLoading(false)
+    }
+  }
+
+  // Laporan Bulanan: download PDF manual
+  const downloadMonthlyPdf = async () => {
+    if (!mrClassroomId) {
+      toast.error("Pilih kelas dulu")
+      return
+    }
+    setMrLoading(true)
+    try {
+      const res = await fetch(
+        `/api/reports/monthly-attendance?classroom_id=${mrClassroomId}&month=${mrMonth}&year=${mrYear}&action=download`,
+        { cache: "no-store" },
+      )
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || "Gagal download")
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      const dispo = res.headers.get("Content-Disposition") || ""
+      const match = dispo.match(/filename="?([^"]+)"?/)
+      a.download = match?.[1] || `rekap-${mrClassroomId}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      toast.success("PDF didownload")
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "Gagal"
+      toast.error(reason)
+    } finally {
+      setMrLoading(false)
+    }
+  }
+
+  // Laporan Bulanan: trigger kirim ke WA wali kelas
+  const sendMonthlyToWali = async () => {
+    if (!mrClassroomId) {
+      toast.error("Pilih kelas dulu")
+      return
+    }
+    if (!window.confirm("Kirim laporan PDF ke WhatsApp wali kelas sekarang?")) {
+      return
+    }
+    setMrSending(true)
+    try {
+      const res = await fetch(
+        `/api/reports/monthly-attendance?classroom_id=${mrClassroomId}&month=${mrMonth}&year=${mrYear}&action=send`,
+        { method: "GET", cache: "no-store" },
+      )
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal kirim")
+      toast.success(`Terkirim ke ${data.sentTo || "wali kelas"}`)
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "Gagal"
+      toast.error(reason)
+    } finally {
+      setMrSending(false)
+    }
+  }
+
   const resetFilters = () => {
     setQuery("")
     setSelectedClassroom(allClassrooms)
@@ -638,6 +765,10 @@ export default function ReportsPage() {
             <TabsTrigger value="points">
               <ShieldAlertIcon className="size-4" />
               Poin & Pelanggaran
+            </TabsTrigger>
+            <TabsTrigger value="monthly-report">
+              <MessageCircleIcon className="size-4" />
+              Laporan Bulanan
             </TabsTrigger>
           </TabsList>
 
@@ -1098,6 +1229,192 @@ export default function ReportsPage() {
                   onPageChange={setPointsPage}
                 />
               </CardFooter>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="monthly-report" className="space-y-4">
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <MessageCircleIcon className="size-4 text-primary" />
+                  Laporan Bulanan untuk Wali Kelas
+                </CardTitle>
+                <CardDescription>
+                  Generate PDF rekap kehadiran per kelas, kirim ke WhatsApp wali
+                  kelas. Cron: tiap tanggal 1 jam 00:01 WIB untuk bulan
+                  sebelumnya.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mr-class">Kelas</Label>
+                    <Select
+                      value={mrClassroomId}
+                      onValueChange={(v) => setMrClassroomId(v)}
+                    >
+                      <SelectTrigger id="mr-class">
+                        <SelectValue placeholder="Pilih kelas" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {classrooms.map((c) => (
+                          <SelectItem key={c.id} value={c.id}>
+                            {c.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mr-month">Bulan</Label>
+                    <Select
+                      value={String(mrMonth).padStart(2, "0")}
+                      onValueChange={(v) => setMrMonth(Number(v))}
+                    >
+                      <SelectTrigger id="mr-month">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MONTH_OPTIONS.map((m) => (
+                          <SelectItem key={m.value} value={m.value}>
+                            {m.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="mr-year">Tahun</Label>
+                    <Input
+                      id="mr-year"
+                      type="number"
+                      min={2024}
+                      max={2100}
+                      value={mrYear}
+                      onChange={(e) => setMrYear(Number(e.target.value))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+                  <Button
+                    onClick={loadMonthlyPreview}
+                    disabled={!mrClassroomId || mrLoading}
+                    variant="outline"
+                    className="justify-start gap-2"
+                  >
+                    {mrLoading ? (
+                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                    ) : (
+                      <FileTextIcon className="size-4 shrink-0" />
+                    )}
+                    <span className="truncate">Preview</span>
+                  </Button>
+                  <Button
+                    onClick={downloadMonthlyPdf}
+                    disabled={!mrClassroomId || mrLoading}
+                    variant="outline"
+                    className="justify-start gap-2"
+                  >
+                    <DownloadIcon className="size-4 shrink-0" />
+                    <span className="truncate">Download</span>
+                  </Button>
+                  <Button
+                    onClick={sendMonthlyToWali}
+                    disabled={!mrClassroomId || mrSending}
+                    className="justify-start gap-2"
+                  >
+                    {mrSending ? (
+                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                    ) : (
+                      <SendIcon className="size-4 shrink-0" />
+                    )}
+                    <span className="truncate">Kirim WA</span>
+                  </Button>
+                </div>
+
+                {mrPreview ? (
+                  <div className="space-y-3 rounded-lg border border-border/60 bg-muted/30 p-3">
+                    <div className="grid gap-1 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1">
+                      <span className="font-semibold">
+                        {mrPreview.classroom.name}
+                      </span>
+                      <span className="truncate text-muted-foreground sm:max-w-[200px]">
+                        Wali: {mrPreview.classroom.wali || "(belum ada)"}
+                      </span>
+                      <span className="truncate text-muted-foreground sm:max-w-[240px]">
+                        WA: {mrPreview.classroom.wa || "(belum ada)"}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-5">
+                      <div className="rounded border border-border/60 bg-background p-2">
+                        <div className="text-[11px] text-muted-foreground">Siswa</div>
+                        <div className="text-lg font-semibold">
+                          {mrPreview.summary.total_siswa}
+                        </div>
+                      </div>
+                      <div className="rounded border border-border/60 bg-background p-2">
+                        <div className="text-[11px] text-muted-foreground">Hadir</div>
+                        <div className="text-lg font-semibold text-emerald-600">
+                          {mrPreview.summary.total_hadir}
+                        </div>
+                      </div>
+                      <div className="rounded border border-border/60 bg-background p-2">
+                        <div className="text-[11px] text-muted-foreground">Sakit</div>
+                        <div className="text-lg font-semibold text-amber-600">
+                          {mrPreview.summary.total_sakit}
+                        </div>
+                      </div>
+                      <div className="rounded border border-border/60 bg-background p-2">
+                        <div className="text-[11px] text-muted-foreground">Izin</div>
+                        <div className="text-lg font-semibold text-blue-600">
+                          {mrPreview.summary.total_izin}
+                        </div>
+                      </div>
+                      <div className="rounded border border-border/60 bg-background p-2">
+                        <div className="text-[11px] text-muted-foreground">Alfa</div>
+                        <div className="text-lg font-semibold text-rose-600">
+                          {mrPreview.summary.total_alfa}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="-mx-1 overflow-x-auto rounded border border-border/60">
+                      <Table className="min-w-[480px]">
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-10">No</TableHead>
+                            <TableHead>Nama</TableHead>
+                            <TableHead className="w-20">NIS</TableHead>
+                            <TableHead className="w-14 whitespace-nowrap text-right">Hadir</TableHead>
+                            <TableHead className="w-14 whitespace-nowrap text-right">Sakit</TableHead>
+                            <TableHead className="w-14 whitespace-nowrap text-right">Izin</TableHead>
+                            <TableHead className="w-14 whitespace-nowrap text-right">Alfa</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {mrPreview.rows.map((r, i) => (
+                            <TableRow key={r.studentId}>
+                              <TableCell className="text-muted-foreground">
+                                {i + 1}
+                              </TableCell>
+                              <TableCell className="font-medium">
+                                <div className="line-clamp-2">{r.name}</div>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">
+                                {r.nis || "-"}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums">{r.hadir}</TableCell>
+                              <TableCell className="text-right tabular-nums">{r.sakit}</TableCell>
+                              <TableCell className="text-right tabular-nums">{r.izin}</TableCell>
+                              <TableCell className="text-right tabular-nums">{r.alfa}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                ) : null}
+              </CardContent>
             </Card>
           </TabsContent>
         </Tabs>

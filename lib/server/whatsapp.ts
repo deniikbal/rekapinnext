@@ -91,6 +91,16 @@ function getSendMessageUrl(endpointUrl: string) {
   return buildGatewayUrl(cleanEndpoint, "/send/message")
 }
 
+function getSendFileUrl(endpointUrl: string) {
+  const cleanEndpoint = endpointUrl.replace(/\/+$/, "")
+
+  if (cleanEndpoint.endsWith("/send/file")) {
+    return cleanEndpoint
+  }
+
+  return buildGatewayUrl(cleanEndpoint, "/send/file")
+}
+
 function normalizeWhatsAppDestination(value: string) {
   const trimmed = value.trim()
 
@@ -111,10 +121,12 @@ function normalizeWhatsAppDestination(value: string) {
   return `${cleanPhone}@s.whatsapp.net`
 }
 
-function buildGatewayHeaders(settings: WhatsAppSettings) {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  }
+function buildGatewayHeaders(settings: WhatsAppSettings): Record<string, string> {
+  // Penting: jangan set Content-Type di sini. Caller akan set:
+  // - application/json untuk sendWhatsAppMessage (JSON body)
+  // - multipart/form-data (dengan boundary) untuk sendWhatsAppFile (FormData)
+  // Browser/Node akan set Content-Type yang benar per body type.
+  const headers: Record<string, string> = {}
 
   if (settings.username && settings.password) {
     headers.Authorization = `Basic ${Buffer.from(
@@ -128,6 +140,10 @@ function buildGatewayHeaders(settings: WhatsAppSettings) {
   }
 
   return headers
+}
+
+function buildJsonHeaders(settings: WhatsAppSettings): Record<string, string> {
+  return { ...buildGatewayHeaders(settings), "Content-Type": "application/json" }
 }
 
 export async function getWhatsAppSettings() {
@@ -279,7 +295,7 @@ export async function getWhatsAppGroups() {
     buildGatewayUrl(settings.endpoint_url, "/user/my/groups"),
     {
       method: "GET",
-      headers: buildGatewayHeaders(settings),
+      headers: buildJsonHeaders(settings),
       cache: "no-store",
     }
   )
@@ -331,7 +347,7 @@ export async function sendWhatsAppMessage(message: string, target?: string) {
 
   const response = await fetch(getSendMessageUrl(settings.endpoint_url), {
     method: "POST",
-    headers: buildGatewayHeaders(settings),
+    headers: buildJsonHeaders(settings),
     body: JSON.stringify({
       phone: destination,
       to: destination,
@@ -346,6 +362,57 @@ export async function sendWhatsAppMessage(message: string, target?: string) {
   if (!response.ok) {
     const body =
       data?.error || data?.message || JSON.stringify(data) || "(no body)"
+    throw new Error(`[${response.status}] ${body}`)
+  }
+
+  return data
+}
+
+// Kirim file (PDF/image) ke WhatsApp via gateway /send/file (multipart).
+// Pakai Node.js FormData (built-in di Node 18+). Buffer PDF sudah ada di memory
+// (hasil jsPDF.output('arraybuffer')), tidak perlu tulis ke disk dulu.
+export async function sendWhatsAppFile(
+  fileBuffer: Buffer,
+  fileName: string,
+  target: string,
+  caption?: string,
+) {
+  const settings = await getWhatsAppSettings()
+
+  if (!settings?.endpoint_url) {
+    throw new Error("Endpoint gateway WhatsApp belum dikonfigurasi")
+  }
+
+  const destination = normalizeWhatsAppDestination(target)
+  if (!destination) {
+    throw new Error("Nomor WA / Group JID tujuan tidak valid")
+  }
+
+  const form = new FormData()
+  form.set("phone", destination)
+  form.set("to", destination)
+  form.set("jid", destination)
+  if (caption) {
+    form.set("caption", caption)
+    form.set("message", caption)
+    form.set("text", caption)
+  }
+  // Blob di Node 18+ didukung oleh FormData global.
+  const blob = new Blob([new Uint8Array(fileBuffer)], {
+    type: "application/pdf",
+  })
+  form.set("file", blob, fileName)
+
+  const response = await fetch(getSendFileUrl(settings.endpoint_url), {
+    method: "POST",
+    headers: buildGatewayHeaders(settings),
+    body: form,
+  })
+
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const body = data?.error || data?.message || JSON.stringify(data) || "(no body)"
     throw new Error(`[${response.status}] ${body}`)
   }
 

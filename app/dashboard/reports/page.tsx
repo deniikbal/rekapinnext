@@ -719,60 +719,76 @@ export default function ReportsPage() {
             value={attendanceSummary.hadir}
             description="Total hadir periode aktif"
             icon={CalendarCheckIcon}
-            accent="from-primary/10 to-primary/0 text-primary"
-            ringClass="ring-primary/20"
+            accent="from-primary/15 to-primary/0 text-primary"
+            ringClass="ring-primary/25"
+            tone="primary"
           />
           <StatCard
             label="Alfa"
             value={attendanceSummary.alfa}
             description="Total tanpa keterangan"
             icon={ShieldAlertIcon}
-            accent="from-indigo-500/10 to-indigo-500/0 text-indigo-600 dark:text-indigo-400"
-            ringClass="ring-indigo-500/20"
+            accent="from-destructive/15 to-destructive/0 text-destructive"
+            ringClass="ring-destructive/30"
+            tone="destructive"
           />
           <StatCard
             label="Reward"
             value={pointSummary.reward}
             description="Akumulasi poin penghargaan"
             icon={AwardIcon}
-            accent="from-amber-500/10 to-amber-500/0 text-amber-600 dark:text-amber-400"
-            ringClass="ring-amber-500/20"
+            accent="from-attendance-present/15 to-attendance-present/0 text-attendance-present"
+            ringClass="ring-attendance-present/30"
+            tone="success"
           />
           <StatCard
             label="Pelanggaran"
             value={-pointSummary.violation}
             description="Akumulasi poin pelanggaran (negatif)"
             icon={FileTextIcon}
-            accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
-            ringClass="ring-teal-500/20"
+            accent="from-attendance-sick/15 to-attendance-sick/0 text-attendance-sick"
+            ringClass="ring-attendance-sick/30"
+            tone="warning"
           />
         </section>
 
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
-          className="space-y-6"
+          className="flex-col gap-6"
         >
-          <TabsList>
-            <TabsTrigger value="attendance">
-              <CalendarCheckIcon className="size-4" />
-              Rekap Absensi
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:mb-0 sm:inline-flex sm:h-9 sm:w-fit sm:flex-nowrap sm:gap-0 sm:bg-muted sm:p-[3px]">
+            <TabsTrigger
+              value="attendance"
+              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
+            >
+              <CalendarCheckIcon className="size-4 shrink-0" />
+              <span className="truncate">Rekap Absensi</span>
             </TabsTrigger>
-            <TabsTrigger value="low-attendance">
-              <ShieldAlertIcon className="size-4" />
-              Kehadiran Rendah
+            <TabsTrigger
+              value="low-attendance"
+              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
+            >
+              <ShieldAlertIcon className="size-4 shrink-0" />
+              <span className="truncate">Kehadiran Rendah</span>
             </TabsTrigger>
-            <TabsTrigger value="points">
-              <ShieldAlertIcon className="size-4" />
-              Poin & Pelanggaran
+            <TabsTrigger
+              value="points"
+              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
+            >
+              <AwardIcon className="size-4 shrink-0" />
+              <span className="truncate">Poin & Pelanggaran</span>
             </TabsTrigger>
-            <TabsTrigger value="monthly-report">
-              <MessageCircleIcon className="size-4" />
-              Laporan Bulanan
+            <TabsTrigger
+              value="monthly-report"
+              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
+            >
+              <MessageCircleIcon className="size-4 shrink-0" />
+              <span className="truncate">Laporan Bulanan</span>
             </TabsTrigger>
           </TabsList>
 
-          <Card>
+          <Card className="mt-14 sm:mt-0">
             <CardHeader className="border-b">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-1.5">
@@ -1655,6 +1671,7 @@ function StatCard({
   icon: Icon,
   accent,
   ringClass,
+  tone,
 }: {
   label: string
   value: number
@@ -1662,36 +1679,48 @@ function StatCard({
   icon: React.ComponentType<{ className?: string }>
   accent: string
   ringClass: string
+  tone: "primary" | "destructive" | "success" | "warning"
 }) {
+  const labelClass =
+    tone === "destructive"
+      ? "text-destructive"
+      : tone === "success"
+        ? "text-attendance-present"
+        : tone === "warning"
+          ? "text-attendance-sick"
+          : "text-primary"
   return (
     <Card
       className={cn(
-        "relative overflow-hidden transition-shadow hover:shadow-md",
+        "relative overflow-hidden border-l-4 transition-shadow hover:shadow-md",
         ringClass
       )}
     >
       <div
         className={cn(
-          "pointer-events-none absolute inset-0 bg-gradient-to-br opacity-100",
+          "pointer-events-none absolute inset-0 bg-gradient-to-br",
           accent
         )}
       />
       <CardHeader className="relative">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <p
+              className={cn(
+                "text-xs font-semibold tracking-wide uppercase",
+                labelClass
+              )}
+            >
               {label}
             </p>
-            <p className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-foreground md:text-3xl">
               {value.toLocaleString("id-ID")}
             </p>
           </div>
           <div
             className={cn(
-              "flex size-9 items-center justify-center rounded-sm bg-background/80 ring-1 ring-foreground/5 backdrop-blur",
-              accent
-                .split(" ")
-                .find((className) => className.startsWith("text-")) ?? ""
+              "flex size-9 items-center justify-center rounded-sm bg-card ring-1 ring-foreground/5",
+              labelClass
             )}
           >
             <Icon className="size-4" />

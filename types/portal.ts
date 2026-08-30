@@ -83,6 +83,7 @@ export type StudentTab =
   | "rekapguru"
   | "piket"
   | "captain"
+  | "permission"
 
 export type BannerProps = {
   message: string

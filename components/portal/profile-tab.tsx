@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { getHistoryMeta } from "@/lib/portal-utils"
 import { SCHOOL_INFO } from "@/lib/portal-utils"
+import { PermissionSection } from "@/components/portal/permission-section"
 import type { StudentHistoryEntry, StudentPortal } from "@/types/portal"
 
 // ─── Status colors ──────────────────────────────────────────────
@@ -235,6 +236,11 @@ export function StudentProfileTab({
           />
         </div>
       </section>
+
+      {/* Section 5.5: Izin keluar/pulang (digital, approval via WA wali kelas)
+          HIDDEN sementara: belum disetujui pimpinan. Code tetap ada di disk.
+          Untuk enable: ubah `false` jadi `true`. */}
+      {false ? <PermissionSection portal={portal} /> : null}
 
       {/* Section 6: logout — destructive, ditaruh terakhir agar tidak salah tap (R-31). */}
       <button

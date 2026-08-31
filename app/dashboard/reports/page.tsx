@@ -12,6 +12,7 @@ import {
   SearchIcon,
   SendIcon,
   ShieldAlertIcon,
+  UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -608,6 +609,46 @@ export default function ReportsPage() {
       toast.error(reason)
     } finally {
       setMrLoading(false)
+    }
+  }
+
+  // Laporan Bulanan: kirim ke SEMUA wali kelas (36+ WA real).
+  // Confirm 2 langkah: confirm() pertama info jumlah, kedua ketik YA.
+  const sendMonthlyToAll = async () => {
+    const period = `${mrMonth}/${mrYear}`
+    if (
+      !window.confirm(
+        `KIRIM KE SEMUA KELAS?\n\nLaporan periode ${period} akan dikirim ke WA SEMUA wali kelas (${classrooms.length} pesan WhatsApp real).\n\nLanjutkan?`,
+      )
+    ) {
+      return
+    }
+    const typed = window.prompt(
+      `Ketik YA untuk konfirmasi kirim ${classrooms.length} pesan WhatsApp:`,
+    )
+    if (typed !== "YA") {
+      toast.error("Dibatalkan: konfirmasi tidak cocok")
+      return
+    }
+    setMrSending(true)
+    try {
+      const res = await fetch(
+        `/api/reports/monthly-attendance?classroom_id=all&month=${mrMonth}&year=${mrYear}&action=send`,
+        { method: "GET", cache: "no-store" },
+      )
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal kirim")
+      const skipCount = (data.skipped || []).length
+      const errCount = (data.errors || []).length
+      toast.success(
+        `Selesai: ${data.sent} terkirim, ${skipCount} skip, ${errCount} gagal (periode ${data.period})`,
+        { duration: 8000 },
+      )
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "Gagal"
+      toast.error(reason)
+    } finally {
+      setMrSending(false)
     }
   }
 
@@ -1346,6 +1387,19 @@ export default function ReportsPage() {
                       <SendIcon className="size-4 shrink-0" />
                     )}
                     <span className="truncate">Kirim WA</span>
+                  </Button>
+                  <Button
+                    onClick={sendMonthlyToAll}
+                    disabled={mrSending || classrooms.length === 0}
+                    variant="destructive"
+                    className="justify-start gap-2"
+                  >
+                    {mrSending ? (
+                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                    ) : (
+                      <UsersIcon className="size-4 shrink-0" />
+                    )}
+                    <span className="truncate">Kirim Semua ({classrooms.length})</span>
                   </Button>
                 </div>
 

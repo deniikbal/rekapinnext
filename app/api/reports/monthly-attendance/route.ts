@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { requireAdmin } from "@/lib/server/activity-log"
 import {
+  generateAndSendAllClassesReport,
   generateAndSendClassReport,
   getClassroomMonthlyReport,
   getMonthRangeJakarta,
@@ -28,13 +29,16 @@ export async function GET(request: NextRequest) {
   }
 
   const url = new URL(request.url)
-  const classroomId = Number(url.searchParams.get("classroom_id"))
-  const action = (url.searchParams.get("action") || "preview") as
+  const classroomParam = url.searchParams.get("classroom_id")
+  const actionParam = (url.searchParams.get("action") || "preview") as
     | "preview"
     | "download"
     | "send"
+  // classroom_id=all hanya untuk action=send (kirim ke semua wali kelas).
+  const isSendAll = actionParam === "send" && classroomParam === "all"
+  const classroomId = Number(classroomParam)
 
-  if (!classroomId || Number.isNaN(classroomId)) {
+  if (!isSendAll && (!classroomId || Number.isNaN(classroomId))) {
     return NextResponse.json(
       { error: "classroom_id wajib diisi" },
       { status: 400 },
@@ -70,7 +74,20 @@ export async function GET(request: NextRequest) {
     endDate: range.end,
   }
 
-  if (action === "send") {
+  if (actionParam === "send") {
+    if (isSendAll) {
+      // Kirim ke semua kelas (36+ WA real). Count confirm di sisi UI.
+      const result = await generateAndSendAllClassesReport(ctx)
+      return NextResponse.json({
+        success: true,
+        send_all: true,
+        period: ctx.periodLabel,
+        total: result.total,
+        sent: result.sent,
+        skipped: result.skipped,
+        errors: result.errors,
+      })
+    }
     const result = await generateAndSendClassReport(classroomId, ctx)
     if (!result.ok) {
       return NextResponse.json(
@@ -90,7 +107,7 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  if (action === "download") {
+  if (actionParam === "download") {
     const report = await getClassroomMonthlyReport(classroomId, ctx)
     if (!report) {
       return NextResponse.json({ error: "Kelas tidak ditemukan" }, { status: 404 })

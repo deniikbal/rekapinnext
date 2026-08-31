@@ -18,23 +18,14 @@ import {
  *   - month dan year digunakan untuk rekapitulasi; default = bulan sebelumnya relatif
  *     terhadap waktu server UTC. Cron 00:01 WIB aman untuk ambil bulan sebelumnya.
  */
+/**
+ * Re-enabled 31/8/2026 atas permintaan Pak Deni (kirim ke wali kelas tiap
+ * tanggal 1 jam 01:00 WIB). SAFETY berlapis:
+ *  - Default DRY-RUN; WA terkirim hanya jika `?send=1` (hanya dari script cron).
+ *  - Script /usr/local/bin/rekapin-monthly-report.sh butuh env REKAPIN_ALLOW_SEND=1.
+ *  - Jangan pernah panggil endpoint ini dengan ?send=1 manual tanpa izin Pak Deni.
+ */
 export async function GET(request: NextRequest) {
-  // HARD-DISABLED setelah insiden double-send. Aktifkan lagi hanya setelah
-  // Pak Deni konfirmasi manual. Aktifkan dengan hapus blok ini.
-  return NextResponse.json(
-    {
-      error: "Endpoint disabled",
-      reason: "Monthly report API di-disable sementara sampai konfirmasi manual dari admin",
-      re_enable: "Hapus blok 'HARD-DISABLED' di app/api/cron/monthly-report/route.ts",
-    },
-    { status: 503 },
-  )
-}
-
-// Function disabled_legacy tetap didefinisikan untuk referensi (bukan Next.js route export).
-// Tidak boleh di-export sebagai Route handler; jika diaktifkan, hapus blok HARD-DISABLED
-// di bawah dan rename `disabled_legacy` jadi `GET`.
-async function disabled_legacy(request: NextRequest) {
   const authHeader = request.headers.get("authorization")
   const cronSecret = process.env.CRON_SECRET || process.env.CRON_SECRET_KEY
   const url = new URL(request.url)

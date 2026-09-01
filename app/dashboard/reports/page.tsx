@@ -16,6 +16,18 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+
 import { DashboardShell } from "@/components/dashboard-shell"
 import { logExportActivity } from "@/lib/activity-log-client"
 import { exportAttendanceToExcel } from "@/lib/excel-utils"
@@ -612,43 +624,42 @@ export default function ReportsPage() {
     }
   }
 
-  // Laporan Bulanan: kirim ke SEMUA wali kelas (36+ WA real).
-  // Confirm 2 langkah: confirm() pertama info jumlah, kedua ketik YA.
+  // Laporan Bulanan: kirim ke SEMUA wali kelas — buka modal konfirmasi.
   const sendMonthlyToAll = async () => {
-    const period = `${mrMonth}/${mrYear}`
-    if (
-      !window.confirm(
-        `KIRIM KE SEMUA KELAS?\n\nLaporan periode ${period} akan dikirim ke WA SEMUA wali kelas (${classrooms.length} pesan WhatsApp real).\n\nLanjutkan?`,
-      )
-    ) {
-      return
-    }
-    const typed = window.prompt(
-      `Ketik YA untuk konfirmasi kirim ${classrooms.length} pesan WhatsApp:`,
-    )
-    if (typed !== "YA") {
-      toast.error("Dibatalkan: konfirmasi tidak cocok")
-      return
-    }
+    setMrConfirmSend({ mode: "all" })
+  }
+
+  // Laporan Bulanan: state modal konfirmasi kirim (single/all) + eksekusi.
+  const [mrConfirmSend, setMrConfirmSend] = useState<null | {
+    mode: "single" | "all"
+  }>(null)
+
+  const executeSendMonthly = async (mode: "single" | "all") => {
     setMrSending(true)
     try {
+      const target = mode === "all" ? "all" : mrClassroomId
       const res = await fetch(
-        `/api/reports/monthly-attendance?classroom_id=all&month=${mrMonth}&year=${mrYear}&action=send`,
+        `/api/reports/monthly-attendance?classroom_id=${target}&month=${mrMonth}&year=${mrYear}&action=send`,
         { method: "GET", cache: "no-store" },
       )
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal kirim")
-      const skipCount = (data.skipped || []).length
-      const errCount = (data.errors || []).length
-      toast.success(
-        `Selesai: ${data.sent} terkirim, ${skipCount} skip, ${errCount} gagal (periode ${data.period})`,
-        { duration: 8000 },
-      )
+      if (mode === "all") {
+        const skipCount = (data.skipped || []).length
+        const errCount = (data.errors || []).length
+        toast.success(
+          `Selesai: ${data.sent} terkirim, ${skipCount} skip, ${errCount} gagal (periode ${data.period})`,
+          { duration: 8000 },
+        )
+      } else {
+        toast.success(`Terkirim ke ${data.sentTo || "wali kelas"}`)
+      }
     } catch (e) {
       const reason = e instanceof Error ? e.message : "Gagal"
       toast.error(reason)
     } finally {
       setMrSending(false)
+      setMrConfirmSend(null)
     }
   }
 
@@ -1377,7 +1388,7 @@ export default function ReportsPage() {
                     <span className="truncate">Download</span>
                   </Button>
                   <Button
-                    onClick={sendMonthlyToWali}
+                    onClick={() => setMrConfirmSend({ mode: "single" })}
                     disabled={!mrClassroomId || mrSending}
                     className="justify-start gap-2"
                   >
@@ -1608,6 +1619,59 @@ export default function ReportsPage() {
           </DialogContent>
         </Dialog>
       </main>
+
+      {/* Modal konfirmasi kirim WA laporan bulanan (per kelas / semua) */}
+      <AlertDialog
+        open={Boolean(mrConfirmSend)}
+        onOpenChange={(open) => {
+          if (!open) setMrConfirmSend(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-primary/10 text-primary">
+              <SendIcon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              {mrConfirmSend?.mode === "all"
+                ? "Kirim ke SEMUA wali kelas?"
+                : "Kirim ke wali kelas?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {mrConfirmSend?.mode === "all" ? (
+                <>
+                  Laporan periode {mrMonth}/{mrYear} akan dikirim ke WhatsApp
+                  SEMUA wali kelas ({classrooms.length} pesan real).
+                </>
+              ) : (
+                <>
+                  Laporan kelas{" "}
+                  <span className="font-medium text-foreground">
+                    {classrooms.find((c) => String(c.id) === mrClassroomId)
+                      ?.name || "-"}
+                  </span>{" "}
+                  periode {mrMonth}/{mrYear} akan dikirim ke WhatsApp wali kelas.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mrSending}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={mrSending}
+              onClick={(e) => {
+                e.preventDefault()
+                executeSendMonthly(mrConfirmSend?.mode ?? "single")
+              }}
+            >
+              {mrSending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : null}
+              {mrSending ? "Mengirim..." : "Kirim sekarang"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardShell>
   )
 }

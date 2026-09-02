@@ -1061,9 +1061,10 @@ export default function RekapGuruPage() {
 
   async function handleExport() {
     if (!data) return
+    let step = "mulai"
     try {
+      step = "import exceljs"
       const { default: ExcelJS } = await import("exceljs")
-      const { saveAs } = await import("file-saver")
       const wb = new ExcelJS.Workbook()
       wb.creator = "RekapIn"
       wb.created = new Date()
@@ -1082,7 +1083,6 @@ export default function RekapGuruPage() {
       ]
 
       const headerRow = ws.getRow(1)
-      headerRow.font = { bold: true, size: 10 }
       headerRow.fill = {
         type: "pattern",
         pattern: "solid",
@@ -1090,6 +1090,7 @@ export default function RekapGuruPage() {
       }
       headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 }
 
+      step = "isi data"
       for (const dg of data.dates ?? []) {
         for (const c of dg.classrooms ?? []) {
           for (const e of c.entries ?? []) {
@@ -1112,17 +1113,29 @@ export default function RekapGuruPage() {
         })
       })
 
+      step = "generate buffer"
       const buf = await wb.xlsx.writeBuffer()
-      saveAs(
-        new Blob([buf], {
-          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        }),
-        `Rekap_Guru_${startDate}_${endDate}.xlsx`
-      )
+
+      step = "download file"
+      const blob = new Blob([buf], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `Rekap_Guru_${startDate}_${endDate}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+
       toast.success("Export berhasil")
     } catch (err) {
       console.error("Export rekap guru gagal:", err)
-      toast.error("Gagal export: " + (err instanceof Error ? err.message : "unknown"))
+      toast.error(
+        `Gagal export [${step}]: ` +
+          (err instanceof Error ? err.message : "unknown"),
+      )
     }
   }
 

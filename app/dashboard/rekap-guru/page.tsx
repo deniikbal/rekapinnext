@@ -1062,7 +1062,7 @@ export default function RekapGuruPage() {
   async function handleExport() {
     if (!data) return
     try {
-      const ExcelJS = await import("exceljs")
+      const { default: ExcelJS } = await import("exceljs")
       const { saveAs } = await import("file-saver")
       const wb = new ExcelJS.Workbook()
       wb.creator = "RekapIn"

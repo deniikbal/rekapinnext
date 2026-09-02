@@ -1091,7 +1091,8 @@ export default function RekapGuruPage() {
 
       step = "isi data"
       // teacherStats = sumber tab "per guru": rate = hadir/total*100
-      for (const ts of teacherStats) {
+      // urut persentase kecil -> besar (yang perlu perhatian di atas)
+      for (const ts of [...teacherStats].sort((a, b) => a.rate - b.rate)) {
         ws.addRow({
           nama: ts.teacher_name,
           rate: ts.total > 0 ? `${ts.rate}%` : "—",

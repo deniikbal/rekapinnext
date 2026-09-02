@@ -132,6 +132,8 @@ type Category = {
 
 export default function ViolationsPage() {
   const [violations, setViolations] = useState<Violation[]>([])
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
   const [students, setStudents] = useState<Student[]>([])
   const [classrooms, setClassrooms] = useState<Classroom[]>([])
   const [violationTypes, setViolationTypes] = useState<ViolationType[]>([])
@@ -194,6 +196,7 @@ export default function ViolationsPage() {
         throw new Error(categoriesData.error || "Gagal memuat kategori")
 
       setViolations(violationsData)
+      setSelectedIds(new Set())
       setStudents(studentsData)
       setClassrooms(classroomsData)
       setViolationTypes(typesData)
@@ -231,6 +234,60 @@ export default function ViolationsPage() {
         .includes(keyword)
     )
   }, [query, violations])
+
+  // ── Bulk selection & delete ──
+  const allFilteredSelected =
+    filteredViolations.length > 0 &&
+    filteredViolations.every((item) => selectedIds.has(item.id))
+
+  function toggleSelectAll() {
+    setSelectedIds((prev) => {
+      if (filteredViolations.every((item) => prev.has(item.id))) {
+        const next = new Set(prev)
+        for (const item of filteredViolations) next.delete(item.id)
+        return next
+      }
+      const next = new Set(prev)
+      for (const item of filteredViolations) next.add(item.id)
+      return next
+    })
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function handleBulkDelete() {
+    if (selectedIds.size === 0) return
+    setBulkDeleting(true)
+    try {
+      const response = await fetch("/api/violations", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedIds) }),
+      })
+      const result = await response.json()
+      if (!response.ok)
+        throw new Error(result.error || "Gagal menghapus pelanggaran")
+      toast.success(`${result.deleted ?? selectedIds.size} pelanggaran dihapus`)
+      setSelectedIds(new Set())
+      loadData()
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal menghapus data"
+      )
+    } finally {
+      setBulkDeleting(false)
+      setBulkConfirmOpen(false)
+    }
+  }
+
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
 
   const stats = useMemo(() => {
     const totalPoints = violations.reduce(
@@ -427,6 +484,16 @@ export default function ViolationsPage() {
                 <RotateCcwIcon className="size-4" />
                 Reset
               </Button>
+              {selectedIds.size > 0 ? (
+                <Button
+                  variant="outline"
+                  className="gap-2 border-destructive/40 text-destructive hover:bg-destructive/10"
+                  onClick={() => setBulkConfirmOpen(true)}
+                >
+                  <Trash2Icon className="size-4" />
+                  Hapus Terpilih ({selectedIds.size})
+                </Button>
+              ) : null}
             </div>
           </CardHeader>
           <CardContent>
@@ -434,6 +501,14 @@ export default function ViolationsPage() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableHead className="w-10 text-center">
+                      <Checkbox
+                        checked={allFilteredSelected}
+                        onCheckedChange={toggleSelectAll}
+                        aria-label="Pilih semua"
+                        disabled={filteredViolations.length === 0}
+                      />
+                    </TableHead>
                     <TableHead className="hidden w-12 text-center md:table-cell">
                       #
                     </TableHead>
@@ -451,7 +526,7 @@ export default function ViolationsPage() {
                 <TableBody>
                   {filteredViolations.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={6} className="h-48 text-center">
+                      <TableCell colSpan={7} className="h-48 text-center">
                         <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                           <div className="rounded-full bg-muted p-4">
                             <ShieldAlertIcon className="size-7" />
@@ -487,6 +562,13 @@ export default function ViolationsPage() {
                         key={item.id}
                         className="transition-colors hover:bg-muted/40"
                       >
+                        <TableCell className="text-center">
+                          <Checkbox
+                            checked={selectedIds.has(item.id)}
+                            onCheckedChange={() => toggleSelect(item.id)}
+                            aria-label={`Pilih ${item.student_name}`}
+                          />
+                        </TableCell>
                         <TableCell className="hidden text-center text-sm text-muted-foreground tabular-nums md:table-cell">
                           {(safeCurrentPage - 1) * pageSize + index + 1}
                         </TableCell>
@@ -656,6 +738,44 @@ export default function ViolationsPage() {
             loadData()
           }}
         />
+        <AlertDialog
+          open={bulkConfirmOpen}
+          onOpenChange={setBulkConfirmOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+                <Trash2Icon className="size-5" />
+              </AlertDialogMedia>
+              <AlertDialogTitle>
+                Hapus {selectedIds.size} data pelanggaran?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Semua catatan yang dipilih akan dihapus dari daftar aktif.
+                Tindakan ini tidak bisa dibatalkan.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={bulkDeleting}>
+                Batal
+              </AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+                disabled={bulkDeleting}
+                onClick={handleBulkDelete}
+              >
+                {bulkDeleting ? (
+                  <>
+                    <Loader2Icon className="size-4 animate-spin" />
+                    Menghapus…
+                  </>
+                ) : (
+                  "Hapus"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </main>
     </DashboardShell>
   )

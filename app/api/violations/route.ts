@@ -206,6 +206,28 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const body = await request.json()
+
+    // Bulk: terima ids[] — soft delete sekaligus dalam 1 query
+    if (Array.isArray(body.ids)) {
+      const ids = body.ids.map((x: unknown) => Number(x)).filter((x: number) => Number.isInteger(x) && x > 0)
+      if (!ids.length) {
+        return NextResponse.json(
+          { error: "Tidak ada ID pelanggaran yang valid" },
+          { status: 400 }
+        )
+      }
+      const result = await pool.query(
+        `
+        UPDATE violations
+        SET deleted_at = timezone('Asia/Jakarta', now()), updated_at = timezone('Asia/Jakarta', now())
+        WHERE id = ANY($1::int[]) AND deleted_at IS NULL
+        RETURNING id
+      `,
+        [ids]
+      )
+      return NextResponse.json({ success: true, deleted: result.rowCount })
+    }
+
     const id = Number(body.id)
 
     if (!id || Number.isNaN(id)) {

@@ -1082,17 +1082,20 @@ export default function RekapGuruPage() {
       ]
 
       const headerRow = ws.getRow(1)
+      headerRow.height = 20
       headerRow.fill = {
         type: "pattern",
         pattern: "solid",
         fgColor: { argb: "FF1E3A8A" },
       }
       headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 }
+      headerRow.alignment = { vertical: "middle", horizontal: "center" }
 
       step = "isi data"
       // teacherStats = sumber tab "per guru": rate = hadir/total*100
       // urut persentase kecil -> besar (yang perlu perhatian di atas)
-      for (const ts of [...teacherStats].sort((a, b) => a.rate - b.rate)) {
+      const sorted = [...teacherStats].sort((a, b) => a.rate - b.rate)
+      for (const ts of sorted) {
         ws.addRow({
           nama: ts.teacher_name,
           rate: ts.total > 0 ? `${ts.rate}%` : "—",
@@ -1102,12 +1105,29 @@ export default function RekapGuruPage() {
         })
       }
 
-      ws.eachRow((row) => {
+      const thin = {
+        top: { style: "thin" as const, color: { argb: "FFD9D9D9" } },
+        left: { style: "thin" as const, color: { argb: "FFD9D9D9" } },
+        bottom: { style: "thin" as const, color: { argb: "FFD9D9D9" } },
+        right: { style: "thin" as const, color: { argb: "FFD9D9D9" } },
+      }
+      // border tabel penuh (header + semua baris data), tanpa fill per baris
+      ws.eachRow((row, rowNum) => {
         row.eachCell((cell) => {
-          cell.font = { ...cell.font, size: 10 }
+          cell.border = thin
           cell.alignment = { vertical: "middle" }
+          cell.font = rowNum === 1 ? cell.font : { ...cell.font, size: 10 }
         })
       })
+      // angka rata tengah kecuali nama
+      for (let r = 2; r <= ws.rowCount; r++) {
+        for (const col of ["B", "C", "D", "E"]) {
+          ws.getCell(`${col}${r}`).alignment = {
+            vertical: "middle",
+            horizontal: "center",
+          }
+        }
+      }
 
       step = "generate buffer"
       const buf = await wb.xlsx.writeBuffer()

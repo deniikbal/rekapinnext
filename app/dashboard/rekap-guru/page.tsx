@@ -1074,36 +1074,31 @@ export default function RekapGuruPage() {
       })
 
       ws.columns = [
-        { header: "Tanggal", key: "date", width: 14 },
-        { header: "Kelas", key: "classroom", width: 16 },
-        { header: "Guru", key: "teacher", width: 22 },
-        { header: "Mapel", key: "subject", width: 18 },
-        { header: "Status", key: "status", width: 12 },
-        { header: "Diisi Oleh", key: "filled_by", width: 18 },
+        { header: "Nama", key: "nama", width: 30 },
+        { header: "Kehadiran", key: "rate", width: 12 },
+        { header: "Hadir", key: "hadir", width: 10 },
+        { header: "Tugas", key: "tugas", width: 10 },
+        { header: "Absen", key: "absen", width: 10 },
       ]
 
       const headerRow = ws.getRow(1)
       headerRow.fill = {
         type: "pattern",
         pattern: "solid",
-        fgColor: { argb: "FF2563EB" },
+        fgColor: { argb: "FF1E3A8A" },
       }
       headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 }
 
       step = "isi data"
-      for (const dg of data.dates ?? []) {
-        for (const c of dg.classrooms ?? []) {
-          for (const e of c.entries ?? []) {
-            ws.addRow({
-              date: String(dg.date).slice(0, 10),
-              classroom: c.classroom_name,
-              teacher: e.teacher_name,
-              subject: e.subject?.trim() || "—",
-              status: STATUS[e.status as StatusKey]?.label ?? e.status,
-              filled_by: e.filled_by_name || "—",
-            })
-          }
-        }
+      // teacherStats = sumber tab "per guru": rate = hadir/total*100
+      for (const ts of teacherStats) {
+        ws.addRow({
+          nama: ts.teacher_name,
+          rate: ts.total > 0 ? `${ts.rate}%` : "—",
+          hadir: ts.hadir,
+          tugas: ts.tugas,
+          absen: ts.tidak_hadir,
+        })
       }
 
       ws.eachRow((row) => {

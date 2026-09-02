@@ -1090,9 +1090,9 @@ export default function RekapGuruPage() {
       }
       headerRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 }
 
-      for (const dg of data.dates) {
-        for (const c of dg.classrooms) {
-          for (const e of c.entries) {
+      for (const dg of data.dates ?? []) {
+        for (const c of dg.classrooms ?? []) {
+          for (const e of c.entries ?? []) {
             ws.addRow({
               date: String(dg.date).slice(0, 10),
               classroom: c.classroom_name,
@@ -1120,8 +1120,9 @@ export default function RekapGuruPage() {
         `Rekap_Guru_${startDate}_${endDate}.xlsx`
       )
       toast.success("Export berhasil")
-    } catch {
-      toast.error("Gagal export")
+    } catch (err) {
+      console.error("Export rekap guru gagal:", err)
+      toast.error("Gagal export: " + (err instanceof Error ? err.message : "unknown"))
     }
   }
 

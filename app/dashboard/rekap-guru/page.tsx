@@ -34,6 +34,7 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogMedia,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -438,6 +439,8 @@ export default function RekapGuruPage() {
   } | null>(null)
   const [pendingDate, setPendingDate] = useState(today)
   const [sendingPendingWa, setSendingPendingWa] = useState(false)
+  const [sendingSecretaryWa, setSendingSecretaryWa] = useState<number | null>(null)
+  const [secretaryConfirm, setSecretaryConfirm] = useState<PendingClassroom | null>(null)
   const qc = useQueryClient()
 
   async function handleDeleteSchedule(scheduleId: number) {
@@ -1195,6 +1198,30 @@ export default function RekapGuruPage() {
     }
   }
 
+  async function handleSendSecretaryWa(cls: PendingClassroom) {
+    setSendingSecretaryWa(cls.classroom_id)
+    try {
+      const res = await fetch("/api/guru-rekap/pending/send-secretary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: pendingDate,
+          classroom_id: cls.classroom_id,
+        }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || "Gagal mengirim pesan")
+      toast.success(d.message)
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengirim pesan WA"
+      )
+    } finally {
+      setSendingSecretaryWa(null)
+      setSecretaryConfirm(null)
+    }
+  }
+
   const datePresets = (
     <div className="flex flex-wrap items-center gap-1.5">
       {(
@@ -1649,22 +1676,39 @@ export default function RekapGuruPage() {
                                 {cls.total_attended} sudah
                               </span>
                             </div>
-                            <span
-                              className={cn(
-                                "text-[11px] font-medium tabular-nums",
-                                cls.total_attended === 0
-                                  ? "text-destructive"
-                                  : "text-muted-foreground"
-                              )}
-                            >
-                              {cls.total_scheduled > 0
-                                ? Math.round(
-                                    (cls.total_attended / cls.total_scheduled) *
-                                      100
-                                  )
-                                : 0}
-                              %
-                            </span>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={cn(
+                                  "text-[11px] font-medium tabular-nums",
+                                  cls.total_attended === 0
+                                    ? "text-destructive"
+                                    : "text-muted-foreground"
+                                )}
+                              >
+                                {cls.total_scheduled > 0
+                                  ? Math.round(
+                                      (cls.total_attended /
+                                        cls.total_scheduled) *
+                                        100
+                                    )
+                                  : 0}
+                                %
+                              </span>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 gap-1.5 text-[11px]"
+                                onClick={() => setSecretaryConfirm(cls)}
+                                disabled={sendingSecretaryWa !== null}
+                              >
+                                {sendingSecretaryWa === cls.classroom_id ? (
+                                  <Loader2Icon className="size-3 animate-spin" />
+                                ) : (
+                                  <SendIcon className="size-3" />
+                                )}
+                                Kirim ke sekretaris
+                              </Button>
+                            </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {cls.pending.map((t) => (
@@ -2937,6 +2981,66 @@ export default function RekapGuruPage() {
             </section>
           )}
         </main>
+
+        <AlertDialog
+          open={secretaryConfirm !== null}
+          onOpenChange={(open) => {
+            if (!open && sendingSecretaryWa === null) setSecretaryConfirm(null)
+          }}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogMedia className="bg-attendance-present/10 text-attendance-present">
+                <SendIcon className="size-5" />
+              </AlertDialogMedia>
+              <AlertDialogTitle>
+                Kirim ke sekretaris {secretaryConfirm?.classroom_name}?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Pesan WhatsApp akan dikirim ke nomor siswa sekretaris
+                (organization_role = sekretaris) untuk mengingatkan
+                pelaporan kehadiran{" "}
+                {secretaryConfirm?.pending.length ?? 0} guru pada{" "}
+                {formatDate(pendingDate)}.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {secretaryConfirm && (
+              <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs">
+                <p className="mb-1 font-medium text-foreground">
+                  Yang akan dilaporkan:
+                </p>
+                <ul className="space-y-0.5 text-muted-foreground">
+                  {secretaryConfirm.pending.map((t) => (
+                    <li key={t.teacher_id}>
+                      • {t.teacher_name}
+                      {t.subject ? ` (${t.subject})` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={sendingSecretaryWa !== null}>
+                Batal
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={sendingSecretaryWa !== null}
+                onClick={() =>
+                  secretaryConfirm && handleSendSecretaryWa(secretaryConfirm)
+                }
+              >
+                {sendingSecretaryWa !== null ? (
+                  <>
+                    <Loader2Icon className="size-4 animate-spin" />
+                    Mengirim…
+                  </>
+                ) : (
+                  "Kirim sekarang"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </TooltipProvider>
 
       <AlertDialog

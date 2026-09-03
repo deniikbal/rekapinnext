@@ -419,7 +419,7 @@ export function PiketMobile({
   }
 
   async function handleSendToWalikelasClass(className: string) {
-    const classRecap = todayRecap.filter(
+    const classRecap = lateRecap.filter(
       (v) => (v.classroom || "Lainnya") === className
     )
     if (classRecap.length === 0) {

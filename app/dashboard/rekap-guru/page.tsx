@@ -454,6 +454,21 @@ export default function RekapGuruPage() {
     }>
   >([])
   const [secretaryLoading, setSecretaryLoading] = useState(false)
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false)
+  const [bulkSending, setBulkSending] = useState(false)
+  const [bulkSummary, setBulkSummary] = useState<{
+    total_classes: number
+    total_messages: number
+    total_skipped: number
+    classes: Array<{
+      classroom_id: number
+      classroom_name: string
+      pending_count: number
+      secretary_count: number
+      will_send: boolean
+    }>
+  } | null>(null)
+  const [bulkLoading, setBulkLoading] = useState(false)
 
   async function openSecretaryConfirm(cls: PendingClassroom) {
     setSecretaryConfirm(cls)
@@ -1254,6 +1269,44 @@ export default function RekapGuruPage() {
     }
   }
 
+  async function openBulkConfirm() {
+    setBulkConfirmOpen(true)
+    setBulkSummary(null)
+    setBulkLoading(true)
+    try {
+      const res = await fetch(
+        `/api/guru-rekap/pending/send-secretary-all/preview?date=${pendingDate}`
+      )
+      const data = await res.json()
+      if (res.ok) setBulkSummary(data)
+    } catch {
+      // Biarkan null
+    } finally {
+      setBulkLoading(false)
+    }
+  }
+
+  async function handleSendBulk() {
+    setBulkSending(true)
+    try {
+      const res = await fetch("/api/guru-rekap/pending/send-secretary-all", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: pendingDate }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || "Gagal mengirim pesan")
+      toast.success(d.message)
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengirim pesan WA"
+      )
+    } finally {
+      setBulkSending(false)
+      setBulkConfirmOpen(false)
+    }
+  }
+
   const datePresets = (
     <div className="flex flex-wrap items-center gap-1.5">
       {(
@@ -1570,20 +1623,35 @@ export default function RekapGuruPage() {
                 {!pendingLoading &&
                   pendingData &&
                   pendingSummary.totalPending > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 gap-1.5 text-xs"
-                      onClick={handleSendPendingWa}
-                      disabled={sendingPendingWa}
-                    >
-                      {sendingPendingWa ? (
-                        <Loader2Icon className="size-3.5 animate-spin" />
-                      ) : (
-                        <SendIcon className="size-3.5" />
-                      )}
-                      Kirim ke WA Sekretaris
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5 text-xs"
+                        onClick={handleSendPendingWa}
+                        disabled={sendingPendingWa}
+                      >
+                        {sendingPendingWa ? (
+                          <Loader2Icon className="size-3.5 animate-spin" />
+                        ) : (
+                          <SendIcon className="size-3.5" />
+                        )}
+                        Kirim ke grup
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="h-8 gap-1.5 text-xs"
+                        onClick={openBulkConfirm}
+                        disabled={bulkSending}
+                      >
+                        {bulkSending ? (
+                          <Loader2Icon className="size-3.5 animate-spin" />
+                        ) : (
+                          <UsersIcon className="size-3.5" />
+                        )}
+                        Kirim ke sekretaris (semua)
+                      </Button>
+                    </div>
                   )}
               </div>
 
@@ -3118,6 +3186,142 @@ export default function RekapGuruPage() {
                   </>
                 ) : (
                   `Kirim ke ${secretaryList.filter((s) => s.has_phone).length} sekretaris`
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog
+          open={bulkConfirmOpen}
+          onOpenChange={(open) => {
+            if (!open && !bulkSending) {
+              setBulkConfirmOpen(false)
+              setBulkSummary(null)
+            }
+          }}
+        >
+          <AlertDialogContent className="max-w-lg">
+            <AlertDialogHeader>
+              <AlertDialogMedia className="bg-attendance-present/10 text-attendance-present">
+                <UsersIcon className="size-5" />
+              </AlertDialogMedia>
+              <AlertDialogTitle>
+                Kirim pengingat ke semua sekretaris?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Pesan akan dikirim ke nomor WhatsApp siswa sekretaris di
+                setiap kelas yang memiliki guru belum diabsen pada{" "}
+                {formatDate(pendingDate)}.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            {bulkLoading ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2Icon className="size-3.5 animate-spin" />
+                Menghitung target…
+              </div>
+            ) : bulkSummary ? (
+              bulkSummary.total_classes === 0 ? (
+                <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  Tidak ada kelas yang perlu dikirimi pengingat pada tanggal
+                  ini.
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-sm border bg-muted/40 px-2 py-1.5 text-center">
+                      <p className="text-[10px] font-medium text-muted-foreground">
+                        Kelas
+                      </p>
+                      <p className="text-lg font-semibold tabular-nums">
+                        {bulkSummary.total_classes}
+                      </p>
+                    </div>
+                    <div className="rounded-sm border bg-attendance-present/10 px-2 py-1.5 text-center">
+                      <p className="text-[10px] font-medium text-muted-foreground">
+                        Akan dikirim
+                      </p>
+                      <p className="text-lg font-semibold text-attendance-present tabular-nums">
+                        {bulkSummary.total_messages}
+                      </p>
+                    </div>
+                    <div
+                      className={cn(
+                        "rounded-sm border px-2 py-1.5 text-center",
+                        bulkSummary.total_skipped > 0
+                          ? "bg-destructive/10"
+                          : "bg-muted/40"
+                      )}
+                    >
+                      <p className="text-[10px] font-medium text-muted-foreground">
+                        Dilewati
+                      </p>
+                      <p
+                        className={cn(
+                          "text-lg font-semibold tabular-nums",
+                          bulkSummary.total_skipped > 0 && "text-destructive"
+                        )}
+                      >
+                        {bulkSummary.total_skipped}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="max-h-48 overflow-y-auto rounded-sm border bg-muted/30 px-3 py-2 text-xs">
+                    <p className="mb-1.5 sticky top-0 bg-muted/30 font-medium text-foreground">
+                      Rincian per kelas:
+                    </p>
+                    <ul className="space-y-0.5 text-muted-foreground">
+                      {bulkSummary.classes.map((c) => (
+                        <li
+                          key={c.classroom_id}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate">
+                            • {c.classroom_name}{" "}
+                            <span className="text-[10px]">
+                              ({c.pending_count} guru)
+                            </span>
+                          </span>
+                          {c.will_send ? (
+                            <span className="shrink-0 rounded-sm bg-attendance-present/10 px-1.5 text-[10px] font-medium text-attendance-present">
+                              {c.secretary_count} sekretaris
+                            </span>
+                          ) : (
+                            <span className="shrink-0 rounded-sm bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive">
+                              tanpa sekretaris
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
+              )
+            ) : (
+              <div className="rounded-sm border bg-destructive/5 px-3 py-2 text-xs text-destructive">
+                Gagal memuat ringkasan. Coba lagi.
+              </div>
+            )}
+
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={bulkSending}>Batal</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={
+                  bulkSending ||
+                  bulkLoading ||
+                  !bulkSummary ||
+                  bulkSummary.total_messages === 0
+                }
+                onClick={handleSendBulk}
+              >
+                {bulkSending ? (
+                  <>
+                    <Loader2Icon className="size-4 animate-spin" />
+                    Mengirim…
+                  </>
+                ) : (
+                  `Kirim ke ${bulkSummary?.total_messages ?? 0} sekretaris`
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

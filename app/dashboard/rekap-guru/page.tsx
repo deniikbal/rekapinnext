@@ -440,7 +440,39 @@ export default function RekapGuruPage() {
   const [pendingDate, setPendingDate] = useState(today)
   const [sendingPendingWa, setSendingPendingWa] = useState(false)
   const [sendingSecretaryWa, setSendingSecretaryWa] = useState<number | null>(null)
-  const [secretaryConfirm, setSecretaryConfirm] = useState<PendingClassroom | null>(null)
+  const [secretaryConfirm, setSecretaryConfirm] = useState<PendingClassroom | null>(
+    null
+  )
+  const [secretaryList, setSecretaryList] = useState<
+    Array<{
+      id: number
+      name: string
+      nis: string | null
+      phone: string
+      has_phone: boolean
+      role: string
+    }>
+  >([])
+  const [secretaryLoading, setSecretaryLoading] = useState(false)
+
+  async function openSecretaryConfirm(cls: PendingClassroom) {
+    setSecretaryConfirm(cls)
+    setSecretaryList([])
+    setSecretaryLoading(true)
+    try {
+      const res = await fetch(
+        `/api/guru-rekap/pending/send-secretary/preview?classroom_id=${cls.classroom_id}`
+      )
+      const data = await res.json()
+      if (res.ok && Array.isArray(data.secretaries)) {
+        setSecretaryList(data.secretaries)
+      }
+    } catch {
+      // Biarkan kosong — modal akan tampilkan "tidak dapat memuat"
+    } finally {
+      setSecretaryLoading(false)
+    }
+  }
   const qc = useQueryClient()
 
   async function handleDeleteSchedule(scheduleId: number) {
@@ -1698,7 +1730,7 @@ export default function RekapGuruPage() {
                                 size="sm"
                                 variant="outline"
                                 className="h-7 gap-1.5 text-[11px]"
-                                onClick={() => setSecretaryConfirm(cls)}
+                                onClick={() => openSecretaryConfirm(cls)}
                                 disabled={sendingSecretaryWa !== null}
                               >
                                 {sendingSecretaryWa === cls.classroom_id ? (
@@ -2985,7 +3017,10 @@ export default function RekapGuruPage() {
         <AlertDialog
           open={secretaryConfirm !== null}
           onOpenChange={(open) => {
-            if (!open && sendingSecretaryWa === null) setSecretaryConfirm(null)
+            if (!open && sendingSecretaryWa === null) {
+              setSecretaryConfirm(null)
+              setSecretaryList([])
+            }
           }}
         >
           <AlertDialogContent>
@@ -2997,17 +3032,59 @@ export default function RekapGuruPage() {
                 Kirim ke sekretaris {secretaryConfirm?.classroom_name}?
               </AlertDialogTitle>
               <AlertDialogDescription>
-                Pesan WhatsApp akan dikirim ke nomor siswa sekretaris
-                (organization_role = sekretaris) untuk mengingatkan
-                pelaporan kehadiran{" "}
+                Pesan WhatsApp akan dikirim ke{" "}
+                {secretaryList.length > 0
+                  ? `${secretaryList.length} siswa sekretaris`
+                  : "siswa sekretaris"}{" "}
+                untuk mengingatkan pelaporan kehadiran{" "}
                 {secretaryConfirm?.pending.length ?? 0} guru pada{" "}
                 {formatDate(pendingDate)}.
               </AlertDialogDescription>
             </AlertDialogHeader>
+
+            {secretaryLoading ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2Icon className="size-3.5 animate-spin" />
+                Memuat daftar sekretaris…
+              </div>
+            ) : secretaryList.length > 0 ? (
+              <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs">
+                <p className="mb-1.5 font-medium text-foreground">
+                  Target ({secretaryList.length}):
+                </p>
+                <ul className="space-y-1">
+                  {secretaryList.map((s) => (
+                    <li
+                      key={s.id}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">
+                        • {s.name}
+                        {s.role === "osis,sekretaris" ? (
+                          <span className="ml-1 text-[10px] text-muted-foreground">
+                            (OSIS+Sekretaris)
+                          </span>
+                        ) : null}
+                      </span>
+                      {s.has_phone ? (
+                        <span className="shrink-0 text-[10px] font-mono text-muted-foreground tabular-nums">
+                          {s.phone}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-sm bg-destructive/10 px-1.5 text-[10px] font-medium text-destructive">
+                          tanpa nomor
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {secretaryConfirm && (
               <div className="rounded-sm border bg-muted/40 px-3 py-2 text-xs">
                 <p className="mb-1 font-medium text-foreground">
-                  Yang akan dilaporkan:
+                  Yang akan dilaporkan ({secretaryConfirm.pending.length} guru):
                 </p>
                 <ul className="space-y-0.5 text-muted-foreground">
                   {secretaryConfirm.pending.map((t) => (
@@ -3019,12 +3096,17 @@ export default function RekapGuruPage() {
                 </ul>
               </div>
             )}
+
             <AlertDialogFooter>
               <AlertDialogCancel disabled={sendingSecretaryWa !== null}>
                 Batal
               </AlertDialogCancel>
               <AlertDialogAction
-                disabled={sendingSecretaryWa !== null}
+                disabled={
+                  sendingSecretaryWa !== null ||
+                  secretaryList.length === 0 ||
+                  secretaryList.every((s) => !s.has_phone)
+                }
                 onClick={() =>
                   secretaryConfirm && handleSendSecretaryWa(secretaryConfirm)
                 }
@@ -3035,7 +3117,7 @@ export default function RekapGuruPage() {
                     Mengirim…
                   </>
                 ) : (
-                  "Kirim sekarang"
+                  `Kirim ke ${secretaryList.filter((s) => s.has_phone).length} sekretaris`
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

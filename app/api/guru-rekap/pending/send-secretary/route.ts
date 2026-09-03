@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
       `🏫 Kelas: ${classroom.classroom_name}`,
       `👤 Kepada: ${secretary.name} (Sekretaris)`,
       ``,
-      `Mohon bantu laporkan kehadiran guru berikut ke wali kelas via RekapIn:`,
+      `Mohon bantu laporkan kehadiran guru berikut di web rekapin :`,
       ``,
     ]
 

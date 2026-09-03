@@ -6,6 +6,7 @@ import {
   ArrowUpIcon,
   BookOpenIcon,
   CalendarDaysIcon,
+  CalendarOffIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
   Loader2Icon,
@@ -159,6 +160,33 @@ export function SekretarisTab({
   const [editTeacherSearch, setEditTeacherSearch] = useState("")
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
+  const [holidayInfo, setHolidayInfo] = useState<{
+    isHoliday: boolean
+    isWeekend: boolean
+    name: string | null
+  } | null>(null)
+
+  useEffect(() => {
+    if (!attendanceDate) return
+    let cancelled = false
+    fetch(`/api/holiday-check?date=${attendanceDate}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        setHolidayInfo({
+          isHoliday: Boolean(data.isHoliday),
+          isWeekend: Boolean(data.isWeekend),
+          name: data.name ?? null,
+        })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setHolidayInfo(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [attendanceDate])
 
   useEffect(() => {
     if (!classroomId) return
@@ -714,6 +742,24 @@ export function SekretarisTab({
             </button>
           </div>
 
+          {/* Hari libur: blokir input + tampilkan alasan */}
+          {holidayInfo && (holidayInfo.isHoliday || holidayInfo.isWeekend) ? (
+            <div className="mt-2.5 flex items-start gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2.5 text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
+              <CalendarOffIcon className="mt-0.5 size-4 shrink-0" />
+              <div className="min-w-0 flex-1 text-[12px]">
+                <p className="font-semibold">
+                  {holidayInfo.isWeekend && !holidayInfo.isHoliday
+                    ? "Akhir Pekan"
+                    : "Hari Libur"}
+                  {holidayInfo.name ? ` — ${holidayInfo.name}` : ""}
+                </p>
+                <p className="mt-0.5 text-amber-800/80 dark:text-amber-300/80">
+                  Tidak perlu mengisi rekap kehadiran guru pada hari ini.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           {/* Daftar rekap guru */}
           <div className="a-card mt-2.5 px-5 pt-1 pb-2">
             {isLoadingAttendance ? (
@@ -806,7 +852,13 @@ export function SekretarisTab({
                                 type="button"
                                 role="radio"
                                 aria-checked={isActive}
-                                disabled={Boolean(savingMap[row.teacher_id])}
+                                disabled={
+                                  Boolean(savingMap[row.teacher_id]) ||
+                                  Boolean(
+                                    holidayInfo?.isHoliday ||
+                                      holidayInfo?.isWeekend
+                                  )
+                                }
                                 onClick={() =>
                                   setStatus(row.teacher_id, status)
                                 }

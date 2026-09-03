@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 import { getDayOfWeekFromDate } from "@/lib/utils"
+import { getHolidayInfo } from "@/lib/server/holidays"
 
 const VALID_STATUSES = new Set(["hadir", "tugas", "tidak_hadir"])
 
@@ -78,6 +79,18 @@ export async function POST(request: NextRequest) {
           error: "classroom_id, date, filled_by, dan entries wajib diisi",
         },
         { status: 400 }
+      )
+    }
+
+    // Tolak pengisian pada hari libur / akhir pekan
+    const holidayInfo = await getHolidayInfo(dateOnly)
+    if (holidayInfo.isHoliday || holidayInfo.isWeekend) {
+      return NextResponse.json(
+        {
+          error: `Tidak dapat mengisi rekap pada hari libur: ${holidayInfo.name || "Hari Libur"}`,
+          holiday: true,
+        },
+        { status: 403 }
       )
     }
 

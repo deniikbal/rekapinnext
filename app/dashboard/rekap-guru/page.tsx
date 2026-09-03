@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -433,6 +434,11 @@ export default function RekapGuruPage() {
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [selectedRekapIds, setSelectedRekapIds] = useState<Set<number>>(
+    new Set()
+  )
+  const [rekapBulkConfirm, setRekapBulkConfirm] = useState(false)
+  const [rekapBulkDeleting, setRekapBulkDeleting] = useState(false)
   const [teacherDetail, setTeacherDetail] = useState<{
     teacher: TeacherStat
     status: StatusKey
@@ -725,6 +731,56 @@ export default function RekapGuruPage() {
     }
     return groups
   }, [paginatedEntries])
+
+  // ── Bulk selection & delete untuk tab Rekap ──
+  const allRekapSelected =
+    paginatedEntries.length > 0 &&
+    paginatedEntries.every((e) => selectedRekapIds.has(e.attendance_id))
+
+  function toggleSelectRekapAll() {
+    setSelectedRekapIds((prev) => {
+      const allIn = paginatedEntries.every((e) => prev.has(e.attendance_id))
+      if (allIn) {
+        const next = new Set(prev)
+        for (const e of paginatedEntries) next.delete(e.attendance_id)
+        return next
+      }
+      const next = new Set(prev)
+      for (const e of paginatedEntries) next.add(e.attendance_id)
+      return next
+    })
+  }
+
+  function toggleSelectRekap(id: number) {
+    setSelectedRekapIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function handleBulkDeleteRekap() {
+    if (selectedRekapIds.size === 0) return
+    setRekapBulkDeleting(true)
+    try {
+      const res = await fetch("/api/teacher-attendance", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedRekapIds) }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || "Gagal menghapus")
+      toast.success(`${d.deleted ?? selectedRekapIds.size} rekap dihapus`)
+      setSelectedRekapIds(new Set())
+      qc.invalidateQueries({ queryKey: ["guru-rekap"] })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal menghapus")
+    } finally {
+      setRekapBulkDeleting(false)
+      setRekapBulkConfirm(false)
+    }
+  }
 
   function handleRekapSearchChange(value: string) {
     setSearch(value)
@@ -2076,6 +2132,17 @@ export default function RekapGuruPage() {
                         ? "Tidak ada data"
                         : `${formatNumber(filteredEntryCount)} entri · ${formatNumber(filtered.length)} hari · halaman ${safePage}/${totalPages}`}
                   </p>
+                  {selectedRekapIds.size > 0 ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 shrink-0 gap-1.5 border-destructive/40 text-xs text-destructive hover:bg-destructive/10"
+                      onClick={() => setRekapBulkConfirm(true)}
+                    >
+                      <Trash2Icon className="size-3.5" />
+                      Hapus Terpilih ({selectedRekapIds.size})
+                    </Button>
+                  ) : null}
                 </div>
 
                 {isLoading ? (
@@ -2096,7 +2163,15 @@ export default function RekapGuruPage() {
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
-                            <TableHead className="w-[80px] pl-3">
+                            <TableHead className="w-10 pl-3">
+                              <Checkbox
+                                checked={allRekapSelected}
+                                onCheckedChange={toggleSelectRekapAll}
+                                aria-label="Pilih semua"
+                                disabled={paginatedEntries.length === 0}
+                              />
+                            </TableHead>
+                            <TableHead className="w-[80px]">
                               Kelas
                             </TableHead>
                             <TableHead>Guru</TableHead>
@@ -2114,7 +2189,7 @@ export default function RekapGuruPage() {
                           {paginatedGroups.map((group) => (
                             <Fragment key={String(group.date).slice(0, 10)}>
                               <TableRow className="border-t bg-muted/40 hover:bg-muted/40">
-                                <TableCell colSpan={6} className="py-2 pl-3">
+                                <TableCell colSpan={7} className="py-2 pl-3">
                                   <div className="flex items-center gap-2">
                                     <CalendarDaysIcon className="size-3.5 text-muted-foreground" />
                                     <span className="text-xs font-semibold">
@@ -2134,9 +2209,24 @@ export default function RekapGuruPage() {
                                 return (
                                   <TableRow
                                     key={e.attendance_id}
-                                    className="group"
+                                    className={cn(
+                                      "group",
+                                      selectedRekapIds.has(e.attendance_id) &&
+                                        "bg-attendance-present/5"
+                                    )}
                                   >
                                     <TableCell className="pl-3">
+                                      <Checkbox
+                                        checked={selectedRekapIds.has(
+                                          e.attendance_id
+                                        )}
+                                        onCheckedChange={() =>
+                                          toggleSelectRekap(e.attendance_id)
+                                        }
+                                        aria-label={`Pilih ${e.teacher_name}`}
+                                      />
+                                    </TableCell>
+                                    <TableCell>
                                       <span className="rounded-sm border px-1.5 py-0.5 text-[11px] font-medium">
                                         {e.classroom_name}
                                       </span>
@@ -3328,6 +3418,50 @@ export default function RekapGuruPage() {
           </AlertDialogContent>
         </AlertDialog>
       </TooltipProvider>
+
+      <AlertDialog
+        open={rekapBulkConfirm}
+        onOpenChange={(open) => {
+          if (!open && !rekapBulkDeleting) {
+            setRekapBulkConfirm(false)
+            setSelectedRekapIds(new Set())
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <Trash2Icon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              Hapus {selectedRekapIds.size} rekap guru?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Semua rekap kehadiran guru yang dipilih akan dihapus dari
+              daftar. Tindakan ini tidak bisa dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={rekapBulkDeleting}>
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive/10 text-destructive hover:bg-destructive/20"
+              disabled={rekapBulkDeleting}
+              onClick={handleBulkDeleteRekap}
+            >
+              {rekapBulkDeleting ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Menghapus…
+                </>
+              ) : (
+                "Hapus"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={!!pendingDelete}

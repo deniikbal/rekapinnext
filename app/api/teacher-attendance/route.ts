@@ -165,8 +165,26 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   try {
     const body = await request.json()
-    const id = Number(body.id)
+    const ids: number[] = Array.isArray(body.ids)
+      ? (body.ids as unknown[]).map((x) => Number(x)).filter((n) => !Number.isNaN(n) && n > 0)
+      : []
 
+    // Bulk: soft delete sekaligus dalam 1 query
+    if (ids.length > 0) {
+      const result = await pool.query(
+        `UPDATE teacher_attendances
+         SET deleted_at = now(), updated_at = now()
+         WHERE id = ANY($1::int[]) AND deleted_at IS NULL
+         RETURNING id`,
+        [ids]
+      )
+      return NextResponse.json({
+        success: true,
+        deleted: result.rowCount ?? 0,
+      })
+    }
+
+    const id = Number(body.id)
     if (!id) {
       return NextResponse.json({ error: "ID wajib diisi" }, { status: 400 })
     }

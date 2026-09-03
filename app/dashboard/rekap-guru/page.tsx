@@ -2323,22 +2323,12 @@ export default function RekapGuruPage() {
                         </TableBody>
                       </Table>
                     </div>
-                    <div className="mt-3 flex flex-col items-center justify-between gap-3 md:flex-row">
+                    <div className="mt-3 flex flex-col items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm ring-1 ring-border/40 sm:flex-row">
                       <div className="flex flex-col items-center gap-3 sm:flex-row">
-                        <p className="text-sm text-muted-foreground">
-                          Menampilkan{" "}
-                          <span className="font-medium text-foreground">
-                            {paginationFrom}
-                          </span>
-                          –
-                          <span className="font-medium text-foreground">
-                            {paginationTo}
-                          </span>{" "}
-                          dari{" "}
-                          <span className="font-medium text-foreground">
-                            {formatNumber(filteredEntryCount)}
-                          </span>{" "}
-                          entri
+                        <p className="text-[11px] text-muted-foreground">
+                          Halaman {safePage} dari{" "}
+                          {formatNumber(totalPages)} ·{" "}
+                          {formatNumber(filteredEntryCount)} entri
                         </p>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">
@@ -2348,12 +2338,15 @@ export default function RekapGuruPage() {
                             value={String(pageSize)}
                             onValueChange={handlePageSizeChange}
                           >
-                            <SelectTrigger className="h-8 w-[80px]">
+                            <SelectTrigger className="h-7 w-[72px] text-xs">
                               <span>{pageSize}</span>
                             </SelectTrigger>
                             <SelectContent align="end">
                               {PAGE_SIZE_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={String(option)}>
+                                <SelectItem
+                                  key={option}
+                                  value={String(option)}
+                                >
                                   {option}
                                 </SelectItem>
                               ))}
@@ -2362,13 +2355,7 @@ export default function RekapGuruPage() {
                         </div>
                       </div>
                       {totalPages > 1 ? (
-                        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm ring-1 ring-border/40">
-                          <p className="text-[11px] text-muted-foreground">
-                            Halaman {safePage} dari{" "}
-                            {formatNumber(totalPages)} ·{" "}
-                            {formatNumber(filteredEntryCount)} entri
-                          </p>
-                          <Pagination className="mx-0 w-auto">
+                        <Pagination className="mx-0 w-auto">
                             <PaginationContent>
                               <PaginationItem>
                                 <PaginationPrevious
@@ -2424,9 +2411,8 @@ export default function RekapGuruPage() {
                               </PaginationItem>
                             </PaginationContent>
                           </Pagination>
-                        </div>
-                      ) : null}
-                    </div>
+                        ) : null}
+                      </div>
                   </>
                 )}
               </div>
@@ -2953,22 +2939,12 @@ export default function RekapGuruPage() {
                         </TableBody>
                       </Table>
                     </div>
-                    <div className="mt-3 flex flex-col items-center justify-between gap-3 md:flex-row">
+                    <div className="mt-3 flex flex-col items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm ring-1 ring-border/40 sm:flex-row">
                       <div className="flex flex-col items-center gap-3 sm:flex-row">
-                        <p className="text-sm text-muted-foreground">
-                          Menampilkan{" "}
-                          <span className="font-medium text-foreground">
-                            {guruPaginationFrom}
-                          </span>
-                          –
-                          <span className="font-medium text-foreground">
-                            {guruPaginationTo}
-                          </span>{" "}
-                          dari{" "}
-                          <span className="font-medium text-foreground">
-                            {formatNumber(filteredTeachers.length)}
-                          </span>{" "}
-                          guru
+                        <p className="text-[11px] text-muted-foreground">
+                          Halaman {guruSafePage} dari{" "}
+                          {formatNumber(guruTotalPages)} ·{" "}
+                          {formatNumber(filteredTeachers.length)} guru
                         </p>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">
@@ -2978,12 +2954,15 @@ export default function RekapGuruPage() {
                             value={String(guruPageSize)}
                             onValueChange={handleGuruPageSizeChange}
                           >
-                            <SelectTrigger className="h-8 w-[80px]">
+                            <SelectTrigger className="h-7 w-[72px] text-xs">
                               <span>{guruPageSize}</span>
                             </SelectTrigger>
                             <SelectContent align="end">
                               {PAGE_SIZE_OPTIONS.map((option) => (
-                                <SelectItem key={option} value={String(option)}>
+                                <SelectItem
+                                  key={option}
+                                  value={String(option)}
+                                >
                                   {option}
                                 </SelectItem>
                               ))}
@@ -2991,7 +2970,7 @@ export default function RekapGuruPage() {
                           </Select>
                         </div>
                       </div>
-                      {guruTotalPages > 1 && (
+                      {guruTotalPages > 1 ? (
                         <Pagination className="mx-0 w-auto">
                           <PaginationContent>
                             <PaginationItem>
@@ -3047,10 +3026,10 @@ export default function RekapGuruPage() {
                               />
                             </PaginationItem>
                           </PaginationContent>
-                        </Pagination>
-                      )}
-                    </div>
-                  </>
+                          </Pagination>
+                          ) : null}
+                          </div>
+                          </>
                 )}
               </div>
             </section>

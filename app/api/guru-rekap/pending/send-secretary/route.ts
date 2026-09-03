@@ -153,8 +153,6 @@ export async function POST(request: NextRequest) {
 
     lines.push(
       ``,
-      `Buka RekapIn: https://rekapin.sman1bantarujeg.sch.id/dashboard/rekap-guru`,
-      ``,
       `Terima kasih 🙏`
     )
 

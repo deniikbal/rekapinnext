@@ -2160,15 +2160,17 @@ export default function RekapGuruPage() {
 
               {/* Detail table */}
               <div>
-                <div className="mb-3">
-                  <h2 className="text-sm font-semibold">Detail Rekap</h2>
-                  <p className="text-xs text-muted-foreground">
-                    {isLoading
-                      ? "Memuat..."
-                      : filteredEntryCount === 0
-                        ? "Tidak ada data"
-                        : `${formatNumber(filteredEntryCount)} entri · ${formatNumber(filtered.length)} hari · halaman ${safePage}/${totalPages}`}
-                  </p>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold">Detail Rekap</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {isLoading
+                        ? "Memuat..."
+                        : filteredEntryCount === 0
+                          ? "Tidak ada data"
+                          : `${formatNumber(filteredEntryCount)} entri · ${formatNumber(filtered.length)} hari`}
+                    </p>
+                  </div>
                   {selectedRekapIds.size > 0 ? (
                     <Button
                       size="sm"
@@ -2359,62 +2361,71 @@ export default function RekapGuruPage() {
                           </Select>
                         </div>
                       </div>
-                      {totalPages > 1 && (
-                        <Pagination className="mx-0 w-auto">
-                          <PaginationContent>
-                            <PaginationItem>
-                              <PaginationPrevious
-                                href="#"
-                                text="Sebelumnya"
-                                className={
-                                  safePage === 1
-                                    ? "pointer-events-none opacity-50"
-                                    : undefined
-                                }
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  setPage((p) => Math.max(1, p - 1))
-                                }}
-                              />
-                            </PaginationItem>
-                            {pageRange.map((p, index) =>
-                              p === "..." ? (
-                                <PaginationItem key={`ellipsis-${index}`}>
-                                  <PaginationEllipsis />
-                                </PaginationItem>
-                              ) : (
-                                <PaginationItem key={p}>
-                                  <PaginationLink
-                                    href="#"
-                                    isActive={p === safePage}
-                                    onClick={(e) => {
-                                      e.preventDefault()
-                                      setPage(p)
-                                    }}
-                                  >
-                                    {p}
-                                  </PaginationLink>
-                                </PaginationItem>
-                              )
-                            )}
-                            <PaginationItem>
-                              <PaginationNext
-                                href="#"
-                                text="Berikutnya"
-                                className={
-                                  safePage === totalPages
-                                    ? "pointer-events-none opacity-50"
-                                    : undefined
-                                }
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  setPage((p) => Math.min(totalPages, p + 1))
-                                }}
-                              />
-                            </PaginationItem>
-                          </PaginationContent>
-                        </Pagination>
-                      )}
+                      {totalPages > 1 ? (
+                        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 shadow-sm ring-1 ring-border/40">
+                          <p className="text-[11px] text-muted-foreground">
+                            Halaman {safePage} dari{" "}
+                            {formatNumber(totalPages)} ·{" "}
+                            {formatNumber(filteredEntryCount)} entri
+                          </p>
+                          <Pagination className="mx-0 w-auto">
+                            <PaginationContent>
+                              <PaginationItem>
+                                <PaginationPrevious
+                                  href="#"
+                                  text="Sebelumnya"
+                                  className={
+                                    safePage === 1
+                                      ? "pointer-events-none opacity-50"
+                                      : undefined
+                                  }
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    setPage((p) => Math.max(1, p - 1))
+                                  }}
+                                />
+                              </PaginationItem>
+                              {pageRange.map((p, index) =>
+                                p === "..." ? (
+                                  <PaginationItem key={`ellipsis-${index}`}>
+                                    <PaginationEllipsis />
+                                  </PaginationItem>
+                                ) : (
+                                  <PaginationItem key={p}>
+                                    <PaginationLink
+                                      href="#"
+                                      isActive={p === safePage}
+                                      onClick={(e) => {
+                                        e.preventDefault()
+                                        setPage(p)
+                                      }}
+                                    >
+                                      {p}
+                                    </PaginationLink>
+                                  </PaginationItem>
+                                )
+                              )}
+                              <PaginationItem>
+                                <PaginationNext
+                                  href="#"
+                                  text="Berikutnya"
+                                  className={
+                                    safePage === totalPages
+                                      ? "pointer-events-none opacity-50"
+                                      : undefined
+                                  }
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    setPage((p) =>
+                                      Math.min(totalPages, p + 1)
+                                    )
+                                  }}
+                                />
+                              </PaginationItem>
+                            </PaginationContent>
+                          </Pagination>
+                        </div>
+                      ) : null}
                     </div>
                   </>
                 )}

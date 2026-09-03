@@ -2196,7 +2196,7 @@ export default function RekapGuruPage() {
                   />
                 ) : (
                   <>
-                    <div className="overflow-x-auto rounded-sm border">
+                    <div className="overflow-x-auto rounded-lg border bg-card shadow-sm ring-1 ring-border/40">
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">
@@ -2748,7 +2748,7 @@ export default function RekapGuruPage() {
                   />
                 ) : (
                   <>
-                    <div className="overflow-x-auto rounded-sm border">
+                    <div className="overflow-x-auto rounded-lg border bg-card shadow-sm ring-1 ring-border/40">
                       <Table>
                         <TableHeader>
                           <TableRow className="hover:bg-transparent">

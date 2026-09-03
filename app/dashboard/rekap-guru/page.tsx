@@ -9,6 +9,8 @@ import {
   CalendarCheckIcon,
   CalendarDaysIcon,
   CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   ClipboardCheckIcon,
   DownloadIcon,
   GitCompareArrowsIcon,
@@ -229,6 +231,17 @@ function jakartaToday() {
 /** Format a Date as YYYY-MM-DD in Asia/Jakarta (avoid UTC shift from toISOString). */
 function toJakartaDateString(d: Date) {
   return d.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" })
+}
+
+/** Shift an YYYY-MM-DD string by N days (positive=next, negative=prev). */
+function shiftDateString(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number)
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  dt.setUTCDate(dt.getUTCDate() + days)
+  const yy = dt.getUTCFullYear()
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0")
+  const dd = String(dt.getUTCDate()).padStart(2, "0")
+  return `${yy}-${mm}-${dd}`
 }
 
 function currentDayIdx() {
@@ -1641,6 +1654,17 @@ export default function RekapGuruPage() {
               <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
                   <CalendarDaysIcon className="size-4 shrink-0 text-muted-foreground" />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPendingDate(shiftDateString(pendingDate, -1))
+                    }
+                    className="flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    aria-label="Tanggal sebelumnya"
+                    title="Tanggal sebelumnya"
+                  >
+                    <ChevronLeftIcon className="size-3.5" />
+                  </button>
                   <div className="flex h-8 items-center gap-1.5 rounded-sm border border-border bg-background px-2">
                     <input
                       type="date"
@@ -1651,6 +1675,19 @@ export default function RekapGuruPage() {
                       aria-label="Tanggal absen"
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = shiftDateString(pendingDate, 1)
+                      if (next <= today) setPendingDate(next)
+                    }}
+                    disabled={shiftDateString(pendingDate, 1) > today}
+                    className="flex size-7 shrink-0 items-center justify-center rounded-sm border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-background"
+                    aria-label="Tanggal berikutnya"
+                    title="Tanggal berikutnya"
+                  >
+                    <ChevronRightIcon className="size-3.5" />
+                  </button>
                   {pendingData && (
                     <span className="rounded-sm bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                       {pendingData.day_name}

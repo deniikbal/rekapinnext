@@ -1403,10 +1403,10 @@ export default function RekapGuruPage() {
     <DashboardShell>
       <TooltipProvider>
         <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 md:px-6 lg:px-8">
-          {/* ── Header row ── */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          {/* ── Header card ── */}
+          <div className="flex flex-col gap-3 rounded-lg border bg-card px-4 py-3.5 shadow-sm ring-1 ring-border/40 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary/10">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                 <GraduationCapIcon className="size-5 text-primary" />
               </div>
               <div>
@@ -1472,7 +1472,7 @@ export default function RekapGuruPage() {
           </div>
 
           {/* ── Toolbar: classroom + tabs ── */}
-          <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm ring-1 ring-border/40 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
               <SchoolIcon className="size-4 shrink-0 text-muted-foreground" />
               <div className="w-full min-w-[11rem] sm:w-44">
@@ -1930,7 +1930,7 @@ export default function RekapGuruPage() {
           {/* ═══ REKAP TAB ═══ */}
           {activeTab === "rekap" && (
             <section className="flex flex-col gap-4">
-              <Card size="sm" className="border-0 bg-muted/40 ring-border/50">
+              <Card size="sm" className="rounded-lg border bg-card shadow-sm ring-1 ring-border/40">
                 <CardHeader className="border-b border-border/50">
                   <CardTitle>Filter Rekap</CardTitle>
                   <CardDescription>
@@ -2422,7 +2422,7 @@ export default function RekapGuruPage() {
           {/* ═══ PER GURU TAB ═══ */}
           {activeTab === "guru" && (
             <section className="flex flex-col gap-4">
-              <Card size="sm" className="border-0 bg-muted/40 ring-border/50">
+              <Card size="sm" className="rounded-lg border bg-card shadow-sm ring-1 ring-border/40">
                 <CardHeader className="border-b border-border/50">
                   <CardTitle>Evaluasi Kehadiran Guru</CardTitle>
                   <CardDescription>

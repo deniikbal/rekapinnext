@@ -726,7 +726,7 @@ export default function AttendancePage() {
                     Persentase hadir
                   </p>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight">
+                    <span className="text-3xl font-semibold tracking-tight sm:text-4xl">
                       {stats.percent}%
                     </span>
                     <Badge variant="outline">
@@ -1158,7 +1158,7 @@ export default function AttendancePage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="relative overflow-hidden rounded-sm border">
+            <div className="relative overflow-x-auto overflow-y-hidden rounded-sm border">
               {syncing ? (
                 <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-sm">
                   <div className="flex items-center gap-2 rounded-sm border bg-card px-4 py-2 text-sm shadow-sm">
@@ -2182,7 +2182,7 @@ function SettingsDialog() {
         </DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="flex min-h-56 items-center justify-center rounded-sm border bg-muted/40 text-center">
-            <div className="space-y-2 px-6">
+            <div className="space-y-2 px-4 sm:px-6">
               <MapPinIcon className="mx-auto size-8 text-muted-foreground" />
               <p className="font-medium">
                 Map picker tersedia di halaman konfigurasi.

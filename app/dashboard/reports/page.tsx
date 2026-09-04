@@ -983,7 +983,7 @@ export default function ReportsPage() {
                 </Button>
               </CardHeader>
               <CardContent>
-                <div className="overflow-hidden rounded-sm border">
+                <div className="overflow-x-auto rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1076,7 +1076,7 @@ export default function ReportsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-hidden rounded-sm border">
+                <div className="overflow-x-auto rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1191,7 +1191,7 @@ export default function ReportsPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-hidden rounded-sm border">
+                <div className="overflow-x-auto rounded-sm border">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -1518,7 +1518,7 @@ export default function ReportsPage() {
             </DialogHeader>
 
             {/* Ringkasan poin */}
-            <div className="grid shrink-0 grid-cols-3 divide-x divide-border/70 rounded-md border">
+            <div className="grid shrink-0 grid-cols-1 divide-y divide-border/70 rounded-md border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <div className="px-3 py-2.5 text-center">
                 <p className="text-base leading-none font-bold text-destructive tabular-nums">
                   −{Math.abs(Number(selectedStudent?.violation_points || 0))}

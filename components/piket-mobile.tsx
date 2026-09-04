@@ -837,7 +837,7 @@ export function PiketMobile({
                       </div>
                     </section>
                   ) : search.length >= 2 ? (
-                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-7 text-center sm:py-7 sm:py-11">
                       <span className="a-ico size-12 rounded-xl">
                         <SearchIcon className="size-5" />
                       </span>
@@ -851,7 +851,7 @@ export function PiketMobile({
                       </div>
                     </div>
                   ) : selectedClassroomId === "all" ? (
-                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-7 text-center sm:py-7 sm:py-11">
                       <span className="a-ico size-12 rounded-xl">
                         <SearchIcon className="size-5" />
                       </span>
@@ -866,7 +866,7 @@ export function PiketMobile({
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                    <div className="mt-2 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-7 text-center sm:py-7 sm:py-11">
                       <span className="a-ico size-12 rounded-xl">
                         <SearchIcon className="size-5" />
                       </span>
@@ -1065,7 +1065,7 @@ export function PiketMobile({
 
               {/* Grouped List by Class */}
               {Object.keys(groupedRecap).length === 0 ? (
-                <div className="mt-1 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-11 text-center">
+                <div className="mt-1 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border py-7 sm:py-11 text-center">
                   <span className="a-ico a-ico-teal size-12 rounded-xl">
                     <CheckCircle2Icon className="size-5" />
                   </span>
@@ -1353,11 +1353,11 @@ export function PiketMobile({
               </DialogDescription>
             </DialogHeader>
             {fetchingGroups ? (
-              <div className="flex items-center justify-center py-8">
+              <div className="flex items-center justify-center py-5 sm:py-8">
                 <Loader2Icon className="size-6 animate-spin text-primary" />
               </div>
             ) : waGroups.length === 0 ? (
-              <div className="py-6 text-center text-xs font-medium text-muted-foreground">
+              <div className="py-4 text-center text-xs font-medium text-muted-foreground sm:py-6">
                 Tidak ada grup WhatsApp terhubung.
               </div>
             ) : (

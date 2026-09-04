@@ -386,7 +386,7 @@ function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-3 rounded-sm border border-dashed border-border bg-muted/20 py-14 text-center",
+        "flex flex-col items-center gap-3 rounded-sm border border-dashed border-border bg-muted/20 py-10 text-center sm:py-14",
         className
       )}
     >
@@ -1772,7 +1772,7 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Total Guru
                           </p>
-                          <p className="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">
+                          <p className="mt-0.5 text-xl leading-tight sm:text-2xl font-semibold tabular-nums">
                             {formatNumber(pendingSummary.totalScheduled)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1790,7 +1790,7 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Sudah Absen
                           </p>
-                          <p className="mt-0.5 text-2xl leading-tight font-semibold text-attendance-present tabular-nums">
+                          <p className="mt-0.5 text-xl leading-tight sm:text-2xl font-semibold text-attendance-present tabular-nums">
                             {formatNumber(pendingSummary.totalAttended)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1808,7 +1808,7 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Belum Absen
                           </p>
-                          <p className="mt-0.5 text-2xl leading-tight font-semibold text-destructive tabular-nums">
+                          <p className="mt-0.5 text-xl leading-tight sm:text-2xl font-semibold text-destructive tabular-nums">
                             {formatNumber(pendingSummary.totalPending)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1826,7 +1826,7 @@ export default function RekapGuruPage() {
                           <p className="text-[11px] font-medium text-muted-foreground">
                             Kelas Lengkap
                           </p>
-                          <p className="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">
+                          <p className="mt-0.5 text-xl leading-tight sm:text-2xl font-semibold tabular-nums">
                             {formatNumber(pendingSummary.completedClassrooms)}
                           </p>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -2025,7 +2025,7 @@ export default function RekapGuruPage() {
                         <div className="mt-0.5 flex items-baseline gap-1.5">
                           <span
                             className={cn(
-                              "text-2xl leading-tight font-semibold tabular-nums",
+                              "text-xl leading-tight sm:text-2xl font-semibold tabular-nums",
                               rateTone(attendanceRate)
                             )}
                           >
@@ -2106,7 +2106,7 @@ export default function RekapGuruPage() {
                             <div className="mt-0.5 flex items-baseline gap-1.5">
                               <span
                                 className={cn(
-                                  "text-2xl leading-tight font-semibold tabular-nums",
+                                  "text-xl leading-tight sm:text-2xl font-semibold tabular-nums",
                                   active && cfg.color
                                 )}
                               >
@@ -2539,7 +2539,7 @@ export default function RekapGuruPage() {
                       ) : (
                         <p
                           className={cn(
-                            "mt-0.5 text-2xl leading-tight font-semibold tabular-nums",
+                            "mt-0.5 text-xl leading-tight sm:text-2xl font-semibold tabular-nums",
                             rateTone(guruEvalSummary.avgRate)
                           )}
                         >
@@ -2611,7 +2611,7 @@ export default function RekapGuruPage() {
                           ) : (
                             <p
                               className={cn(
-                                "mt-0.5 text-2xl leading-tight font-semibold tabular-nums",
+                                "mt-0.5 text-xl leading-tight sm:text-2xl font-semibold tabular-nums",
                                 active && item.color
                               )}
                             >
@@ -3554,7 +3554,7 @@ export default function RekapGuruPage() {
             </DialogDescription>
           </DialogHeader>
           {teacherDetailEntries.length > 0 ? (
-            <div className="max-h-[55vh] overflow-y-auto rounded-sm border">
+            <div className="max-h-[55vh] overflow-auto rounded-sm border">
               <Table>
                 <TableHeader className="sticky top-0 z-10 bg-popover">
                   <TableRow className="hover:bg-transparent">

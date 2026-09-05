@@ -964,7 +964,8 @@ export default function RekapGuruPage() {
     )
     const totalAbsen = teacherStats.reduce((s, t) => s + t.tidak_hadir, 0)
     const byRate = [...teacherStats].sort(
-      (a, b) => b.rate - a.rate || a.tidak_hadir - b.tidak_hadir
+      (a, b) =>
+        b.rate - a.rate || b.hadir - a.hadir || a.tidak_hadir - b.tidak_hadir
     )
     return {
       total,

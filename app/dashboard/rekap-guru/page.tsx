@@ -20,6 +20,7 @@ import {
   Loader2Icon,
   LockIcon,
   MedalIcon,
+  PenLineIcon,
   SchoolIcon,
   SearchIcon,
   SendIcon,
@@ -463,6 +464,15 @@ export default function RekapGuruPage() {
   const [secretaryConfirm, setSecretaryConfirm] = useState<PendingClassroom | null>(
     null
   )
+  // Admin override: input rekap atas nama sekretaris (skip lock check)
+  const [adminFillClass, setAdminFillClass] = useState<PendingClassroom | null>(
+    null
+  )
+  const [adminFillStatuses, setAdminFillStatuses] = useState<
+    Record<string, "hadir" | "tugas" | "tidak_hadir">
+  >({})
+  const [adminFilling, setAdminFilling] = useState(false)
+  const [adminFillError, setAdminFillError] = useState<string | null>(null)
   const [secretaryList, setSecretaryList] = useState<
     Array<{
       id: number
@@ -1316,6 +1326,55 @@ export default function RekapGuruPage() {
     }
   }
 
+  function openAdminFill(cls: PendingClassroom) {
+    setAdminFillClass(cls)
+    setAdminFillStatuses({})
+    setAdminFillError(null)
+  }
+
+  async function handleAdminFillSubmit() {
+    if (!adminFillClass) return
+    const entries = adminFillClass.pending
+      .filter((t) => adminFillStatuses[t.teacher_id])
+      .map((t) => ({
+        teacher_id: t.teacher_id,
+        status: adminFillStatuses[t.teacher_id],
+        subject: t.subject,
+      }))
+    if (entries.length === 0) {
+      setAdminFillError("Pilih status untuk minimal 1 guru")
+      return
+    }
+    setAdminFilling(true)
+    setAdminFillError(null)
+    try {
+      const res = await fetch("/api/teacher-attendance/admin-fill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classroom_id: adminFillClass.classroom_id,
+          date: pendingDate,
+          filled_by_student_id: 0, // admin fill, tidak pakai sekretaris
+          entries,
+        }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || "Gagal input rekap")
+      toast.success(
+        `${d.count} rekap guru ${adminFillClass.classroom_name} (${pendingDate}) tersimpan`
+      )
+      setAdminFillClass(null)
+      qc.invalidateQueries({ queryKey: ["guru-rekap-pending", pendingDate] })
+      qc.invalidateQueries({ queryKey: ["guru-rekap"] })
+    } catch (err) {
+      setAdminFillError(
+        err instanceof Error ? err.message : "Gagal input rekap"
+      )
+    } finally {
+      setAdminFilling(false)
+    }
+  }
+
   async function handleSendSecretaryWa(cls: PendingClassroom) {
     setSendingSecretaryWa(cls.classroom_id)
     try {
@@ -1916,6 +1975,16 @@ export default function RekapGuruPage() {
                                   <SendIcon className="size-3" />
                                 )}
                                 Kirim ke sekretaris
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 gap-1.5 text-[11px] border-primary/40 text-primary hover:bg-primary/10"
+                                onClick={() => openAdminFill(cls)}
+                                title="Isi rekap atas nama sekretaris (admin)"
+                              >
+                                <PenLineIcon className="size-3" />
+                                Isi sebagai admin
                               </Button>
                             </div>
                           </div>
@@ -3319,6 +3388,111 @@ export default function RekapGuruPage() {
                   </>
                 ) : (
                   `Kirim ke ${secretaryList.filter((s) => s.has_phone).length} sekretaris`
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog
+          open={adminFillClass !== null}
+          onOpenChange={(open) => {
+            if (!open && !adminFilling) {
+              setAdminFillClass(null)
+              setAdminFillStatuses({})
+              setAdminFillError(null)
+            }
+          }}
+        >
+          <AlertDialogContent className="max-w-lg">
+            <AlertDialogHeader>
+              <AlertDialogMedia className="bg-primary/10 text-primary">
+                <PenLineIcon className="size-5" />
+              </AlertDialogMedia>
+              <AlertDialogTitle>
+                Isi rekap atas nama sekretaris
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Kelas <b>{adminFillClass?.classroom_name}</b> · Tanggal{" "}
+                <b>{pendingDate}</b>
+                <br />
+                Pilih status untuk setiap guru. Kosongkan yang tidak perlu.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <div className="max-h-[50vh] space-y-2 overflow-auto pr-1">
+              {adminFillClass?.pending.map((t) => (
+                <div
+                  key={t.teacher_id}
+                  className="flex items-center gap-2 rounded-sm border bg-card px-2.5 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold">
+                      {t.teacher_name}
+                    </p>
+                    <p className="truncate text-[10.5px] text-muted-foreground">
+                      {t.subject || "(tanpa mapel)"}
+                    </p>
+                  </div>
+                  <div className="flex gap-1">
+                    {(
+                      [
+                        ["hadir", "Hadir"],
+                        ["tugas", "Tugas"],
+                        ["tidak_hadir", "Tdk"],
+                      ] as const
+                    ).map(([val, label]) => {
+                      const active =
+                        adminFillStatuses[t.teacher_id] === val
+                      return (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() =>
+                            setAdminFillStatuses((prev) => {
+                              const next = { ...prev }
+                              if (active) delete next[t.teacher_id]
+                              else next[t.teacher_id] = val
+                              return next
+                            })
+                          }
+                          className={cn(
+                            "h-7 rounded-sm border px-2 text-[11px] font-semibold transition-colors",
+                            active
+                              ? val === "hadir"
+                                ? "border-attendance-present/60 bg-attendance-present/15 text-attendance-present"
+                                : val === "tugas"
+                                  ? "border-primary/60 bg-primary/15 text-primary"
+                                  : "border-destructive/60 bg-destructive/15 text-destructive"
+                              : "border-border text-muted-foreground hover:bg-muted"
+                          )}
+                        >
+                          {label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {adminFillError ? (
+              <p className="text-xs text-destructive">{adminFillError}</p>
+            ) : null}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={adminFilling}>
+                Batal
+              </AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                disabled={adminFilling}
+                onClick={handleAdminFillSubmit}
+              >
+                {adminFilling ? (
+                  <>
+                    <Loader2Icon className="size-4 animate-spin" />
+                    Menyimpan…
+                  </>
+                ) : (
+                  `Simpan ${Object.keys(adminFillStatuses).length} rekap`
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

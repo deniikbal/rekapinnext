@@ -94,6 +94,46 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Tolak kalau ada rekap pending di kelas ini (lock PER KELAS).
+    // Hindari loop: 1 query aggregate + EXISTS subquery ringan.
+    const LOCK_START = process.env.SCHEDULE_LOCK_START || "2026-08-01"
+    const LOCK_END = process.env.SCHEDULE_LOCK_END || "2026-09-04"
+    if (dateOnly >= LOCK_START && dateOnly <= LOCK_END) {
+      const dow = new Date(dateOnly + "T00:00:00+07:00").getDay()
+      // Hanya cek untuk hari kerja (Senin=1..Jumat=5)
+      if (dow >= 1 && dow <= 5) {
+        const lockRes = await pool.query<{ pending: string }>(
+          `WITH pending AS (
+             SELECT ts.teacher_id
+             FROM teacher_schedules ts
+             WHERE ts.classroom_id = $1
+               AND ts.day_of_week = $2
+               AND ts.deleted_at IS NULL
+               AND NOT EXISTS (
+                 SELECT 1 FROM teacher_attendances ta
+                 WHERE ta.classroom_id = ts.classroom_id
+                   AND ta.teacher_id = ts.teacher_id
+                   AND ta.date BETWEEN $3::date AND $4::date
+                   AND ta.deleted_at IS NULL
+               )
+           )
+           SELECT to_char(count(*), 'FM999999990') AS pending FROM pending`,
+          [classroomId, dow, LOCK_START, LOCK_END]
+        )
+        const pendingCount = Number(lockRes.rows[0]?.pending || 0)
+        if (pendingCount > 0) {
+          return NextResponse.json(
+            {
+              error: `Rekap sedang dikunci untuk kelas ini. Ada ${pendingCount} rekap pending 1 Agt–4 Sept 2026. Hubungi admin (Pak Deni).`,
+              locked: true,
+              pendingCount,
+            },
+            { status: 423 }
+          )
+        }
+      }
+    }
+
     // Deduplicate by teacher_id: last status wins — one teacher, one status per day
     const byTeacher = new Map<string, string>()
     for (const entry of rawEntries) {

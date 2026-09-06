@@ -10,6 +10,7 @@ import {
   CheckCircle2Icon,
   ChevronLeftIcon,
   Loader2Icon,
+  LockIcon,
   PenLineIcon,
   PlusIcon,
   SearchIcon,
@@ -187,6 +188,32 @@ export function SekretarisTab({
       cancelled = true
     }
   }, [attendanceDate])
+
+  // Lock status (rekap pending 1 Agt – 4 Sept 2026)
+  const [lockInfo, setLockInfo] = useState<{
+    locked: boolean
+    pendingCount: number
+  } | null>(null)
+  useEffect(() => {
+    if (!classroomId) return
+    let cancelled = false
+    fetch(`/api/teacher-attendance/lock-status?classroom_id=${classroomId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return
+        setLockInfo({
+          locked: Boolean(data.locked),
+          pendingCount: Number(data.pendingCount || 0),
+        })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLockInfo(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [classroomId])
 
   useEffect(() => {
     if (!classroomId) return
@@ -742,6 +769,23 @@ export function SekretarisTab({
             </button>
           </div>
 
+          {/* Lock: rekap pending di kelas ini, hubungi admin */}
+          {lockInfo?.locked ? (
+            <div className="mt-2.5 flex items-start gap-2.5 rounded-lg border border-destructive/40 bg-destructive/8 px-3 py-2.5 text-destructive dark:border-destructive/40 dark:bg-destructive/15">
+              <LockIcon className="mt-0.5 size-4 shrink-0" />
+              <div className="min-w-0 flex-1 text-[12px]">
+                <p className="font-semibold">
+                  Rekap sedang dikunci untuk kelas ini
+                </p>
+                <p className="mt-0.5 text-destructive/85">
+                  Ada {lockInfo.pendingCount} rekap pending (1 Agt – 4 Sept
+                  2026). Silakan hubungi admin (Pak Deni) untuk membuka
+                  kunci.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
           {/* Hari libur: blokir input + tampilkan alasan */}
           {holidayInfo && (holidayInfo.isHoliday || holidayInfo.isWeekend) ? (
             <div className="mt-2.5 flex items-start gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2.5 text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
@@ -857,7 +901,8 @@ export function SekretarisTab({
                                   Boolean(
                                     holidayInfo?.isHoliday ||
                                       holidayInfo?.isWeekend
-                                  )
+                                  ) ||
+                                  Boolean(lockInfo?.locked)
                                 }
                                 onClick={() =>
                                   setStatus(row.teacher_id, status)

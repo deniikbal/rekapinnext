@@ -302,6 +302,7 @@ export function SekretarisTab({
           classNames: { content: "text-center" },
         })
       } else {
+        const entryMeta = daySchedule.find((e) => e.teacher_id === teacherId)
         const res = await fetch("/api/teacher-attendance", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -309,7 +310,13 @@ export function SekretarisTab({
             classroom_id: classroomId,
             date: attendanceDate,
             filled_by: portal.student.id,
-            entries: [{ teacher_id: teacherId, status: newStatus }],
+            entries: [
+              {
+                teacher_id: teacherId,
+                status: newStatus,
+                subject: entryMeta?.subject || null,
+              },
+            ],
           }),
         })
         if (!res.ok) {
@@ -356,7 +363,7 @@ export function SekretarisTab({
       return
     }
 
-    // Client-side guard: same teacher already on this day
+    // Client-side guard: same teacher + same subject on this day
     const existing = daySchedule.find((e) => e.teacher_id === teacherId)
     if (existing) {
       const existingSubject = normalizeSubject(existing.subject || "")
@@ -364,12 +371,9 @@ export function SekretarisTab({
         toast.error(
           `${existing.teacher_name} sudah ada di jadwal untuk mapel ${existingSubject}. Tidak boleh duplikat.`
         )
-      } else {
-        toast.error(
-          `${existing.teacher_name} sudah dijadwalkan di hari ini (mapel: ${existingSubject || "—"}). Hapus dulu jika ingin diganti.`
-        )
+        return
       }
-      return
+      // Same teacher, different subject — izinkan (1 guru 2 mapel di hari yang sama)
     }
 
     // Client-side guard: same teacher+subject pair (defensive)

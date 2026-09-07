@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       .trim()
       .slice(0, 10)
     const filledBy = Number(body.filled_by)
-    const rawEntries: { teacher_id: string; status: string }[] =
+    const rawEntries: { teacher_id: string; status: string; subject?: string | null }[] =
       body.entries || []
 
     if (!classroomId || !dateOnly || !filledBy || !rawEntries.length) {
@@ -134,13 +134,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Deduplicate by teacher_id: last status wins — one teacher, one status per day
-    const byTeacher = new Map<string, string>()
+    // Deduplicate by teacher_id + subject — 1 guru 2 mapel = 2 row
+    // (1 guru 1 mapel per hari: subject unik per teacher)
+    const byTeacherSubject = new Map<string, { status: string; subject: string | null }>()
     for (const entry of rawEntries) {
       const teacherId = String(entry.teacher_id || "").trim()
       const status = String(entry.status || "")
         .trim()
         .toLowerCase()
+      const subject = entry.subject
+        ? String(entry.subject).trim().replace(/\s+/g, " ")
+        : null
       if (!teacherId) {
         return NextResponse.json(
           { error: "teacher_id wajib diisi pada setiap entry" },
@@ -155,32 +159,40 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         )
       }
-      byTeacher.set(teacherId, status)
+      const key = `${teacherId}::${(subject || "").toLowerCase()}`
+      byTeacherSubject.set(key, { status, subject: subject || null })
     }
 
-    const entries = Array.from(byTeacher.entries()).map(
-      ([teacher_id, status]) => ({ teacher_id, status })
+    const entries = Array.from(byTeacherSubject.entries()).map(
+      ([key, val]) => {
+        const teacher_id = key.split("::")[0]
+        return { teacher_id, status: val.status, subject: val.subject }
+      }
     )
 
     const dayOfWeek = getDayOfWeekFromDate(dateOnly)
     let savedCount = 0
 
     for (const entry of entries) {
-      const subj = await pool.query(
-        `SELECT subject FROM teacher_schedules
-         WHERE classroom_id = $1 AND teacher_id = $2
-           AND day_of_week = $3 AND deleted_at IS NULL
-         LIMIT 1`,
-        [classroomId, entry.teacher_id, dayOfWeek]
-      )
-      const subject = subj.rows[0]?.subject ?? null
+      // Pakai subject dari request kalau ada; fallback ke teacher_schedules
+      let subject: string | null = entry.subject
+      if (!subject) {
+        const subj = await pool.query(
+          `SELECT subject FROM teacher_schedules
+           WHERE classroom_id = $1 AND teacher_id = $2
+             AND day_of_week = $3 AND deleted_at IS NULL
+           LIMIT 1`,
+          [classroomId, entry.teacher_id, dayOfWeek]
+        )
+        subject = subj.rows[0]?.subject ?? null
+      }
 
       const result = await pool.query(
         `
         INSERT INTO teacher_attendances
           (classroom_id, teacher_id, date, status, filled_by, subject)
         VALUES ($1, $2, $3::date, $4, $5, $6)
-        ON CONFLICT (classroom_id, teacher_id, date)
+        ON CONFLICT (classroom_id, teacher_id, date, (COALESCE(subject, '')))
         DO UPDATE SET
           status = EXCLUDED.status,
           filled_by = EXCLUDED.filled_by,

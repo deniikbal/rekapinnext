@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
           `INSERT INTO teacher_attendances
             (classroom_id, teacher_id, date, status, filled_by, subject, created_at, updated_at)
            VALUES ($1, $2, $3::date, $4, $5, $6, NOW(), NOW())
-           ON CONFLICT (classroom_id, teacher_id, date)
+           ON CONFLICT (classroom_id, teacher_id, date, (COALESCE(subject, '')))
            DO UPDATE SET
              status = EXCLUDED.status,
              filled_by = EXCLUDED.filled_by,

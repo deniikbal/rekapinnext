@@ -1711,19 +1711,6 @@ export default function RekapGuruPage() {
           {/* ═══ BELUM ABSEN TAB ═══ */}
           {activeTab === "belum" && (
             <section className="flex flex-col gap-4">
-              {/* Banner info lock (info untuk admin) */}
-              <div className="flex items-start gap-2.5 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2.5 text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
-                <LockIcon className="mt-0.5 size-4 shrink-0" />
-                <div className="min-w-0 flex-1 text-[12px]">
-                  <p className="font-semibold">
-                    Portal siswa dikunci untuk kelas yang punya rekap pending
-                  </p>
-                  <p className="mt-0.5 text-amber-800/80 dark:text-amber-300/80">
-                    Periode 1 Agt – 4 Sept 2026. Selesaikan rekap pending di
-                    bawah atau via DB agar portal siswa bisa dibuka kembali.
-                  </p>
-                </div>
-              </div>
 
               {/* Date picker + summary */}
               <div className="flex flex-col gap-3 rounded-sm border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between">

@@ -67,12 +67,12 @@ function getCurrentDayOfWeek() {
   return jsDay === 0 ? 7 : jsDay
 }
 
-/** Keep one row per teacher_id for rekap UI. */
+/** Keep one row per schedule_id (1 guru boleh >1 mapel = >1 schedule row). */
 function dedupeAttendanceRows(rows: AttendanceRow[]): AttendanceRow[] {
-  const map = new Map<string, AttendanceRow>()
+  const map = new Map<number, AttendanceRow>()
   for (const row of rows) {
-    if (!map.has(row.teacher_id)) {
-      map.set(row.teacher_id, row)
+    if (!map.has(row.schedule_id)) {
+      map.set(row.schedule_id, row)
     }
   }
   return Array.from(map.values())
@@ -144,9 +144,9 @@ export function SekretarisTab({
 
   const [attendanceDate, setAttendanceDate] = useState(portal.today)
   const [attendanceRows, setAttendanceRows] = useState<AttendanceRow[]>([])
-  const [statusMap, setStatusMap] = useState<Record<string, string>>({})
+  const [statusMap, setStatusMap] = useState<Record<number, string>>({})
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(true)
-  const [savingMap, setSavingMap] = useState<Record<string, boolean>>({})
+  const [savingMap, setSavingMap] = useState<Record<number, boolean>>({})
 
   const [isAddTeacherOpen, setIsAddTeacherOpen] = useState(false)
   const [teacherSearch, setTeacherSearch] = useState("")
@@ -236,9 +236,9 @@ export function SekretarisTab({
       .then((rows: AttendanceRow[]) => {
         const unique = dedupeAttendanceRows(rows)
         setAttendanceRows(unique)
-        const map: Record<string, string> = {}
+        const map: Record<number, string> = {}
         for (const r of unique) {
-          if (r.status) map[r.teacher_id] = r.status
+          if (r.status) map[r.schedule_id] = r.status
         }
         setStatusMap(map)
       })
@@ -269,29 +269,30 @@ export function SekretarisTab({
     )
   }, [attendanceRows, daySchedule])
 
-  /** Auto-save setiap kali status guru diubah. */
-  async function setStatus(teacherId: string, status: string) {
-    const prevStatus = statusMap[teacherId]
+  /** Auto-save setiap kali status guru diubah (per schedule row). */
+  async function setStatus(row: AttendanceRow, status: string) {
+    const key = row.schedule_id
+    const teacherId = row.teacher_id
+    const prevStatus = statusMap[key]
     const newStatus = prevStatus === status ? null : status
 
     // Optimistic update
     setStatusMap((prev) => {
       if (newStatus === null) {
         const next = { ...prev }
-        delete next[teacherId]
+        delete next[key]
         return next
       }
-      return { ...prev, [teacherId]: newStatus }
+      return { ...prev, [key]: newStatus }
     })
 
     if (!classroomId || !attendanceDate) return
 
-    setSavingMap((prev) => ({ ...prev, [teacherId]: true }))
+    setSavingMap((prev) => ({ ...prev, [key]: true }))
     try {
       if (newStatus === null) {
         // Hapus attendance jika deselect
-        const row = attendanceRows.find((r) => r.teacher_id === teacherId)
-        if (row?.attendance_id) {
+        if (row.attendance_id) {
           await fetch("/api/teacher-attendance", {
             method: "DELETE",
             headers: { "Content-Type": "application/json" },
@@ -302,7 +303,6 @@ export function SekretarisTab({
           classNames: { content: "text-center" },
         })
       } else {
-        const entryMeta = daySchedule.find((e) => e.teacher_id === teacherId)
         const res = await fetch("/api/teacher-attendance", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -314,7 +314,7 @@ export function SekretarisTab({
               {
                 teacher_id: teacherId,
                 status: newStatus,
-                subject: entryMeta?.subject || null,
+                subject: row.subject || null,
               },
             ],
           }),
@@ -336,15 +336,15 @@ export function SekretarisTab({
     } catch (err) {
       // Rollback on error
       setStatusMap((prev) => {
-        const next = { ...prev, [teacherId]: prevStatus }
-        if (!prevStatus) delete next[teacherId]
+        const next = { ...prev, [key]: prevStatus }
+        if (!prevStatus) delete next[key]
         return next
       })
       toast.error(err instanceof Error ? err.message : "Gagal menyimpan")
     } finally {
       setSavingMap((prev) => {
         const next = { ...prev }
-        delete next[teacherId]
+        delete next[key]
         return next
       })
     }
@@ -819,7 +819,7 @@ export function SekretarisTab({
             ) : (
               <ul>
                 {sortedAttendanceRows.map((row, index) => {
-                  const currentStatus = statusMap[row.teacher_id]
+                  const currentStatus = statusMap[row.schedule_id]
                   const initial = row.teacher_name
                     .split(" ")
                     .slice(0, 2)
@@ -829,7 +829,7 @@ export function SekretarisTab({
 
                   return (
                     <li
-                      key={row.teacher_id}
+                      key={row.schedule_id}
                       className="border-b border-border py-3.5 last:border-b-0"
                     >
                       <div className="flex items-center gap-3">
@@ -849,7 +849,7 @@ export function SekretarisTab({
                             </p>
                           ) : null}
                         </div>
-                        {Boolean(savingMap[row.teacher_id]) ? (
+                        {Boolean(savingMap[row.schedule_id]) ? (
                           <Loader2Icon className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
                         ) : currentStatus ? (
                           <span
@@ -899,16 +899,14 @@ export function SekretarisTab({
                                 role="radio"
                                 aria-checked={isActive}
                                 disabled={
-                                  Boolean(savingMap[row.teacher_id]) ||
+                                  Boolean(savingMap[row.schedule_id]) ||
                                   Boolean(
                                     holidayInfo?.isHoliday ||
                                       holidayInfo?.isWeekend
                                   ) ||
                                   Boolean(lockInfo?.locked)
                                 }
-                                onClick={() =>
-                                  setStatus(row.teacher_id, status)
-                                }
+                                onClick={() => setStatus(row, status)}
                                 data-active={isActive}
                                 className={cn(
                                   "a-chip flex h-9 items-center justify-center rounded-lg transition-colors disabled:opacity-50",

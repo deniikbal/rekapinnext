@@ -22,32 +22,26 @@ export async function GET(request: NextRequest) {
 
     const result = await pool.query(
       `
-      SELECT * FROM (
-        SELECT
-          ts.id AS schedule_id,
-          ts.teacher_id,
-          t.nama AS teacher_name,
-          COALESCE(ta.subject, ts.subject) AS subject,
-          ta.status,
-          ta.id AS attendance_id,
-          ts.sort_order,
-          ROW_NUMBER() OVER (
-            PARTITION BY ts.teacher_id
-            ORDER BY ts.sort_order ASC, t.nama ASC
-          ) AS rn
-        FROM teacher_schedules ts
-        JOIN teachers t ON t.id = ts.teacher_id AND t.deleted_at IS NULL
-        LEFT JOIN teacher_attendances ta
-          ON ta.teacher_id = ts.teacher_id
-          AND ta.classroom_id = ts.classroom_id
-          AND ta.date = $3::date
-          AND ta.deleted_at IS NULL
-        WHERE ts.classroom_id = $1
-          AND ts.day_of_week = $2
-          AND ts.deleted_at IS NULL
-      ) sub
-      WHERE rn = 1
-      ORDER BY sort_order ASC, teacher_name ASC
+      SELECT
+        ts.id AS schedule_id,
+        ts.teacher_id,
+        t.nama AS teacher_name,
+        COALESCE(ta.subject, ts.subject) AS subject,
+        ta.status,
+        ta.id AS attendance_id,
+        ts.sort_order
+      FROM teacher_schedules ts
+      JOIN teachers t ON t.id = ts.teacher_id AND t.deleted_at IS NULL
+      LEFT JOIN teacher_attendances ta
+        ON ta.teacher_id = ts.teacher_id
+        AND ta.classroom_id = ts.classroom_id
+        AND ta.date = $3::date
+        AND LOWER(COALESCE(ta.subject, '')) = LOWER(COALESCE(ts.subject, ''))
+        AND ta.deleted_at IS NULL
+      WHERE ts.classroom_id = $1
+        AND ts.day_of_week = $2
+        AND ts.deleted_at IS NULL
+      ORDER BY ts.sort_order ASC, t.nama ASC
       `,
       [classroomId, dayOfWeek, dateOnly]
     )

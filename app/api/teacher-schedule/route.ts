@@ -156,8 +156,9 @@ export async function POST(request: NextRequest) {
     }
     const teacherName = (teacherResult.rows[0].nama as string) || ""
 
-    // Same teacher already scheduled on this day (active) → no duplicate
-    // Unique key: (classroom_id, teacher_id, day_of_week)
+    // Same teacher + SAME subject on this day → duplicate (tolak).
+    // Same teacher + DIFFERENT subject → izinkan (1 guru 2 mapel di hari sama).
+    // Unique key: (classroom_id, teacher_id, day_of_week, subject)
     const existingTeacher = await pool.query(
       `
       SELECT id, subject
@@ -166,28 +167,20 @@ export async function POST(request: NextRequest) {
         AND teacher_id = $2
         AND day_of_week = $3
         AND deleted_at IS NULL
+        AND LOWER(COALESCE(subject, '')) = LOWER($4)
       LIMIT 1
       `,
-      [classroomId, teacherId, dayOfWeek]
+      [classroomId, teacherId, dayOfWeek, subject]
     )
 
     if (existingTeacher.rowCount) {
       const existingSubject = normalizeSubject(
         String(existingTeacher.rows[0].subject || "")
       )
-      if (existingSubject.toLowerCase() === subject.toLowerCase()) {
-        return NextResponse.json(
-          {
-            error: `${teacherName} sudah ada di jadwal untuk mapel ${existingSubject || subject}. Tidak boleh duplikat.`,
-            code: "DUPLICATE_TEACHER_SUBJECT",
-          },
-          { status: 409 }
-        )
-      }
       return NextResponse.json(
         {
-          error: `${teacherName} sudah dijadwalkan di hari yang sama (mapel: ${existingSubject || "—"}). Hapus dulu jika ingin diganti.`,
-          code: "DUPLICATE_TEACHER_DAY",
+          error: `${teacherName} sudah ada di jadwal untuk mapel ${existingSubject || subject}. Tidak boleh duplikat.`,
+          code: "DUPLICATE_TEACHER_SUBJECT",
         },
         { status: 409 }
       )
@@ -202,14 +195,14 @@ export async function POST(request: NextRequest) {
     )
     const sortOrder = sortResult.rows[0].next_sort
 
-    // Soft-deleted row for same teacher+day: restore with new subject.
-    // Unique is (classroom_id, teacher_id, day_of_week) including soft-deleted rows.
+    // Soft-deleted row for same teacher+day+subject: restore with new subject.
+    // Unique is (classroom_id, teacher_id, day_of_week, subject) incl. soft-deleted.
     // DO UPDATE only when soft-deleted — never silently overwrite an active row.
     const result = await pool.query(
       `
       INSERT INTO teacher_schedules (classroom_id, teacher_id, day_of_week, subject, sort_order)
       VALUES ($1, $2, $3, $4, $5)
-      ON CONFLICT (classroom_id, teacher_id, day_of_week)
+      ON CONFLICT (classroom_id, teacher_id, day_of_week, (COALESCE(subject, '')))
         DO UPDATE SET
           subject = EXCLUDED.subject,
           sort_order = EXCLUDED.sort_order,
@@ -270,7 +263,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const current = await pool.query(
-      `SELECT classroom_id, teacher_id, day_of_week
+      `SELECT classroom_id, teacher_id, day_of_week, subject
        FROM teacher_schedules
        WHERE id = $1 AND deleted_at IS NULL`,
       [id]
@@ -284,13 +277,20 @@ export async function PUT(request: NextRequest) {
 
     const { classroom_id, day_of_week } = current.rows[0]
 
+    // Effective subject after this edit (new subject if provided, else keep current)
+    const effectiveSubject = subject
+      ? subject
+      : normalizeSubject(String(current.rows[0].subject || ""))
+
     if (teacherId && teacherId !== current.rows[0].teacher_id) {
+      // Conflict only if same teacher+day AND same subject (1 guru 2 mapel diizinkan)
       const conflict = await pool.query(
         `SELECT id FROM teacher_schedules
          WHERE classroom_id = $1 AND teacher_id = $2 AND day_of_week = $3
-           AND deleted_at IS NULL AND id != $4
+           AND LOWER(COALESCE(subject, '')) = LOWER($4)
+           AND deleted_at IS NULL AND id != $5
          LIMIT 1`,
-        [classroom_id, teacherId, day_of_week, id]
+        [classroom_id, teacherId, day_of_week, effectiveSubject, id]
       )
       if (conflict.rowCount) {
         const t = await pool.query(`SELECT nama FROM teachers WHERE id = $1`, [
@@ -298,8 +298,27 @@ export async function PUT(request: NextRequest) {
         ])
         return NextResponse.json(
           {
-            error: `${t.rows[0]?.nama || "Guru"} sudah dijadwalkan di hari yang sama.`,
-            code: "DUPLICATE_TEACHER_DAY",
+            error: `${t.rows[0]?.nama || "Guru"} sudah dijadwalkan di hari yang sama untuk mapel ${effectiveSubject || "—"}.`,
+            code: "DUPLICATE_TEACHER_SUBJECT",
+          },
+          { status: 409 }
+        )
+      }
+    } else if (subject !== undefined) {
+      // Same teacher, subject being changed → check no other row collides
+      const conflict = await pool.query(
+        `SELECT id FROM teacher_schedules
+         WHERE classroom_id = $1 AND teacher_id = $2 AND day_of_week = $3
+           AND LOWER(COALESCE(subject, '')) = LOWER($4)
+           AND deleted_at IS NULL AND id != $5
+         LIMIT 1`,
+        [classroom_id, current.rows[0].teacher_id, day_of_week, subject, id]
+      )
+      if (conflict.rowCount) {
+        return NextResponse.json(
+          {
+            error: `Mapel ${subject} sudah dijadwalkan untuk guru ini di hari yang sama.`,
+            code: "DUPLICATE_TEACHER_SUBJECT",
           },
           { status: 409 }
         )

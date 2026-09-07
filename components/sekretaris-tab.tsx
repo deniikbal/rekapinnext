@@ -580,11 +580,9 @@ export function SekretarisTab({
     return allTeachers.filter((t) => t.nama.toLowerCase().includes(q))
   }, [allTeachers, teacherSearch])
 
-  // Satu guru hanya boleh satu slot per hari (unik: guru + hari)
-  const scheduleTeacherIds = new Set(daySchedule.map((e) => e.teacher_id))
-  const availableTeachers = filteredTeachers.filter(
-    (t) => !scheduleTeacherIds.has(t.id)
-  )
+  // 1 guru boleh >1 mapel di hari yang sama. Jangan sembunyikan guru yang sudah
+  // ada di jadwal — guard addTeacher() yang tolak jika teacher+mapel sama persis.
+  const availableTeachers = filteredTeachers
   const subjectReady = normalizeSubject(newSubject).length > 0
 
   const yesterday = useMemo(() => {
@@ -964,8 +962,8 @@ export function SekretarisTab({
             />
             {!subjectReady ? (
               <p className="text-[10px] font-medium text-muted-foreground">
-                Isi mapel dulu. Satu guru hanya sekali per hari (tidak boleh
-                duplikat).
+                Isi mapel dulu. Guru yang sama boleh dijadwalkan lagi untuk mapel
+                berbeda di hari yang sama.
               </p>
             ) : (
               <p className="text-[10px] font-medium text-muted-foreground">
@@ -1002,7 +1000,7 @@ export function SekretarisTab({
               <p className="py-8 text-center text-xs font-medium text-muted-foreground">
                 {teacherSearch
                   ? "Guru tidak ditemukan"
-                  : "Semua guru sudah ditambahkan di hari ini"}
+                  : "Belum ada data guru"}
               </p>
             ) : (
               <ul className="flex flex-col gap-1">

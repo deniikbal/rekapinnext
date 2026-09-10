@@ -8,6 +8,7 @@ import {
   CalendarDaysIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
+  ChevronRightIcon,
   ClockIcon,
   EditIcon,
   HandIcon,
@@ -33,7 +34,13 @@ import {
   formatShortDate,
 } from "@/components/guru/shared"
 
-export function TeacherHomeTab({ session }: { session: TeacherSession }) {
+export function TeacherHomeTab({
+  session,
+  onOpenHealth,
+}: {
+  session: TeacherSession
+  onOpenHealth?: () => void
+}) {
   const [students, setStudents] = useState<StudentStatus[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState<number | null>(null)
@@ -260,6 +267,28 @@ export function TeacherHomeTab({ session }: { session: TeacherSession }) {
             ))}
           </div>
         </section>
+      ) : null}
+
+      {/* Kartu data BB & LP — wali kelas saja */}
+      {session.classroom_id && onOpenHealth ? (
+        <button
+          type="button"
+          onClick={onOpenHealth}
+          className="a-card flex w-full items-center gap-3 p-4 text-left transition-transform active:scale-[0.98]"
+        >
+          <span className="a-ico a-ico-lime size-11 shrink-0">
+            <HeartPulseIcon className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] font-bold tracking-tight text-foreground">
+              Data BB &amp; Lingkar Perut
+            </span>
+            <span className="block truncate text-[11px] font-medium text-muted-foreground">
+              Rekap penimbangan siswi kelas {session.classroom_name}
+            </span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+        </button>
       ) : null}
 
       {/* Stats strip — kartu 4 status */}

@@ -80,7 +80,12 @@ export default function RootLayout({
           <TooltipProvider>
             <QueryProvider>{children}</QueryProvider>
           </TooltipProvider>
-          <Toaster richColors position="top-right" />
+          <Toaster
+            richColors
+            position="top-right"
+            offset={{ top: 24, right: 24, left: 24, bottom: 80 }}
+            mobileOffset={{ top: 24, right: 24, left: 24, bottom: 80 }}
+          />
           <RegisterSW />
         </ThemeProvider>
       </body>

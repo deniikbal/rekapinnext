@@ -30,6 +30,7 @@ import { TeacherKegiatanTab } from "@/components/guru/kegiatan-tab"
 import { TeacherPoinTab } from "@/components/guru/poin-tab"
 
 import { TeacherProfileTab } from "@/components/guru/profile-tab"
+import { TeacherHealthTab } from "@/components/guru/health-tab"
 
 // ─── Login Clock ──────────────────────────────────────
 function LoginClock() {
@@ -237,7 +238,18 @@ function TeacherPortal({
     <main className="guru-page min-h-svh bg-muted/40 font-sans text-foreground">
       <div className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col bg-background pb-20 sm:my-6 sm:min-h-[calc(100svh-3rem)] sm:rounded-[2.5rem] sm:border sm:shadow-2xl sm:shadow-foreground/10">
         <TeacherAnimatedTab active={activeTab}>
-          {activeTab === "home" && <TeacherHomeTab session={session} />}
+          {activeTab === "home" && (
+            <TeacherHomeTab
+              session={session}
+              onOpenHealth={() => setActiveTab("health")}
+            />
+          )}
+          {activeTab === "health" && (
+            <TeacherHealthTab
+              session={session}
+              onBack={() => setActiveTab("home")}
+            />
+          )}
           {activeTab === "rekap" && <TeacherRekapTab session={session} />}
           {activeTab === "kegiatan" && <TeacherKegiatanTab session={session} />}
           {activeTab === "poin" && <TeacherPoinTab session={session} />}

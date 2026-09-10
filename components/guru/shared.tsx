@@ -29,7 +29,7 @@ export type StudentStatus = {
 
 export type Status = "hadir" | "sakit" | "izin" | "alfa"
 
-export type TeacherTab = "home" | "rekap" | "kegiatan" | "poin" | "profile"
+export type TeacherTab = "home" | "rekap" | "kegiatan" | "poin" | "profile" | "health"
 
 // ─── Status config ───
 export const statusConfig: Record<

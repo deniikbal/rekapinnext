@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import {
+  ActivityIcon,
   BookOpenIcon,
   DatabaseIcon,
   BellIcon,
@@ -175,6 +176,11 @@ const bkNavigation = [
 ]
 
 const adminNavigation = [
+  {
+    title: "Pendataan BB/LP",
+    href: "/dashboard/health",
+    icon: ActivityIcon,
+  },
   {
     title: "Kegiatan Kesiswaan",
     href: "/dashboard/student-affairs-activities",

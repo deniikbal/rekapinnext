@@ -689,3 +689,19 @@
   --sidebar-border: #222f49;
   --sidebar-ring: #7ea6f0;
 }
+
+/* Sonner toast bottom-center (modul BB/LP): tampil di TENGAH layar supaya
+   terlihat saat mengisi baris mana pun. Desktop: sonner pakai left:50% +
+   translateX(-50%) untuk tengah horizontal — translateX harus dipertahankan.
+   Mobile (<=600px): sonner centering lewat left/right, transform hanya Y. */
+[data-sonner-toaster][data-y-position="bottom"][data-x-position="center"] {
+  bottom: 50% !important;
+  top: auto !important;
+  transform: translate(-50%, 50%) !important;
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-y-position="bottom"][data-x-position="center"] {
+    transform: translateY(50%) !important;
+  }
+}

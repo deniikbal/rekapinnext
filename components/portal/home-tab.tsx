@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
 import {
+  ActivityIcon,
   ArrowUpRightIcon,
   BookOpenIcon,
   Building2Icon,
@@ -125,6 +126,7 @@ import {
   AbsenMainCard,
 } from "@/components/portal/attendance-section"
 import { CaptainTab } from "@/components/portal/captain-tab"
+import { HealthTab } from "@/components/portal/health-tab"
 import { PullToRefresh } from "@/components/portal/pull-to-refresh"
 import { EditorialEmptyState } from "@/components/portal/shared"
 import { HistoryCard } from "@/components/portal/history-tab"
@@ -160,7 +162,7 @@ export function HomeTab({
   const isSekretaris = portal.student.organization_role === "sekretaris"
   const isOsis = portal.student.organization_role === "osis"
   const [activeRoleTab, setActiveRoleTab] = useState<
-    "kelas" | "rekapguru" | "piket" | null
+    "kelas" | "rekapguru" | "piket" | "health" | null
   >(null)
   const isHoliday =
     Boolean(portal.holiday?.isHoliday) &&
@@ -192,6 +194,9 @@ export function HomeTab({
   }
 
   // Halaman peran (sekretaris) dibuka dari kartu Beranda
+  if (isSekretaris && activeRoleTab === "health") {
+    return <HealthTab portal={portal} onBack={() => setActiveRoleTab(null)} />
+  }
   if (isSekretaris && activeRoleTab === "kelas") {
     return <CaptainTab portal={portal} onBack={() => setActiveRoleTab(null)} />
   }
@@ -291,11 +296,18 @@ export function RoleQuickActions({
 }: {
   isSekretaris: boolean
   isOsis: boolean
-  onSelect: (tab: "kelas" | "rekapguru" | "piket") => void
+  onSelect: (tab: "kelas" | "rekapguru" | "piket" | "health") => void
 }) {
   const actions = [
     ...(isSekretaris
       ? [
+          {
+            key: "health" as const,
+            label: "BB & Lingkar Perut",
+            desc: "Pendataan BB & LP",
+            icon: ActivityIcon,
+            ico: "a-ico-lime",
+          },
           {
             key: "kelas" as const,
             label: "Absen Kelas",

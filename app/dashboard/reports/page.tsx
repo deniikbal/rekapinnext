@@ -1509,7 +1509,7 @@ export default function ReportsPage() {
             }
           }}
         >
-          <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-3xl">
+          <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-4xl">
             <DialogHeader className="shrink-0">
               <DialogTitle>Detail Poin</DialogTitle>
               <DialogDescription>
@@ -1546,15 +1546,15 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <div className="min-h-0 overflow-auto rounded-sm border">
-              <Table>
+            <div className="min-h-0 overflow-y-auto rounded-sm border">
+              <Table className="w-full table-fixed">
                 <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
-                    <TableHead>Tanggal</TableHead>
+                    <TableHead className="w-28">Tanggal</TableHead>
                     <TableHead>Keterangan</TableHead>
-                    <TableHead>Jenis</TableHead>
-                    <TableHead>Kategori</TableHead>
-                    <TableHead className="text-right">Poin</TableHead>
+                    <TableHead className="w-28">Jenis</TableHead>
+                    <TableHead className="w-36">Kategori</TableHead>
+                    <TableHead className="w-14 text-right">Poin</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1570,10 +1570,10 @@ export default function ReportsPage() {
                   ) : pointDetails.length ? (
                     pointDetails.map((item) => (
                       <TableRow key={item.id}>
-                        <TableCell className="whitespace-nowrap">
+                        <TableCell className="text-xs break-words whitespace-normal">
                           {formatDate(item.date)}
                         </TableCell>
-                        <TableCell className="min-w-56 font-medium break-words whitespace-normal">
+                        <TableCell className="font-medium break-words whitespace-normal">
                           {item.name}
                         </TableCell>
                         <TableCell>
@@ -1587,7 +1587,9 @@ export default function ReportsPage() {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell>{item.category_name || "-"}</TableCell>
+                        <TableCell className="text-xs break-words whitespace-normal">
+                          {item.category_name || "-"}
+                        </TableCell>
                         <TableCell className="text-right font-semibold tabular-nums">
                           <span
                             className={

@@ -1,13 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Image from "next/image"
 import {
-  SearchIcon,
   Loader2Icon,
+  SearchIcon,
   UsersIcon,
   SchoolIcon,
   UserRoundIcon,
+  HashIcon,
   XIcon,
 } from "lucide-react"
 
@@ -18,15 +18,18 @@ interface Student {
   id: number
   name: string
   nis: string | null
+  nisn: string | null
+  gender: string | null
+  photo: string | null
   classroom_name: string
-  homeroom_teacher_name: string
 }
 
-export default function CariSiswaPage() {
+export default function SiswaPage() {
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<Student[]>([])
   const [loading, setLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
+  const [preview, setPreview] = useState<Student | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -49,9 +52,7 @@ export default function CariSiswaPage() {
         try {
           const res = await fetch(
             `/api/public/students?q=${encodeURIComponent(trimmed)}`,
-            {
-              signal: controller.signal,
-            }
+            { signal: controller.signal }
           )
           if (res.ok) {
             setResults(await res.json())
@@ -87,17 +88,11 @@ export default function CariSiswaPage() {
       <header className="sticky top-0 z-10 border-b border-border/50 bg-background/80 backdrop-blur-md">
         <div className="flex items-center gap-3 px-4 pt-4 pb-3">
           <div className="flex size-8 items-center justify-center rounded-sm bg-primary/10">
-            <Image
-              src="/logo.png"
-              alt=""
-              width={20}
-              height={20}
-              className="size-5 object-contain"
-            />
+            <UsersIcon className="size-5 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="text-sm font-bold tracking-tight text-foreground">
-              Cari Siswa
+              Data Siswa
             </h1>
             <p className="truncate text-[11px] font-medium text-muted-foreground">
               SMAN 1 BANTARUJEG
@@ -109,7 +104,7 @@ export default function CariSiswaPage() {
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={inputRef}
-              placeholder="Cari nama atau NIS..."
+              placeholder="Cari nama, NIS, atau NISN..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-10 rounded-sm border-border/70 bg-muted/40 pr-10 pl-10 text-sm placeholder:text-muted-foreground/70"
@@ -138,8 +133,8 @@ export default function CariSiswaPage() {
                 Cari data siswa
               </p>
               <p className="max-w-xs text-xs text-muted-foreground">
-                Ketik nama atau NIS siswa untuk mencari informasi kelas dan wali
-                kelas.
+                Ketik nama, NIS, atau NISN siswa untuk melihat identitas dan
+                kelasnya.
               </p>
             </div>
           </div>
@@ -174,44 +169,123 @@ export default function CariSiswaPage() {
                   key={student.id}
                   className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/30"
                 >
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <span className="text-xs font-bold">
-                      {getInitials(student.name)}
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPreview(student)}
+                    aria-label={`Preview foto ${student.name}`}
+                    className="shrink-0 cursor-zoom-in rounded-full transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    {student.photo ? (
+                      // ponytail: <img> biasa — foto siswa dihosting Drive/upload,
+                      // next/image butuh remotePatterns; data pribadi tidak perlu optimasi.
+                      <img
+                        src={student.photo}
+                        alt={student.name}
+                        loading="lazy"
+                        className="size-12 rounded-full border border-border/60 object-cover"
+                      />
+                    ) : (
+                      <div className="flex size-12 items-center justify-center rounded-full border border-border/60 bg-primary/10 text-primary">
+                        <span className="text-xs font-bold">
+                          {getInitials(student.name)}
+                        </span>
+                      </div>
+                    )}
+                  </button>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="truncate text-sm font-semibold text-foreground">
-                      {student.name}
-                    </p>
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {student.name}
+                      </p>
+                      {student.gender ? (
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 rounded-sm px-1.5 py-0 text-[10px] font-medium text-muted-foreground"
+                        >
+                          {student.gender === "L"
+                            ? "Laki-laki"
+                            : student.gender === "P"
+                              ? "Perempuan"
+                              : student.gender}
+                        </Badge>
+                      ) : null}
+                    </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <div className="flex items-center gap-1">
+                        <HashIcon className="size-3 text-muted-foreground" />
+                        <span className="font-mono text-xs text-muted-foreground">
+                          NIS {student.nis || "-"}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <HashIcon className="size-3 text-muted-foreground" />
+                        <span className="font-mono text-xs text-muted-foreground">
+                          NISN {student.nisn || "-"}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-1">
                         <SchoolIcon className="size-3 text-muted-foreground" />
                         <span className="text-xs font-medium text-muted-foreground">
                           {student.classroom_name}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <UserRoundIcon className="size-3 text-muted-foreground" />
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {student.homeroom_teacher_name}
-                        </span>
-                      </div>
                     </div>
                   </div>
-                  {student.nis && (
-                    <Badge
-                      variant="secondary"
-                      className="shrink-0 rounded-sm px-2 py-0.5 font-mono text-[10px] font-medium"
-                    >
-                      {student.nis}
-                    </Badge>
-                  )}
+                  <UserRoundIcon className="size-4 shrink-0 text-muted-foreground/40" />
                 </li>
               ))}
             </ul>
           </div>
         )}
       </section>
+
+      <footer className="border-t border-border/50 px-4 py-3 text-center">
+        <p className="text-[10px] text-muted-foreground">
+          Khusus guru &amp; TU SMAN 1 Bantarujeg — jangan sebarkan tautan ini.
+        </p>
+      </footer>
+
+      {/* Preview foto besar */}
+      {preview ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Foto ${preview.name}`}
+          onClick={() => setPreview(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6 backdrop-blur-sm"
+        >
+          <figure
+            className="animate-fade-in flex max-w-xs flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {preview.photo ? (
+              <img
+                src={preview.photo.replace("sz=w400", "sz=w1000")}
+                alt={`Foto ${preview.name}`}
+                className="max-h-[60vh] w-auto rounded-sm border-2 border-white/20 object-contain shadow-2xl"
+              />
+            ) : (
+              <div className="grid size-40 place-items-center rounded-full bg-primary/10 text-primary">
+                <span className="text-4xl font-bold">{getInitials(preview.name)}</span>
+              </div>
+            )}
+            <figcaption className="text-center">
+              <p className="text-sm font-semibold text-white">{preview.name}</p>
+              <p className="text-xs text-white/70">
+                {preview.classroom_name} • NIS {preview.nis || "-"}
+              </p>
+            </figcaption>
+            <button
+              type="button"
+              onClick={() => setPreview(null)}
+              className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
+              aria-label="Tutup preview"
+            >
+              <XIcon className="size-4" />
+            </button>
+          </figure>
+        </div>
+      ) : null}
     </main>
   )
 }

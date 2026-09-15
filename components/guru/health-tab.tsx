@@ -187,7 +187,7 @@ export function TeacherHealthTab({
             <div className="mt-3 grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-border/60 bg-card px-3 py-2.5 text-center">
                 <p className="text-[9.5px] font-bold uppercase text-muted-foreground">
-                  Siswi
+                  Siswa
                 </p>
                 <p className="a-mono text-lg font-black">{report?.total ?? 0}</p>
               </div>
@@ -220,7 +220,7 @@ export function TeacherHealthTab({
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama siswi..."
+                placeholder="Cari nama siswa..."
                 className="h-10 rounded-xl border-border/60 bg-card pl-9 text-xs font-semibold"
               />
             </div>

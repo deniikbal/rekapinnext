@@ -103,14 +103,14 @@ export async function POST(request: NextRequest) {
              COALESCE(f.organization_role, CASE WHEN f.is_chief THEN 'sekretaris' ELSE 'none' END) AS filler_role
            FROM students s
            JOIN students f ON f.id = $2 AND f.deleted_at IS NULL
-           WHERE s.id = $1 AND s.deleted_at IS NULL AND s.gender = 'P'
+           WHERE s.id = $1 AND s.deleted_at IS NULL
              AND (s.status = 'aktif' OR s.status IS NULL)
            LIMIT 1`,
           [entry.student_id, filledBy]
         )
         const a = auth.rows[0]
         if (!a) {
-          results.push({ student_id: entry.student_id, ok: false, error: "Siswi tidak ditemukan" })
+          results.push({ student_id: entry.student_id, ok: false, error: "Siswa tidak ditemukan" })
           continue
         }
         if (a.filler_class !== a.target_class) {

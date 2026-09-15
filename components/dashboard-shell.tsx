@@ -109,6 +109,21 @@ const KURIKULUM_ALLOWED_HREFS = [
 
 const KURIKULUM_DEFAULT_HREF = "/dashboard/reports"
 
+/** Menu yang boleh diakses role guru_bk (rekap absensi, pelanggaran, penghargaan, mutasi, BK submenu). */
+const BK_ALLOWED_HREFS = [
+  "/dashboard/attendance",
+  "/dashboard/violations",
+  "/dashboard/rewards",
+  "/dashboard/mutations",
+  "/dashboard/bk-reports",
+  "/dashboard/surat-pemanggilan",
+  "/dashboard/daftar-surat-pemanggilan",
+  "/dashboard/data-perjanjian",
+  "/dashboard/surat-perjanjian",
+] as const
+
+const BK_DEFAULT_HREF = "/dashboard/attendance"
+
 const masterNavigation = [
   { title: "Siswa", href: "/dashboard/data-master/siswa", icon: UsersIcon },
   { title: "Guru", href: "/dashboard/data-master/guru", icon: UserCheckIcon },
@@ -546,8 +561,8 @@ function DashboardSidebar({
   const canShowMaster =
     role !== null && !isGuru && !isBk && !isKurikulum && !isKesiswaan
   const canShowBk = (isAdmin || isBk) && !isKurikulum
-  const canShowAdmin = (isAdmin || isKesiswaan) && !isKurikulum
-  const canShowDashboardHome = !isKurikulum
+  const canShowAdmin = (isAdmin || isKesiswaan) && !isKurikulum && !isBk
+  const canShowDashboardHome = !isKurikulum && !isBk
   const visibleMasterNavigation = masterNavigation.filter(
     (item) => !item.adminOnly || isAdmin
   )
@@ -557,9 +572,15 @@ function DashboardSidebar({
           (href) => item.href === href || item.href.startsWith(`${href}/`)
         )
       )
-    : isKesiswaan
-      ? otherNavigation.filter((item) => item.href !== "/dashboard/rekap-guru")
-      : otherNavigation
+    : isBk
+      ? otherNavigation.filter((item) =>
+          BK_ALLOWED_HREFS.some(
+            (href) => item.href === href || item.href.startsWith(`${href}/`)
+          )
+        )
+      : isKesiswaan
+        ? otherNavigation.filter((item) => item.href !== "/dashboard/rekap-guru")
+        : otherNavigation
   const isMasterActive = visibleMasterNavigation.some((item) =>
     pathname.startsWith(item.href)
   )
@@ -580,6 +601,16 @@ function DashboardSidebar({
       )
       if (!allowed) {
         router.replace(KURIKULUM_DEFAULT_HREF)
+      }
+      return
+    }
+
+    if (isBk) {
+      const allowed = BK_ALLOWED_HREFS.some(
+        (href) => pathname === href || pathname.startsWith(`${href}/`)
+      )
+      if (!allowed) {
+        router.replace(BK_DEFAULT_HREF)
       }
       return
     }

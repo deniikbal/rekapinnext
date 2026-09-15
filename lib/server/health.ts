@@ -83,8 +83,7 @@ export async function buildHealthReport(periodId: number, classroomId: number | 
     JOIN classrooms c ON c.id = s.classroom_id AND c.deleted_at IS NULL
     LEFT JOIN health_measurements cur ON cur.period_id = $1 AND cur.student_id = s.id
     LEFT JOIN health_measurements prev ON prev.period_id = $2 AND prev.student_id = s.id
-    WHERE s.gender = 'P'
-      AND s.deleted_at IS NULL
+    WHERE s.deleted_at IS NULL
       AND (s.status = 'aktif' OR s.status IS NULL)
   `
   const params: unknown[] = [periodId, prevPeriodId]

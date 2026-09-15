@@ -465,7 +465,7 @@ export default function HealthPage() {
               Pendataan BB &amp; Lingkar Perut
             </h1>
             <p className="text-sm text-muted-foreground">
-              Pemantauan kesehatan siswi — input oleh sekretaris kelas, rekap
+              Pemantauan kesehatan siswa — input oleh sekretaris kelas, rekap
               per periode.
             </p>
           </div>
@@ -482,9 +482,9 @@ export default function HealthPage() {
 
         <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
           <StatCard
-            label="Total Siswi"
+            label="Total Siswa"
             value={report?.total ?? 0}
-            description="Siswi pada periode ini"
+            description="Siswa pada periode ini"
             icon={UsersIcon}
             accent="from-primary/10 to-primary/0 text-primary"
             ringClass="ring-primary/20"
@@ -492,7 +492,7 @@ export default function HealthPage() {
           <StatCard
             label="Terdata"
             value={report?.measured ?? 0}
-            description={`${percent}% dari total siswi`}
+            description={`${percent}% dari total siswa`}
             icon={CheckCircle2Icon}
             accent="from-teal-500/10 to-teal-500/0 text-teal-600 dark:text-teal-400"
             ringClass="ring-teal-500/20"
@@ -546,7 +546,7 @@ export default function HealthPage() {
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari nama/NIS..."
                   className="h-9 w-44 pl-8 text-sm"
-                  aria-label="Cari siswi"
+                  aria-label="Cari siswa"
                 />
               </div>
               <Select
@@ -626,7 +626,7 @@ export default function HealthPage() {
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead>Kelas</TableHead>
                     <TableHead>NIS</TableHead>
-                    <TableHead>Nama Siswi</TableHead>
+                    <TableHead>Nama Siswa</TableHead>
                     <TableHead className="text-right">BB (kg)</TableHead>
                     <TableHead className="text-right">LP (cm)</TableHead>
                     <TableHead className="text-right">Δ BB</TableHead>
@@ -729,7 +729,7 @@ export default function HealthPage() {
                 <span className="font-medium text-foreground">
                   {filteredRows.length}
                 </span>{" "}
-                siswi.
+                siswa.
               </p>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">
@@ -911,7 +911,7 @@ export default function HealthPage() {
             <AlertDialogTitle>Hapus periode ini?</AlertDialogTitle>
             <AlertDialogDescription>
               Periode "{deleteTarget?.name}" beserta seluruh data pengukuran
-              siswi di dalamnya akan dihapus permanen. Tindakan ini tidak bisa
+              siswa di dalamnya akan dihapus permanen. Tindakan ini tidak bisa
               dibatalkan.
             </AlertDialogDescription>
           </AlertDialogHeader>

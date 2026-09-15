@@ -3,7 +3,7 @@ import { pool } from "@/lib/server/db"
 import { ensureHealthTables } from "@/lib/server/health"
 
 // GET /api/health/students?classroom_id=X
-// Daftar siswi (gender='P') di satu kelas + measurement periode aktif.
+// Daftar siswa (L+P) di satu kelas + measurement periode aktif.
 export async function GET(request: NextRequest) {
   try {
     await ensureHealthTables()
@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
        LEFT JOIN health_measurements hm
          ON hm.student_id = s.id AND hm.period_id = $2
        WHERE s.classroom_id = $1
-         AND s.gender = 'P'
          AND s.deleted_at IS NULL
          AND (s.status = 'aktif' OR s.status IS NULL)
        ORDER BY s.name`,

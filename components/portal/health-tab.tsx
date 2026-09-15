@@ -123,7 +123,7 @@ export function HealthTab({
         }
         setValues(map)
       })
-      .catch(() => toast.error("Gagal memuat daftar siswi"))
+      .catch(() => toast.error("Gagal memuat daftar siswa"))
       .finally(() => setIsLoading(false))
   }, [classroomId, period])
 
@@ -253,7 +253,7 @@ export function HealthTab({
       if (failed.length) {
         toast.warning(`${entries.length - failed.length} tersimpan, ${failed.length} gagal`, TOAST_BOTTOM)
       } else {
-        toast.success(`${entries.length} data siswi tersimpan`, {
+        toast.success(`${entries.length} data siswa tersimpan`, {
           description: period.name,
           ...TOAST_BOTTOM,
         })
@@ -333,20 +333,20 @@ export function HealthTab({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau NIS siswi..."
+              placeholder="Cari nama atau NIS siswa..."
               className="h-10 rounded-xl pl-9 text-xs font-medium"
             />
           </div>
 
-          {/* Daftar siswi */}
+          {/* Daftar Siswa */}
           <div className="a-card px-5 pt-1 pb-4">
             {isLoading ? (
               <SkeletonRows />
             ) : filtered.length === 0 ? (
               <EditorialEmptyState
                 icon={ActivityIcon}
-                title="Tidak ada siswi"
-                description="Daftar siswi di kelas ini kosong atau tidak cocok dengan pencarian."
+                title="Tidak ada siswa"
+                description="Daftar Siswa di kelas ini kosong atau tidak cocok dengan pencarian."
               />
             ) : (
               <ul>

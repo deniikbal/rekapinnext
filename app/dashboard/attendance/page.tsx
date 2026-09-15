@@ -21,6 +21,7 @@ import {
   ShieldAlertIcon,
   Trash2Icon,
   TriangleAlertIcon,
+  UserRoundIcon,
   UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -170,6 +171,24 @@ export default function AttendancePage() {
   const [sendingReminder, setSendingReminder] = useState(false)
   const [sendingMissingNotification, setSendingMissingNotification] =
     useState(false)
+  // Kirim daftar siswa belum absen ke nomor sekretaris (modal preview 2-langkah)
+  type SecPreview = {
+    date: string
+    total_classes: number
+    total_students: number
+    total_recipients: number
+    per_class: Array<{
+      classroom_id: number
+      classroom: string
+      missing: number
+      secretaries: Array<{ name: string; phone: string; role: string }>
+    }>
+    skipped: Array<{ classroom: string; reason: string; count: number }>
+  }
+  const [secPreviewOpen, setSecPreviewOpen] = useState(false)
+  const [secPreview, setSecPreview] = useState<SecPreview | null>(null)
+  const [secPreviewLoading, setSecPreviewLoading] = useState(false)
+  const [secSending, setSecSending] = useState(false)
   const [testMode, setTestMode] = useState(false)
   const [savingStudentId, setSavingStudentId] = useState<number | null>(null)
   const [date, setDate] = useState(getTodayDateInJakarta)
@@ -592,6 +611,56 @@ export default function AttendancePage() {
     }
   }
 
+  const openSecretaryPreview = async () => {
+    setSecPreviewOpen(true)
+    setSecPreview(null)
+    setSecPreviewLoading(true)
+    try {
+      const response = await fetch(`/api/attendance/notify-missing-secretary?date=${date}`)
+      const data = await response.json()
+      if (!response.ok) {
+        toast.error(data.error || "Gagal memuat preview sekretaris")
+        setSecPreviewOpen(false)
+        return
+      }
+      setSecPreview(data)
+    } catch (error) {
+      console.error("Error loading secretary preview:", error)
+      toast.error("Terjadi kesalahan saat memuat preview")
+      setSecPreviewOpen(false)
+    } finally {
+      setSecPreviewLoading(false)
+    }
+  }
+
+  const sendToSecretaries = async () => {
+    setSecSending(true)
+    try {
+      const response = await fetch("/api/attendance/notify-missing-secretary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, send: true, test_mode: testMode }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        toast.error(data.error || "Gagal mengirim ke sekretaris")
+        return
+      }
+      const modeLabel = data.test_mode ? " (Mode Test)" : ""
+      toast.success(
+        `Terkirim${modeLabel}: ${data.sent} pesan ke sekretaris di ${data.classes} kelas` +
+          (data.failed ? `, ${data.failed} gagal` : "") +
+          (data.skipped_classes ? `, ${data.skipped_classes} kelas dilewati` : ""),
+      )
+      setSecPreviewOpen(false)
+    } catch (error) {
+      console.error("Error sending to secretaries:", error)
+      toast.error("Terjadi kesalahan saat mengirim notifikasi sekretaris")
+    } finally {
+      setSecSending(false)
+    }
+  }
+
   const sendGlobalAlfaNotification = async () => {
     setSendingAlfaNotification(true)
 
@@ -1007,6 +1076,22 @@ export default function AttendancePage() {
                   ? "Mengirim pengingat..."
                   : "Ingatkan Kelas Belum Absen"}
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full justify-start"
+                disabled={sendingMissingNotification || stats.missing === 0}
+                onClick={openSecretaryPreview}
+              >
+                {secPreviewLoading ? (
+                  <Loader2Icon className="size-3.5 animate-spin" />
+                ) : (
+                  <UserRoundIcon className="size-3.5" />
+                )}
+                {secPreviewLoading
+                  ? "Memuat daftar..."
+                  : "Kirim Siswa Belum Absen ke Sekretaris"}
+              </Button>
             </CardContent>
           </Card>
         </section>
@@ -1387,6 +1472,75 @@ export default function AttendancePage() {
             ) : null}
           </CardFooter>
         </Card>
+
+        {/* Preview + konfirmasi kirim WA sekretaris (2-langkah, tidak auto-fire) */}
+        <AlertDialog open={secPreviewOpen} onOpenChange={(open) => {
+          if (!open && !secSending) {
+            setSecPreviewOpen(false)
+            setSecPreview(null)
+          }
+        }}>
+          <AlertDialogContent className="max-h-[85vh] overflow-y-auto">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Kirim daftar siswa belum absen ke sekretaris?</AlertDialogTitle>
+              <AlertDialogDescription asChild>
+                <div className="space-y-2">
+                  {secPreviewLoading ? (
+                    <p className="flex items-center gap-2">
+                      <Loader2Icon className="size-4 animate-spin" />
+                      Memuat daftar sekretaris…
+                    </p>
+                  ) : secPreview ? (
+                    <>
+                      <p>
+                        Tanggal <b>{secPreview.date}</b> —{" "}
+                        <b>{secPreview.total_students}</b> siswa belum absen di{" "}
+                        <b>{secPreview.total_classes}</b> kelas. Pesan terkirim ke{" "}
+                        <b>{secPreview.total_recipients}</b> nomor sekretaris
+                        {testMode ? " (MODE TEST: semua ke nomor admin)" : ""}.
+                      </p>
+                      <div className="max-h-60 space-y-1.5 overflow-y-auto rounded-sm border p-2 text-left">
+                        {secPreview.per_class.map((c) => (
+                          <div key={c.classroom_id} className="text-xs">
+                            <span className="font-semibold">{c.classroom}</span>{" "}
+                            <span className="text-muted-foreground">
+                              ({c.missing} belum absen →{" "}
+                              {c.secretaries.map((s) => `${s.name} ${s.phone}`).join(", ")})
+                            </span>
+                          </div>
+                        ))}
+                        {secPreview.skipped.length ? (
+                          <p className="border-t pt-1.5 text-[11px] text-muted-foreground">
+                            Dilewati: {secPreview.skipped.map((s) => s.classroom).join(", ")}
+                          </p>
+                        ) : null}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={secSending}>Batal</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={secPreviewLoading || !secPreview?.total_recipients || secSending}
+                onClick={(e) => {
+                  e.preventDefault()
+                  sendToSecretaries()
+                }}
+              >
+                {secSending ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : (
+                  <SendIcon className="size-4" />
+                )}
+                {secSending
+                  ? "Mengirim…"
+                  : `Kirim ke ${secPreview?.total_recipients ?? 0} sekretaris`}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </main>
     </DashboardShell>
   )

@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
   try {
     const { student_id, status, date } = await request.json()
     const targetDate = date || getJakartaDate()
+    const dbStatus = String(status).trim().toLowerCase()
 
     if (!student_id || !status) {
       return NextResponse.json({ error: "Data tidak lengkap" }, { status: 400 })
@@ -49,20 +50,22 @@ export async function POST(request: NextRequest) {
     await client.query("BEGIN")
 
     const existing = await client.query(
-      `SELECT id FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
+      `SELECT id, status FROM attendance WHERE student_id = $1 AND (date + interval '7 hours')::date = $2::date AND deleted_at IS NULL LIMIT 1`,
       [student_id, targetDate]
     )
+
+    const prevStatus = String(existing.rows[0]?.status || "").toLowerCase()
 
     if (existing.rows[0]?.id) {
       await client.query(
         `UPDATE attendance SET status = $1, updated_at = now() WHERE id = $2`,
-        [status, existing.rows[0].id]
+        [dbStatus, existing.rows[0].id]
       )
     } else {
       try {
         await client.query(
           `INSERT INTO attendance (student_id, date, status, created_at, updated_at) VALUES ($1, timezone('UTC', now()), $2, now(), now())`,
-          [student_id, status]
+          [student_id, dbStatus]
         )
       } catch (insertErr) {
         if (
@@ -77,7 +80,7 @@ export async function POST(request: NextRequest) {
           if (retry.rows[0]?.id) {
             await client.query(
               `UPDATE attendance SET status = $1, updated_at = now() WHERE id = $2`,
-              [status, retry.rows[0].id]
+              [dbStatus, retry.rows[0].id]
             )
           } else {
             throw insertErr
@@ -86,6 +89,15 @@ export async function POST(request: NextRequest) {
           throw insertErr
         }
       }
+    }
+
+    // Sinkron pelanggaran alfa (sama logika dengan /api/attendance PUT):
+    //  - kalau status baru = alfa  → buat pelanggaran alfa (j belum ada)
+    //  - kalau status lama = alfa & status baru bukan alfa → hapus pelanggaran alfa
+    if (dbStatus === "alfa") {
+      await createAlfaViolation(client, Number(student_id), targetDate)
+    } else if (prevStatus === "alfa") {
+      await deleteAlfaViolation(client, Number(student_id), targetDate)
     }
 
     await client.query("COMMIT")
@@ -98,6 +110,89 @@ export async function POST(request: NextRequest) {
   } finally {
     client.release()
   }
+}
+
+async function createAlfaViolation(
+  client: { query: (text: string, params?: unknown[]) => Promise<unknown> },
+  studentId: number,
+  date: string | Date
+) {
+  await client.query(
+    `
+      WITH alfa_type AS (
+        SELECT id, points
+        FROM violation_types
+        WHERE deleted_at IS NULL
+          AND (
+            id = 2
+            OR lower(name) LIKE '%tanpa keterangan%'
+            OR lower(name) LIKE '%alfa%'
+          )
+        ORDER BY
+          CASE
+            WHEN id = 2 THEN 0
+            WHEN lower(name) LIKE '%tanpa keterangan%' THEN 1
+            ELSE 2
+          END,
+          id
+        LIMIT 1
+      )
+      INSERT INTO violations (id, student_id, violation_type_id, points, date)
+      SELECT
+        nextval(pg_get_serial_sequence('violations', 'id')),
+        $1,
+        alfa_type.id,
+        alfa_type.points,
+        $2::date
+      FROM alfa_type
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM violations v
+        WHERE v.student_id = $1
+          AND v.violation_type_id = alfa_type.id
+          AND (v.date + interval '7 hours')::date = $2::date
+          AND v.deleted_at IS NULL
+      )
+    `,
+    [studentId, date]
+  )
+}
+
+async function deleteAlfaViolation(
+  client: { query: (text: string, params?: unknown[]) => Promise<unknown> },
+  studentId: number,
+  date: string | Date
+) {
+  await client.query(
+    `
+      WITH alfa_type AS (
+        SELECT id
+        FROM violation_types
+        WHERE deleted_at IS NULL
+          AND (
+            id = 2
+            OR lower(name) LIKE '%tanpa keterangan%'
+            OR lower(name) LIKE '%alfa%'
+          )
+        ORDER BY
+          CASE
+            WHEN id = 2 THEN 0
+            WHEN lower(name) LIKE '%tanpa keterangan%' THEN 1
+            ELSE 2
+          END,
+          id
+        LIMIT 1
+      )
+      UPDATE violations v
+      SET deleted_at = now(), updated_at = now()
+      FROM alfa_type
+      WHERE v.student_id = $1
+        AND v.violation_type_id = alfa_type.id
+        AND (v.date + interval '7 hours')::date = $2::date
+        AND v.deleted_at IS NULL
+    `,
+    [studentId, date]
+  )
 }
 
 function getJakartaDate() {

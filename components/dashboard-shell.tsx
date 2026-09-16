@@ -112,6 +112,8 @@ const KURIKULUM_DEFAULT_HREF = "/dashboard/reports"
 /** Menu yang boleh diakses role guru_bk (laporan, rekap absensi, pelanggaran, penghargaan, mutasi, BK submenu). */
 const BK_ALLOWED_HREFS = [
   "/dashboard/reports",
+  "/dashboard/data-master/siswa",
+  "/dashboard/data-master/kelas",
   "/dashboard/attendance",
   "/dashboard/violations",
   "/dashboard/rewards",
@@ -139,6 +141,12 @@ const KESISWAAN_ALLOWED_HREFS = [
 ] as const
 
 const KESISWAAN_DEFAULT_HREF = "/dashboard/attendance"
+
+/** Sub-menu Master yang boleh diakses role guru_bk. */
+const BK_MASTER_HREFS = [
+  "/dashboard/data-master/siswa",
+  "/dashboard/data-master/kelas",
+] as const
 
 const KESISWAAN_MASTER_HREFS = [
   "/dashboard/data-master/siswa",
@@ -581,7 +589,7 @@ function DashboardSidebar({
   const isKesiswaan = role?.toLowerCase() === "kesiswaan"
   const isKurikulum = role?.toLowerCase() === "kurikulum"
   const canShowMaster =
-    role !== null && !isGuru && !isBk && !isKurikulum
+    role !== null && !isGuru && !isKurikulum
   const canShowBk = (isAdmin || isBk) && !isKurikulum
   const canShowAdmin = isAdmin && !isKurikulum && !isBk
   const canShowDashboardHome = !isKurikulum && !isBk
@@ -589,6 +597,11 @@ function DashboardSidebar({
     if (item.adminOnly && !isAdmin) return false
     if (isKesiswaan) {
       return KESISWAAN_MASTER_HREFS.some(
+        (href) => item.href === href || item.href.startsWith(`${href}/`)
+      )
+    }
+    if (isBk) {
+      return BK_MASTER_HREFS.some(
         (href) => item.href === href || item.href.startsWith(`${href}/`)
       )
     }

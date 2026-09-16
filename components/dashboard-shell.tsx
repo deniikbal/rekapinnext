@@ -109,8 +109,9 @@ const KURIKULUM_ALLOWED_HREFS = [
 
 const KURIKULUM_DEFAULT_HREF = "/dashboard/reports"
 
-/** Menu yang boleh diakses role guru_bk (rekap absensi, pelanggaran, penghargaan, mutasi, BK submenu). */
+/** Menu yang boleh diakses role guru_bk (laporan, rekap absensi, pelanggaran, penghargaan, mutasi, BK submenu). */
 const BK_ALLOWED_HREFS = [
+  "/dashboard/reports",
   "/dashboard/attendance",
   "/dashboard/violations",
   "/dashboard/rewards",

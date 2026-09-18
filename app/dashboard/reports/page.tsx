@@ -934,45 +934,45 @@ export default function ReportsPage() {
           onValueChange={setActiveTab}
           className="flex-col gap-6"
         >
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 sm:mb-0 sm:inline-flex sm:h-9 sm:w-fit sm:flex-nowrap sm:gap-0 sm:bg-muted sm:p-[3px]">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-2 bg-transparent p-0 sm:mb-0 sm:inline-flex sm:h-9 sm:w-fit sm:flex-nowrap sm:gap-0 sm:bg-muted sm:p-[3px]">
             <TabsTrigger
               value="attendance"
               className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
             >
               <CalendarCheckIcon className="size-4 shrink-0" />
-              <span className="truncate">Rekap Absensi</span>
+              <span className="truncate"><span className="sm:hidden">Absensi</span><span className="hidden sm:inline">Rekap Absensi</span></span>
             </TabsTrigger>
             <TabsTrigger
               value="low-attendance"
               className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
             >
               <ShieldAlertIcon className="size-4 shrink-0" />
-              <span className="truncate">Kehadiran Rendah</span>
+              <span className="truncate"><span className="sm:hidden">Rendah</span><span className="hidden sm:inline">Kehadiran Rendah</span></span>
             </TabsTrigger>
             <TabsTrigger
               value="perfect-attendance"
               className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
             >
               <SparklesIcon className="size-4 shrink-0" />
-              <span className="truncate">Kehadiran 100%</span>
+              <span className="truncate"><span className="sm:hidden">100%</span><span className="hidden sm:inline">Kehadiran 100%</span></span>
             </TabsTrigger>
             <TabsTrigger
               value="points"
               className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
             >
               <AwardIcon className="size-4 shrink-0" />
-              <span className="truncate">Poin & Pelanggaran</span>
+              <span className="truncate"><span className="sm:hidden">Poin</span><span className="hidden sm:inline">Poin & Pelanggaran</span></span>
             </TabsTrigger>
             <TabsTrigger
               value="monthly-report"
               className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
             >
               <MessageCircleIcon className="size-4 shrink-0" />
-              <span className="truncate">Laporan Bulanan</span>
+              <span className="truncate"><span className="sm:hidden">Bulanan</span><span className="hidden sm:inline">Laporan Bulanan</span></span>
             </TabsTrigger>
           </TabsList>
 
-          <Card className="mt-14 sm:mt-0">
+          <Card>
             <CardHeader className="border-b">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-1.5">

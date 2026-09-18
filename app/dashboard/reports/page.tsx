@@ -12,6 +12,7 @@ import {
   SearchIcon,
   SendIcon,
   ShieldAlertIcon,
+  SparklesIcon,
   UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -180,6 +181,7 @@ export default function ReportsPage() {
   const [activeTab, setActiveTab] = useState("attendance")
   const [attendancePage, setAttendancePage] = useState(1)
   const [lowAttendancePage, setLowAttendancePage] = useState(1)
+  const [perfectAttendancePage, setPerfectAttendancePage] = useState(1)
   const [pointsPage, setPointsPage] = useState(1)
 
   // Laporan Bulanan state (tab monthly-report)
@@ -439,6 +441,25 @@ export default function ReportsPage() {
       })
   }, [attendanceReports, query])
 
+  // Kehadiran 100%: siswa tanpa alfa sama sekali pada periode aktif.
+  const perfectAttendance = useMemo(() => {
+    const keyword = query.toLowerCase()
+    return attendanceReports
+      .filter((item) => item.total > 0 && item.hadir === item.total)
+      .filter((item) =>
+        `${item.name} ${item.nis ?? ""} ${item.classroom ?? ""}`
+          .toLowerCase()
+          .includes(keyword)
+      )
+      .sort(
+        (a, b) =>
+          (a.classroom ?? "").localeCompare(b.classroom ?? "", "id", {
+            numeric: true,
+            sensitivity: "base",
+          }) || a.name.localeCompare(b.name, "id", { sensitivity: "base" })
+      )
+  }, [attendanceReports, query])
+
   const handleExportAttendanceExcel = async () => {
     if (!filteredAttendance.length) {
       toast.error("Tidak ada data absensi untuk diekspor")
@@ -491,6 +512,10 @@ export default function ReportsPage() {
     1,
     Math.ceil(lowAttendance.length / pageSize)
   )
+  const perfectAttendanceTotalPages = Math.max(
+    1,
+    Math.ceil(perfectAttendance.length / pageSize)
+  )
   const pointsTotalPages = Math.max(
     1,
     Math.ceil(filteredPoints.length / pageSize)
@@ -499,6 +524,10 @@ export default function ReportsPage() {
   const safeLowAttendancePage = Math.min(
     lowAttendancePage,
     lowAttendanceTotalPages
+  )
+  const safePerfectAttendancePage = Math.min(
+    perfectAttendancePage,
+    perfectAttendanceTotalPages
   )
   const safePointsPage = Math.min(pointsPage, pointsTotalPages)
   const paginatedAttendance = filteredAttendance.slice(
@@ -509,6 +538,10 @@ export default function ReportsPage() {
     (safeLowAttendancePage - 1) * pageSize,
     safeLowAttendancePage * pageSize
   )
+  const paginatedPerfectAttendance = perfectAttendance.slice(
+    (safePerfectAttendancePage - 1) * pageSize,
+    safePerfectAttendancePage * pageSize
+  )
   const attendancePageRange = buildPageRange(
     safeAttendancePage,
     attendanceTotalPages
@@ -516,6 +549,10 @@ export default function ReportsPage() {
   const lowAttendancePageRange = buildPageRange(
     safeLowAttendancePage,
     lowAttendanceTotalPages
+  )
+  const perfectAttendancePageRange = buildPageRange(
+    safePerfectAttendancePage,
+    perfectAttendanceTotalPages
   )
   const pointsPageRange = buildPageRange(safePointsPage, pointsTotalPages)
   const paginatedPoints = filteredPoints.slice(
@@ -536,6 +573,14 @@ export default function ReportsPage() {
     safeLowAttendancePage * pageSize,
     lowAttendance.length
   )
+  const perfectAttendanceFrom =
+    perfectAttendance.length === 0
+      ? 0
+      : (safePerfectAttendancePage - 1) * pageSize + 1
+  const perfectAttendanceTo = Math.min(
+    safePerfectAttendancePage * pageSize,
+    perfectAttendance.length
+  )
   const pointsFrom =
     filteredPoints.length === 0 ? 0 : (safePointsPage - 1) * pageSize + 1
   const pointsTo = Math.min(safePointsPage * pageSize, filteredPoints.length)
@@ -548,6 +593,7 @@ export default function ReportsPage() {
     setSelectedMonth(value)
     setAttendancePage(1)
     setLowAttendancePage(1)
+    setPerfectAttendancePage(1)
     setPointsPage(1)
     if (value === allMonths) return
     const year = new Date().getFullYear()
@@ -561,6 +607,7 @@ export default function ReportsPage() {
     setPageSize(Number(value) as (typeof PAGE_SIZE_OPTIONS)[number])
     setAttendancePage(1)
     setLowAttendancePage(1)
+    setPerfectAttendancePage(1)
     setPointsPage(1)
   }
 
@@ -697,6 +744,7 @@ export default function ReportsPage() {
     setEndDate(getTodayDateInJakarta())
     setAttendancePage(1)
     setLowAttendancePage(1)
+    setPerfectAttendancePage(1)
     setPointsPage(1)
   }
 
@@ -825,6 +873,13 @@ export default function ReportsPage() {
               <span className="truncate">Kehadiran Rendah</span>
             </TabsTrigger>
             <TabsTrigger
+              value="perfect-attendance"
+              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
+            >
+              <SparklesIcon className="size-4 shrink-0" />
+              <span className="truncate">Kehadiran 100%</span>
+            </TabsTrigger>
+            <TabsTrigger
               value="points"
               className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
             >
@@ -880,6 +935,7 @@ export default function ReportsPage() {
                       setQuery(event.target.value)
                       setAttendancePage(1)
                       setLowAttendancePage(1)
+                      setPerfectAttendancePage(1)
                       setPointsPage(1)
                     }}
                     className="pl-9"
@@ -911,6 +967,7 @@ export default function ReportsPage() {
                     setStartDate(event.target.value)
                     setAttendancePage(1)
                     setLowAttendancePage(1)
+                    setPerfectAttendancePage(1)
                     setPointsPage(1)
                   }}
                 />
@@ -924,6 +981,7 @@ export default function ReportsPage() {
                     setEndDate(event.target.value)
                     setAttendancePage(1)
                     setLowAttendancePage(1)
+                    setPerfectAttendancePage(1)
                     setPointsPage(1)
                   }}
                 />
@@ -936,6 +994,7 @@ export default function ReportsPage() {
                     setSelectedClassroom(value)
                     setAttendancePage(1)
                     setLowAttendancePage(1)
+                    setPerfectAttendancePage(1)
                     setPointsPage(1)
                   }}
                 >
@@ -1172,6 +1231,108 @@ export default function ReportsPage() {
                   pageRange={lowAttendancePageRange}
                   onPageSizeChange={handlePageSizeChange}
                   onPageChange={setLowAttendancePage}
+                />
+              </CardFooter>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="perfect-attendance" className="space-y-4">
+            <Card>
+              <CardHeader className="border-b">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Kehadiran 100%</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {perfectAttendance.length} siswa
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Siswa yang hadir penuh tanpa alfa pada periode ini (Hadir =
+                  Total hari absen).
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto rounded-sm border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="w-12 text-center">#</TableHead>
+                        <TableHead>Siswa</TableHead>
+                        <TableHead>Kelas</TableHead>
+                        <TableHead className="text-center">H</TableHead>
+                        <TableHead className="text-center">S</TableHead>
+                        <TableHead className="text-center">I</TableHead>
+                        <TableHead className="text-center">A</TableHead>
+                        <TableHead className="text-center">Total</TableHead>
+                        <TableHead className="text-center">Kehadiran</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedPerfectAttendance.length ? (
+                        paginatedPerfectAttendance.map((item, index) => (
+                          <TableRow
+                            key={item.id}
+                            className="transition-colors hover:bg-muted/40"
+                          >
+                            <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                              {(safePerfectAttendancePage - 1) * pageSize +
+                                index +
+                                1}
+                            </TableCell>
+                            <TableCell>
+                              <div className="font-medium">{item.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                NIS {item.nis || "-"}
+                              </div>
+                            </TableCell>
+                            <TableCell>{item.classroom || "-"}</TableCell>
+                            <TableCell className="text-center">
+                              {item.hadir}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {item.sakit}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {item.izin}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {item.alfa}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {item.total}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge className="border-transparent bg-attendance-present/15 font-semibold text-attendance-present">
+                                100%
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableRow>
+                          <TableCell
+                            colSpan={9}
+                            className="h-28 text-center text-muted-foreground"
+                          >
+                            Belum ada siswa dengan kehadiran 100% pada periode
+                            ini.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <ReportPagination
+                  from={perfectAttendanceFrom}
+                  to={perfectAttendanceTo}
+                  total={perfectAttendance.length}
+                  pageSize={pageSize}
+                  totalPages={perfectAttendanceTotalPages}
+                  currentPage={safePerfectAttendancePage}
+                  pageRange={perfectAttendancePageRange}
+                  onPageSizeChange={handlePageSizeChange}
+                  onPageChange={setPerfectAttendancePage}
                 />
               </CardFooter>
             </Card>
@@ -1546,15 +1707,15 @@ export default function ReportsPage() {
               </div>
             </div>
 
-            <div className="min-h-0 overflow-y-auto rounded-sm border">
-              <Table className="w-full table-fixed">
+            <div className="min-h-0 overflow-auto rounded-sm border">
+              <Table className="w-full">
                 <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
-                    <TableHead className="w-28">Tanggal</TableHead>
-                    <TableHead>Keterangan</TableHead>
-                    <TableHead className="w-28">Jenis</TableHead>
-                    <TableHead className="w-36">Kategori</TableHead>
-                    <TableHead className="w-14 text-right">Poin</TableHead>
+                    <TableHead className="w-[88px] whitespace-nowrap">Tanggal</TableHead>
+                    <TableHead className="min-w-[240px]">Keterangan</TableHead>
+                    <TableHead className="w-[104px] whitespace-nowrap">Jenis</TableHead>
+                    <TableHead className="w-[140px] whitespace-nowrap">Kategori</TableHead>
+                    <TableHead className="w-[60px] whitespace-nowrap text-right">Poin</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1569,12 +1730,14 @@ export default function ReportsPage() {
                     </TableRow>
                   ) : pointDetails.length ? (
                     pointDetails.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell className="text-xs break-words whitespace-normal">
+                      <TableRow key={item.id} className="align-top">
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
                           {formatDate(item.date)}
                         </TableCell>
-                        <TableCell className="font-medium break-words whitespace-normal">
-                          {item.name}
+                        <TableCell className="font-medium">
+                          <p className="whitespace-normal break-words text-sm leading-snug">
+                            {item.name}
+                          </p>
                         </TableCell>
                         <TableCell>
                           {item.type === "pelanggaran" ? (
@@ -1587,10 +1750,10 @@ export default function ReportsPage() {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="text-xs break-words whitespace-normal">
+                        <TableCell className="whitespace-normal break-words text-xs text-muted-foreground">
                           {item.category_name || "-"}
                         </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
+                        <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums align-top">
                           <span
                             className={
                               item.points < 0

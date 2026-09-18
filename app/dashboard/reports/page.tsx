@@ -972,7 +972,7 @@ export default function ReportsPage() {
             </TabsTrigger>
           </TabsList>
 
-          <Card>
+          <Card className="mt-2 sm:mt-0">
             <CardHeader className="border-b">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-1.5">

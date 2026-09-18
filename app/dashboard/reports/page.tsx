@@ -932,7 +932,7 @@ export default function ReportsPage() {
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
-          className="flex-col gap-6"
+          className="flex-col !gap-6"
         >
           <TabsList className="grid h-auto w-full grid-cols-3 gap-2 bg-transparent p-0 sm:mb-0 sm:inline-flex sm:h-9 sm:w-fit sm:flex-nowrap sm:gap-0 sm:bg-muted sm:p-[3px]">
             <TabsTrigger
@@ -972,7 +972,7 @@ export default function ReportsPage() {
             </TabsTrigger>
           </TabsList>
 
-          <Card className="mt-4 sm:mt-0">
+          <Card className="mt-6 sm:mt-0">
             <CardHeader className="border-b">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-1.5">

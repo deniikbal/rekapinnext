@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react"
 import {
   AwardIcon,
   CalendarCheckIcon,
+  CheckIcon,
   DownloadIcon,
   FileTextIcon,
+  GiftIcon,
   Loader2Icon,
   MessageCircleIcon,
   RotateCcwIcon,
@@ -182,6 +184,13 @@ export default function ReportsPage() {
   const [attendancePage, setAttendancePage] = useState(1)
   const [lowAttendancePage, setLowAttendancePage] = useState(1)
   const [perfectAttendancePage, setPerfectAttendancePage] = useState(1)
+  // Reward "Kehadiran 100% 2 bulan" — reward_type id=31, 20 poin
+  const PERFECT_REWARD_TYPE_ID = 31
+  const PERFECT_REWARD_POINTS = 20
+  const [perfectRewardedIds, setPerfectRewardedIds] = useState<Set<number>>(new Set())
+  const [perfectRewardTarget, setPerfectRewardTarget] = useState<AttendanceReport | null>(null)
+  const [perfectRewardLoading, setPerfectRewardLoading] = useState(false)
+  const [perfectRewardSending, setPerfectRewardSending] = useState(false)
   const [pointsPage, setPointsPage] = useState(1)
 
   // Laporan Bulanan state (tab monthly-report)
@@ -459,6 +468,74 @@ export default function ReportsPage() {
           }) || a.name.localeCompare(b.name, "id", { sensitivity: "base" })
       )
   }, [attendanceReports, query])
+
+  // Cek siswa mana saja yang sudah pernah dikasih reward "Kehadiran 100% 2 bulan"
+  useEffect(() => {
+    if (perfectAttendance.length === 0) {
+      setPerfectRewardedIds(new Set())
+      return
+    }
+    const ids = perfectAttendance.map((s) => s.id)
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch(
+          `/api/reports/perfect-attendance-reward?student_ids=${ids.join(",")}&reward_type_id=${PERFECT_REWARD_TYPE_ID}`,
+          { cache: "no-store" }
+        )
+        const data = await res.json()
+        if (cancelled) return
+        if (res.ok && Array.isArray(data.rewarded)) {
+          setPerfectRewardedIds(new Set(data.rewarded.map(Number)))
+        }
+      } catch {
+        // silent — tombol tetap tampil, user bisa coba manual
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [perfectAttendance, PERFECT_REWARD_TYPE_ID])
+
+  // Beri penghargaan kehadiran 100% ke 1 siswa
+  const givePerfectReward = async () => {
+    if (!perfectRewardTarget) return
+    setPerfectRewardSending(true)
+    try {
+      const todayJakarta = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date())
+      const res = await fetch("/api/rewards", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_ids: [perfectRewardTarget.id],
+          reward_type_id: PERFECT_REWARD_TYPE_ID,
+          date: todayJakarta,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal menambah penghargaan")
+      // Tandai siswa sebagai sudah dikasih reward
+      setPerfectRewardedIds((prev) => {
+        const next = new Set(prev)
+        next.add(Number(perfectRewardTarget.id))
+        return next
+      })
+      toast.success(
+        `Penghargaan +${PERFECT_REWARD_POINTS} poin untuk ${perfectRewardTarget.name}`
+      )
+      setPerfectRewardTarget(null)
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : "Gagal"
+      toast.error(reason)
+    } finally {
+      setPerfectRewardSending(false)
+    }
+  }
 
   const handleExportAttendanceExcel = async () => {
     if (!filteredAttendance.length) {
@@ -1264,11 +1341,14 @@ export default function ReportsPage() {
                         <TableHead className="text-center">A</TableHead>
                         <TableHead className="text-center">Total</TableHead>
                         <TableHead className="text-center">Kehadiran</TableHead>
+                        <TableHead className="w-[120px] text-center">Aksi</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {paginatedPerfectAttendance.length ? (
-                        paginatedPerfectAttendance.map((item, index) => (
+                        paginatedPerfectAttendance.map((item, index) => {
+                          const alreadyRewarded = perfectRewardedIds.has(Number(item.id))
+                          return (
                           <TableRow
                             key={item.id}
                             className="transition-colors hover:bg-muted/40"
@@ -1305,12 +1385,34 @@ export default function ReportsPage() {
                                 100%
                               </Badge>
                             </TableCell>
+                            <TableCell className="text-center">
+                              <Button
+                                size="sm"
+                                variant={alreadyRewarded ? "secondary" : "outline"}
+                                className="gap-1.5"
+                                disabled={alreadyRewarded || perfectRewardSending}
+                                onClick={() => setPerfectRewardTarget(item)}
+                              >
+                                {alreadyRewarded ? (
+                                  <>
+                                    <CheckIcon className="size-3.5" />
+                                    <span className="text-xs">Sudah</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <GiftIcon className="size-3.5" />
+                                    <span className="text-xs">Beri</span>
+                                  </>
+                                )}
+                              </Button>
+                            </TableCell>
                           </TableRow>
-                        ))
+                          )
+                        })
                       ) : (
                         <TableRow>
                           <TableCell
-                            colSpan={9}
+                            colSpan={10}
                             className="h-28 text-center text-muted-foreground"
                           >
                             Belum ada siswa dengan kehadiran 100% pada periode
@@ -1784,6 +1886,93 @@ export default function ReportsPage() {
           </DialogContent>
         </Dialog>
       </main>
+
+      {/* Modal konfirmasi: beri penghargaan kehadiran 100% (per siswa) */}
+      <AlertDialog
+        open={Boolean(perfectRewardTarget)}
+        onOpenChange={(open) => {
+          if (!open) setPerfectRewardTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-attendance-present/10 text-attendance-present">
+              <GiftIcon className="size-5" />
+            </AlertDialogMedia>
+            <AlertDialogTitle>Beri penghargaan kehadiran 100%?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Siswa ini akan mendapat penghargaan karena hadir penuh tanpa alfa
+              pada periode aktif.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {perfectRewardTarget ? (
+            <div className="space-y-3 py-1">
+              <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">Siswa</span>
+                  <span className="font-semibold">{perfectRewardTarget.name}</span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">Kelas</span>
+                  <span className="font-medium">
+                    {perfectRewardTarget.classroom || "-"}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">NIS</span>
+                  <span className="font-medium tabular-nums">
+                    {perfectRewardTarget.nis || "-"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-attendance-present/30 bg-attendance-present/5 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <AwardIcon className="size-4 text-attendance-present" />
+                  <span className="text-sm font-medium">
+                    Kehadiran di kelas 100% selama 2 bulan
+                  </span>
+                </div>
+                <Badge className="border-transparent bg-attendance-present/15 font-semibold text-attendance-present">
+                  +{PERFECT_REWARD_POINTS} poin
+                </Badge>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Penghargaan ini dicatat tanggal hari ini dan langsung
+                berpengaruh ke total poin siswa di tab Poin & Pelanggaran.
+              </p>
+            </div>
+          ) : null}
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={perfectRewardSending}>
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={perfectRewardSending}
+              onClick={(e) => {
+                e.preventDefault()
+                givePerfectReward()
+              }}
+              className="bg-attendance-present text-attendance-present-foreground hover:bg-attendance-present/90"
+            >
+              {perfectRewardSending ? (
+                <>
+                  <Loader2Icon className="size-4 animate-spin" />
+                  Menyimpan…
+                </>
+              ) : (
+                <>
+                  <GiftIcon className="size-4" />
+                  Beri penghargaan
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Modal konfirmasi kirim WA laporan bulanan (per kelas / semua) */}
       <AlertDialog

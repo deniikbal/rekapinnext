@@ -79,7 +79,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
 const allClassrooms = "all"
@@ -169,6 +169,30 @@ function formatDate(value: string) {
   }).format(d)
 }
 
+// Baris utama: 3 tombol, 1 baris, 3 kolom.
+const TAB_ITEMS = [
+  { value: "attendance", label: "Absensi", icon: CalendarCheckIcon },
+  { value: "points", label: "Poin", icon: AwardIcon },
+  { value: "monthly-report", label: "Bulanan", icon: MessageCircleIcon },
+] as const
+
+// Sub-tampilan di dalam "Absensi" — 1 baris, 3 kolom.
+const ATTENDANCE_TABS = [
+  { value: "attendance", label: "Semua", icon: UsersIcon },
+  { value: "low-attendance", label: "Rendah", icon: ShieldAlertIcon },
+  { value: "perfect-attendance", label: "100%", icon: SparklesIcon },
+] as const
+
+const ATTENDANCE_VALUES: ReportTab[] = [
+  "attendance",
+  "low-attendance",
+  "perfect-attendance",
+]
+
+type ReportTab =
+  | (typeof TAB_ITEMS)[number]["value"]
+  | (typeof ATTENDANCE_TABS)[number]["value"]
+
 export default function ReportsPage() {
   const [classrooms, setClassrooms] = useState<Classroom[]>([])
   const [pointReports, setPointReports] = useState<PointReport[]>([])
@@ -180,7 +204,7 @@ export default function ReportsPage() {
   const [startDate, setStartDate] = useState(getMonthStart())
   const [endDate, setEndDate] = useState(getTodayDateInJakarta())
   const [query, setQuery] = useState("")
-  const [activeTab, setActiveTab] = useState("attendance")
+  const [activeTab, setActiveTab] = useState<ReportTab>("attendance")
   const [attendancePage, setAttendancePage] = useState(1)
   const [lowAttendancePage, setLowAttendancePage] = useState(1)
   const [perfectAttendancePage, setPerfectAttendancePage] = useState(1)
@@ -931,46 +955,64 @@ export default function ReportsPage() {
 
         <Tabs
           value={activeTab}
-          onValueChange={setActiveTab}
+          onValueChange={(v) => setActiveTab(v as ReportTab)}
           className="flex-col !gap-6"
         >
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-2 bg-transparent p-0 sm:mb-0 sm:inline-flex sm:h-9 sm:w-fit sm:flex-nowrap sm:gap-0 sm:bg-muted sm:p-[3px]">
-            <TabsTrigger
-              value="attendance"
-              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
-            >
-              <CalendarCheckIcon className="size-4 shrink-0" />
-              <span className="truncate"><span className="sm:hidden">Absensi</span><span className="hidden sm:inline">Rekap Absensi</span></span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="low-attendance"
-              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
-            >
-              <ShieldAlertIcon className="size-4 shrink-0" />
-              <span className="truncate"><span className="sm:hidden">Rendah</span><span className="hidden sm:inline">Kehadiran Rendah</span></span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="perfect-attendance"
-              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
-            >
-              <SparklesIcon className="size-4 shrink-0" />
-              <span className="truncate"><span className="sm:hidden">100%</span><span className="hidden sm:inline">Kehadiran 100%</span></span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="points"
-              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
-            >
-              <AwardIcon className="size-4 shrink-0" />
-              <span className="truncate"><span className="sm:hidden">Poin</span><span className="hidden sm:inline">Poin & Pelanggaran</span></span>
-            </TabsTrigger>
-            <TabsTrigger
-              value="monthly-report"
-              className="h-12 items-center justify-center gap-2 rounded-sm border border-border bg-card px-3 text-sm font-medium text-muted-foreground data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:shadow-none sm:h-[calc(100%-1px)] sm:flex-1 sm:gap-1.5 sm:border-transparent sm:bg-transparent sm:data-active:shadow-sm sm:data-active:bg-background sm:data-active:text-foreground sm:px-2 sm:py-0.5"
-            >
-              <MessageCircleIcon className="size-4 shrink-0" />
-              <span className="truncate"><span className="sm:hidden">Bulanan</span><span className="hidden sm:inline">Laporan Bulanan</span></span>
-            </TabsTrigger>
-          </TabsList>
+          {/* Tab: tombol saja, grid 3 kolom */}
+          <div className="grid grid-cols-3 gap-2">
+            {TAB_ITEMS.map((tab) => {
+              const Icon = tab.icon
+              const isActive =
+                activeTab === tab.value ||
+                (tab.value === "attendance" &&
+                  ATTENDANCE_VALUES.includes(activeTab))
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTab(tab.value)}
+                  className={cn(
+                    "inline-flex h-11 items-center justify-center gap-2 rounded-sm border px-2 text-xs font-semibold transition-colors",
+                    "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {ATTENDANCE_VALUES.includes(activeTab) ? (
+            <div className="grid grid-cols-3 gap-2">
+              {ATTENDANCE_TABS.map((tab) => {
+                const Icon = tab.icon
+                const isActive = activeTab === tab.value
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveTab(tab.value)}
+                    className={cn(
+                      "inline-flex h-9 items-center justify-center gap-2 rounded-sm border px-2 text-xs font-medium transition-colors",
+                      "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring",
+                      isActive
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="size-3.5 shrink-0" />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
 
           <Card className="mt-6 sm:mt-0">
             <CardHeader className="border-b">

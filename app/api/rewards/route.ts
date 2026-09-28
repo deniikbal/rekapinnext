@@ -1,5 +1,19 @@
 import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
+import { getCurrentActor } from "@/lib/server/activity-log"
+
+// Catat siapa yang menginput penghargaan (audit).
+let actorEnsured = false
+async function ensureActorColumns() {
+  if (actorEnsured) return
+  await pool.query(`
+    ALTER TABLE rewards
+      ADD COLUMN IF NOT EXISTS created_by_id TEXT,
+      ADD COLUMN IF NOT EXISTS created_by_name TEXT,
+      ADD COLUMN IF NOT EXISTS created_by_email TEXT
+  `)
+  actorEnsured = true
+}
 
 const rewardSelect = `
   r.id,
@@ -14,6 +28,8 @@ const rewardSelect = `
   rt.category_id,
   cat.name AS category_name,
   r.date,
+  r.created_by_name,
+  r.created_by_email,
   r.created_at,
   r.updated_at,
   r.deleted_at
@@ -21,6 +37,7 @@ const rewardSelect = `
 
 export async function GET(request: NextRequest) {
   try {
+    await ensureActorColumns()
     const { searchParams } = new URL(request.url)
     const date = searchParams.get("date")
     const classroomId = searchParams.get("classroom_id")
@@ -70,6 +87,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    await ensureActorColumns()
+    const actor = await getCurrentActor(pool, request)
     const body = await request.json()
     const rewardTypeId = Number(body.reward_type_id)
     const date = body.date || getJakartaDate()
@@ -99,8 +118,9 @@ export async function POST(request: NextRequest) {
         WITH selected_students AS (
           SELECT unnest($1::bigint[]) AS student_id
         )
-        INSERT INTO rewards (student_id, reward_type_id, points, date)
-        SELECT ss.student_id, $2, rt.points, $3::date
+        INSERT INTO rewards (student_id, reward_type_id, points, date,
+                             created_by_id, created_by_name, created_by_email)
+        SELECT ss.student_id, $2, rt.points, $3::date, $4, $5, $6
         FROM selected_students ss
         JOIN students s ON s.id = ss.student_id AND s.deleted_at IS NULL AND (s.status = 'aktif' OR s.status IS NULL)
         JOIN reward_types rt ON rt.id = $2 AND rt.deleted_at IS NULL
@@ -113,7 +133,7 @@ export async function POST(request: NextRequest) {
         )
         RETURNING id
       `,
-      [studentIds, rewardTypeId, date]
+      [studentIds, rewardTypeId, date, actor.id, actor.name, actor.email]
     )
 
     return NextResponse.json(

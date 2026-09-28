@@ -105,6 +105,26 @@ type FormState = {
 
 type StatusKey = "aman" | "bahaya" | "selesai" | "tertindak"
 type FilterKey = "semua" | StatusKey
+type SelectedRow = PerjanjianRecord | null
+
+type ViolationRecord = {
+  id: number
+  student_id: number
+  student_name: string
+  nis: string
+  classroom_id: number
+  classroom: string
+  violation_type_id: number
+  violation_name: string
+  points: number
+  level: string
+  category_id: number
+  category_name: string | null
+  date: string
+  created_at: string
+  updated_at: string
+  deleted_at: string | null
+}
 
 function toDateInput(value: string) {
   return (value || "").slice(0, 10)
@@ -256,6 +276,12 @@ export default function DataPerjanjianPage() {
   const [studentResults, setStudentResults] = useState<StudentResult[]>([])
   const [searchingStudent, setSearchingStudent] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [selectedRow, setSelectedRow] = useState<SelectedRow>(null)
+  const [showViolationModal, setShowViolationModal] = useState(false)
+  const [modalStudentId, setModalStudentId] = useState<number | null>(null)
+  const [modalDateFrom, setModalDateFrom] = useState("")
+  const [modalDateTo, setModalDateTo] = useState("")
+  const [violationData, setViolationData] = useState<ViolationRecord[]>([])
 
   async function loadData() {
     setLoading(true)
@@ -443,6 +469,40 @@ export default function DataPerjanjianPage() {
     setResolveTarget(record)
     setResolutionType("dimutasi")
     setResolutionReason("")
+  }
+
+  async function fetchViolationsByRecord(record: PerjanjianRecord) {
+    try {
+      const res = await fetch(
+        `/api/violations?student_id=${record.student_id}&date_from=${record.start_date}&date_to=${record.end_date}`,
+        { cache: "no-store" }
+      )
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal memuat pelanggaran")
+      setModalStudentId(record.student_id)
+      setModalDateFrom(record.start_date ?? "")
+      setModalDateTo(record.end_date ?? "")
+      setShowViolationModal(true)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal memuat data")
+    }
+  }
+
+  async function applyViolationFilter() {
+    try {
+      let url = "/api/violations"
+      const params = new URLSearchParams()
+      if (modalStudentId) params.append("student_id", String(modalStudentId))
+      if (modalDateFrom) params.append("date_from", modalDateFrom)
+      if (modalDateTo) params.append("date_to", modalDateTo)
+      const res = await fetch(`${url}?${params.toString()}`, { cache: "no-store" })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Gagal memuat pelanggaran")
+      // Store filtered violations for modal display
+      setViolationData(data)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal memuat data")
+    }
   }
 
   const summary = useMemo(
@@ -680,6 +740,10 @@ export default function DataPerjanjianPage() {
                         onEdit={() => openEdit(record)}
                         onDelete={() => setDeleteTarget(record)}
                         onResolve={() => openResolve(record)}
+                        onClick={() => {
+                          setSelectedRow(record)
+                          void fetchViolationsByRecord(record)
+                        }}
                       />
                     ))}
                   </ul>
@@ -798,6 +862,109 @@ export default function DataPerjanjianPage() {
           </>
         )}
       </main>
+
+      {/* Violation Modal */}
+      <AlertDialog open={showViolationModal} onOpenChange={setShowViolationModal}>
+        <AlertDialogContent className="max-w-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Pelanggaran {selectedRow ? `— ${selectedRow.student_name}` : ""}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedRow ? (
+                <>
+                  Periode perjanjian:{" "}
+                  <span className="font-medium">
+                    {toDateInput(selectedRow.start_date)} —{" "}
+                    {toDateInput(selectedRow.end_date)}
+                  </span>
+                </>
+              ) : (
+                "Pilih siswa dan rentang tanggal untuk melihat pelanggaran."
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {selectedRow ? null : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="modal-student">Nama siswa</Label>
+                <Select
+                  value={modalStudentId ? String(modalStudentId) : ""}
+                  onValueChange={(v) => {
+                    const val = Number(v)
+                    setModalStudentId(val || null)
+                  }}
+                >
+                  <SelectTrigger id="modal-student" className="h-9 w-full">
+                    <SelectValue placeholder="Pilih siswa" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {records.map((r) => (
+                      <SelectItem key={r.id} value={String(r.student_id)}>
+                        {r.student_name} ({r.student_class})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="modal-date-from">Tanggal mulai</Label>
+                <Input
+                  id="modal-date-from"
+                  type="date"
+                  value={modalDateFrom}
+                  onChange={(e) => setModalDateFrom(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="modal-date-to">Tanggal akhir</Label>
+                <Input
+                  id="modal-date-to"
+                  type="date"
+                  value={modalDateTo}
+                  onChange={(e) => setModalDateTo(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 max-h-64 overflow-y-auto">
+            {violationData.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Belum ada pelanggaran pada rentang ini.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border text-sm">
+                {violationData.map((v) => (
+                  <li
+                    key={v.id}
+                    className="py-2"
+                  >
+                    <span className="font-medium">{v.violation_name}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {toDateInput(v.date)} · {v.classroom}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batalkan</AlertDialogCancel>
+            {selectedRow ? null : (
+              <AlertDialogAction
+                onClick={() => {
+                  void applyViolationFilter()
+                }}
+              >
+                Terapkan filter
+              </AlertDialogAction>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Form Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -1123,11 +1290,13 @@ function PerjanjianRow({
   onEdit,
   onDelete,
   onResolve,
+  onClick,
 }: {
   record: PerjanjianRecord
   onEdit: () => void
   onDelete: () => void
   onResolve: () => void
+  onClick: () => void
 }) {
   const status = statusOf(record)
   const meta = statusMeta[status.key]
@@ -1148,6 +1317,7 @@ function PerjanjianRow({
             ? "border-destructive/30 bg-destructive/5"
             : "border-transparent border-b-border/70"
       )}
+      onClick={onClick}
     >
       <div className="flex flex-col gap-2 px-1 py-2.5 sm:flex-row sm:items-center sm:gap-6 sm:px-3">
         {/* Identitas */}

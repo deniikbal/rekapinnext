@@ -145,6 +145,7 @@ type TeacherStat = {
   tidak_hadir: number
   total: number
   rate: number
+  rateWithTugas: number
 }
 
 type StatusCounts = {
@@ -447,6 +448,10 @@ export default function RekapGuruPage() {
   const [guruPage, setGuruPage] = useState(1)
   const [guruPageSize, setGuruPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  // Mode hitung kehadiran: hadir saja (bawaan) atau hadir+tugas
+  const [guruRateMode, setGuruRateMode] = useState<"hadir" | "hadir+tugas">(
+    "hadir"
+  )
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [selectedRekapIds, setSelectedRekapIds] = useState<Set<number>>(
@@ -850,6 +855,7 @@ export default function RekapGuruPage() {
               tidak_hadir: 0,
               total: 0,
               rate: 0,
+              rateWithTugas: 0,
             }
             map.set(e.teacher_id, ts)
           }
@@ -864,10 +870,17 @@ export default function RekapGuruPage() {
     const arr = Array.from(map.values())
     for (const ts of arr) {
       ts.rate = ts.total > 0 ? Math.round((ts.hadir / ts.total) * 100) : 0
+      ts.rateWithTugas =
+        ts.total > 0 ? Math.round(((ts.hadir + ts.tugas) / ts.total) * 100) : 0
     }
     arr.sort((a, b) => a.teacher_name.localeCompare(b.teacher_name, "id"))
     return arr
   }, [data])
+
+  // Mode hitung kehadiran: hadir saja (bawaan) atau hadir+tugas
+  const guruActiveRate =
+    guruRateMode === "hadir+tugas" ? "rateWithTugas" : "rate"
+  const guruRate = (ts: TeacherStat) => ts[guruActiveRate]
 
   const filteredTeachers = useMemo(() => {
     const q = search.toLowerCase().trim()
@@ -875,28 +888,28 @@ export default function RekapGuruPage() {
     if (q) {
       list = list.filter((t) => t.teacher_name.toLowerCase().includes(q))
     }
-    if (guruPerfFilter === "baik") list = list.filter((t) => t.rate >= 90)
+    if (guruPerfFilter === "baik") list = list.filter((t) => guruRate(t) >= 90)
     else if (guruPerfFilter === "cukup")
-      list = list.filter((t) => t.rate >= 70 && t.rate < 90)
-    else if (guruPerfFilter === "perlu") list = list.filter((t) => t.rate < 70)
+      list = list.filter((t) => guruRate(t) >= 70 && guruRate(t) < 90)
+    else if (guruPerfFilter === "perlu") list = list.filter((t) => guruRate(t) < 70)
 
     const sorted = [...list]
     if (guruSort === "rate-asc") {
-      sorted.sort((a, b) => a.rate - b.rate || b.tidak_hadir - a.tidak_hadir)
+      sorted.sort((a, b) => guruRate(a) - guruRate(b) || b.tidak_hadir - a.tidak_hadir)
     } else if (guruSort === "rate-desc") {
-      sorted.sort((a, b) => b.rate - a.rate || a.tidak_hadir - b.tidak_hadir)
+      sorted.sort((a, b) => guruRate(b) - guruRate(a) || a.tidak_hadir - b.tidak_hadir)
     } else if (guruSort === "absen") {
       sorted.sort(
         (a, b) =>
           b.tidak_hadir - a.tidak_hadir ||
-          a.rate - b.rate ||
+          guruRate(a) - guruRate(b) ||
           a.teacher_name.localeCompare(b.teacher_name, "id")
       )
     } else {
       sorted.sort((a, b) => a.teacher_name.localeCompare(b.teacher_name, "id"))
     }
     return sorted
-  }, [teacherStats, search, guruSort, guruPerfFilter])
+  }, [teacherStats, search, guruSort, guruPerfFilter, guruRateMode])
 
   const guruTotalPages = Math.max(
     1,
@@ -967,16 +980,16 @@ export default function RekapGuruPage() {
         bottom: null as TeacherStat | null,
       }
     }
-    const baik = teacherStats.filter((t) => t.rate >= 90).length
-    const cukup = teacherStats.filter((t) => t.rate >= 70 && t.rate < 90).length
-    const perlu = teacherStats.filter((t) => t.rate < 70).length
+    const baik = teacherStats.filter((t) => guruRate(t) >= 90).length
+    const cukup = teacherStats.filter((t) => guruRate(t) >= 70 && guruRate(t) < 90).length
+    const perlu = teacherStats.filter((t) => guruRate(t) < 70).length
     const avgRate = Math.round(
-      teacherStats.reduce((s, t) => s + t.rate, 0) / total
+      teacherStats.reduce((s, t) => s + guruRate(t), 0) / total
     )
     const totalAbsen = teacherStats.reduce((s, t) => s + t.tidak_hadir, 0)
     const byRate = [...teacherStats].sort(
       (a, b) =>
-        b.rate - a.rate || b.hadir - a.hadir || a.tidak_hadir - b.tidak_hadir
+        guruRate(b) - guruRate(a) || b.hadir - a.hadir || a.tidak_hadir - b.tidak_hadir
     )
     return {
       total,
@@ -988,7 +1001,7 @@ export default function RekapGuruPage() {
       top: byRate[0] ?? null,
       bottom: byRate[byRate.length - 1] ?? null,
     }
-  }, [teacherStats])
+  }, [teacherStats, guruRateMode])
 
   const teacherDetailEntries = useMemo(() => {
     if (!teacherDetail || !data) return []
@@ -1206,10 +1219,11 @@ export default function RekapGuruPage() {
 
       ws.columns = [
         { header: "Nama", key: "nama", width: 30 },
-        { header: "Kehadiran", key: "rate", width: 12 },
+        { header: guruRateMode === "hadir+tugas" ? "Hadir+Tugas" : "Hadir", key: "rate", width: 14 },
         { header: "Hadir", key: "hadir", width: 10 },
         { header: "Tugas", key: "tugas", width: 10 },
         { header: "Absen", key: "absen", width: 10 },
+        { header: "Hadir+Tugas", key: "rateWithTugas", width: 14 },
       ]
 
       const headerRow = ws.getRow(1)
@@ -1225,14 +1239,15 @@ export default function RekapGuruPage() {
       step = "isi data"
       // teacherStats = sumber tab "per guru": rate = hadir/total*100
       // urut persentase kecil -> besar (yang perlu perhatian di atas)
-      const sorted = [...teacherStats].sort((a, b) => a.rate - b.rate)
+      const sorted = [...teacherStats].sort((a, b) => guruRate(a) - guruRate(b))
       for (const ts of sorted) {
         ws.addRow({
           nama: ts.teacher_name,
-          rate: ts.total > 0 ? `${ts.rate}%` : "—",
+          rate: ts.total > 0 ? `${guruRate(ts)}%` : "—",
           hadir: ts.hadir,
           tugas: ts.tugas,
           absen: ts.tidak_hadir,
+          rateWithTugas: ts.total > 0 ? `${ts.rateWithTugas}%` : "—",
         })
       }
 
@@ -1252,7 +1267,7 @@ export default function RekapGuruPage() {
       })
       // angka rata tengah kecuali nama
       for (let r = 2; r <= ws.rowCount; r++) {
-        for (const col of ["B", "C", "D", "E"]) {
+        for (const col of ["B", "C", "D", "E", "F"]) {
           ws.getCell(`${col}${r}`).alignment = {
             vertical: "middle",
             horizontal: "center",
@@ -2572,6 +2587,31 @@ export default function RekapGuruPage() {
                     </div>
                     <div className="flex flex-col gap-1">
                       <span className="text-[11px] font-medium text-muted-foreground">
+                        Mode Kehadiran
+                      </span>
+                      <div className="inline-flex h-8 rounded-sm border bg-muted p-0.5 text-xs">
+                        {(["hadir", "hadir+tugas"] as const).map((m) => {
+                          const active = guruRateMode === m
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setGuruRateMode(m)}
+                              className={cn(
+                                "inline-flex h-7 items-center justify-center gap-1 rounded-sm px-2.5 font-medium transition-colors",
+                                active
+                                  ? "bg-card text-foreground shadow-sm"
+                                  : "text-muted-foreground hover:text-foreground"
+                              )}
+                            >
+                              {m === "hadir" ? "Hadir" : "Hadir + Tugas"}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[11px] font-medium text-muted-foreground">
                         Cari
                       </span>
                       <div className="relative">
@@ -2736,7 +2776,7 @@ export default function RekapGuruPage() {
                           </p>
                         </div>
                         <span className="rounded-sm bg-attendance-present/15 px-2 py-0.5 text-sm font-semibold text-attendance-present tabular-nums">
-                          {guruEvalSummary.top.rate}%
+                          {guruEvalSummary.top ? `${guruRate(guruEvalSummary.top)}%` : "—"}
                         </span>
                       </div>
                     ) : null}
@@ -2765,7 +2805,7 @@ export default function RekapGuruPage() {
                           </p>
                         </div>
                         <span className="rounded-sm bg-destructive/10 px-2 py-0.5 text-sm font-semibold text-destructive tabular-nums">
-                          {guruEvalSummary.bottom.rate}%
+                          {guruEvalSummary.bottom ? `${guruRate(guruEvalSummary.bottom)}%` : "—"}
                         </span>
                       </div>
                     ) : null}
@@ -2826,7 +2866,10 @@ export default function RekapGuruPage() {
                             </TableHead>
                             <TableHead>Guru</TableHead>
                             <TableHead className="w-[100px] text-center">
-                              Kehadiran
+                              {guruRateMode === "hadir+tugas" ? "Hadir+Tugas" : "Hadir"}
+                            </TableHead>
+                            <TableHead className="hidden w-[100px] text-center sm:table-cell">
+                              {guruRateMode === "hadir+tugas" ? "Hadir" : "Hadir+Tugas"}
                             </TableHead>
                             <TableHead className="hidden w-[80px] text-center sm:table-cell">
                               Hadir
@@ -2862,13 +2905,13 @@ export default function RekapGuruPage() {
                                 ? Math.round((ts.tidak_hadir / ts.total) * 100)
                                 : 0
                             const category =
-                              ts.rate >= 90
+                              guruRate(ts) >= 90
                                 ? {
                                     label: "Baik",
                                     color: "text-attendance-present",
                                     bg: "bg-attendance-present/15",
                                   }
-                                : ts.rate >= 70
+                                : guruRate(ts) >= 70
                                   ? {
                                       label: "Cukup",
                                       color: "text-primary",
@@ -2909,7 +2952,21 @@ export default function RekapGuruPage() {
                                       category.color
                                     )}
                                   >
-                                    {ts.rate}%
+                                    {guruRate(ts)}%
+                                  </span>
+                                </TableCell>
+                                <TableCell className="hidden text-center sm:table-cell">
+                                  <span
+                                    className={cn(
+                                      "inline-flex min-w-12 justify-center rounded-sm px-2 py-0.5 text-sm font-semibold tabular-nums",
+                                      guruRateMode === "hadir+tugas"
+                                        ? "bg-attendance-present/15 text-attendance-present"
+                                        : "bg-primary/10 text-primary"
+                                    )}
+                                  >
+                                    {guruRateMode === "hadir+tugas"
+                                      ? ts.rate
+                                      : ts.rateWithTugas}%
                                   </span>
                                 </TableCell>
                                 <TableCell className="hidden text-center sm:table-cell">

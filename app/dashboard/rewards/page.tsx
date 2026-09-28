@@ -127,6 +127,7 @@ type Reward = {
   category_id: string | null
   category_name: string | null
   date: string
+  created_by_name: string | null
 }
 
 type Student = {
@@ -1133,6 +1134,7 @@ export default function RewardsPage() {
                     <TableHead>Penghargaan</TableHead>
                     <TableHead>Kategori</TableHead>
                     <TableHead>Tanggal</TableHead>
+                    <TableHead>Penginput</TableHead>
                     <TableHead className="text-right">Poin</TableHead>
                     <TableHead className="w-12" />
                   </TableRow>
@@ -1168,6 +1170,9 @@ export default function RewardsPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>{formatDate(reward.date)}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {reward.created_by_name || "—"}
+                        </TableCell>
                         <TableCell className="text-right font-semibold">
                           +{reward.points}
                         </TableCell>

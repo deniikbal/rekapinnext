@@ -24,7 +24,10 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const date = searchParams.get("date")
+    const dateFrom = searchParams.get("date_from")
+    const dateTo = searchParams.get("date_to")
     const classroomId = searchParams.get("classroom_id")
+    const studentId = searchParams.get("student_id")
 
     const conditions = [
       "v.deleted_at IS NULL",
@@ -33,11 +36,29 @@ export async function GET(request: NextRequest) {
     ]
     const values: Array<string | number> = []
 
+    if (studentId) {
+      values.push(Number(studentId))
+      conditions.push(`v.student_id = $${values.length}`)
+    }
+
     if (date) {
       values.push(date)
       conditions.push(
         `(v.date + interval '7 hours')::date = $${values.length}::date`
       )
+    } else {
+      if (dateFrom) {
+        values.push(dateFrom)
+        conditions.push(
+          `(v.date + interval '7 hours')::date >= $${values.length}::date`
+        )
+      }
+      if (dateTo) {
+        values.push(dateTo)
+        conditions.push(
+          `(v.date + interval '7 hours')::date <= $${values.length}::date`
+        )
+      }
     }
 
     if (classroomId && classroomId !== "all") {

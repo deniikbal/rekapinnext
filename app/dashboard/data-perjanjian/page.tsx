@@ -11,6 +11,7 @@ import {
   SearchIcon,
   ShieldAlertIcon,
   UserRoundIcon,
+  EyeIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -565,6 +566,20 @@ export default function DataPerjanjianPage() {
             <PlusIcon className="size-4" />
             Tambah Perjanjian
           </Button>
+          {selectedRow ? (
+            <Button
+              onClick={() => {
+                setSelectedRow(selectedRow)
+                void fetchViolationsByRecord(selectedRow)
+              }}
+              variant="outline"
+              size="sm"
+              className="shrink-0 gap-1.5"
+            >
+              <EyeIcon className="size-3" />
+              Tampilkan Pelanggaran
+            </Button>
+          ) : null}
         </section>
 
         {loading ? (

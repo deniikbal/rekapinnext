@@ -208,18 +208,35 @@ export function PiketMobile({
       .filter(Boolean) as ViolationType[]
   }, [violationTypes])
 
+  // Statistik tampil 3 kartu (Berhias, Seragam, Terlambat);
+  // pelanggaran "atribut lengkap" dihitung ke dalam Seragam.
+  const statsTypes = useMemo(
+    () => quickTypes.filter((t) => !t.name.toLowerCase().includes("atribut")),
+    [quickTypes]
+  )
+  const atributTypeId = useMemo(
+    () =>
+      quickTypes.find((t) => t.name.toLowerCase().includes("atribut"))?.id ??
+      null,
+    [quickTypes]
+  )
+
   const groupedRecap = useMemo(() => {
     const groups: Record<string, RecapEntry[]> = {}
     const filterType = filterTypeId
       ? quickTypes.find((t) => t.id === filterTypeId)
       : null
     const filterKeyword = filterType?.name.toLowerCase().split(" ")[0] || null
+    const includeAtribut = Boolean(
+      filterType?.name.toLowerCase().includes("seragam") && atributTypeId
+    )
 
     for (const v of todayRecap) {
       if (filterKeyword) {
         const matches =
           v.violation_type_id === filterTypeId ||
-          v.violation_name?.toLowerCase().includes(filterKeyword)
+          v.violation_name?.toLowerCase().includes(filterKeyword) ||
+          (includeAtribut && v.violation_type_id === atributTypeId)
         if (!matches) continue
       }
       const cls = v.classroom || "Lainnya"
@@ -231,17 +248,21 @@ export function PiketMobile({
         a.localeCompare(b, undefined, { numeric: true })
       )
     )
-  }, [todayRecap, filterTypeId, quickTypes])
+  }, [todayRecap, filterTypeId, quickTypes, atributTypeId])
 
   const violationSummary = useMemo(() => {
     const result = new Map<number, number>()
-    for (const qt of quickTypes) {
+    for (const qt of statsTypes) {
       const keyword = qt.name.toLowerCase().split(" ")[0]
+      const includeAtribut = Boolean(
+        qt.name.toLowerCase().includes("seragam") && atributTypeId
+      )
       let count = 0
       for (const v of todayRecap) {
         if (
           v.violation_name?.toLowerCase().includes(keyword) ||
-          v.violation_type_id === qt.id
+          v.violation_type_id === qt.id ||
+          (includeAtribut && v.violation_type_id === atributTypeId)
         ) {
           count++
         }
@@ -249,7 +270,7 @@ export function PiketMobile({
       result.set(qt.id, count)
     }
     return result
-  }, [todayRecap, quickTypes])
+  }, [todayRecap, statsTypes, atributTypeId])
 
   const lateRecap = useMemo(
     () =>
@@ -994,7 +1015,7 @@ export function PiketMobile({
             <div className="flex flex-col gap-3">
               {/* Ringkasan per jenis */}
               <div className="grid grid-cols-3 gap-2.5">
-                {quickTypes.map((type) => {
+                {statsTypes.map((type) => {
                   const isActive = filterTypeId === type.id
                   const nameLower = type.name.toLowerCase()
                   const style = nameLower.includes("berhias")
@@ -1034,8 +1055,14 @@ export function PiketMobile({
                         } else {
                           setFilterTypeId(type.id)
                           const expanded: Record<string, boolean> = {}
+                          const isSeragam =
+                            type.name.toLowerCase().includes("seragam")
                           for (const v of todayRecap) {
-                            if (v.violation_type_id === type.id) {
+                            if (
+                              v.violation_type_id === type.id ||
+                              (isSeragam &&
+                                v.violation_type_id === atributTypeId)
+                            ) {
                               expanded[v.classroom || "Lainnya"] = true
                             }
                           }

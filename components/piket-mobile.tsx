@@ -202,7 +202,7 @@ export function PiketMobile({
   }, [students, search, selectedClassroomId])
 
   const quickTypes = useMemo(() => {
-    const targets = ["berhias", "seragam", "terlambat"]
+    const targets = ["berhias", "seragam", "terlambat", "atribut lengkap"]
     return targets
       .map((t) => violationTypes.find((v) => v.name.toLowerCase().includes(t)))
       .filter(Boolean) as ViolationType[]
@@ -935,12 +935,14 @@ export function PiketMobile({
                       const nameLower = type.name.toLowerCase()
                       const ico = nameLower.includes("berhias")
                         ? "a-ico a-ico-pink"
-                        : nameLower.includes("seragam")
+                        : nameLower.includes("seragam") ||
+                            nameLower.includes("atribut")
                           ? "a-ico a-ico-blue"
                           : "a-ico a-ico-amber"
                       const Icon = nameLower.includes("berhias")
                         ? SparklesIcon
-                        : nameLower.includes("seragam")
+                        : nameLower.includes("seragam") ||
+                            nameLower.includes("atribut")
                           ? ShirtIcon
                           : ClockIcon
                       return (

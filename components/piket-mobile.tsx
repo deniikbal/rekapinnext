@@ -86,6 +86,15 @@ const SCHOOL_INFO = {
   name: "SMAN 1 BANTARUJEG",
 }
 
+const STAT_KEYWORDS = ["berhias", "seragam", "terlambat"] as const
+
+// Keyword statistik: ambil kata kunci jenis (berhias/seragam/terlambat)
+// dari nama tipe, bukan kata pertama nama ("Siswa ...") yang terlalu umum.
+function statKeywordOf(name: string) {
+  const lower = name.toLowerCase()
+  return STAT_KEYWORDS.find((k) => lower.includes(k)) ?? lower.split(" ")[0]
+}
+
 export function PiketMobile({
   embedded = false,
   showStats = !embedded,
@@ -226,7 +235,7 @@ export function PiketMobile({
     const filterType = filterTypeId
       ? quickTypes.find((t) => t.id === filterTypeId)
       : null
-    const filterKeyword = filterType?.name.toLowerCase().split(" ")[0] || null
+    const filterKeyword = filterType ? statKeywordOf(filterType.name) : null
     const includeAtribut = Boolean(
       filterType?.name.toLowerCase().includes("seragam") && atributTypeId
     )
@@ -253,7 +262,7 @@ export function PiketMobile({
   const violationSummary = useMemo(() => {
     const result = new Map<number, number>()
     for (const qt of statsTypes) {
-      const keyword = qt.name.toLowerCase().split(" ")[0]
+      const keyword = statKeywordOf(qt.name)
       const includeAtribut = Boolean(
         qt.name.toLowerCase().includes("seragam") && atributTypeId
       )

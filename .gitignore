@@ -41,3 +41,4 @@ public/swe-worker-*.js
 *.tsbuildinfo
 next-env.d.ts
 public/uploads/
+.next-pristine/

@@ -1,7 +1,8 @@
 "use client"
 
 // Sisi belakang kartu pelajar — Syarat & Ketentuan + QR Code besar.
-// Ukuran & gaya mengikuti sisi depan: 404 × 634 px, portrait.
+// Gaya mengikuti sisi depan: 404 × 634 px, portrait,
+// ornamen ombak EMAS di bagian bawah + tanda air logo sekolah.
 
 import { useEffect, useState } from "react"
 import QRCode from "qrcode"
@@ -66,7 +67,7 @@ export function KartuPelajarBelakang({
     >
       {/* Latar foto gedung sekolah (transparan) */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.14]"
+        className="pointer-events-none absolute inset-0 opacity-[0.13]"
         style={{
           backgroundImage: "url('/background.png')",
           backgroundSize: "cover",
@@ -74,19 +75,38 @@ export function KartuPelajarBelakang({
         }}
       />
 
-      {/* ── Tepi garis emas ganda */}
-      <div
-        className="pointer-events-none absolute inset-0 z-20 rounded-[6px]"
-        style={{ border: `3px solid ${GOLD}` }}
-      />
-      <div
-        className="pointer-events-none absolute inset-[7px] z-20 rounded-[4px]"
-        style={{ border: `1px solid ${GOLD}`, opacity: 0.65 }}
-      />
+      {/* ── Ornamen ombak EMAS di bagian bawah */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[132px]">
+        {/* ombak emas pucat (paling belakang) */}
+        <svg
+          viewBox="0 0 404 132"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+        >
+          <path
+            d="M0,58 C52,26 104,84 156,68 C208,52 260,12 312,30 C352,43 380,70 404,58 L404,132 L0,132 Z"
+            fill="#EBD9A0"
+            opacity="0.75"
+          />
+          {/* ombak emas utama */}
+          <path
+            d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80 L404,132 L0,132 Z"
+            fill={GOLD}
+            opacity="0.9"
+          />
+          {/* ombak garis emas tipis */}
+          <path
+            d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80"
+            fill="none"
+            stroke="#F2D675"
+            strokeWidth="1.6"
+          />
+        </svg>
+      </div>
 
       <div className="relative z-10 flex h-full flex-col">
         {/* ── Header biru tua */}
-        <header className="rounded-t-[4px] bg-[#07365A] px-3 pt-3 pb-2.5 text-white">
+        <header className="bg-[#07365A] px-3 pt-3 pb-2.5 text-white">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -115,14 +135,19 @@ export function KartuPelajarBelakang({
               className="h-[52px] w-[52px] shrink-0 object-contain"
             />
           </div>
-          <div
-            className="mt-2 h-[1.5px] w-full"
-            style={{ backgroundColor: GOLD }}
-          />
         </header>
 
+        {/* Garis emas pemisah header (serasi dgn sisi depan) */}
+        <div
+          className="relative z-10 h-[3px] w-full shrink-0"
+          style={{
+            background:
+              "linear-gradient(90deg, #C9A227 0%, #F2D675 50%, #C9A227 100%)",
+          }}
+        />
+
         {/* ── Judul */}
-        <div className="px-6 pt-3.5">
+        <div className="px-6 pt-3">
           <h2
             className="text-[14px] font-black tracking-tight"
             style={{ color: NAVY }}
@@ -137,7 +162,7 @@ export function KartuPelajarBelakang({
             <li key={index} className="flex gap-2">
               <span
                 className="mt-[5px] size-[5px] shrink-0 rounded-full"
-                style={{ backgroundColor: NAVY }}
+                style={{ backgroundColor: GOLD }}
               />
               <span className="text-[9px] leading-[13px] text-[#111827]">
                 {item}
@@ -147,9 +172,9 @@ export function KartuPelajarBelakang({
         </ol>
 
         {/* ── QR Code besar di bawah syarat & ketentuan */}
-        <div className="mt-auto flex flex-col items-center px-6 pb-6">
+        <div className="relative z-10 mt-auto flex flex-col items-center px-6 pb-[42px]">
           <div
-            className="flex items-center justify-center rounded-[10px] bg-white p-2"
+            className="flex items-center justify-center rounded-[12px] bg-white p-[6px] shadow-[0_3px_10px_rgba(7,54,90,0.18)]"
             style={{ border: `2px solid ${NAVY}` }}
           >
             {qrDataUrl ? (
@@ -157,21 +182,21 @@ export function KartuPelajarBelakang({
               <img
                 src={qrDataUrl}
                 alt={`QR Code ${nis || ""}`}
-                width={168}
-                height={168}
-                style={{ width: 168, height: 168, display: "block" }}
+                width={150}
+                height={150}
+                style={{ width: 150, height: 150, display: "block" }}
               />
             ) : (
               <div
                 className="flex items-center justify-center text-center text-[9px] font-semibold text-[#94a3b8]"
-                style={{ width: 168, height: 168 }}
+                style={{ width: 150, height: 150 }}
               >
                 {nis ? "Menyiapkan QR…" : "NIS belum ada"}
               </div>
             )}
           </div>
           <p
-            className="mt-2 text-[8px] font-bold tracking-[0.14em] uppercase"
+            className="mt-1.5 text-[7.5px] font-bold tracking-[0.14em] uppercase"
             style={{ color: NAVY }}
           >
             Pindai untuk verifikasi

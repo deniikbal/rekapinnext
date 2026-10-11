@@ -904,40 +904,178 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
   const exportId = `kartu-portal-${portal.student.id}`
 
   async function handleDownload() {
+    const node = document.getElementById(exportId)
+    if (!node) {
+      toast.error("Kartu belum siap, coba lagi sebentar")
+      return
+    }
+
     setIsDownloading(true)
     try {
-      // Render langsung ke <canvas> — tidak memakai SVG foreignObject/library,
-      // sehingga foto & QR pasti tergambar (termasuk di Chrome Android).
-      const { renderKartuToPng } = await import("@/lib/kartu-canvas")
+      // Elemen lepas layar ukuran asli (404×634) — bebas dari transform scale parent.
+      const holder = document.createElement("div")
+      holder.style.position = "fixed"
+      holder.style.left = "-10000px"
+      holder.style.top = "0"
+      holder.style.width = "404px"
+      holder.style.height = "634px"
+      holder.style.overflow = "hidden"
+      holder.style.background = "#ffffff"
 
-      const dataUrl = await renderKartuToPng({
-        name: portal.student.name,
-        nis: portal.student.nis,
-        nisn: portal.student.nisn,
-        pob: portal.student.pob,
-        dob: portal.student.dob,
-        gender: portal.student.gender,
-        phone: portal.student.phone,
-        address: portal.student.address,
-        agama: portal.student.agama,
-        classroom_name: portal.student.classroom,
-        photo: portal.student.photo,
-        qrUrl: `/api/students/qrcode?student_id=${portal.student.id}`,
-      })
+      const clone = node.cloneNode(true) as HTMLElement
+      clone.removeAttribute("id")
+      clone.style.transform = "none"
+      clone.style.transformOrigin = "top left"
+      clone.style.width = "404px"
+      clone.style.height = "634px"
+      holder.appendChild(clone)
+      document.body.appendChild(holder)
 
-      const anchor = document.createElement("a")
-      anchor.href = dataUrl
-      anchor.download = `${(portal.student.name || "siswa")
-        .replace(/\s+/g, "-")
-        .toUpperCase()}-${portal.student.nis || ""}.png`
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
+      function toDataUrl(blob: Blob) {
+        return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error("FileReader gagal"))
+          reader.readAsDataURL(blob)
+        })
+      }
 
-      toast.success("Kartu pelajar berhasil diunduh")
+      try {
+        // Semua gambar di-inline jadi data URL. Gambar yang gagal disembunyikan,
+        // jadi tidak ada resource eksternal tersisa saat screenshot.
+        const images = Array.from(clone.querySelectorAll("img"))
+
+        // Dekode gambar sebelum capture: elemen di holder lepas layar sering belum
+        // selesai dimuat ketika screenshot jalan, sehingga fotonya kosong.
+        async function waitForImage(img: HTMLImageElement) {
+          if (img.complete && img.naturalWidth > 0) {
+            try {
+              await img.decode()
+            } catch {
+              /* dekode opsional */
+            }
+            return
+          }
+          await new Promise<void>((resolve) => {
+            const done = () => resolve()
+            img.addEventListener("load", done, { once: true })
+            img.addEventListener("error", done, { once: true })
+            // jaring pengaman: jangan menggantung lebih dari 8 detik
+            window.setTimeout(done, 8000)
+          })
+          try {
+            await img.decode()
+          } catch {
+            /* dekode opsional */
+          }
+        }
+
+        await Promise.all(
+          images.map(async (img) => {
+            const src = img.getAttribute("src") || ""
+            if (!src) return
+            if (src.startsWith("data:")) {
+              await waitForImage(img)
+              return
+            }
+            try {
+              const res = await fetch(src, { cache: "force-cache" })
+              if (!res.ok) throw new Error(`HTTP ${res.status}`)
+              const blob = await res.blob()
+              img.setAttribute("src", await toDataUrl(blob))
+              await waitForImage(img)
+            } catch (error) {
+              console.warn("Gagal inline gambar, disembunyikan:", src, error)
+              img.style.visibility = "hidden"
+            }
+          })
+        )
+
+        // Latar kartu (background.png) ikut di-inline.
+        const bgEl = clone.querySelector<HTMLElement>('[id$="-bg"]')
+        if (bgEl) {
+          const match = bgEl.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)
+          const bgUrl = match?.[1]
+          if (bgUrl && !bgUrl.startsWith("data:")) {
+            try {
+              const res = await fetch(bgUrl, { cache: "force-cache" })
+              bgEl.style.backgroundImage = `url("${await toDataUrl(await res.blob())}")`
+            } catch (error) {
+              console.warn("Gagal inline background:", bgUrl, error)
+            }
+          }
+        }
+
+        // modern-screenshot memakai jalur SVG foreignObject — tidak menggantungkan
+        // canvas pada gambar eksternal yang bisa memicu event error.
+        const { domToPng } = await import("modern-screenshot")
+
+        const photo = portal.student.photo
+        let dataUrl = ""
+        let lastError: unknown = null
+
+        // Percobaan capture dengan gambar asli (foreignObject bisa butuh 1-2 kali).
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            dataUrl = await domToPng(clone, {
+              width: 404,
+              height: 634,
+              scale: 3,
+              backgroundColor: "#ffffff",
+              features: { removeControlCharacter: false },
+            })
+            break
+          } catch (error) {
+            lastError = error
+            console.warn(`domToPng percobaan ${attempt + 1} gagal:`, error)
+            await new Promise((resolve) => window.setTimeout(resolve, 400))
+          }
+        }
+
+        // Jaring pengaman terakhir: kalau foto tetap jadi tersangka, coba sekali
+        // lagi dengan foto disembunyikan — supaya kartu tetap bisa diunduh
+        // (walau tanpa foto) daripada gagal total.
+        if (!dataUrl) {
+          if (photo) {
+            const photoEl = clone.querySelector<HTMLImageElement>(
+              `img[src^="data:"], img[alt="${CSS.escape(portal.student.name)}"]`
+            )
+            if (photoEl) photoEl.style.visibility = "hidden"
+          }
+          dataUrl = await domToPng(clone, {
+            width: 404,
+            height: 634,
+            scale: 3,
+            backgroundColor: "#ffffff",
+            features: { removeControlCharacter: false },
+          })
+        }
+
+        if (!dataUrl) {
+          throw lastError instanceof Error
+            ? lastError
+            : new Error("Screenshot gagal")
+        }
+
+        const anchor = document.createElement("a")
+        anchor.href = dataUrl
+        anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.png`
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+
+        toast.success("Kartu pelajar berhasil diunduh")
+      } finally {
+        holder.remove()
+      }
     } catch (error) {
       console.error("Gagal mengunduh kartu pelajar:", error)
-      const detail = error instanceof Error ? error.message : String(error)
+      const detail =
+        error instanceof Error
+          ? error.message
+          : error && typeof error === "object" && "type" in error
+            ? `event ${String((error as Event).type)}`
+            : String(error)
       toast.error(`Gagal mengunduh kartu: ${detail.slice(0, 120)}`)
     } finally {
       setIsDownloading(false)

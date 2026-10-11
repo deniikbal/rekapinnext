@@ -912,8 +912,7 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
 
     setIsDownloading(true)
     try {
-      // Siapkan elemen lepas layar (ukuran asli 404×634) supaya capture
-      // tidak terpengaruh transform scale milik sheet/parent.
+      // Elemen lepas layar ukuran asli (404×634) — bebas dari transform scale parent.
       const holder = document.createElement("div")
       holder.style.position = "fixed"
       holder.style.left = "-10000px"
@@ -932,10 +931,18 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
       holder.appendChild(clone)
       document.body.appendChild(holder)
 
+      function toDataUrl(blob: Blob) {
+        return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error("FileReader gagal"))
+          reader.readAsDataURL(blob)
+        })
+      }
+
       try {
-        // Semua gambar (foto, QR, logo, background) diubah ke data URL lebih dulu.
-        // Ini menghindari canvas "tainted" oleh foto Google Drive dan masalah
-        // fetch lintas-origin yang membuat html-to-image melempar event error.
+        // Semua gambar di-inline jadi data URL. Gambar yang gagal disembunyikan,
+        // jadi tidak ada resource eksternal tersisa saat screenshot.
         const images = Array.from(clone.querySelectorAll("img"))
         await Promise.all(
           images.map(async (img) => {
@@ -945,54 +952,38 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
               const res = await fetch(src, { cache: "force-cache" })
               if (!res.ok) throw new Error(`HTTP ${res.status}`)
               const blob = await res.blob()
-              const dataUrl = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader()
-                reader.onload = () => resolve(String(reader.result))
-                reader.onerror = () => reject(new Error("FileReader gagal"))
-                reader.readAsDataURL(blob)
-              })
-              img.setAttribute("src", dataUrl)
+              img.setAttribute("src", await toDataUrl(blob))
             } catch (error) {
-              // Gambar tidak bisa di-inline → sembunyikan supaya capture tetap jalan
               console.warn("Gagal inline gambar, disembunyikan:", src, error)
               img.style.visibility = "hidden"
             }
           })
         )
 
-        // Background div (background.png) — jadikan data URL juga.
-        const bgNode = clone.querySelector<HTMLElement>(
-          `[id$="-bg"]`
-        ) as HTMLElement | null
-        const bgEl =
-          bgNode ??
-          (clone.querySelector<HTMLElement>('[style*="background.png"]') || null)
+        // Latar kartu (background.png) ikut di-inline.
+        const bgEl = clone.querySelector<HTMLElement>('[id$="-bg"]')
         if (bgEl) {
-          const bg = bgEl.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)
-          const bgUrl = bg?.[1]
+          const match = bgEl.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)
+          const bgUrl = match?.[1]
           if (bgUrl && !bgUrl.startsWith("data:")) {
             try {
               const res = await fetch(bgUrl, { cache: "force-cache" })
-              const blob = await res.blob()
-              const dataUrl = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader()
-                reader.onload = () => resolve(String(reader.result))
-                reader.onerror = () => reject(new Error("FileReader gagal"))
-                reader.readAsDataURL(blob)
-              })
-              bgEl.style.backgroundImage = `url("${dataUrl}")`
+              bgEl.style.backgroundImage = `url("${await toDataUrl(await res.blob())}")`
             } catch (error) {
               console.warn("Gagal inline background:", bgUrl, error)
             }
           }
         }
 
-        const { toPng } = await import("html-to-image")
-        const dataUrl = await toPng(clone, {
+        // modern-screenshot memakai jalur SVG foreignObject — tidak menggantungkan
+        // canvas pada gambar eksternal yang bisa memicu event error.
+        const { domToPng } = await import("modern-screenshot")
+        const dataUrl = await domToPng(clone, {
           width: 404,
           height: 634,
-          pixelRatio: 3,
+          scale: 3,
           backgroundColor: "#ffffff",
+          features: { removeControlCharacter: false },
         })
 
         const anchor = document.createElement("a")

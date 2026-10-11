@@ -825,7 +825,7 @@ function PhoneInfoRow({
       <div className="flex items-center justify-between gap-3 py-1.5">
         <span className="flex items-center gap-2 text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
           <PhoneIcon className="size-3.5 shrink-0" />
-          No. HP Orang Tua
+          No. HP Siswa
         </span>
         <button
           type="button"
@@ -1057,9 +1057,33 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
             : new Error("Screenshot gagal")
         }
 
+        // Kompres: gambar PNG 1212×1902 bisa 2-3 MB. Konversi ke JPEG kualitas 0.9
+        // (kartu berfoto — JPEG jauh lebih kecil dan tetap tajam untuk cetak).
+        const compressed = await new Promise<string>((resolve) => {
+          const img = new Image()
+          img.onload = () => {
+            try {
+              const canvas = document.createElement("canvas")
+              canvas.width = img.naturalWidth
+              canvas.height = img.naturalHeight
+              const ctx = canvas.getContext("2d")
+              if (!ctx) return resolve(dataUrl)
+              ctx.fillStyle = "#ffffff"
+              ctx.fillRect(0, 0, canvas.width, canvas.height)
+              ctx.drawImage(img, 0, 0)
+              resolve(canvas.toDataURL("image/jpeg", 0.9))
+            } catch {
+              resolve(dataUrl)
+            }
+          }
+          img.onerror = () => resolve(dataUrl)
+          img.src = dataUrl
+        })
+
+        const isJpeg = compressed.startsWith("data:image/jpeg")
         const anchor = document.createElement("a")
-        anchor.href = dataUrl
-        anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.png`
+        anchor.href = compressed
+        anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.${isJpeg ? "jpg" : "png"}`
         document.body.appendChild(anchor)
         anchor.click()
         anchor.remove()

@@ -42,3 +42,4 @@ public/swe-worker-*.js
 next-env.d.ts
 public/uploads/
 .next-pristine/
+.npmrc

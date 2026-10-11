@@ -929,72 +929,71 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
       clone.style.transformOrigin = "top left"
       clone.style.width = "404px"
       clone.style.height = "634px"
-
-      // Foto siswa di-host di Google (CORS tidak selalu ramah) — jadikan data URL
-      // agar tidak menggagalkan capture; kalau gagal, pakai URL asli.
-      const cloneImages = Array.from(clone.querySelectorAll("img"))
-      await Promise.all(
-        cloneImages.map(async (img) => {
-          const src = img.getAttribute("src") || ""
-          if (!src || src.startsWith("data:")) return
-          try {
-            const res = await fetch(src, { cache: "force-cache" })
-            if (!res.ok) return
-            const blob = await res.blob()
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader()
-              reader.onload = () => resolve(String(reader.result))
-              reader.onerror = reject
-              reader.readAsDataURL(blob)
-            })
-            img.setAttribute("src", dataUrl)
-          } catch {
-            // biarkan URL asli; kalau nanti gagal di capture, kita retry tanpa gambar
-          }
-        })
-      )
-
       holder.appendChild(clone)
       document.body.appendChild(holder)
 
       try {
-        const { toPng } = await import("html-to-image")
+        // Semua gambar (foto, QR, logo, background) diubah ke data URL lebih dulu.
+        // Ini menghindari canvas "tainted" oleh foto Google Drive dan masalah
+        // fetch lintas-origin yang membuat html-to-image melempar event error.
+        const images = Array.from(clone.querySelectorAll("img"))
+        await Promise.all(
+          images.map(async (img) => {
+            const src = img.getAttribute("src") || ""
+            if (!src || src.startsWith("data:")) return
+            try {
+              const res = await fetch(src, { cache: "force-cache" })
+              if (!res.ok) throw new Error(`HTTP ${res.status}`)
+              const blob = await res.blob()
+              const dataUrl = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader()
+                reader.onload = () => resolve(String(reader.result))
+                reader.onerror = () => reject(new Error("FileReader gagal"))
+                reader.readAsDataURL(blob)
+              })
+              img.setAttribute("src", dataUrl)
+            } catch (error) {
+              // Gambar tidak bisa di-inline → sembunyikan supaya capture tetap jalan
+              console.warn("Gagal inline gambar, disembunyikan:", src, error)
+              img.style.visibility = "hidden"
+            }
+          })
+        )
 
-        const options = {
+        // Background div (background.png) — jadikan data URL juga.
+        const bgNode = clone.querySelector<HTMLElement>(
+          `[id$="-bg"]`
+        ) as HTMLElement | null
+        const bgEl =
+          bgNode ??
+          (clone.querySelector<HTMLElement>('[style*="background.png"]') || null)
+        if (bgEl) {
+          const bg = bgEl.style.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)
+          const bgUrl = bg?.[1]
+          if (bgUrl && !bgUrl.startsWith("data:")) {
+            try {
+              const res = await fetch(bgUrl, { cache: "force-cache" })
+              const blob = await res.blob()
+              const dataUrl = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader()
+                reader.onload = () => resolve(String(reader.result))
+                reader.onerror = () => reject(new Error("FileReader gagal"))
+                reader.readAsDataURL(blob)
+              })
+              bgEl.style.backgroundImage = `url("${dataUrl}")`
+            } catch (error) {
+              console.warn("Gagal inline background:", bgUrl, error)
+            }
+          }
+        }
+
+        const { toPng } = await import("html-to-image")
+        const dataUrl = await toPng(clone, {
           width: 404,
           height: 634,
           pixelRatio: 3,
           backgroundColor: "#ffffff",
-        }
-
-        let dataUrl: string
-        try {
-          dataUrl = await toPng(clone, options)
-        } catch (firstError) {
-          // Percobaan 2: inline semua gambar jadi data URL (foto eksternal / asset lokal)
-          console.error("toPng gagal, coba dengan inlining gambar:", firstError)
-          const inlineImages = Array.from(clone.querySelectorAll("img"))
-          await Promise.all(
-            inlineImages.map(async (img) => {
-              const src = img.getAttribute("src") || ""
-              if (!src || src.startsWith("data:")) return
-              try {
-                const res = await fetch(src)
-                const blob = await res.blob()
-                const dataUrl = await new Promise<string>((resolve, reject) => {
-                  const reader = new FileReader()
-                  reader.onload = () => resolve(String(reader.result))
-                  reader.onerror = reject
-                  reader.readAsDataURL(blob)
-                })
-                img.setAttribute("src", dataUrl)
-              } catch {
-                img.removeAttribute("src")
-              }
-            })
-          )
-          dataUrl = await toPng(clone, options)
-        }
+        })
 
         const anchor = document.createElement("a")
         anchor.href = dataUrl
@@ -1009,8 +1008,13 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
       }
     } catch (error) {
       console.error("Gagal mengunduh kartu pelajar:", error)
-      const detail = error instanceof Error ? error.message : String(error)
-      toast.error(`Gagal mengunduh kartu: ${detail.slice(0, 90)}`)
+      const detail =
+        error instanceof Error
+          ? error.message
+          : error && typeof error === "object" && "type" in error
+            ? `event ${String((error as Event).type)}`
+            : String(error)
+      toast.error(`Gagal mengunduh kartu: ${detail.slice(0, 120)}`)
     } finally {
       setIsDownloading(false)
     }

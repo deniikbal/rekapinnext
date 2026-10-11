@@ -85,7 +85,9 @@ async function handleSingleStudent(studentId: number) {
       headers: {
         "Content-Type": "image/png",
         "Content-Disposition": `inline; filename="${filename}"`,
-        "Cache-Control": "no-store",
+        // QR untuk NIS tertentu isinya selalu sama → aman di-cache lama.
+        // Ini mencegah ribuan request berulang saat halaman di-scroll/reload.
+        "Cache-Control": "public, max-age=31536000, immutable",
       },
     })
   } catch (error) {

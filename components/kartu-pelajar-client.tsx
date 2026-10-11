@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useMemo, useState } from "react"
 import { PrinterIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-type KartuStudent = {
+export type KartuStudent = {
   id: number
   name: string
   nis: string | null
@@ -80,17 +80,32 @@ function valueOrDash(value: string | null | undefined) {
 export function KartuPelajarClient({
   students,
   classrooms,
-  classroomId,
 }: {
   students: KartuStudent[]
   classrooms: Classroom[]
-  classroomId: string
 }) {
-  const router = useRouter()
+  const [selectedClassroom, setSelectedClassroom] = useState<string>("ALL")
+
+  const sortedClassrooms = useMemo(
+    () =>
+      [...classrooms].sort((a, b) =>
+        a.name.localeCompare(b.name, "id", {
+          numeric: true,
+          sensitivity: "base",
+        })
+      ),
+    [classrooms]
+  )
+
+  const filteredStudents = useMemo(() => {
+    if (selectedClassroom === "ALL") return students
+    return students.filter(
+      (student) => String(student.classroom_id) === selectedClassroom
+    )
+  }, [students, selectedClassroom])
 
   function onClassroomChange(value: string) {
-    const query = value === "ALL" ? "" : `?classroom_id=${value}`
-    router.push(`/dashboard/kartu-pelajar${query}`)
+    setSelectedClassroom(value)
   }
 
   return (
@@ -99,6 +114,12 @@ export function KartuPelajarClient({
         @page {
           size: 100mm 157mm;
           margin: 0;
+        }
+        @media screen {
+          .kartu-page {
+            content-visibility: auto;
+            contain-intrinsic-size: 404px 634px;
+          }
         }
         @media print {
           body {
@@ -141,10 +162,10 @@ export function KartuPelajarClient({
         <Button
           className="shrink-0 gap-2"
           onClick={() => window.print()}
-          disabled={students.length === 0}
+          disabled={filteredStudents.length === 0}
         >
           <PrinterIcon className="size-4" />
-          Cetak ({students.length})
+          Cetak ({filteredStudents.length})
         </Button>
       </section>
 
@@ -156,34 +177,27 @@ export function KartuPelajarClient({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3 pt-4">
-          <Select value={classroomId} onValueChange={onClassroomChange}>
+          <Select value={selectedClassroom} onValueChange={onClassroomChange}>
             <SelectTrigger className="w-[220px]">
               <SelectValue placeholder="Pilih kelas" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Semua Kelas</SelectItem>
-              {[...classrooms]
-                .sort((a, b) =>
-                  a.name.localeCompare(b.name, "id", {
-                    numeric: true,
-                    sensitivity: "base",
-                  })
-                )
-                .map((classroom) => (
-                  <SelectItem key={classroom.id} value={String(classroom.id)}>
-                    {classroom.name}
-                  </SelectItem>
-                ))}
+              {sortedClassrooms.map((classroom) => (
+                <SelectItem key={classroom.id} value={String(classroom.id)}>
+                  {classroom.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            {students.length} kartu ·{" "}
-            {Math.max(1, Math.ceil(students.length / 1))} halaman
+            {filteredStudents.length} kartu ·{" "}
+            {Math.max(1, Math.ceil(filteredStudents.length / 1))} halaman
           </p>
         </CardContent>
       </Card>
 
-      {students.length === 0 ? (
+      {filteredStudents.length === 0 ? (
         <Card className="kartu-no-print">
           <CardContent className="py-16 text-center">
             <p className="text-sm font-medium">
@@ -196,7 +210,7 @@ export function KartuPelajarClient({
         </Card>
       ) : (
         <div className="kartu-sheet flex flex-wrap gap-6">
-          {students.map((student) => (
+          {filteredStudents.map((student) => (
             <KartuPelajar key={student.id} student={student} />
           ))}
         </div>
@@ -205,7 +219,7 @@ export function KartuPelajarClient({
   )
 }
 
-function KartuPelajar({ student }: { student: KartuStudent }) {
+export function KartuPelajar({ student }: { student: KartuStudent }) {
   return (
     <div
       className="kartu-page relative shrink-0 overflow-hidden bg-[#e8e7e4] text-white shadow-md"
@@ -380,6 +394,8 @@ function KartuPelajar({ student }: { student: KartuStudent }) {
           <img
             src={`/api/students/qrcode?student_id=${student.id}`}
             alt={`QR NIS ${student.nis ?? ""}`}
+            loading="lazy"
+            decoding="async"
             className="block h-full w-full object-contain"
           />
         </div>

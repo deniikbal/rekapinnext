@@ -23,9 +23,20 @@ import {
   TrendingUpIcon,
   UserIcon,
   XIcon,
+  CreditCardIcon,
+  ChevronRightIcon,
 } from "lucide-react"
 
 import { Input } from "@/components/ui/input"
+import { KartuPelajar } from "@/components/kartu-pelajar-client"
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer"
 import { cn } from "@/lib/utils"
 import { getHistoryMeta } from "@/lib/portal-utils"
 import { SCHOOL_INFO } from "@/lib/portal-utils"
@@ -176,6 +187,9 @@ export function StudentProfileTab({
         fileInputRef={fileInputRef}
         onPhotoFile={handlePhotoChange}
       />
+
+      {/* Section 1.5: kartu pelajar — dibuka via bottom sheet agar profil tetap ringkas. */}
+      <StudentCardButton portal={portal} />
 
       {/* Section 2: donut ring — komposisi visual dari 4 status, rate% jadi focal point kedua. */}
       <DonutStats
@@ -879,5 +893,74 @@ function PhoneInfoRow({
         </p>
       )}
     </div>
+  )
+}
+
+// ─── Kartu Pelajar (dibuka via bottom sheet) ────────────────────
+function StudentCardButton({ portal }: { portal: StudentPortal }) {
+  return (
+    <Drawer>
+      <DrawerTrigger asChild>
+        <button
+          type="button"
+          className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left transition-colors active:scale-[0.99]"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <CreditCardIcon className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-bold text-foreground">
+              Kartu Pelajar
+            </span>
+            <span className="block text-[11.5px] text-muted-foreground">
+              Lihat kartu identitas digital
+            </span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+      </DrawerTrigger>
+      <DrawerContent className="max-h-[92dvh]">
+        <DrawerHeader className="pb-2 text-left">
+          <DrawerTitle>Kartu Pelajar</DrawerTitle>
+          <DrawerDescription>
+            Kartu identitas digital siswa.
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="overflow-y-auto px-4 pb-8">
+          <div
+            className="mx-auto"
+            style={{
+              width: 404 * 0.82,
+              height: 634 * 0.82,
+            }}
+          >
+            <div
+              style={{
+                transform: "scale(0.82)",
+                transformOrigin: "top left",
+              }}
+            >
+              <KartuPelajar
+                student={{
+                  id: portal.student.id,
+                  name: portal.student.name,
+                  nis: portal.student.nis,
+                  nisn: portal.student.nisn,
+                  pob: portal.student.pob,
+                  dob: portal.student.dob,
+                  gender: portal.student.gender,
+                  phone: portal.student.phone,
+                  address: portal.student.address,
+                  agama: portal.student.agama,
+                  photo: portal.student.photo,
+                  classroom_id: portal.student.classroom_id,
+                  classroom_name: portal.student.classroom,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   )
 }

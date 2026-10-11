@@ -9,16 +9,9 @@ import {
 
 export const dynamic = "force-dynamic"
 
-export default async function KartuPelajarPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ classroom_id?: string }>
-}) {
-  const params = await searchParams
-  const classroomId = params.classroom_id || "ALL"
-
+export default async function KartuPelajarPage() {
   const [students, classrooms] = await Promise.all([
-    fetchKartuStudents(classroomId),
+    fetchKartuStudents("ALL"),
     fetchClassroomsForKartu(),
   ])
 
@@ -31,7 +24,6 @@ export default async function KartuPelajarPage({
             dob: student.dob ? student.dob.toISOString() : null,
           }))}
           classrooms={classrooms}
-          classroomId={classroomId}
         />
       </Suspense>
     </DashboardShell>

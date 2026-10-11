@@ -5,6 +5,12 @@ export type StudentPortal = {
     id: number
     name: string
     nis: string
+    nisn: string | null
+    pob: string | null
+    dob: string | null
+    gender: string | null
+    agama: string | null
+    address: string | null
     phone: string | null
     photo: string | null
     classroom_id: number | null

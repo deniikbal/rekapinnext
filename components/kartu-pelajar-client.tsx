@@ -333,7 +333,7 @@ export function KartuPelajar({
           {student.photo ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={student.photo}
+              src={`/api/students/photo?id=${student.id}`}
               alt={student.name}
               className="h-full w-full object-cover"
               style={{ objectPosition: "center top" }}

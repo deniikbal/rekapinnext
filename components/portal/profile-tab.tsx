@@ -1137,7 +1137,9 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
                   phone: portal.student.phone,
                   address: portal.student.address,
                   agama: portal.student.agama,
-                  photo: portal.student.photo,
+                  photo: portal.student.photo
+                    ? `/api/students/photo?id=${portal.student.id}`
+                    : portal.student.photo,
                   classroom_id: portal.student.classroom_id,
                   classroom_name: portal.student.classroom,
                 }}

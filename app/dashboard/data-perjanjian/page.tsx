@@ -4,14 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowUpDownIcon,
   CheckCircleIcon,
+  EyeIcon,
   FileSignatureIcon,
   FilterIcon,
   Loader2Icon,
+  PencilIcon,
   PlusIcon,
   SearchIcon,
   ShieldAlertIcon,
+  Trash2Icon,
   UserRoundIcon,
-  EyeIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -475,11 +477,12 @@ export default function DataPerjanjianPage() {
   async function fetchViolationsByRecord(record: PerjanjianRecord) {
     try {
       const res = await fetch(
-        `/api/violations?student_id=${record.student_id}&date_from=${record.start_date}&date_to=${record.end_date}`,
+        `/api/violations?student_id=${record.student_id}`,
         { cache: "no-store" }
       )
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal memuat pelanggaran")
+      setViolationData(data)
       setModalStudentId(record.student_id)
       setModalDateFrom(record.start_date ?? "")
       setModalDateTo(record.end_date ?? "")
@@ -491,12 +494,14 @@ export default function DataPerjanjianPage() {
 
   async function applyViolationFilter() {
     try {
-      let url = "/api/violations"
+      const url = "/api/violations"
       const params = new URLSearchParams()
       if (modalStudentId) params.append("student_id", String(modalStudentId))
       if (modalDateFrom) params.append("date_from", modalDateFrom)
       if (modalDateTo) params.append("date_to", modalDateTo)
-      const res = await fetch(`${url}?${params.toString()}`, { cache: "no-store" })
+      const res = await fetch(`${url}?${params.toString()}`, {
+        cache: "no-store",
+      })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal memuat pelanggaran")
       // Store filtered violations for modal display
@@ -520,6 +525,31 @@ export default function DataPerjanjianPage() {
       ),
     [records]
   )
+
+  const violationPhases = useMemo(() => {
+    const empty = {
+      before: { items: [] as ViolationRecord[], points: 0 },
+      during: { items: [] as ViolationRecord[], points: 0 },
+      after: { items: [] as ViolationRecord[], points: 0 },
+    }
+    if (!selectedRow) return empty
+
+    const start = toDateInput(selectedRow.start_date)
+    const end = toDateInput(selectedRow.end_date)
+
+    return violationData.reduce((acc, v) => {
+      const date = toDateInput(v.date)
+      const bucket =
+        start && date < start
+          ? "before"
+          : end && date > end
+            ? "after"
+            : "during"
+      acc[bucket].items.push(v)
+      acc[bucket].points += Number(v.points ?? 0)
+      return acc
+    }, empty)
+  }, [violationData, selectedRow])
 
   const sortedRecords = useMemo(
     () =>
@@ -879,8 +909,11 @@ export default function DataPerjanjianPage() {
       </main>
 
       {/* Violation Modal */}
-      <AlertDialog open={showViolationModal} onOpenChange={setShowViolationModal}>
-        <AlertDialogContent className="max-w-2xl">
+      <AlertDialog
+        open={showViolationModal}
+        onOpenChange={setShowViolationModal}
+      >
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-2rem)]! data-[size=default]:sm:max-w-5xl!">
           <AlertDialogHeader>
             <AlertDialogTitle>
               Pelanggaran {selectedRow ? `— ${selectedRow.student_name}` : ""}
@@ -893,6 +926,8 @@ export default function DataPerjanjianPage() {
                     {toDateInput(selectedRow.start_date)} —{" "}
                     {toDateInput(selectedRow.end_date)}
                   </span>
+                  . Pelanggaran dipisah menjadi sebelum, selama, dan setelah
+                  masa perjanjian.
                 </>
               ) : (
                 "Pilih siswa dan rentang tanggal untuk melihat pelanggaran."
@@ -944,27 +979,48 @@ export default function DataPerjanjianPage() {
             </div>
           )}
 
-          <div className="mt-4 max-h-64 overflow-y-auto">
-            {violationData.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Belum ada pelanggaran pada rentang ini.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border text-sm">
-                {violationData.map((v) => (
-                  <li
-                    key={v.id}
-                    className="py-2"
-                  >
-                    <span className="font-medium">{v.violation_name}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {toDateInput(v.date)} · {v.classroom}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {selectedRow ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <ViolationPhaseCard
+                title="Sebelum Perjanjian"
+                description={`Sebelum ${toDateInput(selectedRow.start_date)}`}
+                tone="muted"
+                phase={violationPhases.before}
+              />
+              <ViolationPhaseCard
+                title="Selama Perjanjian"
+                description={`${toDateInput(selectedRow.start_date)} — ${toDateInput(selectedRow.end_date)}`}
+                tone="primary"
+                phase={violationPhases.during}
+                maxPoints={Number(selectedRow.max_points ?? 0) || undefined}
+              />
+              <ViolationPhaseCard
+                title="Setelah Perjanjian"
+                description={`Setelah ${toDateInput(selectedRow.end_date)}`}
+                tone="warning"
+                phase={violationPhases.after}
+              />
+            </div>
+          ) : (
+            <div className="mt-4 max-h-64 overflow-y-auto">
+              {violationData.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Belum ada pelanggaran pada rentang ini.
+                </p>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {violationData.map((v) => (
+                    <li key={v.id} className="py-2">
+                      <span className="font-medium">{v.violation_name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {toDateInput(v.date)} · {v.classroom}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <AlertDialogFooter>
             <AlertDialogCancel>Batalkan</AlertDialogCancel>
@@ -1300,6 +1356,146 @@ function SummaryItem({
   )
 }
 
+function ViolationPhaseCard({
+  title,
+  description,
+  tone,
+  phase,
+  maxPoints,
+}: {
+  title: string
+  description: string
+  tone: "muted" | "primary" | "warning"
+  phase: { items: ViolationRecord[]; points: number }
+  maxPoints?: number
+}) {
+  const toneClass = {
+    muted: {
+      card: "ring-foreground/10",
+      dot: "bg-muted-foreground",
+      points: "text-muted-foreground",
+    },
+    primary: {
+      card: "ring-primary/30 bg-primary/[0.03]",
+      dot: "bg-primary",
+      points: "text-primary",
+    },
+    warning: {
+      card: "ring-amber-500/30 bg-amber-500/[0.04]",
+      dot: "bg-amber-500",
+      points: "text-amber-600 dark:text-amber-400",
+    },
+  }[tone]
+
+  const hasQuota = typeof maxPoints === "number" && maxPoints > 0
+  const remaining = hasQuota ? Math.max(0, maxPoints - phase.points) : 0
+  const overQuota = hasQuota && phase.points > maxPoints
+  const quotaPercent = hasQuota
+    ? Math.min(100, Math.round((phase.points / maxPoints) * 100))
+    : 0
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden rounded-sm ring-1",
+        toneClass.card
+      )}
+    >
+      <div className="flex items-start justify-between gap-2 border-b border-border/60 px-3 py-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={cn("size-1.5 shrink-0 rounded-full", toneClass.dot)}
+            />
+            <p className="text-xs font-semibold text-foreground">{title}</p>
+          </div>
+          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground tabular-nums">
+            {description}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          {hasQuota ? (
+            <p
+              className={cn(
+                "text-lg font-bold tabular-nums",
+                overQuota ? "text-destructive" : toneClass.points
+              )}
+            >
+              {phase.points.toLocaleString("id-ID")}
+              <span className="text-sm font-medium text-muted-foreground">
+                /{maxPoints.toLocaleString("id-ID")}
+              </span>
+            </p>
+          ) : (
+            <p
+              className={cn("text-lg font-bold tabular-nums", toneClass.points)}
+            >
+              {phase.points.toLocaleString("id-ID")}
+            </p>
+          )}
+          <p className="text-[10px] text-muted-foreground">poin</p>
+        </div>
+      </div>
+      {hasQuota ? (
+        <div className="space-y-1.5 border-b border-border/60 px-3 py-2">
+          <Progress
+            value={quotaPercent}
+            indicatorClassName={overQuota ? "bg-destructive" : "bg-primary"}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px]">
+            <span className="text-muted-foreground tabular-nums">
+              {phase.points.toLocaleString("id-ID")}/
+              {maxPoints ? maxPoints.toLocaleString("id-ID") : "0"} poin
+              terpakai
+            </span>
+            {overQuota ? (
+              <span className="font-medium text-destructive tabular-nums">
+                {(phase.points - (maxPoints ?? 0)).toLocaleString("id-ID")} poin
+                melebihi batas
+              </span>
+            ) : (
+              <span className="font-medium text-emerald-600 tabular-nums dark:text-emerald-400">
+                sisa {remaining.toLocaleString("id-ID")} poin
+              </span>
+            )}
+          </div>
+        </div>
+      ) : null}
+      <div className="max-h-40 flex-1 overflow-y-auto px-3 py-2">
+        {phase.items.length === 0 ? (
+          <p className="py-2 text-xs text-muted-foreground">
+            Tidak ada pelanggaran.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border/60">
+            {phase.items.map((v) => (
+              <li key={v.id} className="py-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="min-w-0 text-xs font-medium break-words">
+                    {v.violation_name}
+                  </span>
+                  <Badge
+                    variant="secondary"
+                    className="shrink-0 text-[10px] tabular-nums"
+                  >
+                    {v.points}
+                  </Badge>
+                </div>
+                <span className="block text-[11px] text-muted-foreground">
+                  {toDateInput(v.date)} · {v.classroom}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="border-t border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
+        {phase.items.length.toLocaleString("id-ID")} pelanggaran
+      </div>
+    </div>
+  )
+}
+
 function PerjanjianRow({
   record,
   onEdit,
@@ -1427,35 +1623,53 @@ function PerjanjianRow({
         </div>
 
         {/* Aksi */}
-        <div className="flex shrink-0 gap-0.5">
+        <div
+          className="flex shrink-0 items-center gap-0.5"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-foreground"
+            title="Lihat detail pelanggaran"
+            onClick={onClick}
+          >
+            <EyeIcon />
+            <span className="sr-only">Lihat detail</span>
+          </Button>
           {isResolved ? null : (
             <>
               {isDanger ? (
                 <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7 gap-1 border-destructive/30 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  title="Tindak lanjut"
                   onClick={onResolve}
                 >
-                  <ShieldAlertIcon className="size-3.5" />
-                  Tindak Lanjut
+                  <ShieldAlertIcon />
+                  <span className="sr-only">Tindak lanjut</span>
                 </Button>
               ) : null}
               <Button
                 variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs font-semibold"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                title="Edit"
                 onClick={onEdit}
               >
-                Edit
+                <PencilIcon />
+                <span className="sr-only">Edit</span>
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
-                className="h-7 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
+                size="icon-sm"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                title="Hapus"
                 onClick={onDelete}
               >
-                Hapus
+                <Trash2Icon />
+                <span className="sr-only">Hapus</span>
               </Button>
             </>
           )}

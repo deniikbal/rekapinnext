@@ -470,3 +470,150 @@ export const exportGradeAttendanceToExcel = async (
   })
   saveAs(blob, `Kehadiran_Per_Angkatan_${monthNames[month - 1]}_${year}.xlsx`)
 }
+
+export interface SkorsingExportRow {
+  nama_siswa: string
+  kelas: string | null
+  nis: string | null
+  gender: string | null
+  tanggal_mulai: string
+  tanggal_selesai: string
+  jumlah_hari: number
+  jumlah_poin: number
+  status: string
+  alasan: string
+}
+
+interface SkorsingExportOptions {
+  dateFrom: string
+  dateTo: string
+  classroomName: string
+}
+
+function displayGender(gender: string | null) {
+  if (gender === "L") return "Laki-laki"
+  if (gender === "P") return "Perempuan"
+  return "-"
+}
+
+export const exportSkorsingToExcel = async (
+  data: SkorsingExportRow[],
+  options: SkorsingExportOptions
+) => {
+  const { default: ExcelJSRuntime } = await import("exceljs")
+  const workbook = new ExcelJSRuntime.Workbook()
+  workbook.creator = "Rekapin"
+  workbook.lastModifiedBy = "Rekapin"
+  workbook.created = new Date()
+  workbook.modified = new Date()
+
+  const periodeLabel =
+    options.dateFrom && options.dateTo
+      ? `${format(parseISO(options.dateFrom), "dd/MM/yyyy")} s/d ${format(parseISO(options.dateTo), "dd/MM/yyyy")}`
+      : options.dateFrom
+        ? `Mulai ${format(parseISO(options.dateFrom), "dd/MM/yyyy")}`
+        : options.dateTo
+          ? `Sampai ${format(parseISO(options.dateTo), "dd/MM/yyyy")}`
+          : "Semua periode"
+
+  const filenamePeriod = options.dateFrom || options.dateTo || "Semua_Periode"
+  const worksheet = workbook.addWorksheet("Laporan Skorsing")
+  const totalColumns = 11
+
+  worksheet.mergeCells(1, 1, 1, totalColumns)
+  const titleCell = worksheet.getCell(1, 1)
+  titleCell.value = "LAPORAN SKORSING SISWA"
+  titleCell.font = { size: 16, bold: true }
+  titleCell.alignment = { horizontal: "center" }
+
+  worksheet.mergeCells(2, 1, 2, totalColumns)
+  const periodeCell = worksheet.getCell(2, 1)
+  periodeCell.value = `PERIODE : ${periodeLabel}   |   KELAS : ${options.classroomName}`
+  periodeCell.font = { bold: true }
+  periodeCell.alignment = { horizontal: "center" }
+
+  worksheet.getRow(3).height = 6
+
+  const headers = [
+    "NO",
+    "NAMA LENGKAP",
+    "KELAS",
+    "NIS",
+    "JENIS KELAMIN",
+    "DARI TANGGAL",
+    "SAMPAI TANGGAL",
+    "JUMLAH HARI",
+    "JUMLAH POIN",
+    "STATUS",
+    "ALASAN SKORSING",
+  ]
+
+  const thinBorder: Partial<ExcelJS.Borders> = {
+    top: { style: "thin" },
+    left: { style: "thin" },
+    bottom: { style: "thin" },
+    right: { style: "thin" },
+  }
+
+  const headerRow = worksheet.getRow(4)
+  headers.forEach((header, index) => {
+    const cell = headerRow.getCell(index + 1)
+    cell.value = header
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } }
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FF1E3A8A" },
+    } as ExcelJS.Fill
+    cell.alignment = { horizontal: "center", vertical: "middle" }
+    cell.border = thinBorder
+  })
+
+  data.forEach((item, index) => {
+    const rowIndex = 5 + index
+    const row = worksheet.getRow(rowIndex)
+    const values: Array<string | number> = [
+      index + 1,
+      item.nama_siswa,
+      item.kelas || "-",
+      item.nis || "-",
+      displayGender(item.gender),
+      format(parseISO(item.tanggal_mulai), "dd/MM/yyyy"),
+      format(parseISO(item.tanggal_selesai), "dd/MM/yyyy"),
+      item.jumlah_hari,
+      item.jumlah_poin,
+      item.status,
+      item.alasan || "-",
+    ]
+
+    values.forEach((value, colIndex) => {
+      const cell = row.getCell(colIndex + 1)
+      cell.value = value
+      cell.border = thinBorder
+      cell.alignment = {
+        horizontal: colIndex === 1 || colIndex === 10 ? "left" : "center",
+        vertical: "middle",
+        wrapText: colIndex === 10,
+      }
+    })
+  })
+
+  worksheet.getColumn(1).width = 5
+  worksheet.getColumn(2).width = 35
+  worksheet.getColumn(3).width = 14
+  worksheet.getColumn(4).width = 15
+  worksheet.getColumn(5).width = 15
+  worksheet.getColumn(6).width = 15
+  worksheet.getColumn(7).width = 16
+  worksheet.getColumn(8).width = 13
+  worksheet.getColumn(9).width = 13
+  worksheet.getColumn(10).width = 15
+  worksheet.getColumn(11).width = 50
+  worksheet.views = [{ state: "frozen", ySplit: 4 }]
+
+  const buffer = await workbook.xlsx.writeBuffer()
+  const blob = new Blob([buffer], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  })
+  saveAs(blob, `Laporan_Skorsing_${getSafeFilename(filenamePeriod)}.xlsx`)
+}

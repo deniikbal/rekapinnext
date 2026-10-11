@@ -8,13 +8,16 @@ import {
   DownloadIcon,
   FileTextIcon,
   GiftIcon,
+  InfoIcon,
   Loader2Icon,
   MessageCircleIcon,
+  PhoneIcon,
   RotateCcwIcon,
   SearchIcon,
   SendIcon,
   ShieldAlertIcon,
   SparklesIcon,
+  UserRoundIcon,
   UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -211,8 +214,11 @@ export default function ReportsPage() {
   // Reward "Kehadiran 100% 2 bulan" — reward_type id=31, 20 poin
   const PERFECT_REWARD_TYPE_ID = 31
   const PERFECT_REWARD_POINTS = 20
-  const [perfectRewardedIds, setPerfectRewardedIds] = useState<Set<number>>(new Set())
-  const [perfectRewardTarget, setPerfectRewardTarget] = useState<AttendanceReport | null>(null)
+  const [perfectRewardedIds, setPerfectRewardedIds] = useState<Set<number>>(
+    new Set()
+  )
+  const [perfectRewardTarget, setPerfectRewardTarget] =
+    useState<AttendanceReport | null>(null)
   const [perfectRewardLoading, setPerfectRewardLoading] = useState(false)
   const [perfectRewardSending, setPerfectRewardSending] = useState(false)
   const [pointsPage, setPointsPage] = useState(1)
@@ -237,7 +243,12 @@ export default function ReportsPage() {
   const [mrPreview, setMrPreview] = useState<{
     period: string
     range: { start: string; end: string }
-    classroom: { id: number; name: string; wali: string | null; wa: string | null }
+    classroom: {
+      id: number
+      name: string
+      wali: string | null
+      wa: string | null
+    }
     summary: {
       total_siswa: number
       total_hadir: number
@@ -722,7 +733,7 @@ export default function ReportsPage() {
     try {
       const res = await fetch(
         `/api/reports/monthly-attendance?classroom_id=${mrClassroomId}&month=${mrMonth}&year=${mrYear}&action=preview`,
-        { cache: "no-store" },
+        { cache: "no-store" }
       )
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal memuat rekap")
@@ -746,7 +757,7 @@ export default function ReportsPage() {
     try {
       const res = await fetch(
         `/api/reports/monthly-attendance?classroom_id=${mrClassroomId}&month=${mrMonth}&year=${mrYear}&action=download`,
-        { cache: "no-store" },
+        { cache: "no-store" }
       )
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
@@ -788,7 +799,7 @@ export default function ReportsPage() {
       const target = mode === "all" ? "all" : mrClassroomId
       const res = await fetch(
         `/api/reports/monthly-attendance?classroom_id=${target}&month=${mrMonth}&year=${mrYear}&action=send`,
-        { method: "GET", cache: "no-store" },
+        { method: "GET", cache: "no-store" }
       )
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal kirim")
@@ -797,7 +808,7 @@ export default function ReportsPage() {
         const errCount = (data.errors || []).length
         toast.success(
           `Selesai: ${data.sent} terkirim, ${skipCount} skip, ${errCount} gagal (periode ${data.period})`,
-          { duration: 8000 },
+          { duration: 8000 }
         )
       } else {
         toast.success(`Terkirim ke ${data.sentTo || "wali kelas"}`)
@@ -824,7 +835,7 @@ export default function ReportsPage() {
     try {
       const res = await fetch(
         `/api/reports/monthly-attendance?classroom_id=${mrClassroomId}&month=${mrMonth}&year=${mrYear}&action=send`,
-        { method: "GET", cache: "no-store" },
+        { method: "GET", cache: "no-store" }
       )
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal kirim")
@@ -956,42 +967,18 @@ export default function ReportsPage() {
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as ReportTab)}
-          className="flex-col !gap-6"
+          className="flex-col !gap-5"
         >
-          {/* Tab: tombol saja, grid 3 kolom */}
-          <div className="grid grid-cols-3 gap-2">
-            {TAB_ITEMS.map((tab) => {
-              const Icon = tab.icon
-              const isActive =
-                activeTab === tab.value ||
-                (tab.value === "attendance" &&
-                  ATTENDANCE_VALUES.includes(activeTab))
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setActiveTab(tab.value)}
-                  className={cn(
-                    "inline-flex h-11 items-center justify-center gap-2 rounded-sm border px-2 text-xs font-semibold transition-colors",
-                    "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring",
-                    isActive
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  <Icon className="size-4 shrink-0" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          {ATTENDANCE_VALUES.includes(activeTab) ? (
-            <div className="grid grid-cols-3 gap-2">
-              {ATTENDANCE_TABS.map((tab) => {
+          {/* Bar navigasi tabs: utama + sub absensi */}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            {/* Tab utama: segmented control */}
+            <div className="flex w-full gap-1 overflow-x-auto rounded-sm bg-muted/60 p-1 sm:w-auto lg:overflow-visible">
+              {TAB_ITEMS.map((tab) => {
                 const Icon = tab.icon
-                const isActive = activeTab === tab.value
+                const isActive =
+                  activeTab === tab.value ||
+                  (tab.value === "attendance" &&
+                    ATTENDANCE_VALUES.includes(activeTab))
                 return (
                   <button
                     key={tab.value}
@@ -999,22 +986,55 @@ export default function ReportsPage() {
                     aria-pressed={isActive}
                     onClick={() => setActiveTab(tab.value)}
                     className={cn(
-                      "inline-flex h-9 items-center justify-center gap-2 rounded-sm border px-2 text-xs font-medium transition-colors",
-                      "focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring",
+                      "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-sm px-3 text-xs font-semibold whitespace-nowrap transition-colors sm:flex-none sm:px-4",
+                      "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring",
                       isActive
-                        ? "border-primary/40 bg-primary/10 text-primary"
-                        : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
                     )}
                   >
                     <Icon className="size-3.5 shrink-0" />
-                    <span className="truncate">{tab.label}</span>
+                    <span>{tab.label}</span>
                   </button>
                 )
               })}
             </div>
-          ) : null}
 
-          <Card className="mt-6 sm:mt-0">
+            {/* Sub-tab absensi: hanya saat tab Absensi aktif */}
+            {ATTENDANCE_VALUES.includes(activeTab) ? (
+              <div className="flex items-center gap-2">
+                <span className="hidden text-[11px] font-medium text-muted-foreground lg:inline">
+                  Tampilkan:
+                </span>
+                <div className="flex items-center gap-1 overflow-x-auto rounded-sm border border-border/70 bg-card p-1 lg:overflow-visible">
+                  {ATTENDANCE_TABS.map((tab) => {
+                    const Icon = tab.icon
+                    const isActive = activeTab === tab.value
+                    return (
+                      <button
+                        key={tab.value}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => setActiveTab(tab.value)}
+                        className={cn(
+                          "inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none",
+                          "focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring",
+                          isActive
+                            ? "bg-primary/10 text-primary ring-1 ring-primary/30 ring-inset"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        )}
+                      >
+                        <Icon className="size-3.5 shrink-0" />
+                        <span>{tab.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <Card className="mt-1">
             <CardHeader className="border-b">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div className="flex flex-col gap-1.5">
@@ -1383,72 +1403,80 @@ export default function ReportsPage() {
                         <TableHead className="text-center">A</TableHead>
                         <TableHead className="text-center">Total</TableHead>
                         <TableHead className="text-center">Kehadiran</TableHead>
-                        <TableHead className="w-[120px] text-center">Aksi</TableHead>
+                        <TableHead className="w-[120px] text-center">
+                          Aksi
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {paginatedPerfectAttendance.length ? (
                         paginatedPerfectAttendance.map((item, index) => {
-                          const alreadyRewarded = perfectRewardedIds.has(Number(item.id))
+                          const alreadyRewarded = perfectRewardedIds.has(
+                            Number(item.id)
+                          )
                           return (
-                          <TableRow
-                            key={item.id}
-                            className="transition-colors hover:bg-muted/40"
-                          >
-                            <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
-                              {(safePerfectAttendancePage - 1) * pageSize +
-                                index +
-                                1}
-                            </TableCell>
-                            <TableCell>
-                              <div className="font-medium">{item.name}</div>
-                              <div className="text-xs text-muted-foreground">
-                                NIS {item.nis || "-"}
-                              </div>
-                            </TableCell>
-                            <TableCell>{item.classroom || "-"}</TableCell>
-                            <TableCell className="text-center">
-                              {item.hadir}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {item.sakit}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {item.izin}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {item.alfa}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {item.total}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Badge className="border-transparent bg-attendance-present/15 font-semibold text-attendance-present">
-                                100%
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Button
-                                size="sm"
-                                variant={alreadyRewarded ? "secondary" : "outline"}
-                                className="gap-1.5"
-                                disabled={alreadyRewarded || perfectRewardSending}
-                                onClick={() => setPerfectRewardTarget(item)}
-                              >
-                                {alreadyRewarded ? (
-                                  <>
-                                    <CheckIcon className="size-3.5" />
-                                    <span className="text-xs">Sudah</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <GiftIcon className="size-3.5" />
-                                    <span className="text-xs">Beri</span>
-                                  </>
-                                )}
-                              </Button>
-                            </TableCell>
-                          </TableRow>
+                            <TableRow
+                              key={item.id}
+                              className="transition-colors hover:bg-muted/40"
+                            >
+                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                                {(safePerfectAttendancePage - 1) * pageSize +
+                                  index +
+                                  1}
+                              </TableCell>
+                              <TableCell>
+                                <div className="font-medium">{item.name}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  NIS {item.nis || "-"}
+                                </div>
+                              </TableCell>
+                              <TableCell>{item.classroom || "-"}</TableCell>
+                              <TableCell className="text-center">
+                                {item.hadir}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.sakit}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.izin}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.alfa}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.total}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Badge className="border-transparent bg-attendance-present/15 font-semibold text-attendance-present">
+                                  100%
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Button
+                                  size="sm"
+                                  variant={
+                                    alreadyRewarded ? "secondary" : "outline"
+                                  }
+                                  className="gap-1.5"
+                                  disabled={
+                                    alreadyRewarded || perfectRewardSending
+                                  }
+                                  onClick={() => setPerfectRewardTarget(item)}
+                                >
+                                  {alreadyRewarded ? (
+                                    <>
+                                      <CheckIcon className="size-3.5" />
+                                      <span className="text-xs">Sudah</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <GiftIcon className="size-3.5" />
+                                      <span className="text-xs">Beri</span>
+                                    </>
+                                  )}
+                                </Button>
+                              </TableCell>
+                            </TableRow>
                           )
                         })
                       ) : (
@@ -1608,198 +1636,302 @@ export default function ReportsPage() {
           <TabsContent value="monthly-report" className="space-y-4">
             <Card>
               <CardHeader className="border-b">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <MessageCircleIcon className="size-4 text-primary" />
-                  Laporan Bulanan untuk Wali Kelas
-                </CardTitle>
-                <CardDescription>
-                  Generate PDF rekap kehadiran per kelas, kirim ke WhatsApp wali
-                  kelas. Cron: tiap tanggal 1 jam 00:01 WIB untuk bulan
-                  sebelumnya.
-                </CardDescription>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+                        <MessageCircleIcon className="size-4" />
+                      </div>
+                      <CardTitle className="text-base">
+                        Laporan Bulanan untuk Wali Kelas
+                      </CardTitle>
+                    </div>
+                    <CardDescription>
+                      Generate PDF rekap kehadiran per kelas lalu kirim ke
+                      WhatsApp wali kelas.
+                    </CardDescription>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className="w-fit shrink-0 gap-1 font-normal tabular-nums"
+                  >
+                    <CalendarCheckIcon className="size-3.5" />
+                    {MONTH_OPTIONS.find((m) => Number(m.value) === mrMonth)
+                      ?.label ?? mrMonth}{" "}
+                    {mrYear}
+                  </Badge>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-3 md:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="mr-class">Kelas</Label>
-                    <Select
-                      value={mrClassroomId}
-                      onValueChange={(v) => setMrClassroomId(v)}
-                    >
-                      <SelectTrigger id="mr-class">
-                        <SelectValue placeholder="Pilih kelas" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {classrooms.map((c) => (
-                          <SelectItem key={c.id} value={c.id}>
-                            {c.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+              <CardContent className="space-y-5">
+                {/* Konfigurasi periode & kelas */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                      Periode Laporan
+                    </span>
+                    <div className="h-px flex-1 bg-border" />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="mr-month">Bulan</Label>
-                    <Select
-                      value={String(mrMonth).padStart(2, "0")}
-                      onValueChange={(v) => setMrMonth(Number(v))}
-                    >
-                      <SelectTrigger id="mr-month">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {MONTH_OPTIONS.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>
-                            {m.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="mr-year">Tahun</Label>
-                    <Input
-                      id="mr-year"
-                      type="number"
-                      min={2024}
-                      max={2100}
-                      value={mrYear}
-                      onChange={(e) => setMrYear(Number(e.target.value))}
-                    />
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                      <Label htmlFor="mr-class">Kelas</Label>
+                      <Select
+                        value={mrClassroomId}
+                        onValueChange={(v) => setMrClassroomId(v)}
+                      >
+                        <SelectTrigger id="mr-class" className="w-full">
+                          <SelectValue placeholder="Pilih kelas" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {classrooms.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>
+                              {c.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mr-month">Bulan</Label>
+                      <Select
+                        value={String(mrMonth).padStart(2, "0")}
+                        onValueChange={(v) => setMrMonth(Number(v))}
+                      >
+                        <SelectTrigger id="mr-month">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MONTH_OPTIONS.map((m) => (
+                            <SelectItem key={m.value} value={m.value}>
+                              {m.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="mr-year">Tahun</Label>
+                      <Input
+                        id="mr-year"
+                        type="number"
+                        min={2024}
+                        max={2100}
+                        value={mrYear}
+                        onChange={(e) => setMrYear(Number(e.target.value))}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-                  <Button
-                    onClick={loadMonthlyPreview}
-                    disabled={!mrClassroomId || mrLoading}
-                    variant="outline"
-                    className="justify-start gap-2"
-                  >
-                    {mrLoading ? (
-                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
-                    ) : (
-                      <FileTextIcon className="size-4 shrink-0" />
-                    )}
-                    <span className="truncate">Preview</span>
-                  </Button>
-                  <Button
-                    onClick={downloadMonthlyPdf}
-                    disabled={!mrClassroomId || mrLoading}
-                    variant="outline"
-                    className="justify-start gap-2"
-                  >
-                    <DownloadIcon className="size-4 shrink-0" />
-                    <span className="truncate">Download</span>
-                  </Button>
-                  <Button
-                    onClick={() => setMrConfirmSend({ mode: "single" })}
-                    disabled={!mrClassroomId || mrSending}
-                    className="justify-start gap-2"
-                  >
-                    {mrSending ? (
-                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
-                    ) : (
-                      <SendIcon className="size-4 shrink-0" />
-                    )}
-                    <span className="truncate">Kirim WA</span>
-                  </Button>
-                  <Button
-                    onClick={sendMonthlyToAll}
-                    disabled={mrSending || classrooms.length === 0}
-                    variant="destructive"
-                    className="justify-start gap-2"
-                  >
-                    {mrSending ? (
-                      <Loader2Icon className="size-4 shrink-0 animate-spin" />
-                    ) : (
-                      <UsersIcon className="size-4 shrink-0" />
-                    )}
-                    <span className="truncate">Kirim Semua ({classrooms.length})</span>
-                  </Button>
+                {/* Aksi */}
+                <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="flex items-start gap-2 text-xs text-muted-foreground">
+                    <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
+                    <span>
+                      Pratinjau & unduh PDF untuk periode terpilih, atau kirim
+                      langsung ke WhatsApp wali kelas.
+                    </span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-none sm:flex-wrap sm:justify-end">
+                    <Button
+                      onClick={loadMonthlyPreview}
+                      disabled={!mrClassroomId || mrLoading}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                    >
+                      {mrLoading ? (
+                        <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                      ) : (
+                        <FileTextIcon className="size-4 shrink-0" />
+                      )}
+                      Pratinjau
+                    </Button>
+                    <Button
+                      onClick={downloadMonthlyPdf}
+                      disabled={!mrClassroomId || mrLoading}
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                    >
+                      <DownloadIcon className="size-4 shrink-0" />
+                      Unduh PDF
+                    </Button>
+                    <Button
+                      onClick={() => setMrConfirmSend({ mode: "single" })}
+                      disabled={!mrClassroomId || mrSending}
+                      size="sm"
+                      className="gap-2"
+                    >
+                      {mrSending ? (
+                        <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                      ) : (
+                        <SendIcon className="size-4 shrink-0" />
+                      )}
+                      Kirim WA
+                    </Button>
+                    <Button
+                      onClick={sendMonthlyToAll}
+                      disabled={mrSending || classrooms.length === 0}
+                      variant="secondary"
+                      size="sm"
+                      className="gap-2"
+                    >
+                      {mrSending ? (
+                        <Loader2Icon className="size-4 shrink-0 animate-spin" />
+                      ) : (
+                        <UsersIcon className="size-4 shrink-0" />
+                      )}
+                      Kirim Semua
+                      <Badge
+                        variant="outline"
+                        className="ml-0.5 px-1.5 font-normal tabular-nums"
+                      >
+                        {classrooms.length}
+                      </Badge>
+                    </Button>
+                  </div>
                 </div>
 
                 {mrPreview ? (
-                  <div className="space-y-3 rounded-lg border border-border/60 bg-muted/30 p-3">
-                    <div className="grid gap-1 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1">
-                      <span className="font-semibold">
-                        {mrPreview.classroom.name}
-                      </span>
-                      <span className="truncate text-muted-foreground sm:max-w-[200px]">
-                        Wali: {mrPreview.classroom.wali || "(belum ada)"}
-                      </span>
-                      <span className="truncate text-muted-foreground sm:max-w-[240px]">
-                        WA: {mrPreview.classroom.wa || "(belum ada)"}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-5">
-                      <div className="rounded border border-border/60 bg-background p-2">
-                        <div className="text-[11px] text-muted-foreground">Siswa</div>
-                        <div className="text-lg font-semibold">
-                          {mrPreview.summary.total_siswa}
+                  <div className="space-y-4">
+                    {/* Info kelas & wali */}
+                    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-sm font-bold text-primary">
+                          {mrPreview.classroom.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">
+                            {mrPreview.classroom.name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {mrPreview.period}
+                          </p>
                         </div>
                       </div>
-                      <div className="rounded border border-border/60 bg-background p-2">
-                        <div className="text-[11px] text-muted-foreground">Hadir</div>
-                        <div className="text-lg font-semibold text-emerald-600">
-                          {mrPreview.summary.total_hadir}
-                        </div>
-                      </div>
-                      <div className="rounded border border-border/60 bg-background p-2">
-                        <div className="text-[11px] text-muted-foreground">Sakit</div>
-                        <div className="text-lg font-semibold text-amber-600">
-                          {mrPreview.summary.total_sakit}
-                        </div>
-                      </div>
-                      <div className="rounded border border-border/60 bg-background p-2">
-                        <div className="text-[11px] text-muted-foreground">Izin</div>
-                        <div className="text-lg font-semibold text-blue-600">
-                          {mrPreview.summary.total_izin}
-                        </div>
-                      </div>
-                      <div className="rounded border border-border/60 bg-background p-2">
-                        <div className="text-[11px] text-muted-foreground">Alfa</div>
-                        <div className="text-lg font-semibold text-rose-600">
-                          {mrPreview.summary.total_alfa}
-                        </div>
+                      <div className="flex flex-col gap-1.5 text-xs sm:items-end">
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                          <UserRoundIcon className="size-3.5 shrink-0" />
+                          <span className="truncate">
+                            {mrPreview.classroom.wali || "Wali belum diatur"}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                          <PhoneIcon className="size-3.5 shrink-0" />
+                          <span className="truncate tabular-nums">
+                            {mrPreview.classroom.wa || "WA belum diatur"}
+                          </span>
+                        </span>
                       </div>
                     </div>
-                    <div className="-mx-1 overflow-x-auto rounded border border-border/60">
-                      <Table className="min-w-[480px]">
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="w-10">No</TableHead>
-                            <TableHead>Nama</TableHead>
-                            <TableHead className="w-20">NIS</TableHead>
-                            <TableHead className="w-14 whitespace-nowrap text-right">Hadir</TableHead>
-                            <TableHead className="w-14 whitespace-nowrap text-right">Sakit</TableHead>
-                            <TableHead className="w-14 whitespace-nowrap text-right">Izin</TableHead>
-                            <TableHead className="w-14 whitespace-nowrap text-right">Alfa</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {mrPreview.rows.map((r, i) => (
-                            <TableRow key={r.studentId}>
-                              <TableCell className="text-muted-foreground">
-                                {i + 1}
-                              </TableCell>
-                              <TableCell className="font-medium">
-                                <div className="line-clamp-2">{r.name}</div>
-                              </TableCell>
-                              <TableCell className="text-muted-foreground">
-                                {r.nis || "-"}
-                              </TableCell>
-                              <TableCell className="text-right tabular-nums">{r.hadir}</TableCell>
-                              <TableCell className="text-right tabular-nums">{r.sakit}</TableCell>
-                              <TableCell className="text-right tabular-nums">{r.izin}</TableCell>
-                              <TableCell className="text-right tabular-nums">{r.alfa}</TableCell>
+
+                    {/* Ringkasan kehadiran */}
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                      <MonthlyStat
+                        label="Siswa"
+                        value={mrPreview.summary.total_siswa}
+                        tone="muted"
+                      />
+                      <MonthlyStat
+                        label="Hadir"
+                        value={mrPreview.summary.total_hadir}
+                        tone="present"
+                      />
+                      <MonthlyStat
+                        label="Sakit"
+                        value={mrPreview.summary.total_sakit}
+                        tone="sick"
+                      />
+                      <MonthlyStat
+                        label="Izin"
+                        value={mrPreview.summary.total_izin}
+                        tone="permission"
+                      />
+                      <MonthlyStat
+                        label="Alfa"
+                        value={mrPreview.summary.total_alfa}
+                        tone="destructive"
+                      />
+                    </div>
+
+                    {/* Tabel detail */}
+                    <div className="overflow-hidden rounded-lg border border-border/70">
+                      <div className="max-h-[420px] overflow-auto">
+                        <Table>
+                          <TableHeader className="sticky top-0 z-10 bg-muted/60 backdrop-blur">
+                            <TableRow className="bg-muted/60 hover:bg-muted/60">
+                              <TableHead className="w-12 text-center">
+                                No
+                              </TableHead>
+                              <TableHead className="min-w-[180px]">
+                                Nama
+                              </TableHead>
+                              <TableHead className="w-24">NIS</TableHead>
+                              <TableHead className="w-16 text-right">
+                                Hadir
+                              </TableHead>
+                              <TableHead className="w-16 text-right">
+                                Sakit
+                              </TableHead>
+                              <TableHead className="w-16 text-right">
+                                Izin
+                              </TableHead>
+                              <TableHead className="w-16 text-right">
+                                Alfa
+                              </TableHead>
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                          </TableHeader>
+                          <TableBody>
+                            {mrPreview.rows.map((r, i) => (
+                              <TableRow key={r.studentId}>
+                                <TableCell className="text-center text-muted-foreground tabular-nums">
+                                  {i + 1}
+                                </TableCell>
+                                <TableCell className="font-medium">
+                                  {r.name}
+                                </TableCell>
+                                <TableCell className="text-muted-foreground tabular-nums">
+                                  {r.nis || "-"}
+                                </TableCell>
+                                <TableCell className="text-right font-medium text-attendance-present tabular-nums">
+                                  {r.hadir}
+                                </TableCell>
+                                <TableCell className="text-right text-attendance-sick tabular-nums">
+                                  {r.sakit}
+                                </TableCell>
+                                <TableCell className="text-right text-attendance-permission tabular-nums">
+                                  {r.izin}
+                                </TableCell>
+                                <TableCell className="text-right text-destructive tabular-nums">
+                                  {r.alfa}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                      <div className="border-t border-border/70 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                        {mrPreview.rows.length.toLocaleString("id-ID")} siswa ·
+                        rekap kehadiran periode ini
+                      </div>
                     </div>
                   </div>
-                ) : null}
+                ) : (
+                  <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border py-12 text-center">
+                    <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <FileTextIcon className="size-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-semibold">
+                        Belum ada pratinjau
+                      </p>
+                      <p className="mx-auto max-w-xs text-xs leading-relaxed text-muted-foreground">
+                        Pilih kelas dan periode, lalu klik Pratinjau untuk
+                        melihat rekap kehadiran sebelum mengirim ke wali kelas.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
@@ -1855,11 +1987,19 @@ export default function ReportsPage() {
               <Table className="w-full">
                 <TableHeader className="sticky top-0 z-10 bg-background">
                   <TableRow>
-                    <TableHead className="w-[88px] whitespace-nowrap">Tanggal</TableHead>
+                    <TableHead className="w-[88px] whitespace-nowrap">
+                      Tanggal
+                    </TableHead>
                     <TableHead className="min-w-[240px]">Keterangan</TableHead>
-                    <TableHead className="w-[104px] whitespace-nowrap">Jenis</TableHead>
-                    <TableHead className="w-[140px] whitespace-nowrap">Kategori</TableHead>
-                    <TableHead className="w-[60px] whitespace-nowrap text-right">Poin</TableHead>
+                    <TableHead className="w-[104px] whitespace-nowrap">
+                      Jenis
+                    </TableHead>
+                    <TableHead className="w-[140px] whitespace-nowrap">
+                      Kategori
+                    </TableHead>
+                    <TableHead className="w-[60px] text-right whitespace-nowrap">
+                      Poin
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1875,11 +2015,11 @@ export default function ReportsPage() {
                   ) : pointDetails.length ? (
                     pointDetails.map((item) => (
                       <TableRow key={item.id} className="align-top">
-                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+                        <TableCell className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                           {formatDate(item.date)}
                         </TableCell>
                         <TableCell className="font-medium">
-                          <p className="whitespace-normal break-words text-sm leading-snug">
+                          <p className="text-sm leading-snug break-words whitespace-normal">
                             {item.name}
                           </p>
                         </TableCell>
@@ -1894,10 +2034,10 @@ export default function ReportsPage() {
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell className="whitespace-normal break-words text-xs text-muted-foreground">
+                        <TableCell className="text-xs break-words whitespace-normal text-muted-foreground">
                           {item.category_name || "-"}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums align-top">
+                        <TableCell className="text-right align-top font-semibold whitespace-nowrap tabular-nums">
                           <span
                             className={
                               item.points < 0
@@ -1941,7 +2081,9 @@ export default function ReportsPage() {
             <AlertDialogMedia className="bg-attendance-present/10 text-attendance-present">
               <GiftIcon className="size-5" />
             </AlertDialogMedia>
-            <AlertDialogTitle>Beri penghargaan kehadiran 100%?</AlertDialogTitle>
+            <AlertDialogTitle>
+              Beri penghargaan kehadiran 100%?
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Siswa ini akan mendapat penghargaan karena hadir penuh tanpa alfa
               pada periode aktif.
@@ -1953,7 +2095,9 @@ export default function ReportsPage() {
               <div className="rounded-lg border bg-muted/30 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Siswa</span>
-                  <span className="font-semibold">{perfectRewardTarget.name}</span>
+                  <span className="font-semibold">
+                    {perfectRewardTarget.name}
+                  </span>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Kelas</span>
@@ -2046,7 +2190,8 @@ export default function ReportsPage() {
                     {classrooms.find((c) => String(c.id) === mrClassroomId)
                       ?.name || "-"}
                   </span>{" "}
-                  periode {mrMonth}/{mrYear} akan dikirim ke WhatsApp wali kelas.
+                  periode {mrMonth}/{mrYear} akan dikirim ke WhatsApp wali
+                  kelas.
                 </>
               )}
             </AlertDialogDescription>
@@ -2178,6 +2323,46 @@ function ReportPagination({
   )
 }
 
+function MonthlyStat({
+  label,
+  value,
+  tone,
+}: {
+  label: string
+  value: number
+  tone: "muted" | "present" | "sick" | "permission" | "destructive"
+}) {
+  const toneClass = {
+    muted: "text-foreground",
+    present: "text-attendance-present",
+    sick: "text-attendance-sick",
+    permission: "text-attendance-permission",
+    destructive: "text-destructive",
+  }[tone]
+
+  const barClass = {
+    muted: "bg-muted-foreground/40",
+    present: "bg-attendance-present",
+    sick: "bg-attendance-sick",
+    permission: "bg-attendance-permission",
+    destructive: "bg-destructive",
+  }[tone]
+
+  return (
+    <div className="relative overflow-hidden rounded-lg border border-border/70 bg-card p-2.5 pl-3">
+      <span
+        className={cn("absolute inset-y-0 left-0 w-1 rounded-r-full", barClass)}
+      />
+      <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        {label}
+      </p>
+      <p className={cn("text-xl font-bold tabular-nums", toneClass)}>
+        {value.toLocaleString("id-ID")}
+      </p>
+    </div>
+  )
+}
+
 function StatCard({
   label,
   value,
@@ -2227,7 +2412,7 @@ function StatCard({
             >
               {label}
             </p>
-            <p className="text-2xl font-semibold tracking-tight tabular-nums text-foreground md:text-3xl">
+            <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums md:text-3xl">
               {value.toLocaleString("id-ID")}
             </p>
           </div>

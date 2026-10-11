@@ -713,6 +713,7 @@ function getEntityLabel(entity: string) {
     teachers: "Guru",
     classrooms: "Kelas",
     student_affairs_activities: "Kegiatan Kesiswaan",
+    skorsing: "Laporan Skorsing",
     auth: "Auth",
   }
   return map[entity] || entity

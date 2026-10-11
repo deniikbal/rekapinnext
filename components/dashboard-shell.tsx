@@ -11,6 +11,7 @@ import {
   BellIcon,
   CalendarCheckIcon,
   CalendarDaysIcon,
+  CalendarOffIcon,
   ClipboardListIcon,
   FlagIcon,
   ArrowUpRightIcon,
@@ -119,6 +120,7 @@ const BK_ALLOWED_HREFS = [
   "/dashboard/rewards",
   "/dashboard/mutations",
   "/dashboard/bk-reports",
+  "/dashboard/skorsing",
   "/dashboard/surat-pemanggilan",
   "/dashboard/daftar-surat-pemanggilan",
   "/dashboard/data-perjanjian",
@@ -197,6 +199,11 @@ const bkNavigation = [
     title: "Laporan BK",
     href: "/dashboard/bk-reports",
     icon: FileTextIcon,
+  },
+  {
+    title: "Laporan Skorsing",
+    href: "/dashboard/skorsing",
+    icon: CalendarOffIcon,
   },
   {
     title: "Buat Surat Pemanggilan",
@@ -1028,6 +1035,7 @@ function getEntityLabel(entity: string) {
     classrooms: "Kelas",
     auth: "Auth",
     reports: "Laporan",
+    skorsing: "Laporan Skorsing",
     student_affairs_activities: "Kegiatan Kesiswaan",
   }
 

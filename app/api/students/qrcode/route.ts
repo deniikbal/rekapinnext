@@ -4,8 +4,8 @@ import QRCode from "qrcode"
 
 import { pool } from "@/lib/server/db"
 
-// GET /api/students/qrcode?classroom_id=<id|ALL>
-// Menghasilkan ZIP berisi 1 file PNG per siswa (QR = NIS). Nama file: <NIS>-<Nama>.png
+// GET /api/students/qrcode?student_id=<id>  → 1 PNG (preview/unduh per siswa)
+// GET /api/students/qrcode?classroom_id=<id|ALL> → ZIP berisi 1 file PNG per siswa
 export const runtime = "nodejs"
 export const maxDuration = 300
 
@@ -28,10 +28,77 @@ function sanitizeFilename(value: string) {
 }
 
 export async function GET(request: NextRequest) {
-  try {
-    const searchParams = request.nextUrl.searchParams
-    const classroomId = searchParams.get("classroom_id") || "ALL"
+  const searchParams = request.nextUrl.searchParams
 
+  // Mode per siswa: kembalikan satu PNG
+  if (searchParams.has("student_id")) {
+    return handleSingleStudent(Number(searchParams.get("student_id")))
+  }
+
+  // Mode per kelas: kembalikan ZIP
+  return handleClassroomZip(searchParams.get("classroom_id") || "ALL")
+}
+
+async function handleSingleStudent(studentId: number) {
+  try {
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      return new Response(JSON.stringify({ error: "student_id tidak valid" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    const { rows } = await pool.query<StudentQrRow>(
+      `SELECT id, name, nis, classroom_id
+       FROM students
+       WHERE id = $1`,
+      [studentId]
+    )
+
+    const student = rows[0]
+    if (!student) {
+      return new Response(JSON.stringify({ error: "Siswa tidak ditemukan" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    const nis = (student.nis || "").trim()
+    if (!nis) {
+      return new Response(
+        JSON.stringify({ error: "Siswa ini belum memiliki NIS" }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      )
+    }
+
+    const png = await QRCode.toBuffer(nis, {
+      type: "png",
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 600,
+    })
+
+    const filename = `${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}.png`
+
+    return new Response(new Uint8Array(png), {
+      status: 200,
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Disposition": `inline; filename="${filename}"`,
+        "Cache-Control": "no-store",
+      },
+    })
+  } catch (error) {
+    console.error("Error generating student QR:", error)
+    return new Response(JSON.stringify({ error: "Gagal membuat QR code" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    })
+  }
+}
+
+async function handleClassroomZip(classroomId: string) {
+  try {
     const params: unknown[] = []
     let where = "WHERE s.deleted_at IS NULL AND s.status = 'aktif' AND s.nis IS NOT NULL AND btrim(s.nis) <> ''"
 

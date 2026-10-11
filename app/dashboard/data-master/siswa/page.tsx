@@ -206,6 +206,9 @@ export default function DataSiswaPage() {
     url: string
     name: string
   } | null>(null)
+  const [qrStudent, setQrStudent] = useState<Student | null>(null)
+  const [qrPreviewUrl, setQrPreviewUrl] = useState<string>("")
+  const [qrLoading, setQrLoading] = useState(false)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [deletingStudent, setDeletingStudent] = useState<Student | null>(null)
@@ -820,6 +823,51 @@ export default function DataSiswaPage() {
       }),
       "template-import-siswa.xlsx"
     )
+  }
+
+  function openQrModal(student: Student) {
+    setQrStudent(student)
+    setQrPreviewUrl("")
+    if (!student.nis || !student.nis.trim()) {
+      setQrLoading(false)
+      return
+    }
+    setQrLoading(true)
+    fetch(`/api/students/qrcode?student_id=${student.id}`, {
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          throw new Error(data.error || "Gagal membuat QR code")
+        }
+        const blob = await res.blob()
+        setQrPreviewUrl(URL.createObjectURL(blob))
+      })
+      .catch((err) => {
+        toast.error(err instanceof Error ? err.message : "Gagal membuat QR")
+        setQrStudent(null)
+      })
+      .finally(() => setQrLoading(false))
+  }
+
+  function downloadStudentQr(student: Student) {
+    if (!student.nis || !student.nis.trim()) {
+      toast.error("Siswa ini belum memiliki NIS")
+      return
+    }
+    const anchor = document.createElement("a")
+    anchor.href = `/api/students/qrcode?student_id=${student.id}`
+    anchor.download = `${student.nis}-${student.name}.png`
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+  }
+
+  function closeQrModal() {
+    if (qrPreviewUrl) URL.revokeObjectURL(qrPreviewUrl)
+    setQrPreviewUrl("")
+    setQrStudent(null)
   }
 
   function downloadStudentQrCodes() {
@@ -1645,6 +1693,15 @@ export default function DataSiswaPage() {
                                   <Button
                                     variant="ghost"
                                     size="icon-sm"
+                                    onClick={() => openQrModal(student)}
+                                    title="QR NIS"
+                                  >
+                                    <QrCodeIcon className="size-4" />
+                                    <span className="sr-only">QR NIS</span>
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon-sm"
                                     onClick={() => openEditForm(student)}
                                   >
                                     <PencilIcon className="size-4" />
@@ -2157,6 +2214,66 @@ export default function DataSiswaPage() {
           </TabsContent>
         </Tabs>
       </main>
+
+      {/* Modal QR NIS per siswa */}
+      <Dialog
+        open={Boolean(qrStudent)}
+        onOpenChange={(open) => {
+          if (!open) closeQrModal()
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>QR Code NIS</DialogTitle>
+            <DialogDescription>
+              {qrStudent
+                ? `${qrStudent.name}${qrStudent.nis ? ` · NIS ${qrStudent.nis}` : ""}`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col items-center gap-3 py-2">
+            {qrLoading ? (
+              <div className="flex h-56 w-56 items-center justify-center rounded-xl border border-dashed border-border">
+                <Loader2Icon className="size-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : qrPreviewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrPreviewUrl}
+                alt="QR Code NIS"
+                className="size-56 rounded-xl border border-border bg-white p-2"
+              />
+            ) : (
+              <div className="flex h-56 w-56 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 text-center">
+                <QrCodeIcon className="size-6 text-muted-foreground" />
+                <p className="text-xs text-muted-foreground">
+                  Siswa ini belum memiliki NIS — QR tidak bisa dibuat.
+                </p>
+              </div>
+            )}
+            {qrStudent?.nis && !qrLoading ? (
+              <p className="font-mono text-xs text-muted-foreground">
+                {qrStudent.nis}
+              </p>
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={closeQrModal}>
+              Tutup
+            </Button>
+            <Button
+              className="gap-2"
+              disabled={!qrStudent?.nis || qrLoading}
+              onClick={() => qrStudent && downloadStudentQr(qrStudent)}
+            >
+              <DownloadIcon className="size-4" />
+              Download PNG
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={isFormOpen}

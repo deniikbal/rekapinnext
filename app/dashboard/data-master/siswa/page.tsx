@@ -11,6 +11,7 @@ import {
   Loader2Icon,
   PencilIcon,
   PlusIcon,
+  QrCodeIcon,
   RotateCcwIcon,
   SchoolIcon,
   SearchIcon,
@@ -821,6 +822,24 @@ export default function DataSiswaPage() {
     )
   }
 
+  function downloadStudentQrCodes() {
+    const params = new URLSearchParams()
+    params.set("classroom_id", classroomFilter === "ALL" ? "ALL" : classroomFilter)
+
+    const anchor = document.createElement("a")
+    anchor.href = `/api/students/qrcode?${params.toString()}`
+    anchor.download = "qr-nis.zip"
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+
+    toast.success(
+      classroomFilter === "ALL"
+        ? "Menyiapkan QR untuk semua siswa (semua kelas)..."
+        : "Menyiapkan QR untuk kelas terpilih..."
+    )
+  }
+
   function exportStudentsToExcel() {
     const params = new URLSearchParams()
     if (searchTerm.trim()) params.set("q", searchTerm.trim())
@@ -1304,6 +1323,10 @@ export default function DataSiswaPage() {
                           <DropdownMenuItem onClick={exportStudentsToExcel}>
                             <DownloadIcon className="size-4" />
                             Export Excel
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={downloadStudentQrCodes}>
+                            <QrCodeIcon className="size-4" />
+                            Download QR NIS (ZIP)
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => setIsNisImportOpen(true)}

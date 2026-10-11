@@ -172,7 +172,7 @@ export function KartuPelajarBelakang({
         </ol>
 
         {/* ── QR Code besar — di tengah antara syarat terakhir & ornamen gelombang */}
-        <div className="relative z-10 mt-auto flex flex-col items-center px-6 pb-[38px]">
+        <div className="relative z-10 mt-[40px] flex flex-col items-center px-6 pb-[120px]">
           <div
             className="flex items-center justify-center rounded-[12px] bg-white p-[6px] shadow-[0_3px_10px_rgba(7,54,90,0.18)]"
             style={{ border: `2px solid ${NAVY}` }}

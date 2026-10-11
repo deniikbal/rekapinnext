@@ -88,12 +88,18 @@ export function KartuPelajarBelakang({
             fill="#60839b"
             opacity="0.5"
           />
-          {/* ombak utama — navy, tepi emas */}
+          {/* ombak utama — navy (tanpa stroke keliling) */}
           <path
             d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80 L404,132 L0,132 Z"
             fill="#07365a"
+          />
+          {/* garis EMAS hanya di tepi atas ombak (kiri/kanan/bawah tanpa border) */}
+          <path
+            d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80"
+            fill="none"
             stroke="#F2D675"
-            strokeWidth="2"
+            strokeWidth="2.4"
+            strokeLinecap="round"
           />
           {/* ombak dalam (teal, senada tengah gradasi) */}
           <path

@@ -165,12 +165,12 @@ export function KartuPelajarBelakang({
         {/* ── Butir syarat */}
         <ol className="mt-2 space-y-[6px] px-6">
           {SYARAT.map((item, index) => (
-            <li key={index} className="flex gap-2">
+            <li key={index} className="flex items-start gap-2">
               <span
                 className="mt-[5px] size-[5px] shrink-0 rounded-full"
                 style={{ backgroundColor: GOLD }}
               />
-              <span className="text-[9px] leading-[13px] text-[#111827]">
+              <span className="min-w-0 flex-1 text-[9px] leading-[13px] text-[#111827]">
                 {item}
               </span>
             </li>

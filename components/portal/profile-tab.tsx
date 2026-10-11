@@ -25,8 +25,10 @@ import {
   XIcon,
   CreditCardIcon,
   ChevronRightIcon,
+  DownloadIcon,
 } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { KartuPelajar } from "@/components/kartu-pelajar-client"
 import {
@@ -898,6 +900,58 @@ function PhoneInfoRow({
 
 // ─── Kartu Pelajar (dibuka via bottom sheet) ────────────────────
 function StudentCardButton({ portal }: { portal: StudentPortal }) {
+  const [isDownloading, setIsDownloading] = useState(false)
+  const exportId = `kartu-portal-${portal.student.id}`
+
+  async function handleDownload() {
+    const node = document.getElementById(exportId)
+    if (!node) {
+      toast.error("Kartu belum siap, coba lagi sebentar")
+      return
+    }
+
+    setIsDownloading(true)
+    try {
+      // Pastikan gambar (foto + QR) benar-benar termuat sebelum dipotret.
+      const images = Array.from(node.querySelectorAll("img"))
+      await Promise.all(
+        images.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((resolve) => {
+                img.addEventListener("load", () => resolve(), { once: true })
+                img.addEventListener("error", () => resolve(), { once: true })
+              })
+        )
+      )
+
+      // dynamic import: html-to-image hanya diunduh saat tombol ditekan
+      const { toPng } = await import("html-to-image")
+
+      const dataUrl = await toPng(node, {
+        width: 404,
+        height: 634,
+        pixelRatio: 3,
+        cacheBust: true,
+        backgroundColor: "#ffffff",
+      })
+
+      const anchor = document.createElement("a")
+      anchor.href = dataUrl
+      anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.png`
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+
+      toast.success("Kartu pelajar berhasil diunduh")
+    } catch (error) {
+      console.error("Gagal mengunduh kartu pelajar:", error)
+      toast.error("Gagal mengunduh kartu, coba lagi")
+    } finally {
+      setIsDownloading(false)
+    }
+  }
+
   return (
     <Drawer>
       <DrawerTrigger asChild>
@@ -941,6 +995,7 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
               }}
             >
               <KartuPelajar
+                exportId={exportId}
                 student={{
                   id: portal.student.id,
                   name: portal.student.name,
@@ -959,6 +1014,23 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
               />
             </div>
           </div>
+
+          <Button
+            type="button"
+            className="mx-auto mt-4 flex w-full max-w-[331px] gap-2"
+            onClick={handleDownload}
+            disabled={isDownloading}
+          >
+            {isDownloading ? (
+              <Loader2Icon className="size-4 animate-spin" />
+            ) : (
+              <DownloadIcon className="size-4" />
+            )}
+            {isDownloading ? "Menyiapkan gambar..." : "Download Kartu (PNG)"}
+          </Button>
+          <p className="mx-auto mt-2 max-w-[331px] text-center text-[11px] text-muted-foreground">
+            Gambar diunduh sesuai tampilan kartu (404 × 634 px, kualitas 3×).
+          </p>
         </div>
       </DrawerContent>
     </Drawer>

@@ -211,7 +211,11 @@ export function KartuPelajarClient({
       ) : (
         <div className="kartu-sheet flex flex-wrap gap-6">
           {filteredStudents.map((student) => (
-            <KartuPelajar key={student.id} student={student} />
+            <KartuPelajar
+              key={student.id}
+              student={student}
+              exportId={`kartu-${student.id}`}
+            />
           ))}
         </div>
       )}
@@ -219,9 +223,16 @@ export function KartuPelajarClient({
   )
 }
 
-export function KartuPelajar({ student }: { student: KartuStudent }) {
+export function KartuPelajar({
+  student,
+  exportId,
+}: {
+  student: KartuStudent
+  exportId?: string
+}) {
   return (
     <div
+      id={exportId}
       className="kartu-page relative shrink-0 overflow-hidden bg-[#e8e7e4] text-white shadow-md"
       style={{ width: "404px", height: "634px" }}
     >

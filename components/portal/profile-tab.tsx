@@ -25,11 +25,13 @@ import {
   XIcon,
   CreditCardIcon,
   ChevronRightIcon,
+  MapPinIcon,
   DownloadIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { KartuPelajar } from "@/components/kartu-pelajar-client"
 import {
   Drawer,
@@ -81,6 +83,7 @@ export function StudentProfileTab({
   portal,
   initials,
   onPhoneChange,
+  onAddressChange,
   onPhotoChange,
   onLogout,
   onBack,
@@ -89,6 +92,7 @@ export function StudentProfileTab({
   portal: StudentPortal
   initials: string
   onPhoneChange: (phone: string | null) => void
+  onAddressChange: (address: string | null) => void
   onPhotoChange: (photo: string) => void
   onLogout: () => void
   onBack: () => void
@@ -233,6 +237,11 @@ export function StudentProfileTab({
           <PhoneInfoRow
             phone={portal.student.phone}
             onSave={onPhoneChange}
+            studentId={portal.student.id}
+          />
+          <AddressInfoRow
+            address={portal.student.address}
+            onSave={onAddressChange}
             studentId={portal.student.id}
           />
           <ProfileInfoRow
@@ -776,13 +785,97 @@ function PhoneInfoRow({
   onSave: (phone: string | null) => void
   studentId: number
 }) {
+  return (
+    <InlineEditRow
+      icon={<PhoneIcon className="size-3.5 shrink-0" />}
+      label="No. HP Siswa"
+      value={phone}
+      placeholder="08xxxxxxxxxx"
+      emptyHint="Belum ada nomor — ketuk Tambah"
+      endpoint="/api/student-phone"
+      payloadKey="phone"
+      successMessage="Nomor HP berhasil diperbarui"
+      studentId={studentId}
+      onSave={onSave}
+      validate={(value) => {
+        const digits = value.replace(/[^\d]/g, "")
+        if (digits.length < 8 || digits.length > 15) {
+          return "Nomor HP harus 8-15 digit angka"
+        }
+        return null
+      }}
+      inputProps={{ type: "tel", inputMode: "numeric" }}
+    />
+  )
+}
+
+// ─── 6b) AddressInfoRow — alamat siswa (inline edit, pola sama) ──
+function AddressInfoRow({
+  address,
+  onSave,
+  studentId,
+}: {
+  address: string | null
+  onSave: (address: string | null) => void
+  studentId: number
+}) {
+  return (
+    <InlineEditRow
+      icon={<MapPinIcon className="size-3.5 shrink-0" />}
+      label="Alamat"
+      value={address}
+      placeholder="mis. Desa Cigaleuh, Kec. Lemahsugih, Kab. Majalengka"
+      emptyHint="Belum ada alamat — ketuk Tambah"
+      endpoint="/api/student-address"
+      payloadKey="address"
+      successMessage="Alamat berhasil diperbarui"
+      studentId={studentId}
+      onSave={onSave}
+      validate={(value) =>
+        value.length > 300 ? "Alamat maksimal 300 karakter" : null
+      }
+      multiline
+    />
+  )
+}
+
+// ─── Komponen bersama: baris dengan inline edit (slide down) ────
+function InlineEditRow({
+  icon,
+  label,
+  value,
+  placeholder,
+  emptyHint,
+  endpoint,
+  payloadKey,
+  successMessage,
+  studentId,
+  onSave,
+  validate,
+  multiline,
+  inputProps,
+}: {
+  icon: React.ReactNode
+  label: string
+  value: string | null
+  placeholder: string
+  emptyHint: string
+  endpoint: string
+  payloadKey: string
+  successMessage: string
+  studentId: number
+  onSave: (value: string | null) => void
+  validate?: (value: string) => string | null
+  multiline?: boolean
+  inputProps?: React.ComponentProps<"input">
+}) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(phone || "")
+  const [draft, setDraft] = useState(value || "")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
   function startEdit() {
-    setDraft(phone || "")
+    setDraft(value || "")
     setError("")
     setEditing(true)
   }
@@ -790,28 +883,28 @@ function PhoneInfoRow({
   function cancelEdit() {
     setEditing(false)
     setError("")
-    setDraft(phone || "")
+    setDraft(value || "")
   }
 
   async function handleSave() {
-    const value = draft.trim()
-    const digits = value.replace(/[^\d]/g, "")
-    if (digits.length < 8 || digits.length > 15) {
-      setError("Nomor HP harus 8-15 digit angka")
+    const trimmed = draft.trim()
+    const validationError = validate?.(trimmed)
+    if (validationError) {
+      setError(validationError)
       return
     }
     setSaving(true)
     setError("")
     try {
-      const res = await fetch("/api/student-phone", {
+      const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ student_id: studentId, phone: value }),
+        body: JSON.stringify({ student_id: studentId, [payloadKey]: trimmed }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Gagal memperbarui")
-      onSave(data.phone)
-      toast.success("Nomor HP berhasil diperbarui")
+      onSave(data[payloadKey])
+      toast.success(successMessage)
       setEditing(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal menyimpan")
@@ -820,12 +913,14 @@ function PhoneInfoRow({
     }
   }
 
+  const hasValue = Boolean((value || "").trim())
+
   return (
     <div className="border-b border-border py-2.5 last:border-b-0">
       <div className="flex items-center justify-between gap-3 py-1.5">
         <span className="flex items-center gap-2 text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
-          <PhoneIcon className="size-3.5 shrink-0" />
-          No. HP Siswa
+          {icon}
+          {label}
         </span>
         <button
           type="button"
@@ -840,7 +935,7 @@ function PhoneInfoRow({
           ) : (
             <>
               <PencilIcon className="size-3" />
-              {phone ? "Ubah" : "Tambah"}
+              {hasValue ? "Ubah" : "Tambah"}
             </>
           )}
         </button>
@@ -848,15 +943,27 @@ function PhoneInfoRow({
 
       {editing ? (
         <div className="mt-2 space-y-2">
-          <Input
-            type="tel"
-            inputMode="numeric"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="08xxxxxxxxxx"
-            className="h-10 rounded-md text-sm"
-            autoFocus
-          />
+          {multiline ? (
+            <Textarea
+              value={draft}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                setDraft(e.target.value)
+              }
+              placeholder={placeholder}
+              rows={3}
+              className="rounded-md text-sm"
+              autoFocus
+            />
+          ) : (
+            <Input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={placeholder}
+              className="h-10 rounded-md text-sm"
+              autoFocus
+              {...inputProps}
+            />
+          )}
           {error ? (
             <p className="text-[11px] font-medium text-destructive">{error}</p>
           ) : null}
@@ -888,10 +995,10 @@ function PhoneInfoRow({
         <p
           className={cn(
             "py-1.5 text-[12.5px] font-semibold",
-            phone ? "text-foreground" : "text-muted-foreground"
+            hasValue ? "text-foreground" : "text-muted-foreground"
           )}
         >
-          {phone || "Belum ada nomor — ketuk Tambah"}
+          {hasValue ? value : emptyHint}
         </p>
       )}
     </div>

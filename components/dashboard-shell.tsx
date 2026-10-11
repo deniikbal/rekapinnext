@@ -22,6 +22,7 @@ import {
   TagsIcon,
   TriangleAlertIcon,
   GraduationCapIcon,
+  IdCardIcon,
   UserXIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
@@ -161,6 +162,11 @@ const masterNavigation = [
   { title: "Guru", href: "/dashboard/data-master/guru", icon: UserCheckIcon },
   { title: "Alumni", href: "/dashboard/alumni", icon: GraduationCapIcon },
   { title: "Kelas", href: "/dashboard/data-master/kelas", icon: SchoolIcon },
+  {
+    title: "Kartu Pelajar",
+    href: "/dashboard/kartu-pelajar",
+    icon: IdCardIcon,
+  },
   {
     title: "Kenaikan Kelas",
     href: "/dashboard/kenaikan-kelas",

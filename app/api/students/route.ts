@@ -4,7 +4,7 @@ import { pool } from "@/lib/server/db"
 import { writeActivityLog } from "@/lib/server/activity-log"
 
 const studentSelect = `
-  id, name, nis, nisn, phone, email, classroom_id, gender,
+  id, name, nis, nisn, phone, email, classroom_id, gender, address, agama,
   created_at, updated_at, deleted_at, is_chief, is_osis, organization_role,
   status, photo, mutation_reason, mutation_date, pob, dob
 `
@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
       showDeleted
         ? `SELECT s.id, s.name, s.nis, s.nisn, s.phone, s.email, s.classroom_id, s.gender,
              s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
-             s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob,
+             s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob, s.address, s.agama,
              0::int AS late_count,
              0::int AS total_points
            FROM students s
@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
            )
            SELECT s.id, s.name, s.nis, s.nisn, s.phone, s.email, s.classroom_id, s.gender,
                 s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
-                s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob,
+                s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob, s.address, s.agama,
                 COALESCE(late_counts.total_late, 0)::int AS late_count,
                 (COALESCE(vp.total, 0) - COALESCE(rp.total, 0))::int AS total_points
            FROM students s
@@ -155,9 +155,9 @@ export async function POST(request: NextRequest) {
     const result = await pool.query(
       `
         INSERT INTO students (
-          name, nis, nisn, phone, gender, pob, dob, classroom_id, is_chief, is_osis, organization_role, status
+          name, nis, nisn, phone, gender, pob, dob, address, agama, classroom_id, is_chief, is_osis, organization_role, status
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'aktif')
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'aktif')
         RETURNING ${studentSelect}
       `,
       [
@@ -168,6 +168,8 @@ export async function POST(request: NextRequest) {
         body.gender || null,
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
+        body.address ? String(body.address).trim() : null,
+        body.agama ? String(body.agama).trim() : null,
         body.classroom_id ? Number(body.classroom_id) : null,
         Boolean(body.is_chief),
         Boolean(body.is_osis),
@@ -240,15 +242,17 @@ export async function PUT(request: NextRequest) {
           gender = $5,
           pob = $6,
           dob = $7,
-          classroom_id = $8,
-          is_chief = $9,
-          is_osis = $10,
-          organization_role = $11,
-          status = COALESCE($12, status),
-          mutation_reason = COALESCE($13, mutation_reason),
-          mutation_date = COALESCE($14, mutation_date),
+          address = $8,
+          agama = $9,
+          classroom_id = $10,
+          is_chief = $11,
+          is_osis = $12,
+          organization_role = $13,
+          status = COALESCE($14, status),
+          mutation_reason = COALESCE($15, mutation_reason),
+          mutation_date = COALESCE($16, mutation_date),
           updated_at = now()
-        WHERE id = $15 AND deleted_at IS NULL
+        WHERE id = $17 AND deleted_at IS NULL
         RETURNING ${studentSelect}
       `,
       [
@@ -259,6 +263,8 @@ export async function PUT(request: NextRequest) {
         body.gender || null,
         body.pob ? String(body.pob).trim() : null,
         body.dob || null,
+        body.address ? String(body.address).trim() : null,
+        body.agama ? String(body.agama).trim() : null,
         body.classroom_id ? Number(body.classroom_id) : null,
         Boolean(body.is_chief),
         Boolean(body.is_osis),

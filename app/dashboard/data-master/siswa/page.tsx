@@ -118,6 +118,8 @@ interface Student {
   photo: string | null
   pob: string | null
   dob: string | null
+  address: string | null
+  agama: string | null
   deleted_at: string | null
 }
 
@@ -165,6 +167,8 @@ const initialForm = {
   gender: "",
   pob: "",
   dob: "",
+  address: "",
+  agama: "",
   classroom_id: "",
   is_chief: false,
   is_osis: false,
@@ -593,6 +597,8 @@ export default function DataSiswaPage() {
       gender: student.gender || "",
       pob: student.pob || "",
       dob: toDateInputValue(student.dob),
+      address: student.address || "",
+      agama: student.agama || "",
       classroom_id: student.classroom_id ? String(student.classroom_id) : "",
       is_chief: student.is_chief,
       is_osis: student.is_osis,
@@ -619,6 +625,8 @@ export default function DataSiswaPage() {
           gender: form.gender,
           pob: form.pob,
           dob: form.dob,
+          address: form.address,
+          agama: form.agama,
           classroom_id: form.classroom_id,
           is_chief: form.is_chief,
           is_osis: form.is_osis,
@@ -2408,6 +2416,53 @@ export default function DataSiswaPage() {
                       dob: event.target.value,
                     }))
                   }
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Agama</Label>
+                <Select
+                  value={form.agama || "none"}
+                  onValueChange={(value) =>
+                    setForm((current) => ({
+                      ...current,
+                      agama: value === "none" ? "" : value || "",
+                    }))
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pilih agama" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">-</SelectItem>
+                    {[
+                      "Islam",
+                      "Kristen",
+                      "Katolik",
+                      "Hindu",
+                      "Buddha",
+                      "Konghucu",
+                    ].map((agama) => (
+                      <SelectItem key={agama} value={agama}>
+                        {agama}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="address">Alamat</Label>
+                <Input
+                  id="address"
+                  value={form.address}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      address: event.target.value,
+                    }))
+                  }
+                  placeholder="mis. Desa Cigaleuh, Kec. Lemahsugih, Kab. Majalengka"
                 />
               </div>
 

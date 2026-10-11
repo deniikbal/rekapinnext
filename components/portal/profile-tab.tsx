@@ -912,41 +912,105 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
 
     setIsDownloading(true)
     try {
-      // Pastikan gambar (foto + QR) benar-benar termuat sebelum dipotret.
-      const images = Array.from(node.querySelectorAll("img"))
+      // Siapkan elemen lepas layar (ukuran asli 404×634) supaya capture
+      // tidak terpengaruh transform scale milik sheet/parent.
+      const holder = document.createElement("div")
+      holder.style.position = "fixed"
+      holder.style.left = "-10000px"
+      holder.style.top = "0"
+      holder.style.width = "404px"
+      holder.style.height = "634px"
+      holder.style.overflow = "hidden"
+      holder.style.background = "#ffffff"
+
+      const clone = node.cloneNode(true) as HTMLElement
+      clone.removeAttribute("id")
+      clone.style.transform = "none"
+      clone.style.transformOrigin = "top left"
+      clone.style.width = "404px"
+      clone.style.height = "634px"
+
+      // Foto siswa di-host di Google (CORS tidak selalu ramah) — jadikan data URL
+      // agar tidak menggagalkan capture; kalau gagal, pakai URL asli.
+      const cloneImages = Array.from(clone.querySelectorAll("img"))
       await Promise.all(
-        images.map((img) =>
-          img.complete
-            ? Promise.resolve()
-            : new Promise<void>((resolve) => {
-                img.addEventListener("load", () => resolve(), { once: true })
-                img.addEventListener("error", () => resolve(), { once: true })
-              })
-        )
+        cloneImages.map(async (img) => {
+          const src = img.getAttribute("src") || ""
+          if (!src || src.startsWith("data:")) return
+          try {
+            const res = await fetch(src, { cache: "force-cache" })
+            if (!res.ok) return
+            const blob = await res.blob()
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader()
+              reader.onload = () => resolve(String(reader.result))
+              reader.onerror = reject
+              reader.readAsDataURL(blob)
+            })
+            img.setAttribute("src", dataUrl)
+          } catch {
+            // biarkan URL asli; kalau nanti gagal di capture, kita retry tanpa gambar
+          }
+        })
       )
 
-      // dynamic import: html-to-image hanya diunduh saat tombol ditekan
-      const { toPng } = await import("html-to-image")
+      holder.appendChild(clone)
+      document.body.appendChild(holder)
 
-      const dataUrl = await toPng(node, {
-        width: 404,
-        height: 634,
-        pixelRatio: 3,
-        cacheBust: true,
-        backgroundColor: "#ffffff",
-      })
+      try {
+        const { toPng } = await import("html-to-image")
 
-      const anchor = document.createElement("a")
-      anchor.href = dataUrl
-      anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.png`
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
+        const options = {
+          width: 404,
+          height: 634,
+          pixelRatio: 3,
+          backgroundColor: "#ffffff",
+        }
 
-      toast.success("Kartu pelajar berhasil diunduh")
+        let dataUrl: string
+        try {
+          dataUrl = await toPng(clone, options)
+        } catch (firstError) {
+          // Percobaan 2: inline semua gambar jadi data URL (foto eksternal / asset lokal)
+          console.error("toPng gagal, coba dengan inlining gambar:", firstError)
+          const inlineImages = Array.from(clone.querySelectorAll("img"))
+          await Promise.all(
+            inlineImages.map(async (img) => {
+              const src = img.getAttribute("src") || ""
+              if (!src || src.startsWith("data:")) return
+              try {
+                const res = await fetch(src)
+                const blob = await res.blob()
+                const dataUrl = await new Promise<string>((resolve, reject) => {
+                  const reader = new FileReader()
+                  reader.onload = () => resolve(String(reader.result))
+                  reader.onerror = reject
+                  reader.readAsDataURL(blob)
+                })
+                img.setAttribute("src", dataUrl)
+              } catch {
+                img.removeAttribute("src")
+              }
+            })
+          )
+          dataUrl = await toPng(clone, options)
+        }
+
+        const anchor = document.createElement("a")
+        anchor.href = dataUrl
+        anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.png`
+        document.body.appendChild(anchor)
+        anchor.click()
+        anchor.remove()
+
+        toast.success("Kartu pelajar berhasil diunduh")
+      } finally {
+        holder.remove()
+      }
     } catch (error) {
       console.error("Gagal mengunduh kartu pelajar:", error)
-      toast.error("Gagal mengunduh kartu, coba lagi")
+      const detail = error instanceof Error ? error.message : String(error)
+      toast.error(`Gagal mengunduh kartu: ${detail.slice(0, 90)}`)
     } finally {
       setIsDownloading(false)
     }

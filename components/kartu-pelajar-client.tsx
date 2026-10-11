@@ -285,6 +285,7 @@ export function KartuPelajar({
 
       {/* LATAR KARTU */}
       <div
+        id={exportId ? `${exportId}-bg` : undefined}
         className="absolute inset-x-0 top-[113px] bottom-0 bg-[#c6c5c1]"
         style={{
           backgroundImage: "url('/background.png')",

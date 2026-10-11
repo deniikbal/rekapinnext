@@ -202,8 +202,8 @@ export function KartuPelajarBelakang({
             )}
           </div>
           <p
-            className="mt-1.5 text-[7.5px] font-bold tracking-[0.14em] uppercase"
-            style={{ color: NAVY }}
+            className="mt-1.5 shrink-0 text-center text-[7.5px] font-bold whitespace-nowrap uppercase"
+            style={{ color: NAVY, letterSpacing: "0.14em" }}
           >
             Pindai untuk verifikasi
           </p>

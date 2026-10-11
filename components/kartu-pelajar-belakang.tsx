@@ -82,31 +82,37 @@ export function KartuPelajarBelakang({
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
         >
-          {/* ombak navy lapis belakang (lebih muda) */}
+          {/* ombak lapis belakang (biru abu-abu, senada ujung gradasi) */}
           <path
             d="M0,58 C52,26 104,84 156,68 C208,52 260,12 312,30 C352,43 380,70 404,58 L404,132 L0,132 Z"
-            fill="#0d4a72"
-            opacity="0.55"
+            fill="#60839b"
+            opacity="0.5"
           />
-          {/* ombak navy utama — sama dgn warna header, tepi emas */}
+          {/* ombak utama — navy, tepi emas */}
           <path
             d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80 L404,132 L0,132 Z"
-            fill={NAVY}
+            fill="#07365a"
             stroke="#F2D675"
             strokeWidth="2"
           />
-          {/* ombak navy dalam (variasi) */}
+          {/* ombak dalam (teal, senada tengah gradasi) */}
           <path
             d="M0,104 C62,80 118,124 178,110 C238,96 292,66 348,84 C370,91 390,106 404,100 L404,132 L0,132 Z"
-            fill="#052b48"
-            opacity="0.85"
+            fill="#06485a"
+            opacity="0.9"
           />
         </svg>
       </div>
 
       <div className="relative z-10 flex h-full flex-col">
         {/* ── Header biru tua (lebih tinggi + font lebih besar) */}
-        <header className="bg-[#07365A] px-3.5 pt-[18px] pb-3.5 text-white">
+        <header
+          className="px-3.5 pt-[18px] pb-3.5 text-white"
+          style={{
+            background:
+              "linear-gradient(135deg, #07365a 0%, #06485a 38%, #60839b 100%)",
+          }}
+        >
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

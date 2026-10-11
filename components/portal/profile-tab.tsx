@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { KartuPelajar } from "@/components/kartu-pelajar-client"
+import { KartuPelajarBelakang } from "@/components/kartu-pelajar-belakang"
 import {
   Drawer,
   DrawerContent,
@@ -1008,16 +1009,22 @@ function InlineEditRow({
 // ─── Kartu Pelajar (dibuka via bottom sheet) ────────────────────
 function StudentCardButton({ portal }: { portal: StudentPortal }) {
   const [isDownloading, setIsDownloading] = useState(false)
+  const [isDownloadingBack, setIsDownloadingBack] = useState(false)
   const exportId = `kartu-portal-${portal.student.id}`
+  const exportIdBelakang = `kartu-portal-${portal.student.id}-belakang`
 
-  async function handleDownload() {
-    const node = document.getElementById(exportId)
+  async function unduhKartu(
+    nodeId: string,
+    suffix: string,
+    setBusy: (v: boolean) => void
+  ) {
+    const node = document.getElementById(nodeId)
     if (!node) {
       toast.error("Kartu belum siap, coba lagi sebentar")
       return
     }
 
-    setIsDownloading(true)
+    setBusy(true)
     try {
       // Elemen lepas layar ukuran asli (404×634) — bebas dari transform scale parent.
       const holder = document.createElement("div")
@@ -1190,7 +1197,7 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
         const isJpeg = compressed.startsWith("data:image/jpeg")
         const anchor = document.createElement("a")
         anchor.href = compressed
-        anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}.${isJpeg ? "jpg" : "png"}`
+        anchor.download = `${(portal.student.name || "siswa").replace(/\s+/g, "-").toUpperCase()}-${portal.student.nis || ""}${suffix}.${isJpeg ? "jpg" : "png"}`
         document.body.appendChild(anchor)
         anchor.click()
         anchor.remove()
@@ -1209,8 +1216,16 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
             : String(error)
       toast.error(`Gagal mengunduh kartu: ${detail.slice(0, 120)}`)
     } finally {
-      setIsDownloading(false)
+      setBusy(false)
     }
+  }
+
+  function handleDownload() {
+    return unduhKartu(exportId, "", setIsDownloading)
+  }
+
+  function handleDownloadBelakang() {
+    return unduhKartu(exportIdBelakang, "-belakang", setIsDownloadingBack)
   }
 
   return (
@@ -1278,6 +1293,26 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
             </div>
           </div>
 
+          <p className="mx-auto mt-5 max-w-[331px] text-center text-[10.5px] font-semibold tracking-wider text-muted-foreground uppercase">
+            Sisi Belakang
+          </p>
+          <div
+            className="mx-auto mt-2"
+            style={{
+              width: 404 * 0.82,
+              height: 634 * 0.82,
+            }}
+          >
+            <div
+              style={{
+                transform: "scale(0.82)",
+                transformOrigin: "top left",
+              }}
+            >
+              <KartuPelajarBelakang exportId={exportIdBelakang} />
+            </div>
+          </div>
+
           <Button
             type="button"
             className="mx-auto mt-4 flex w-full max-w-[331px] gap-2"
@@ -1289,7 +1324,21 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
             ) : (
               <DownloadIcon className="size-4" />
             )}
-            {isDownloading ? "Menyiapkan gambar..." : "Download Kartu (PNG)"}
+            {isDownloading ? "Menyiapkan gambar..." : "Download Sisi Depan"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="mx-auto mt-2 flex w-full max-w-[331px] gap-2"
+            onClick={handleDownloadBelakang}
+            disabled={isDownloadingBack}
+          >
+            {isDownloadingBack ? (
+              <Loader2Icon className="size-4 animate-spin" />
+            ) : (
+              <DownloadIcon className="size-4" />
+            )}
+            {isDownloadingBack ? "Menyiapkan gambar..." : "Download Sisi Belakang"}
           </Button>
           <p className="mx-auto mt-2 max-w-[331px] text-center text-[11px] text-muted-foreground">
             Gambar diunduh sesuai tampilan kartu (404 × 634 px, kualitas 3×).

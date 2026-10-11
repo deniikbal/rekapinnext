@@ -1,9 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 import { PrinterIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { KartuPelajarBelakang } from "@/components/kartu-pelajar-belakang"
 import {
   Card,
   CardContent,
@@ -211,11 +212,10 @@ export function KartuPelajarClient({
       ) : (
         <div className="kartu-sheet flex flex-wrap gap-6">
           {filteredStudents.map((student) => (
-            <KartuPelajar
-              key={student.id}
-              student={student}
-              exportId={`kartu-${student.id}`}
-            />
+            <Fragment key={student.id}>
+              <KartuPelajar student={student} exportId={`kartu-${student.id}`} />
+              <KartuPelajarBelakang exportId={`kartu-${student.id}-belakang`} />
+            </Fragment>
           ))}
         </div>
       )}

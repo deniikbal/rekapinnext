@@ -214,7 +214,10 @@ export function KartuPelajarClient({
           {filteredStudents.map((student) => (
             <Fragment key={student.id}>
               <KartuPelajar student={student} exportId={`kartu-${student.id}`} />
-              <KartuPelajarBelakang exportId={`kartu-${student.id}-belakang`} />
+              <KartuPelajarBelakang
+                exportId={`kartu-${student.id}-belakang`}
+                nis={student.nis}
+              />
             </Fragment>
           ))}
         </div>

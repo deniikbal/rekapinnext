@@ -1309,7 +1309,10 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
                 transformOrigin: "top left",
               }}
             >
-              <KartuPelajarBelakang exportId={exportIdBelakang} />
+              <KartuPelajarBelakang
+                exportId={exportIdBelakang}
+                nis={portal.student.nis}
+              />
             </div>
           </div>
 

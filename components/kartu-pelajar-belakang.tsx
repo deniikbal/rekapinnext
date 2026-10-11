@@ -1,5 +1,13 @@
-// Sisi belakang kartu pelajar — Syarat & Ketentuan + blok tanda tangan.
+"use client"
+
+// Sisi belakang kartu pelajar — Syarat & Ketentuan + QR Code besar.
 // Ukuran & gaya mengikuti sisi depan: 404 × 634 px, portrait.
+
+import { useEffect, useState } from "react"
+import QRCode from "qrcode"
+
+const GOLD = "#C9A227"
+const NAVY = "#07365A"
 
 const SCHOOL = {
   dinas: "PEMERINTAH DAERAH PROVINSI JAWA BARAT",
@@ -16,19 +24,40 @@ const SYARAT = [
   "Apabila menemukan kartu ini di tempat tertentu agar dikembalikan ke SMAN 1 Bantarujeg.",
 ]
 
-const KEPSEK = {
-  jabatan: "Kepala Sekolah,",
-  nama: "Ading Rochengy, S.Pd., M.Pd.",
-  nip: "NIP 19710929 199512 1 002",
-}
+// Isi QR: NIS siswa (konsisten dengan QR yang diunduh dari halaman siswa).
+export function KartuPelajarBelakang({
+  exportId,
+  nis,
+}: {
+  exportId?: string
+  nis?: string | null
+}) {
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
 
-const WAKASEK = {
-  jabatan: "Wakasek Kesiswaan,",
-  nama: "Drs. M. Cucu Ansorulloh, M.Pd.",
-  nip: "NIP 19700815 201410 1 001",
-}
+  useEffect(() => {
+    let cancelled = false
+    const isi = (nis || "").trim()
+    if (!isi) {
+      setQrDataUrl(null)
+      return
+    }
+    QRCode.toDataURL(isi, {
+      width: 460,
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#000000", light: "#FFFFFF" },
+    })
+      .then((url: string) => {
+        if (!cancelled) setQrDataUrl(url)
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [nis])
 
-export function KartuPelajarBelakang({ exportId }: { exportId?: string }) {
   return (
     <div
       id={exportId}
@@ -37,7 +66,7 @@ export function KartuPelajarBelakang({ exportId }: { exportId?: string }) {
     >
       {/* Latar foto gedung sekolah (transparan) */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        className="pointer-events-none absolute inset-0 opacity-[0.14]"
         style={{
           backgroundImage: "url('/background.png')",
           backgroundSize: "cover",
@@ -45,19 +74,25 @@ export function KartuPelajarBelakang({ exportId }: { exportId?: string }) {
         }}
       />
 
-      {/* Ornamen lengkung navy bawah */}
-      <div className="pointer-events-none absolute -bottom-28 -left-16 h-56 w-[560px] rounded-[50%] bg-[#07365A]" />
-      <div className="pointer-events-none absolute -bottom-20 -right-16 h-44 w-[420px] rounded-[50%] bg-[#06485a] opacity-80" />
+      {/* ── Tepi garis emas ganda */}
+      <div
+        className="pointer-events-none absolute inset-0 z-20 rounded-[6px]"
+        style={{ border: `3px solid ${GOLD}` }}
+      />
+      <div
+        className="pointer-events-none absolute inset-[7px] z-20 rounded-[4px]"
+        style={{ border: `1px solid ${GOLD}`, opacity: 0.65 }}
+      />
 
-      <div className="relative flex h-full flex-col">
+      <div className="relative z-10 flex h-full flex-col">
         {/* ── Header biru tua */}
-        <header className="bg-[#07365A] px-3 pt-3 pb-2.5 text-white">
+        <header className="rounded-t-[4px] bg-[#07365A] px-3 pt-3 pb-2.5 text-white">
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo-jabar.png"
               alt="Logo Pemerintah Provinsi Jawa Barat"
-              className="h-[54px] w-[54px] shrink-0 object-contain"
+              className="h-[52px] w-[52px] shrink-0 object-contain"
             />
             <div className="min-w-0 flex-1 text-center leading-tight">
               <p className="text-[6.5px] font-medium tracking-wide">
@@ -77,59 +112,72 @@ export function KartuPelajarBelakang({ exportId }: { exportId?: string }) {
             <img
               src="/logo-sma.png"
               alt="Logo SMA Negeri 1 Bantarujeg"
-              className="h-[54px] w-[54px] shrink-0 object-contain"
+              className="h-[52px] w-[52px] shrink-0 object-contain"
             />
           </div>
-          <div className="mt-2 h-px w-full bg-white/70" />
+          <div
+            className="mt-2 h-[1.5px] w-full"
+            style={{ backgroundColor: GOLD }}
+          />
         </header>
 
         {/* ── Judul */}
-        <div className="px-5 pt-4">
-          <h2 className="text-[15px] font-black tracking-tight text-[#07365A]">
+        <div className="px-6 pt-3.5">
+          <h2
+            className="text-[14px] font-black tracking-tight"
+            style={{ color: NAVY }}
+          >
             SYARAT &amp; KETENTUAN:
           </h2>
         </div>
 
         {/* ── Butir syarat */}
-        <ol className="mt-2.5 space-y-[7px] px-5">
+        <ol className="mt-2 space-y-[6px] px-6">
           {SYARAT.map((item, index) => (
             <li key={index} className="flex gap-2">
-              <span className="mt-[5px] size-[5px] shrink-0 rounded-full bg-[#07365A]" />
-              <span className="text-[9.5px] leading-[13.5px] text-[#111827]">
+              <span
+                className="mt-[5px] size-[5px] shrink-0 rounded-full"
+                style={{ backgroundColor: NAVY }}
+              />
+              <span className="text-[9px] leading-[13px] text-[#111827]">
                 {item}
               </span>
             </li>
           ))}
         </ol>
 
-        {/* ── Blok tanda tangan */}
-        <div className="mt-auto px-5 pb-6">
-          <div className="grid grid-cols-2 gap-3">
-            <TandaTangan data={KEPSEK} />
-            <TandaTangan data={WAKASEK} />
+        {/* ── QR Code besar di bawah syarat & ketentuan */}
+        <div className="mt-auto flex flex-col items-center px-6 pb-6">
+          <div
+            className="flex items-center justify-center rounded-[10px] bg-white p-2"
+            style={{ border: `2px solid ${NAVY}` }}
+          >
+            {qrDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrDataUrl}
+                alt={`QR Code ${nis || ""}`}
+                width={168}
+                height={168}
+                style={{ width: 168, height: 168, display: "block" }}
+              />
+            ) : (
+              <div
+                className="flex items-center justify-center text-center text-[9px] font-semibold text-[#94a3b8]"
+                style={{ width: 168, height: 168 }}
+              >
+                {nis ? "Menyiapkan QR…" : "NIS belum ada"}
+              </div>
+            )}
           </div>
+          <p
+            className="mt-2 text-[8px] font-bold tracking-[0.14em] uppercase"
+            style={{ color: NAVY }}
+          >
+            Pindai untuk verifikasi
+          </p>
         </div>
       </div>
-    </div>
-  )
-}
-
-function TandaTangan({
-  data,
-}: {
-  data: { jabatan: string; nama: string; nip: string }
-}) {
-  return (
-    <div className="text-center">
-      <p className="text-[9px] font-medium text-[#111827]">{data.jabatan}</p>
-      {/* Ruang tanda tangan + stempel */}
-      <div className="h-[58px]" />
-      <p className="text-[9px] font-bold text-[#07365A] underline decoration-[0.5px] underline-offset-2">
-        {data.nama}
-      </p>
-      <p className="mt-[2px] text-[7.5px] font-medium text-[#374151]">
-        {data.nip}
-      </p>
     </div>
   )
 }

@@ -2291,8 +2291,8 @@ export default function DataSiswaPage() {
         }}
       >
         <DialogContent className="sm:max-w-2xl">
-          <form onSubmit={handleSubmitStudent} className="space-y-4">
-            <DialogHeader>
+          <form onSubmit={handleSubmitStudent} className="space-y-3">
+            <DialogHeader className="space-y-1">
               <DialogTitle>
                 {editingStudent ? "Edit Siswa" : "Tambah Siswa"}
               </DialogTitle>
@@ -2301,14 +2301,14 @@ export default function DataSiswaPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               {formError ? (
-                <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive sm:col-span-2">
+                <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-2.5 text-sm text-destructive sm:col-span-2">
                   {formError}
                 </div>
               ) : null}
 
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="name">Nama Lengkap</Label>
                 <Input
                   id="name"
@@ -2324,7 +2324,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="nis">NIS</Label>
                 <Input
                   id="nis"
@@ -2339,7 +2339,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="nisn">NISN</Label>
                 <Input
                   id="nisn"
@@ -2354,7 +2354,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="phone">No. HP</Label>
                 <Input
                   id="phone"
@@ -2371,7 +2371,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label>Jenis Kelamin</Label>
                 <Select
                   value={form.gender}
@@ -2389,7 +2389,7 @@ export default function DataSiswaPage() {
                 </Select>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="pob">Tempat Lahir</Label>
                 <Input
                   id="pob"
@@ -2404,7 +2404,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="dob">Tanggal Lahir</Label>
                 <Input
                   id="dob"
@@ -2419,7 +2419,7 @@ export default function DataSiswaPage() {
                 />
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label>Agama</Label>
                 <Select
                   value={form.agama || "none"}
@@ -2451,22 +2451,7 @@ export default function DataSiswaPage() {
                 </Select>
               </div>
 
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="address">Alamat</Label>
-                <Input
-                  id="address"
-                  value={form.address}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      address: event.target.value,
-                    }))
-                  }
-                  placeholder="mis. Desa Cigaleuh, Kec. Lemahsugih, Kab. Majalengka"
-                />
-              </div>
-
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <Label>Kelas</Label>
                 <Select
                   value={form.classroom_id || "none"}
@@ -2494,7 +2479,23 @@ export default function DataSiswaPage() {
                 </Select>
               </div>
 
-              <div className="space-y-3 sm:col-span-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="address">Alamat</Label>
+                <Textarea
+                  id="address"
+                  rows={2}
+                  value={form.address}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      address: event.target.value,
+                    }))
+                  }
+                  placeholder="mis. Desa Cigaleuh, Kec. Lemahsugih, Kab. Majalengka"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
                 <Label>Peran Siswa</Label>
                 <div className="flex flex-wrap gap-6">
                   <label className="flex items-center gap-2 text-sm">

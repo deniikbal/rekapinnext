@@ -75,56 +75,56 @@ export function KartuPelajarBelakang({
         }}
       />
 
-      {/* ── Ornamen ombak EMAS di bagian bawah */}
+      {/* ── Ornamen ombak navy (spt header) dgn tepi garis EMAS */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[132px]">
-        {/* ombak emas pucat (paling belakang) */}
         <svg
           viewBox="0 0 404 132"
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
         >
+          {/* ombak navy lapis belakang (lebih muda) */}
           <path
             d="M0,58 C52,26 104,84 156,68 C208,52 260,12 312,30 C352,43 380,70 404,58 L404,132 L0,132 Z"
-            fill="#EBD9A0"
-            opacity="0.75"
+            fill="#0d4a72"
+            opacity="0.55"
           />
-          {/* ombak emas utama */}
+          {/* ombak navy utama — sama dgn warna header, tepi emas */}
           <path
             d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80 L404,132 L0,132 Z"
-            fill={GOLD}
-            opacity="0.9"
-          />
-          {/* ombak garis emas tipis */}
-          <path
-            d="M0,84 C58,54 112,110 170,92 C228,74 282,38 340,58 C364,66 386,88 404,80"
-            fill="none"
+            fill={NAVY}
             stroke="#F2D675"
-            strokeWidth="1.6"
+            strokeWidth="2"
+          />
+          {/* ombak navy dalam (variasi) */}
+          <path
+            d="M0,104 C62,80 118,124 178,110 C238,96 292,66 348,84 C370,91 390,106 404,100 L404,132 L0,132 Z"
+            fill="#052b48"
+            opacity="0.85"
           />
         </svg>
       </div>
 
       <div className="relative z-10 flex h-full flex-col">
-        {/* ── Header biru tua */}
-        <header className="bg-[#07365A] px-3 pt-3 pb-2.5 text-white">
-          <div className="flex items-center gap-2">
+        {/* ── Header biru tua (lebih tinggi + font lebih besar) */}
+        <header className="bg-[#07365A] px-3.5 pt-[18px] pb-3.5 text-white">
+          <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo-jabar.png"
               alt="Logo Pemerintah Provinsi Jawa Barat"
-              className="h-[52px] w-[52px] shrink-0 object-contain"
+              className="h-[68px] w-[68px] shrink-0 object-contain"
             />
             <div className="min-w-0 flex-1 text-center leading-tight">
-              <p className="text-[6.5px] font-medium tracking-wide">
+              <p className="text-[8px] font-semibold tracking-wide">
                 {SCHOOL.dinas}
               </p>
-              <p className="mt-[1px] text-[6.5px] font-medium tracking-wide">
+              <p className="mt-[1.5px] text-[8px] font-semibold tracking-wide">
                 {SCHOOL.cabang}
               </p>
-              <p className="mt-[3px] text-[12.5px] font-black tracking-tight">
+              <p className="mt-[5px] text-[16px] leading-[18px] font-black tracking-tight">
                 {SCHOOL.name}
               </p>
-              <p className="mt-[3px] text-[6.5px] font-medium">
+              <p className="mt-[5px] text-[8px] font-medium">
                 {SCHOOL.address}
               </p>
             </div>
@@ -132,12 +132,12 @@ export function KartuPelajarBelakang({
             <img
               src="/logo-sma.png"
               alt="Logo SMA Negeri 1 Bantarujeg"
-              className="h-[52px] w-[52px] shrink-0 object-contain"
+              className="h-[68px] w-[68px] shrink-0 object-contain"
             />
           </div>
         </header>
 
-        {/* Garis emas pemisah header (serasi dgn sisi depan) */}
+        {/* Garis emas pemisah header */}
         <div
           className="relative z-10 h-[3px] w-full shrink-0"
           style={{

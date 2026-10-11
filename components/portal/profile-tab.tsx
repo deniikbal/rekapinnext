@@ -1009,13 +1009,53 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
         // modern-screenshot memakai jalur SVG foreignObject — tidak menggantungkan
         // canvas pada gambar eksternal yang bisa memicu event error.
         const { domToPng } = await import("modern-screenshot")
-        const dataUrl = await domToPng(clone, {
-          width: 404,
-          height: 634,
-          scale: 3,
-          backgroundColor: "#ffffff",
-          features: { removeControlCharacter: false },
-        })
+
+        const photo = portal.student.photo
+        let dataUrl = ""
+        let lastError: unknown = null
+
+        // Percobaan capture dengan gambar asli (foreignObject bisa butuh 1-2 kali).
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            dataUrl = await domToPng(clone, {
+              width: 404,
+              height: 634,
+              scale: 3,
+              backgroundColor: "#ffffff",
+              features: { removeControlCharacter: false },
+            })
+            break
+          } catch (error) {
+            lastError = error
+            console.warn(`domToPng percobaan ${attempt + 1} gagal:`, error)
+            await new Promise((resolve) => window.setTimeout(resolve, 400))
+          }
+        }
+
+        // Jaring pengaman terakhir: kalau foto tetap jadi tersangka, coba sekali
+        // lagi dengan foto disembunyikan — supaya kartu tetap bisa diunduh
+        // (walau tanpa foto) daripada gagal total.
+        if (!dataUrl) {
+          if (photo) {
+            const photoEl = clone.querySelector<HTMLImageElement>(
+              `img[src^="data:"], img[alt="${CSS.escape(portal.student.name)}"]`
+            )
+            if (photoEl) photoEl.style.visibility = "hidden"
+          }
+          dataUrl = await domToPng(clone, {
+            width: 404,
+            height: 634,
+            scale: 3,
+            backgroundColor: "#ffffff",
+            features: { removeControlCharacter: false },
+          })
+        }
+
+        if (!dataUrl) {
+          throw lastError instanceof Error
+            ? lastError
+            : new Error("Screenshot gagal")
+        }
 
         const anchor = document.createElement("a")
         anchor.href = dataUrl

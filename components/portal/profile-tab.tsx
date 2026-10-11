@@ -944,15 +944,46 @@ function StudentCardButton({ portal }: { portal: StudentPortal }) {
         // Semua gambar di-inline jadi data URL. Gambar yang gagal disembunyikan,
         // jadi tidak ada resource eksternal tersisa saat screenshot.
         const images = Array.from(clone.querySelectorAll("img"))
+
+        // Dekode gambar sebelum capture: elemen di holder lepas layar sering belum
+        // selesai dimuat ketika screenshot jalan, sehingga fotonya kosong.
+        async function waitForImage(img: HTMLImageElement) {
+          if (img.complete && img.naturalWidth > 0) {
+            try {
+              await img.decode()
+            } catch {
+              /* dekode opsional */
+            }
+            return
+          }
+          await new Promise<void>((resolve) => {
+            const done = () => resolve()
+            img.addEventListener("load", done, { once: true })
+            img.addEventListener("error", done, { once: true })
+            // jaring pengaman: jangan menggantung lebih dari 8 detik
+            window.setTimeout(done, 8000)
+          })
+          try {
+            await img.decode()
+          } catch {
+            /* dekode opsional */
+          }
+        }
+
         await Promise.all(
           images.map(async (img) => {
             const src = img.getAttribute("src") || ""
-            if (!src || src.startsWith("data:")) return
+            if (!src) return
+            if (src.startsWith("data:")) {
+              await waitForImage(img)
+              return
+            }
             try {
               const res = await fetch(src, { cache: "force-cache" })
               if (!res.ok) throw new Error(`HTTP ${res.status}`)
               const blob = await res.blob()
               img.setAttribute("src", await toDataUrl(blob))
+              await waitForImage(img)
             } catch (error) {
               console.warn("Gagal inline gambar, disembunyikan:", src, error)
               img.style.visibility = "hidden"

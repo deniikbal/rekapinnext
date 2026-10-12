@@ -168,6 +168,11 @@ const masterNavigation = [
     icon: IdCardIcon,
   },
   {
+    title: "Pendataan HP & Alamat",
+    href: "/dashboard/pendataan-hp",
+    icon: IdCardIcon,
+  },
+  {
     title: "Kenaikan Kelas",
     href: "/dashboard/kenaikan-kelas",
     icon: ArrowUpRightIcon,

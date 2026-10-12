@@ -1,0 +1,491 @@
+"use client"
+
+import { useCallback, useEffect, useMemo, useState } from "react"
+import {
+  AlertCircleIcon,
+  CheckCircle2Icon,
+  ClockIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  SearchIcon,
+} from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+type Row = {
+  id: number
+  name: string
+  nis: string | null
+  classroom_name: string | null
+  phone: string | null
+  address: string | null
+  has_phone: boolean
+  has_address: boolean
+  lengkap: boolean
+}
+
+type SummaryItem = {
+  classroom_name: string
+  total: number
+  ada_hp: number
+  ada_alamat: number
+  lengkap: number
+}
+
+type Payload = {
+  summary: SummaryItem[]
+  totals: {
+    total: number
+    ada_hp: number
+    ada_alamat: number
+    lengkap: number
+    belum_lengkap: number
+    persen_lengkap: number
+  }
+  list: Row[]
+  counts: {
+    all: number
+    lengkap: number
+    belum: number
+    belum_hp: number
+    belum_alamat: number
+  }
+}
+
+type FilterKey = "belum" | "sudah" | "all" | "belum-hp" | "belum-alamat"
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: "belum", label: "Belum Lengkap" },
+  { key: "belum-hp", label: "Belum Isi No. HP" },
+  { key: "belum-alamat", label: "Belum Isi Alamat" },
+  { key: "sudah", label: "Sudah Lengkap" },
+  { key: "all", label: "Semua" },
+]
+
+export function PendataanHpClient() {
+  const [data, setData] = useState<Payload | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [filter, setFilter] = useState<FilterKey>("belum")
+  const [q, setQ] = useState("")
+  const [classFilter, setClassFilter] = useState("ALL")
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError("")
+    try {
+      const params = new URLSearchParams({ kelas: "X", status: filter })
+      if (q.trim()) params.set("q", q.trim())
+      const res = await fetch(`/api/pendataan-hp?${params.toString()}`, {
+        cache: "no-store",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal memuat data")
+      setData(json)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal memuat data")
+    } finally {
+      setLoading(false)
+    }
+  }, [filter, q])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const list = useMemo(() => {
+    if (!data) return []
+    if (classFilter === "ALL") return data.list
+    return data.list.filter((row) => row.classroom_name === classFilter)
+  }, [data, classFilter])
+
+  const summary = data?.summary ?? []
+  const totals = data?.totals
+  const counts = data?.counts
+
+  const progress =
+    totals && totals.total > 0
+      ? Math.round((totals.lengkap / totals.total) * 100)
+      : 0
+
+  return (
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 md:px-6 lg:px-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-xl font-bold tracking-tight md:text-2xl">
+            Pendataan No. HP &amp; Alamat — Kelas X
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Pantau siswa kelas X yang sudah dan belum melengkapi nomor HP serta
+            alamat.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="gap-2 self-start sm:self-auto"
+          onClick={load}
+          disabled={loading}
+        >
+          {loading ? (
+            <Loader2Icon className="size-4 animate-spin" />
+          ) : (
+            <RefreshCwIcon className="size-4" />
+          )}
+          Muat ulang
+        </Button>
+      </header>
+
+      {/* Kartu ringkasan */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Total Siswa Kelas X"
+          value={totals?.total ?? "—"}
+          hint={`${summary.length} kelas`}
+        />
+        <StatCard
+          title="Sudah Lengkap"
+          value={totals?.lengkap ?? "—"}
+          hint={`${progress}% dari total`}
+          tone="emerald"
+        />
+        <StatCard
+          title="Belum Lengkap"
+          value={totals?.belum_lengkap ?? "—"}
+          hint="No. HP atau alamat masih kosong"
+          tone="amber"
+        />
+        <StatCard
+          title="Sudah Isi No. HP"
+          value={totals?.ada_hp ?? "—"}
+          hint={`Alamat terisi: ${totals?.ada_alamat ?? "—"}`}
+          tone="sky"
+        />
+      </div>
+
+      {/* Progres */}
+      <Card>
+        <CardHeader className="border-b">
+          <CardTitle className="text-base">Progres Pengisian</CardTitle>
+          <CardDescription>
+            {totals
+              ? `${totals.lengkap} dari ${totals.total} siswa kelas X sudah melengkapi No. HP dan alamat.`
+              : "Memuat..."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-5">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <div className="overflow-x-auto rounded-sm border">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead>Kelas</TableHead>
+                  <TableHead className="text-center">Siswa</TableHead>
+                  <TableHead className="text-center">Ada No. HP</TableHead>
+                  <TableHead className="text-center">Ada Alamat</TableHead>
+                  <TableHead className="text-center">Lengkap</TableHead>
+                  <TableHead className="text-center">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {summary.length ? (
+                  summary.map((item) => (
+                    <TableRow key={item.classroom_name}>
+                      <TableCell className="font-medium">
+                        {item.classroom_name}
+                      </TableCell>
+                      <TableCell className="text-center tabular-nums">
+                        {item.total}
+                      </TableCell>
+                      <TableCell className="text-center tabular-nums">
+                        {item.ada_hp}
+                      </TableCell>
+                      <TableCell className="text-center tabular-nums">
+                        {item.ada_alamat}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge
+                          variant={
+                            item.lengkap === item.total
+                              ? "secondary"
+                              : "outline"
+                          }
+                          className="font-normal tabular-nums"
+                        >
+                          {item.lengkap}/{item.total}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setClassFilter(
+                              classFilter === item.classroom_name
+                                ? "ALL"
+                                : item.classroom_name
+                            )
+                          }
+                        >
+                          {classFilter === item.classroom_name
+                            ? "Tampilkan semua"
+                            : "Lihat siswa"}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
+                      colSpan={6}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      {loading ? "Memuat data..." : "Belum ada data kelas X."}
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Daftar siswa */}
+      <Card>
+        <CardHeader className="border-b">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base">Daftar Siswa</CardTitle>
+              <Badge variant="secondary" className="font-normal">
+                {list.length} siswa
+              </Badge>
+              {classFilter !== "ALL" ? (
+                <Badge variant="outline" className="font-normal">
+                  Kelas {classFilter}
+                </Badge>
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap gap-1.5">
+                {FILTERS.map((item) => {
+                  const isActive = filter === item.key
+                  const count = counts
+                    ? item.key === "all"
+                      ? counts.all
+                      : item.key === "sudah"
+                        ? counts.lengkap
+                        : item.key === "belum"
+                          ? counts.belum
+                          : item.key === "belum-hp"
+                            ? counts.belum_hp
+                            : counts.belum_alamat
+                    : null
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setFilter(item.key)}
+                      className={
+                        isActive
+                          ? "inline-flex items-center gap-1.5 rounded-sm bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/30 ring-inset"
+                          : "inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      }
+                    >
+                      {item.label}
+                      {count !== null ? (
+                        <span className="tabular-nums opacity-70">
+                          ({count})
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="relative sm:ml-auto sm:w-64">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={q}
+                  onChange={(event) => setQ(event.target.value)}
+                  placeholder="Cari nama atau NIS..."
+                  className="h-9 pl-9"
+                />
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="pt-5">
+          {error ? (
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+              <AlertCircleIcon className="size-4 shrink-0" />
+              {error}
+            </div>
+          ) : null}
+
+          <div className="overflow-x-auto rounded-sm border">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-12 text-center">#</TableHead>
+                  <TableHead>Nama</TableHead>
+                  <TableHead>Kelas</TableHead>
+                  <TableHead>No. HP</TableHead>
+                  <TableHead>Alamat</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading && !data ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-32 text-center">
+                      <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                        <Loader2Icon className="size-4 animate-spin" />
+                        Memuat data...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : list.length ? (
+                  list.map((row, index) => (
+                    <TableRow key={row.id}>
+                      <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                        {index + 1}
+                      </TableCell>
+                      <TableCell>
+                        <div className="font-medium">{row.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          NIS {row.nis || "-"}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="font-normal">
+                          {row.classroom_name || "-"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {row.phone ? (
+                          <span className="font-mono">{row.phone}</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <ClockIcon className="size-3.5" />
+                            Belum diisi
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="max-w-[280px] text-sm">
+                        {row.address ? (
+                          <span className="block [overflow-wrap:anywhere] whitespace-normal">
+                            {row.address}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <ClockIcon className="size-3.5" />
+                            Belum diisi
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {row.lengkap ? (
+                          <Badge className="gap-1 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-400">
+                            <CheckCircle2Icon className="size-3" />
+                            Lengkap
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="gap-1 font-medium text-amber-700 dark:text-amber-500"
+                          >
+                            <ClockIcon className="size-3" />
+                            {!row.has_phone && !row.has_address
+                              ? "Belum isi keduanya"
+                              : !row.has_phone
+                                ? "No. HP kosong"
+                                : "Alamat kosong"}
+                          </Badge>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
+                      colSpan={6}
+                      className="h-32 text-center text-muted-foreground"
+                    >
+                      Tidak ada siswa pada filter ini.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      <p className="text-xs text-muted-foreground">
+        Diperbarui otomatis saat filter berubah. Siswa mengisi data melalui
+        link publik <span className="font-mono">/ktp</span>.
+      </p>
+    </main>
+  )
+}
+
+function StatCard({
+  title,
+  value,
+  hint,
+  tone,
+}: {
+  title: string
+  value: number | string
+  hint?: string
+  tone?: "emerald" | "amber" | "sky"
+}) {
+  const toneClass =
+    tone === "emerald"
+      ? "text-emerald-600 dark:text-emerald-500"
+      : tone === "amber"
+        ? "text-amber-600 dark:text-amber-500"
+        : tone === "sky"
+          ? "text-sky-600 dark:text-sky-500"
+          : ""
+  return (
+    <Card>
+      <CardContent className="pt-5">
+        <p className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          {title}
+        </p>
+        <p className={`mt-1.5 text-2xl font-bold tabular-nums ${toneClass}`}>
+          {value}
+        </p>
+        {hint ? (
+          <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}

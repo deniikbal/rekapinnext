@@ -6,11 +6,16 @@ import {
   CheckCircle2Icon,
   ClockIcon,
   Loader2Icon,
+  MessageCircleIcon,
   RefreshCwIcon,
   SearchIcon,
+  SendIcon,
 } from "lucide-react"
 
+import { toast } from "sonner"
+
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -19,6 +24,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   Table,
@@ -84,6 +97,18 @@ export function PendataanHpClient() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [filter, setFilter] = useState<FilterKey>("belum")
+  const [waOpen, setWaOpen] = useState(false)
+  const [waLoading, setWaLoading] = useState(false)
+  const [waSending, setWaSending] = useState(false)
+  const [waSekretaris, setWaSekretaris] = useState<
+    { id: number; name: string; classroom_name: string | null; wa_ok: boolean }[]
+  >([])
+  const [waSelected, setWaSelected] = useState<number[]>([])
+  const [waResult, setWaResult] = useState<{
+    sent: { name: string; kelas: string | null }[]
+    failed: { name: string; error: string }[]
+    skipped: { name: string; reason: string }[]
+  } | null>(null)
   const [q, setQ] = useState("")
   const [classFilter, setClassFilter] = useState("ALL")
 
@@ -109,6 +134,50 @@ export function PendataanHpClient() {
   useEffect(() => {
     load()
   }, [load])
+
+  const openWaDialog = useCallback(async () => {
+    setWaOpen(true)
+    setWaResult(null)
+    setWaLoading(true)
+    try {
+      const res = await fetch("/api/pendataan-hp/kirim-wa", {
+        cache: "no-store",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal memuat sekretaris")
+      setWaSekretaris(json.sekretaris ?? [])
+      setWaSelected((json.sekretaris ?? []).map((s: { id: number }) => s.id))
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal memuat data")
+      setWaSekretaris([])
+    } finally {
+      setWaLoading(false)
+    }
+  }, [])
+
+  async function kirimWa() {
+    setWaSending(true)
+    setWaResult(null)
+    try {
+      const res = await fetch("/api/pendataan-hp/kirim-wa", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sekretaris_id: waSelected }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal mengirim")
+      setWaResult(json)
+      if (json.sent?.length) {
+        toast.success(`Terkirim ke ${json.sent.length} sekretaris`)
+      } else {
+        toast.error("Tidak ada pesan yang berhasil terkirim")
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal mengirim WhatsApp")
+    } finally {
+      setWaSending(false)
+    }
+  }
 
   const list = useMemo(() => {
     if (!data) return []
@@ -137,19 +206,25 @@ export function PendataanHpClient() {
             alamat.
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="gap-2 self-start sm:self-auto"
-          onClick={load}
-          disabled={loading}
-        >
-          {loading ? (
-            <Loader2Icon className="size-4 animate-spin" />
-          ) : (
-            <RefreshCwIcon className="size-4" />
-          )}
-          Muat ulang
-        </Button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={load}
+            disabled={loading}
+          >
+            {loading ? (
+              <Loader2Icon className="size-4 animate-spin" />
+            ) : (
+              <RefreshCwIcon className="size-4" />
+            )}
+            Muat ulang
+          </Button>
+          <Button className="gap-2" onClick={openWaDialog}>
+            <MessageCircleIcon className="size-4" />
+            Kirim WA ke Sekretaris
+          </Button>
+        </div>
       </header>
 
       {/* Kartu ringkasan */}
@@ -450,6 +525,125 @@ export function PendataanHpClient() {
         Diperbarui otomatis saat filter berubah. Siswa mengisi data melalui
         link publik <span className="font-mono">/ktp</span>.
       </p>
+
+      {/* Dialog kirim WA */}
+      <Dialog open={waOpen} onOpenChange={setWaOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Kirim Rekap ke Sekretaris Kelas X</DialogTitle>
+            <DialogDescription>
+              Tiap sekretaris menerima rekap siswa kelasnya sendiri yang belum
+              melengkapi No. HP dan alamat.
+            </DialogDescription>
+          </DialogHeader>
+
+          {waLoading ? (
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2Icon className="size-4 animate-spin" />
+              Memuat daftar sekretaris...
+            </div>
+          ) : waSekretaris.length ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">
+                  {waSelected.length} dari {waSekretaris.length} sekretaris
+                  dipilih
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setWaSelected(waSekretaris.map((s) => s.id))
+                    }
+                  >
+                    Pilih semua
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setWaSelected([])}
+                  >
+                    Kosongkan
+                  </Button>
+                </div>
+              </div>
+
+              <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
+                {waSekretaris.map((s) => (
+                  <label
+                    key={s.id}
+                    className="flex cursor-pointer items-center gap-3 rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-muted"
+                  >
+                    <Checkbox
+                      checked={waSelected.includes(s.id)}
+                      onCheckedChange={(checked) =>
+                        setWaSelected((prev) =>
+                          checked
+                            ? [...prev, s.id]
+                            : prev.filter((id) => id !== s.id)
+                        )
+                      }
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{s.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {s.classroom_name || "-"}
+                        {s.wa_ok ? "" : " · nomor HP belum ada"}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Tidak ada sekretaris kelas X yang terdaftar.
+            </p>
+          )}
+
+          {waResult ? (
+            <div className="space-y-2 rounded-md border p-3 text-sm">
+              {waResult.sent.length ? (
+                <p className="flex items-center gap-2 font-medium text-emerald-600 dark:text-emerald-500">
+                  <CheckCircle2Icon className="size-4" />
+                  Terkirim ke {waResult.sent.length} sekretaris
+                </p>
+              ) : null}
+              {waResult.skipped.length ? (
+                <p className="text-amber-600 dark:text-amber-500">
+                  Dilewati {waResult.skipped.length}:{" "}
+                  {waResult.skipped.map((s) => s.name).join(", ")}
+                </p>
+              ) : null}
+              {waResult.failed.length ? (
+                <p className="text-destructive">
+                  Gagal {waResult.failed.length}:{" "}
+                  {waResult.failed.map((f) => f.name).join(", ")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setWaOpen(false)}>
+              Tutup
+            </Button>
+            <Button
+              className="gap-2"
+              onClick={kirimWa}
+              disabled={waSending || !waSelected.length || waLoading}
+            >
+              {waSending ? (
+                <Loader2Icon className="size-4 animate-spin" />
+              ) : (
+                <SendIcon className="size-4" />
+              )}
+              {waSending ? "Mengirim..." : "Kirim WA"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }

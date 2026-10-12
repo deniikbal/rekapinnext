@@ -1680,12 +1680,9 @@ export default function DataSiswaPage() {
                               <TableCell className="font-mono text-xs text-muted-foreground">
                                 {student.phone || "-"}
                               </TableCell>
-                              <TableCell className="max-w-[260px] text-xs text-muted-foreground">
+                              <TableCell className="w-[240px] min-w-[200px] align-top text-xs text-muted-foreground">
                                 {student.address ? (
-                                  <span
-                                    className="line-clamp-2"
-                                    title={student.address}
-                                  >
+                                  <span className="block [overflow-wrap:anywhere] whitespace-normal">
                                     {student.address}
                                   </span>
                                 ) : (

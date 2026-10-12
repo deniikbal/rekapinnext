@@ -184,12 +184,14 @@ const ATTENDANCE_TABS = [
   { value: "attendance", label: "Semua", icon: UsersIcon },
   { value: "low-attendance", label: "Rendah", icon: ShieldAlertIcon },
   { value: "perfect-attendance", label: "100%", icon: SparklesIcon },
+  { value: "most-alfa", label: "Terbanyak Alfa", icon: ShieldAlertIcon },
 ] as const
 
 const ATTENDANCE_VALUES: ReportTab[] = [
   "attendance",
   "low-attendance",
   "perfect-attendance",
+  "most-alfa",
 ]
 
 type ReportTab =
@@ -211,6 +213,7 @@ export default function ReportsPage() {
   const [attendancePage, setAttendancePage] = useState(1)
   const [lowAttendancePage, setLowAttendancePage] = useState(1)
   const [perfectAttendancePage, setPerfectAttendancePage] = useState(1)
+  const [mostAlfaPage, setMostAlfaPage] = useState(1)
   // Reward "Kehadiran 100% 2 bulan" — reward_type id=31, 20 poin
   const PERFECT_REWARD_TYPE_ID = 31
   const PERFECT_REWARD_POINTS = 20
@@ -504,7 +507,28 @@ export default function ReportsPage() {
       )
   }, [attendanceReports, query])
 
-  // Cek siswa mana saja yang sudah pernah dikasih reward "Kehadiran 100% 2 bulan"
+  // Terbanyak Alfa: siswa dengan jumlah alfa > 0, diurutkan dari terbanyak ke tersedikit.
+  const mostAlfa = useMemo(() => {
+    const keyword = query.toLowerCase()
+    return attendanceReports
+      .filter((item) => item.alfa > 0)
+      .filter((item) =>
+        `${item.name} ${item.nis ?? ""} ${item.classroom ?? ""}`
+          .toLowerCase()
+          .includes(keyword)
+      )
+      .sort(
+        (a, b) =>
+          b.alfa - a.alfa ||
+          (a.classroom ?? "").localeCompare(b.classroom ?? "", "id", {
+            numeric: true,
+            sensitivity: "base",
+          }) ||
+          a.name.localeCompare(b.name, "id", { sensitivity: "base" })
+      )
+  }, [attendanceReports, query])
+
+  // Cek siswa mana saja yang sudah pernah dikasih reward "Kehadiran 100% 2 bulan" 
   useEffect(() => {
     if (perfectAttendance.length === 0) {
       setPerfectRewardedIds(new Set())
@@ -628,6 +652,10 @@ export default function ReportsPage() {
     1,
     Math.ceil(perfectAttendance.length / pageSize)
   )
+  const mostAlfaTotalPages = Math.max(
+    1,
+    Math.ceil(mostAlfa.length / pageSize)
+  )
   const pointsTotalPages = Math.max(
     1,
     Math.ceil(filteredPoints.length / pageSize)
@@ -654,6 +682,15 @@ export default function ReportsPage() {
     (safePerfectAttendancePage - 1) * pageSize,
     safePerfectAttendancePage * pageSize
   )
+  const safeMostAlfaPage = Math.min(mostAlfaPage, mostAlfaTotalPages)
+  const paginatedMostAlfa = mostAlfa.slice(
+    (safeMostAlfaPage - 1) * pageSize,
+    safeMostAlfaPage * pageSize
+  )
+  const mostAlfaPageRange = buildPageRange(safeMostAlfaPage, mostAlfaTotalPages)
+  const mostAlfaFrom =
+    mostAlfa.length === 0 ? 0 : (safeMostAlfaPage - 1) * pageSize + 1
+  const mostAlfaTo = Math.min(safeMostAlfaPage * pageSize, mostAlfa.length)
   const attendancePageRange = buildPageRange(
     safeAttendancePage,
     attendanceTotalPages
@@ -706,6 +743,7 @@ export default function ReportsPage() {
     setAttendancePage(1)
     setLowAttendancePage(1)
     setPerfectAttendancePage(1)
+    setMostAlfaPage(1)
     setPointsPage(1)
     if (value === allMonths) return
     const year = new Date().getFullYear()
@@ -857,6 +895,7 @@ export default function ReportsPage() {
     setAttendancePage(1)
     setLowAttendancePage(1)
     setPerfectAttendancePage(1)
+    setMostAlfaPage(1)
     setPointsPage(1)
   }
 
@@ -1075,6 +1114,7 @@ export default function ReportsPage() {
                       setAttendancePage(1)
                       setLowAttendancePage(1)
                       setPerfectAttendancePage(1)
+                      setMostAlfaPage(1)
                       setPointsPage(1)
                     }}
                     className="pl-9"
@@ -1107,6 +1147,7 @@ export default function ReportsPage() {
                     setAttendancePage(1)
                     setLowAttendancePage(1)
                     setPerfectAttendancePage(1)
+                    setMostAlfaPage(1)
                     setPointsPage(1)
                   }}
                 />
@@ -1121,6 +1162,7 @@ export default function ReportsPage() {
                     setAttendancePage(1)
                     setLowAttendancePage(1)
                     setPerfectAttendancePage(1)
+                    setMostAlfaPage(1)
                     setPointsPage(1)
                   }}
                 />
@@ -1134,6 +1176,7 @@ export default function ReportsPage() {
                     setAttendancePage(1)
                     setLowAttendancePage(1)
                     setPerfectAttendancePage(1)
+                    setMostAlfaPage(1)
                     setPointsPage(1)
                   }}
                 >
@@ -1370,6 +1413,125 @@ export default function ReportsPage() {
                   pageRange={lowAttendancePageRange}
                   onPageSizeChange={handlePageSizeChange}
                   onPageChange={setLowAttendancePage}
+                />
+              </CardFooter>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="most-alfa" className="space-y-4">
+            <Card>
+              <CardHeader className="border-b">
+                <div className="flex items-center gap-2">
+                  <CardTitle>Rekap Alfa Terbanyak</CardTitle>
+                  <Badge variant="secondary" className="font-normal">
+                    {mostAlfa.length} siswa
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Siswa diurutkan dari jumlah alfa (tanpa keterangan) terbanyak
+                  ke tersedikit, pada periode tanggal yang dipilih.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto rounded-sm border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="w-12 text-center">#</TableHead>
+                        <TableHead>Siswa</TableHead>
+                        <TableHead>Kelas</TableHead>
+                        <TableHead className="text-center">Alfa</TableHead>
+                        <TableHead className="text-center">H</TableHead>
+                        <TableHead className="text-center">S</TableHead>
+                        <TableHead className="text-center">I</TableHead>
+                        <TableHead className="text-center">Total</TableHead>
+                        <TableHead className="text-center">Kehadiran</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedMostAlfa.length ? (
+                        paginatedMostAlfa.map((item, index) => {
+                          const persentase =
+                            item.total > 0
+                              ? ((item.hadir + item.sakit + item.izin) /
+                                  item.total) *
+                                100
+                              : 0
+                          return (
+                            <TableRow
+                              key={item.id}
+                              className="transition-colors hover:bg-muted/40"
+                            >
+                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                                {(safeMostAlfaPage - 1) * pageSize + index + 1}
+                              </TableCell>
+                              <TableCell>
+                                <div className="font-medium">{item.name}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  NIS {item.nis || "-"}
+                                </div>
+                              </TableCell>
+                              <TableCell>{item.classroom || "-"}</TableCell>
+                              <TableCell className="text-center">
+                                <Badge
+                                  variant="destructive"
+                                  className="font-bold tabular-nums"
+                                >
+                                  {item.alfa}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.hadir}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.sakit}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                {item.izin}
+                              </TableCell>
+                              <TableCell className="text-center font-semibold">
+                                {item.total}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Badge
+                                  className={cn(
+                                    "font-semibold",
+                                    persentase < 50
+                                      ? "bg-destructive/10 text-destructive"
+                                      : "bg-attendance-sick/10 text-attendance-sick"
+                                  )}
+                                >
+                                  {persentase.toFixed(1)}%
+                                </Badge>
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })
+                      ) : (
+                        <TableRow className="hover:bg-transparent">
+                          <TableCell
+                            colSpan={9}
+                            className="h-32 text-center text-muted-foreground"
+                          >
+                            Tidak ada siswa dengan alfa pada periode ini.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <ReportPagination
+                  from={mostAlfaFrom}
+                  to={mostAlfaTo}
+                  total={mostAlfa.length}
+                  pageSize={pageSize}
+                  totalPages={mostAlfaTotalPages}
+                  currentPage={safeMostAlfaPage}
+                  pageRange={mostAlfaPageRange}
+                  onPageSizeChange={handlePageSizeChange}
+                  onPageChange={setMostAlfaPage}
                 />
               </CardFooter>
             </Card>

@@ -4,7 +4,6 @@ import { useCallback, useState } from "react"
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
-  IdCardIcon,
   Loader2Icon,
   SearchIcon,
 } from "lucide-react"
@@ -57,6 +56,21 @@ function labelGender(gender: string | null) {
 function valueOrDash(value: string | null | undefined) {
   const trimmed = (value ?? "").trim()
   return trimmed || DASH
+}
+
+// Judul langkah bergaya formulir resmi: nomor bulat + judul + garis.
+function StepHeading({ step, title }: { step: number; title: string }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-foreground/25 text-[11px] font-semibold tabular-nums">
+        {step}
+      </span>
+      <h2 className="text-[13px] font-semibold tracking-wide uppercase">
+        {title}
+      </h2>
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  )
 }
 
 // Baris label–nilai yang tenang: label abu kecil, nilai tegas.
@@ -150,27 +164,45 @@ export default function KtpPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-6 px-4 py-10 md:py-16">
-      {/* Judul — sederhana, tanpa gradasi */}
-      <header className="space-y-1.5">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <IdCardIcon className="size-4" />
-          <span className="text-[11px] font-medium tracking-[0.12em] uppercase">
-            SMA Negeri 1 Bantarujeg
-          </span>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-5 py-10 md:py-14">
+      {/* Kop halaman — gaya dokumen resmi sekolah (tanpa gradasi) */}
+      <header className="border-b border-border pb-5">
+        <div className="flex items-center gap-3.5">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-sma.png"
+            alt="Logo SMA Negeri 1 Bantarujeg"
+            className="h-12 w-12 shrink-0 object-contain"
+          />
+          <div className="min-w-0">
+            <p className="text-[10.5px] font-medium tracking-[0.1em] text-muted-foreground uppercase">
+              Pemerintah Daerah Provinsi Jawa Barat
+            </p>
+            <p className="text-sm font-bold tracking-tight">
+              SMA NEGERI 1 BANTARUJEG
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Jln. Siliwangi No. 119, Bantarujeg, Majalengka 45464
+            </p>
+          </div>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Pendataan No. HP &amp; Alamat
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Masukkan NIS untuk mengisi atau memperbarui data kamu.
-        </p>
+
+        <div className="mt-5 space-y-1">
+          <h1 className="text-lg font-bold tracking-tight">
+            Formulir Pendataan No. HP &amp; Alamat Siswa
+          </h1>
+          <p className="text-[13px] text-muted-foreground">
+            Lengkapi data berikut untuk memperbarui informasi pada kartu
+            pelajar.
+          </p>
+        </div>
       </header>
 
       {/* Langkah 1 — NIS */}
       <section className="space-y-3">
+        <StepHeading step={1} title="Identitas Siswa" />
         <Label htmlFor="nis" className="text-sm font-medium">
-          NIS
+          Nomor Induk Siswa (NIS)
         </Label>
         <form
           className="flex gap-2"
@@ -215,7 +247,10 @@ export default function KtpPage() {
 
           {/* Langkah 2 — data siswa, kartu pelajar + rincian */}
           <section className="space-y-4">
-            <h2 className="text-sm font-semibold">Data kamu</h2>
+            <StepHeading step={2} title="Data Siswa" />
+            <p className="text-[13px] text-muted-foreground">
+              Periksa kembali data berikut sesuai kartu pelajar kamu.
+            </p>
 
             <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
               <div className="mx-auto shrink-0 sm:mx-0">
@@ -283,14 +318,19 @@ export default function KtpPage() {
           {/* Langkah 3 — form HP & alamat */}
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">No. HP &amp; Alamat</h2>
+              <StepHeading step={3} title="No. HP & Alamat" />
               {student.has_phone || student.has_address ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <CheckCircle2Icon className="size-3.5 text-emerald-600" />
-                  Tersimpan
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-500">
+                  <CheckCircle2Icon className="size-3.5" />
+                  Data tersimpan
                 </span>
               ) : null}
             </div>
+            <p className="text-[13px] text-muted-foreground">
+              {student.has_phone || student.has_address
+                ? "Data sebelumnya sudah tersimpan. Perbarui bila ada perubahan, lalu simpan."
+                : "Isi nomor HP dan alamat tempat tinggal kamu saat ini."}
+            </p>
 
             <form className="space-y-4" onSubmit={handleSubmit}>
               <div className="space-y-2">
@@ -317,7 +357,7 @@ export default function KtpPage() {
                   onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
                     setAddress(event.target.value)
                   }
-                  placeholder="Desa/Kelurahan, Kecamatan, Kabupaten"
+                  placeholder="Nama desa/kelurahan, kecamatan, kabupaten"
                   rows={3}
                 />
                 <p className="text-xs text-muted-foreground">
@@ -329,15 +369,18 @@ export default function KtpPage() {
                 {saving ? (
                   <Loader2Icon className="size-4 animate-spin" />
                 ) : null}
-                {saving ? "Menyimpan..." : "Simpan"}
+                {saving ? "Menyimpan..." : "Simpan Data"}
               </Button>
             </form>
           </section>
 
-          <p className="text-xs text-muted-foreground">
-            Data ini dipakai untuk administrasi sekolah dan ditampilkan pada
-            kartu pelajar.
-          </p>
+          <footer className="border-t border-border pt-4">
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+              Data yang Anda isi digunakan untuk keperluan administrasi sekolah
+              dan dicatat pada sistem. Data ditampilkan pada kartu pelajar
+              siswa.
+            </p>
+          </footer>
         </>
       ) : null}
     </main>

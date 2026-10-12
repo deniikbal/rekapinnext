@@ -18,7 +18,7 @@ export const maxDuration = 300
 // ============================================================
 
 type Sekretaris = {
-  id: number
+  id: number | string
   name: string
   phone: string | null
   classroom_name: string | null
@@ -165,6 +165,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       sekretaris: sekretaris.map((s) => ({
         ...s,
+        id: Number(s.id),
         phone: s.phone ? `***${(s.phone || "").slice(-4)}` : null,
         wa_ok: Boolean(normalizePhone(s.phone)),
       })),
@@ -206,8 +207,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Kalau sekretaris tertentu dipilih, kirim HANYA rekap kelasnya sendiri.
+    // Catatan: id dari DB bisa berupa string, jadi dibandingkan sebagai string.
+    const idSet = new Set(ids.map((v) => String(v)))
     const targets = ids.length
-      ? allSekretaris.filter((s) => ids.includes(s.id))
+      ? allSekretaris.filter((s) => idSet.has(String(s.id)))
       : allSekretaris
 
     if (!targets.length) {

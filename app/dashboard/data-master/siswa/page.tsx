@@ -335,6 +335,7 @@ export default function DataSiswaPage() {
           student.nisn,
           student.phone,
           student.email,
+          student.address,
           classroomMap.get(student.classroom_id || 0),
           getGenderLabel(student.gender),
           getOrganizationRoleLabel(getStudentOrganizationRole(student)),
@@ -1521,6 +1522,7 @@ export default function DataSiswaPage() {
                         <TableHead>NIS</TableHead>
                         <TableHead>NISN</TableHead>
                         <TableHead>No HP</TableHead>
+                        <TableHead>Alamat</TableHead>
                         <TableHead>Gender</TableHead>
                         <TableHead>Kelas</TableHead>
                         <TableHead className="w-32 text-right">Aksi</TableHead>
@@ -1529,7 +1531,7 @@ export default function DataSiswaPage() {
                     <TableBody>
                       {loading ? (
                         <TableRow>
-                          <TableCell colSpan={9} className="h-32 text-center">
+                          <TableCell colSpan={10} className="h-32 text-center">
                             <div className="flex items-center justify-center gap-2 text-muted-foreground">
                               <Loader2Icon className="size-4 animate-spin" />
                               Memuat data...
@@ -1538,7 +1540,7 @@ export default function DataSiswaPage() {
                         </TableRow>
                       ) : filteredStudents.length === 0 ? (
                         <TableRow className="hover:bg-transparent">
-                          <TableCell colSpan={9} className="h-48 text-center">
+                          <TableCell colSpan={10} className="h-48 text-center">
                             <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
                               <div className="rounded-full bg-muted p-4">
                                 <GraduationCapIcon className="size-7" />
@@ -1677,6 +1679,18 @@ export default function DataSiswaPage() {
                               </TableCell>
                               <TableCell className="font-mono text-xs text-muted-foreground">
                                 {student.phone || "-"}
+                              </TableCell>
+                              <TableCell className="max-w-[260px] text-xs text-muted-foreground">
+                                {student.address ? (
+                                  <span
+                                    className="line-clamp-2"
+                                    title={student.address}
+                                  >
+                                    {student.address}
+                                  </span>
+                                ) : (
+                                  "-"
+                                )}
                               </TableCell>
                               <TableCell>
                                 <GenderBadge gender={student.gender} />

@@ -48,7 +48,10 @@ export async function GET(request: NextRequest) {
       FROM students s
       LEFT JOIN classrooms c ON c.id = s.classroom_id
       WHERE ${whereSql}
-      ORDER BY c.name ASC NULLS LAST, s.name ASC
+      ORDER BY
+        NULLIF(regexp_replace(c.name, '[^0-9]', '', 'g'), '')::int ASC NULLS LAST,
+        c.name ASC NULLS LAST,
+        s.name ASC
     `
 
     const { rows } = await pool.query<{
@@ -88,7 +91,9 @@ export async function GET(request: NextRequest) {
          AND (s.status = 'aktif' OR s.status IS NULL)
          AND c.name LIKE 'X %'
        GROUP BY c.name
-       ORDER BY c.name`,
+       ORDER BY
+         NULLIF(regexp_replace(c.name, '[^0-9]', '', 'g'), '')::int ASC NULLS LAST,
+         c.name ASC`,
       []
     )
 

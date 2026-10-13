@@ -330,7 +330,25 @@ export function PendataanHpClient() {
       {/* Progres */}
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="text-base">Progres Pengisian</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle className="text-base">Progres Pengisian</CardTitle>
+            {(() => {
+              const selesai = summary.filter(
+                (s) => s.total > 0 && s.lengkap === s.total
+              ).length
+              if (!summary.length) return null
+              return selesai > 0 ? (
+                <Badge className="gap-1 bg-emerald-500/10 font-medium text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2Icon className="size-3" />
+                  {selesai} kelas sudah lengkap
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="font-normal">
+                  Belum ada kelas 100%
+                </Badge>
+              )
+            })()}
+          </div>
           <CardDescription>
             {totals
               ? `${totals.lengkap} dari ${totals.total} siswa kelas X sudah melengkapi No. HP dan alamat.`
@@ -374,16 +392,24 @@ export function PendataanHpClient() {
                         {item.ada_alamat}
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge
-                          variant={
-                            item.lengkap === item.total
-                              ? "secondary"
-                              : "outline"
-                          }
-                          className="font-normal tabular-nums"
-                        >
-                          {item.lengkap}/{item.total}
-                        </Badge>
+                        {item.lengkap === item.total && item.total > 0 ? (
+                          <div className="flex items-center justify-center gap-1.5">
+                            <Badge className="gap-1 bg-emerald-500/10 font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                              <CheckCircle2Icon className="size-3" />
+                              {item.lengkap}/{item.total}
+                            </Badge>
+                            <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                              Lengkap
+                            </span>
+                          </div>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="font-normal tabular-nums"
+                          >
+                            {item.lengkap}/{item.total}
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell className="text-center">
                         <Button

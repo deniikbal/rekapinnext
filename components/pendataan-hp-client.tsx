@@ -7,9 +7,12 @@ import {
   ClockIcon,
   Loader2Icon,
   MessageCircleIcon,
+  PencilIcon,
   RefreshCwIcon,
   SearchIcon,
   SendIcon,
+  XIcon,
+  CheckIcon,
 } from "lucide-react"
 
 import { toast } from "sonner"
@@ -41,6 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
 
 type Row = {
   id: number
@@ -104,6 +108,10 @@ export function PendataanHpClient() {
     { id: number; name: string; classroom_name: string | null; wa_ok: boolean }[]
   >([])
   const [waSelected, setWaSelected] = useState<number[]>([])
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editPhone, setEditPhone] = useState("")
+  const [editAddress, setEditAddress] = useState("")
+  const [editSaving, setEditSaving] = useState(false)
   const [waResult, setWaResult] = useState<{
     sent: { name: string; kelas: string | null }[]
     failed: { name: string; error: string }[]
@@ -134,6 +142,71 @@ export function PendataanHpClient() {
   useEffect(() => {
     load()
   }, [load])
+
+  function startEdit(row: Row) {
+    setEditingId(row.id)
+    setEditPhone(row.phone || "")
+    setEditAddress(row.address || "")
+  }
+
+  function cancelEdit() {
+    setEditingId(null)
+    setEditPhone("")
+    setEditAddress("")
+  }
+
+  async function simpanEdit(row: Row) {
+    if (editPhone.trim()) {
+      const digits = editPhone.replace(/[^\d]/g, "")
+      if (digits.length < 8 || digits.length > 15) {
+        toast.error("Nomor HP harus 8-15 digit angka")
+        return
+      }
+    }
+    setEditSaving(true)
+    try {
+      const res = await fetch("/api/pendataan-hp/update", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_id: row.id,
+          phone: editPhone,
+          address: editAddress,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan")
+
+      // perbarui baris di state tanpa memuat ulang seluruh halaman
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              list: prev.list.map((item) =>
+                item.id === row.id
+                  ? {
+                      ...item,
+                      phone: json.phone || null,
+                      address: json.address || null,
+                      has_phone: json.has_phone,
+                      has_address: json.has_address,
+                      lengkap: json.has_phone && json.has_address,
+                    }
+                  : item
+              ),
+            }
+          : prev
+      )
+      toast.success(`Data ${row.name} tersimpan`)
+      cancelEdit()
+      // segarkan ringkasan supaya angka per kelas ikut terbarui
+      load()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan")
+    } finally {
+      setEditSaving(false)
+    }
+  }
 
   const openWaDialog = useCallback(async () => {
     setWaOpen(true)
@@ -432,12 +505,13 @@ export function PendataanHpClient() {
                   <TableHead>No. HP</TableHead>
                   <TableHead>Alamat</TableHead>
                   <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="w-28 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading && !data ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-32 text-center">
+                    <TableCell colSpan={7} className="h-32 text-center">
                       <div className="flex items-center justify-center gap-2 text-muted-foreground">
                         <Loader2Icon className="size-4 animate-spin" />
                         Memuat data...
@@ -462,7 +536,15 @@ export function PendataanHpClient() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-sm">
-                        {row.phone ? (
+                        {editingId === row.id ? (
+                          <Input
+                            value={editPhone}
+                            onChange={(event) => setEditPhone(event.target.value)}
+                            placeholder="08xxxxxxxxxx"
+                            inputMode="numeric"
+                            className="h-9 w-[150px] font-mono"
+                          />
+                        ) : row.phone ? (
                           <span className="font-mono">{row.phone}</span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
@@ -472,7 +554,17 @@ export function PendataanHpClient() {
                         )}
                       </TableCell>
                       <TableCell className="max-w-[280px] text-sm">
-                        {row.address ? (
+                        {editingId === row.id ? (
+                          <Textarea
+                            value={editAddress}
+                            onChange={(
+                              event: React.ChangeEvent<HTMLTextAreaElement>
+                            ) => setEditAddress(event.target.value)}
+                            placeholder="Desa/Kelurahan, Kecamatan, Kabupaten"
+                            rows={2}
+                            className="min-w-[220px] text-sm"
+                          />
+                        ) : row.address ? (
                           <span className="block [overflow-wrap:anywhere] whitespace-normal">
                             {row.address}
                           </span>
@@ -503,12 +595,51 @@ export function PendataanHpClient() {
                           </Badge>
                         )}
                       </TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-1">
+                          {editingId === row.id ? (
+                            <>
+                              <Button
+                                size="icon-sm"
+                                variant="default"
+                                onClick={() => simpanEdit(row)}
+                                disabled={editSaving}
+                                title="Simpan"
+                              >
+                                {editSaving ? (
+                                  <Loader2Icon className="size-4 animate-spin" />
+                                ) : (
+                                  <CheckIcon className="size-4" />
+                                )}
+                              </Button>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={cancelEdit}
+                                disabled={editSaving}
+                                title="Batal"
+                              >
+                                <XIcon className="size-4" />
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              size="icon-sm"
+                              variant="ghost"
+                              onClick={() => startEdit(row)}
+                              title="Edit No. HP & Alamat"
+                            >
+                              <PencilIcon className="size-4" />
+                            </Button>
+                          )}
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow className="hover:bg-transparent">
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="h-32 text-center text-muted-foreground"
                     >
                       Tidak ada siswa pada filter ini.

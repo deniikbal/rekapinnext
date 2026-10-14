@@ -8,6 +8,7 @@ import {
   BookOpenIcon,
   Building2Icon,
   CalendarCheckIcon,
+  CalendarIcon,
   CameraIcon,
   CheckCircle2Icon,
   CheckIcon,
@@ -85,6 +86,7 @@ export function StudentProfileTab({
   initials,
   onPhoneChange,
   onAddressChange,
+  onDobChange,
   onPhotoChange,
   onLogout,
   onBack,
@@ -94,6 +96,7 @@ export function StudentProfileTab({
   initials: string
   onPhoneChange: (phone: string | null) => void
   onAddressChange: (address: string | null) => void
+  onDobChange: (dob: string | null) => void
   onPhotoChange: (photo: string) => void
   onLogout: () => void
   onBack: () => void
@@ -234,6 +237,11 @@ export function StudentProfileTab({
             icon={BadgeCheckIcon}
             label="NISN"
             value={portal.student.nis}
+          />
+          <DobInfoRow
+            dob={portal.student.dob}
+            onSave={onDobChange}
+            studentId={portal.student.id}
           />
           <PhoneInfoRow
             phone={portal.student.phone}
@@ -840,6 +848,62 @@ function AddressInfoRow({
   )
 }
 
+// Format "YYYY-MM-DD" -> "23 Mei 2009" untuk tampilan.
+function formatTanggalLahir(value: string | null) {
+  if (!value) return ""
+  const dateStr = value.slice(0, 10)
+  const [y, m, d] = dateStr.split("-").map(Number)
+  if (!y || !m || !d) return dateStr
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date)
+}
+
+// ─── 6c) DobInfoRow — tanggal lahir (inline edit, banyak yang salah) ──
+function DobInfoRow({
+  dob,
+  onSave,
+  studentId,
+}: {
+  dob: string | null
+  onSave: (dob: string | null) => void
+  studentId: number
+}) {
+  // DB menyimpan "YYYY-MM-DD" (atau ISO). Input type=date butuh YYYY-MM-DD.
+  const valueForInput = (dob || "").slice(0, 10)
+
+  return (
+    <InlineEditRow
+      icon={<CalendarIcon className="size-3.5 shrink-0" />}
+      label="Tanggal Lahir"
+      value={valueForInput || null}
+      placeholder="Pilih tanggal lahir"
+      emptyHint="Belum ada tanggal lahir — ketuk Tambah"
+      endpoint="/api/student-dob"
+      payloadKey="dob"
+      successMessage="Tanggal lahir berhasil diperbarui"
+      studentId={studentId}
+      onSave={onSave}
+      validate={(value) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+          return "Pilih tanggal lahir yang valid"
+        }
+        const year = Number(value.slice(0, 4))
+        if (year < 1950 || year > new Date().getFullYear()) {
+          return "Tahun lahir tidak masuk akal"
+        }
+        return null
+      }}
+      inputProps={{ type: "date" }}
+      displayValue={formatTanggalLahir(valueForInput || null)}
+    />
+  )
+}
+
 // ─── Komponen bersama: baris dengan inline edit (slide down) ────
 function InlineEditRow({
   icon,
@@ -855,6 +919,7 @@ function InlineEditRow({
   validate,
   multiline,
   inputProps,
+  displayValue,
 }: {
   icon: React.ReactNode
   label: string
@@ -869,6 +934,8 @@ function InlineEditRow({
   validate?: (value: string) => string | null
   multiline?: boolean
   inputProps?: React.ComponentProps<"input">
+  // Teks tampilan saat tidak mengedit (mis. tanggal lahir diformat "23 Mei 2009")
+  displayValue?: string
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(value || "")
@@ -999,7 +1066,7 @@ function InlineEditRow({
             hasValue ? "text-foreground" : "text-muted-foreground"
           )}
         >
-          {hasValue ? value : emptyHint}
+          {hasValue ? displayValue || value : emptyHint}
         </p>
       )}
     </div>

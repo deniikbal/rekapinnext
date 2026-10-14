@@ -326,6 +326,10 @@ export default function Home() {
         if (portal)
           setPortal({ ...portal, student: { ...portal.student, address } })
       }}
+      onDobChange={(dob) => {
+        if (portal)
+          setPortal({ ...portal, student: { ...portal.student, dob } })
+      }}
       banner={{ message, onDismiss: () => setMessage("") }}
       onPhotoConfirm={handlePhotoConfirm}
       cameraOpen={cameraOpen}
@@ -348,6 +352,7 @@ function AttendanceView({
   onLogout,
   onPhoneChange,
   onAddressChange,
+  onDobChange,
   banner,
   onPhotoConfirm,
   cameraOpen,
@@ -365,6 +370,7 @@ function AttendanceView({
   onLogout: () => void
   onPhoneChange: (phone: string | null) => void
   onAddressChange: (address: string | null) => void
+  onDobChange: (dob: string | null) => void
   banner: BannerProps
   onPhotoConfirm: (photoBlob: Blob | null) => void
   cameraOpen: boolean
@@ -471,6 +477,7 @@ function AttendanceView({
             onLogout={onLogout}
             onPhoneChange={onPhoneChange}
             onAddressChange={onAddressChange}
+            onDobChange={onDobChange}
             onPhotoChange={(photo) => onUpdateStudent({ student: { photo } })}
             onGoHistory={() => setActiveTab("history")}
           />

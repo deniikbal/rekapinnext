@@ -6,6 +6,7 @@ import {
   CheckCircle2Icon,
   ClockIcon,
   Loader2Icon,
+  BadgeCheckIcon,
   MessageCircleIcon,
   PencilIcon,
   RefreshCwIcon,
@@ -56,6 +57,9 @@ type Row = {
   has_phone: boolean
   has_address: boolean
   lengkap: boolean
+  verified: boolean
+  verified_at: string | null
+  verified_by: string | null
 }
 
 type SummaryItem = {
@@ -64,6 +68,7 @@ type SummaryItem = {
   ada_hp: number
   ada_alamat: number
   lengkap: number
+  verified: number
 }
 
 type Payload = {
@@ -75,6 +80,9 @@ type Payload = {
     lengkap: number
     belum_lengkap: number
     persen_lengkap: number
+    verified: number
+    belum_diperiksa: number
+    persen_diperiksa: number
   }
   list: Row[]
   counts: {
@@ -83,15 +91,26 @@ type Payload = {
     belum: number
     belum_hp: number
     belum_alamat: number
+    verified: number
+    unverified: number
   }
 }
 
-type FilterKey = "belum" | "sudah" | "all" | "belum-hp" | "belum-alamat"
+type FilterKey =
+  | "belum"
+  | "sudah"
+  | "all"
+  | "belum-hp"
+  | "belum-alamat"
+  | "belum-diperiksa"
+  | "sudah-diperiksa"
 
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: "belum", label: "Belum Lengkap" },
   { key: "belum-hp", label: "Belum Isi No. HP" },
   { key: "belum-alamat", label: "Belum Isi Alamat" },
+  { key: "belum-diperiksa", label: "Belum Diperiksa" },
+  { key: "sudah-diperiksa", label: "Sudah Diperiksa" },
   { key: "sudah", label: "Sudah Lengkap" },
   { key: "all", label: "Semua" },
 ]
@@ -142,6 +161,42 @@ export function PendataanHpClient() {
   useEffect(() => {
     load()
   }, [load])
+
+  async function toggleVerify(row: Row) {
+    const next = !row.verified
+    try {
+      const res = await fetch("/api/pendataan-hp/verify", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: row.id, verified: next }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Gagal menyimpan")
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              list: prev.list.map((item) =>
+                item.id === row.id
+                  ? {
+                      ...item,
+                      verified: next,
+                      verified_at: next ? "baru" : null,
+                      verified_by: next ? "Admin" : null,
+                    }
+                  : item
+              ),
+            }
+          : prev
+      )
+      toast.success(
+        next ? `Ditandai sudah diperiksa: ${row.name}` : `Tanda diperiksa dibatalkan: ${row.name}`
+      )
+      load()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Gagal menyimpan")
+    }
+  }
 
   function startEdit(row: Row) {
     setEditingId(row.id)
@@ -320,9 +375,11 @@ export function PendataanHpClient() {
           tone="amber"
         />
         <StatCard
-          title="Sudah Isi No. HP"
-          value={totals?.ada_hp ?? "—"}
-          hint={`Alamat terisi: ${totals?.ada_alamat ?? "—"}`}
+          title="Sudah Diperiksa"
+          value={totals?.verified ?? "—"}
+          hint={`${totals?.persen_diperiksa ?? 0}% · belum diperiksa ${
+            totals?.belum_diperiksa ?? "—"
+          }`}
           tone="sky"
         />
       </div>
@@ -372,6 +429,7 @@ export function PendataanHpClient() {
                   <TableHead className="text-center">Ada No. HP</TableHead>
                   <TableHead className="text-center">Ada Alamat</TableHead>
                   <TableHead className="text-center">Lengkap</TableHead>
+                  <TableHead className="text-center">Diperiksa</TableHead>
                   <TableHead className="text-center">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
@@ -412,6 +470,26 @@ export function PendataanHpClient() {
                         )}
                       </TableCell>
                       <TableCell className="text-center">
+                        {item.verified === item.total && item.total > 0 ? (
+                          <div className="flex items-center justify-center gap-1.5">
+                            <Badge className="gap-1 bg-sky-500/10 font-semibold text-sky-700 tabular-nums dark:text-sky-400">
+                              <BadgeCheckIcon className="size-3" />
+                              {item.verified}/{item.total}
+                            </Badge>
+                            <span className="text-[11px] font-medium text-sky-700 dark:text-sky-400">
+                              Diperiksa
+                            </span>
+                          </div>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="font-normal tabular-nums"
+                          >
+                            {item.verified}/{item.total}
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
                         <Button
                           size="sm"
                           variant="ghost"
@@ -433,7 +511,7 @@ export function PendataanHpClient() {
                 ) : (
                   <TableRow className="hover:bg-transparent">
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="h-24 text-center text-muted-foreground"
                     >
                       {loading ? "Memuat data..." : "Belum ada data kelas X."}
@@ -475,7 +553,11 @@ export function PendataanHpClient() {
                           ? counts.belum
                           : item.key === "belum-hp"
                             ? counts.belum_hp
-                            : counts.belum_alamat
+                            : item.key === "belum-alamat"
+                              ? counts.belum_alamat
+                              : item.key === "sudah-diperiksa"
+                                ? counts.verified
+                                : counts.unverified
                     : null
                   return (
                     <button
@@ -530,14 +612,15 @@ export function PendataanHpClient() {
                   <TableHead>Kelas</TableHead>
                   <TableHead>No. HP</TableHead>
                   <TableHead>Alamat</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="w-28 text-right">Aksi</TableHead>
+                  <TableHead className="text-center">Status Data</TableHead>
+                  <TableHead className="text-center">Pemeriksaan</TableHead>
+                  <TableHead className="w-32 text-right">Aksi</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading && !data ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-32 text-center">
+                    <TableCell colSpan={8} className="h-32 text-center">
                       <div className="flex items-center justify-center gap-2 text-muted-foreground">
                         <Loader2Icon className="size-4 animate-spin" />
                         Memuat data...
@@ -621,6 +704,19 @@ export function PendataanHpClient() {
                           </Badge>
                         )}
                       </TableCell>
+                      <TableCell className="text-center">
+                        {row.verified ? (
+                          <Badge className="gap-1 bg-sky-500/10 font-medium text-sky-700 dark:text-sky-400">
+                            <BadgeCheckIcon className="size-3" />
+                            Sudah diperiksa
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="gap-1 font-medium">
+                            <ClockIcon className="size-3" />
+                            Belum diperiksa
+                          </Badge>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
                           {editingId === row.id ? (
@@ -649,14 +745,34 @@ export function PendataanHpClient() {
                               </Button>
                             </>
                           ) : (
-                            <Button
-                              size="icon-sm"
-                              variant="ghost"
-                              onClick={() => startEdit(row)}
-                              title="Edit No. HP & Alamat"
-                            >
-                              <PencilIcon className="size-4" />
-                            </Button>
+                            <>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={() => toggleVerify(row)}
+                                title={
+                                  row.verified
+                                    ? "Batalkan tanda diperiksa"
+                                    : "Tandai sudah diperiksa"
+                                }
+                              >
+                                <BadgeCheckIcon
+                                  className={
+                                    row.verified
+                                      ? "size-4 text-sky-600 dark:text-sky-400"
+                                      : "size-4"
+                                  }
+                                />
+                              </Button>
+                              <Button
+                                size="icon-sm"
+                                variant="ghost"
+                                onClick={() => startEdit(row)}
+                                title="Edit No. HP & Alamat"
+                              >
+                                <PencilIcon className="size-4" />
+                              </Button>
+                            </>
                           )}
                         </div>
                       </TableCell>
@@ -665,7 +781,7 @@ export function PendataanHpClient() {
                 ) : (
                   <TableRow className="hover:bg-transparent">
                     <TableCell
-                      colSpan={7}
+                      colSpan={8}
                       className="h-32 text-center text-muted-foreground"
                     >
                       Tidak ada siswa pada filter ini.

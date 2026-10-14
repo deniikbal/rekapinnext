@@ -2,6 +2,8 @@
 
 import { useState, useCallback, useRef, useEffect } from "react"
 import { FileDownIcon, Loader2Icon, SearchIcon } from "lucide-react"
+
+import { formatTanggalLahirId } from "@/lib/format-tanggal"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -106,13 +108,7 @@ export default function SuratPerjanjianPage() {
       nisn: student.nisn ?? "",
       kelas: student.classroom_name ?? "",
       tempatLahir: student.pob ?? "",
-      tanggalLahir: student.dob
-        ? new Date(student.dob).toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })
-        : "",
+      tanggalLahir: formatTanggalLahirId(student.dob),
       poinSaatIni: student.violation_points,
       waliKelas: student.wali_kelas ?? "",
       nipWaliKelas: student.nip_wali_kelas ?? "",

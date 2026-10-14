@@ -34,16 +34,31 @@ type KtpStudent = {
   has_address: boolean
 }
 
+const BULAN_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+]
+
+// Format "YYYY-MM-DD" -> "23 Mei 2009" manual (tanpa new Date) agar
+// tanggal tidak tergeser oleh zona waktu.
 function formatTanggalLahir(dob: string | null, pob: string | null) {
   const tempat = (pob || "").trim()
   if (!dob) return tempat || DASH
-  const date = new Date(dob)
-  if (Number.isNaN(date.getTime())) return tempat || DASH
-  const tanggal = new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date)
+  const dateStr = dob.slice(0, 10)
+  const [y, m, d] = dateStr.split("-").map(Number)
+  const namaBulan = m ? BULAN_ID[m - 1] : undefined
+  if (!y || !namaBulan || !d) return tempat || DASH
+  const tanggal = `${d} ${namaBulan} ${y}`
   return tempat ? `${tempat}, ${tanggal}` : tanggal
 }
 

@@ -13,7 +13,7 @@ const studentWithClassSelect = `
   s.organization_role,
   s.status,
   s.pob,
-  s.dob,
+  to_char(s.dob, 'YYYY-MM-DD') AS dob,
   s.created_at,
   s.updated_at
 `

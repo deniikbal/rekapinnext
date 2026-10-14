@@ -21,7 +21,7 @@ export default async function KartuPelajarPage() {
         <KartuPelajarClient
           students={students.map((student) => ({
             ...student,
-            dob: student.dob ? student.dob.toISOString() : null,
+            dob: student.dob ? String(student.dob).slice(0, 10) : null,
           }))}
           classrooms={classrooms}
         />

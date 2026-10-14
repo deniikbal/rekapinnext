@@ -848,19 +848,39 @@ function AddressInfoRow({
   )
 }
 
-// Format "YYYY-MM-DD" -> "23 Mei 2009" untuk tampilan.
-function formatTanggalLahir(value: string | null) {
+// Ambil bagian tanggal saja dari nilai apa pun ("YYYY-MM-DD" atau ISO).
+// Server mengirim "YYYY-MM-DD", tapi kalau ada yang masih mengirim ISO,
+// kita TIDAK memakai new Date() (rawan geser zona) — cukup ambil 10 karakter pertama.
+function toDateInputValue(value: string | null | undefined) {
   if (!value) return ""
-  const dateStr = value.slice(0, 10)
+  return value.slice(0, 10)
+}
+
+// Format "YYYY-MM-DD" -> "23 Mei 2009" — dibangun manual tanpa Date,
+// supaya tanggal tidak pernah bergeser karena zona waktu.
+const BULAN_ID = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+]
+
+function formatTanggalLahir(value: string | null) {
+  const dateStr = toDateInputValue(value)
+  if (!dateStr) return ""
   const [y, m, d] = dateStr.split("-").map(Number)
   if (!y || !m || !d) return dateStr
-  const date = new Date(Date.UTC(y, m - 1, d))
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date)
+  const namaBulan = BULAN_ID[m - 1]
+  if (!namaBulan) return dateStr
+  return `${d} ${namaBulan} ${y}`
 }
 
 // ─── 6c) DobInfoRow — tanggal lahir (inline edit, banyak yang salah) ──
@@ -873,8 +893,8 @@ function DobInfoRow({
   onSave: (dob: string | null) => void
   studentId: number
 }) {
-  // DB menyimpan "YYYY-MM-DD" (atau ISO). Input type=date butuh YYYY-MM-DD.
-  const valueForInput = (dob || "").slice(0, 10)
+  // Server mengirim "YYYY-MM-DD"; ambil 10 karakter pertama untuk <input type=date>.
+  const valueForInput = toDateInputValue(dob)
 
   return (
     <InlineEditRow

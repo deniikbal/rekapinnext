@@ -80,7 +80,9 @@ export async function GET(request: NextRequest) {
       showDeleted
         ? `SELECT s.id, s.name, s.nis, s.nisn, s.phone, s.email, s.classroom_id, s.gender,
              s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
-             s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob, s.address, s.agama,
+             s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob,
+             to_char(s.dob, 'YYYY-MM-DD') AS dob,
+             s.address, s.agama,
              0::int AS late_count,
              0::int AS total_points
            FROM students s
@@ -110,7 +112,9 @@ export async function GET(request: NextRequest) {
            )
            SELECT s.id, s.name, s.nis, s.nisn, s.phone, s.email, s.classroom_id, s.gender,
                 s.created_at, s.updated_at, s.deleted_at, s.is_chief, s.is_osis, s.organization_role,
-                s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob, s.dob, s.address, s.agama,
+                s.status, s.photo, s.mutation_reason, s.mutation_date, s.pob,
+                to_char(s.dob, 'YYYY-MM-DD') AS dob,
+                s.address, s.agama,
                 COALESCE(late_counts.total_late, 0)::int AS late_count,
                 (COALESCE(vp.total, 0) - COALESCE(rp.total, 0))::int AS total_points
            FROM students s

@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
+
+import { formatTanggalLahirId } from "@/lib/format-tanggal"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import {
   ActivityIcon,
@@ -418,13 +420,7 @@ export default function DashboardPage() {
         nisn: s.nisn ?? "",
         kelas: s.classroom_name ?? "",
         tempatLahir: s.pob ?? "",
-        tanggalLahir: s.dob
-          ? new Date(s.dob).toLocaleDateString("id-ID", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })
-          : "",
+        tanggalLahir: formatTanggalLahirId(s.dob),
         poinSaatIni: s.violation_points,
         waliKelas: s.wali_kelas ?? "",
         nipWaliKelas: s.nip_wali_kelas ?? "",
@@ -524,13 +520,7 @@ export default function DashboardPage() {
           nisn: s.nisn ?? "",
           kelas: s.classroom_name ?? "",
           tempatLahir: s.pob ?? "",
-          tanggalLahir: s.dob
-            ? new Date(s.dob).toLocaleDateString("id-ID", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })
-            : "",
+        tanggalLahir: formatTanggalLahirId(s.dob),
           poinSaatIni: s.violation_points,
           waliKelas: s.wali_kelas ?? "",
           nipWaliKelas: s.nip_wali_kelas ?? "",

@@ -85,7 +85,7 @@ export async function PATCH(request: NextRequest) {
       `UPDATE students
        SET dob = $1, updated_at = now()
        WHERE id = $2 AND deleted_at IS NULL
-       RETURNING id, name, dob`,
+       RETURNING id, name, to_char(dob, 'YYYY-MM-DD') AS dob`,
       [rawDob, studentId]
     )
 

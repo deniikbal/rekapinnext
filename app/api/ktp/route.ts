@@ -26,7 +26,7 @@ type KartuRow = {
   nis: string | null
   nisn: string | null
   pob: string | null
-  dob: Date | null
+  dob: string | null
   gender: string | null
   agama: string | null
   phone: string | null
@@ -53,7 +53,9 @@ function normalizePhone(value: unknown) {
 }
 
 const SELECT_FIELDS = `
-  s.id, s.name, s.nis, s.nisn, s.pob, s.dob, s.gender, s.agama,
+  s.id, s.name, s.nis, s.nisn, s.pob,
+  to_char(s.dob, 'YYYY-MM-DD') AS dob,
+  s.gender, s.agama,
   s.phone, s.address, s.photo, c.name AS classroom_name
 `
 
@@ -78,7 +80,7 @@ function toPublicPayload(row: KartuRow) {
     nis: row.nis,
     nisn: row.nisn,
     pob: row.pob,
-    dob: row.dob ? row.dob.toISOString().slice(0, 10) : null,
+    dob: row.dob ?? null,
     gender: row.gender,
     agama: row.agama,
     classroom_name: row.classroom_name,
@@ -160,7 +162,9 @@ export async function PATCH(request: NextRequest) {
       `UPDATE students
        SET phone = $1, address = $2, updated_at = now()
        WHERE id = $3 AND deleted_at IS NULL
-       RETURNING id, name, nis, nisn, pob, dob, gender, agama,
+       RETURNING id, name, nis, nisn, pob,
+                 to_char(dob, 'YYYY-MM-DD') AS dob,
+                 gender, agama,
                  phone, address, photo, NULL::text AS classroom_name`,
       [phone.value || null, address || null, existing.id]
     )

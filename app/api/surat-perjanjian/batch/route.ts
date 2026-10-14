@@ -24,7 +24,7 @@ export async function GET() {
         s.nisn,
         s.nis,
         s.pob,
-        s.dob,
+        to_char(s.dob, 'YYYY-MM-DD') AS dob,
         c.name AS classroom_name,
         t.nama AS wali_kelas,
         t.nip AS nip_wali_kelas,

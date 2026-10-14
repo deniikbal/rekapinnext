@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
           s.nis,
           s.nisn,
           s.pob,
-          s.dob,
+          to_char(s.dob, 'YYYY-MM-DD') AS dob,
           s.gender,
           s.agama,
           s.address,

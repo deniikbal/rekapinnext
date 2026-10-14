@@ -72,9 +72,9 @@ export async function POST(request: NextRequest) {
         phone: student.phone ? String(student.phone).trim() : null,
         gender: student.gender || null,
         pob: student.pob ? String(student.pob).trim() : null,
-        dob: student.dob
-          ? new Date(student.dob).toISOString().slice(0, 10)
-          : null,
+        // Jangan lewat Date/toISOString(): untuk input "2009-05-23" itu bisa
+        // menghasilkan "2009-05-22" karena pergeseran zona waktu.
+        dob: student.dob ? String(student.dob).trim().slice(0, 10) : null,
         classroom_id:
           student.classroom_id != null ? Number(student.classroom_id) : null,
         organization_role: organizationRole,

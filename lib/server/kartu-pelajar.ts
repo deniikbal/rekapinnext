@@ -7,7 +7,7 @@ export type KartuStudent = {
   nis: string | null
   nisn: string | null
   pob: string | null
-  dob: Date | null
+  dob: string | null
   gender: string | null
   phone: string | null
   address: string | null
@@ -50,7 +50,9 @@ export async function fetchKartuStudents(
   }
 
   const { rows } = await pool.query<KartuStudent>(
-    `SELECT s.id, s.name, s.nis, s.nisn, s.pob, s.dob, s.gender,
+    `SELECT s.id, s.name, s.nis, s.nisn, s.pob,
+            to_char(s.dob, 'YYYY-MM-DD') AS dob,
+            s.gender,
             s.phone, s.address, s.agama, s.photo,
             s.classroom_id, c.name AS classroom_name
      FROM students s

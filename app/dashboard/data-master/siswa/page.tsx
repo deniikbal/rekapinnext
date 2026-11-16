@@ -897,6 +897,22 @@ export default function DataSiswaPage() {
     )
   }
 
+  function exportStudentsKtp() {
+    const params = new URLSearchParams()
+    if (searchTerm.trim()) params.set("q", searchTerm.trim())
+    if (classroomFilter !== "ALL") params.set("classroom_id", classroomFilter)
+    if (genderFilter !== "ALL") params.set("gender", genderFilter)
+
+    const anchor = document.createElement("a")
+    anchor.href = `/api/students/export-ktp?${params.toString()}`
+    anchor.download = "data-ktp-siswa.xlsx"
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+
+    toast.success("Menyiapkan export data KTP (per kelas)...")
+  }
+
   function exportStudentsToExcel() {
     const params = new URLSearchParams()
     if (searchTerm.trim()) params.set("q", searchTerm.trim())
@@ -1384,6 +1400,10 @@ export default function DataSiswaPage() {
                           <DropdownMenuItem onClick={downloadStudentQrCodes}>
                             <QrCodeIcon className="size-4" />
                             Download QR NIS (ZIP)
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={exportStudentsKtp}>
+                            <DownloadIcon className="size-4" />
+                            Download Data KTP (Excel)
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => setIsNisImportOpen(true)}

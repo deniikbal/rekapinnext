@@ -16,6 +16,7 @@ interface StudentQrRow {
   name: string
   nis: string | null
   classroom_id: number | null
+  classroom_name: string | null
 }
 
 function sanitizeFilename(value: string) {
@@ -136,10 +137,11 @@ async function handleClassroomZip(classroomId: string) {
     }
 
     const { rows: students } = await pool.query<StudentQrRow>(
-      `SELECT s.id, s.name, s.nis, s.classroom_id
+      `SELECT s.id, s.name, s.nis, s.classroom_id, c.name AS classroom_name
        FROM students s
+       LEFT JOIN classrooms c ON c.id = s.classroom_id
        ${where}
-       ORDER BY s.classroom_id ASC NULLS LAST, s.name ASC`,
+       ORDER BY c.name ASC NULLS LAST, s.name ASC`,
       params
     )
 
@@ -150,7 +152,7 @@ async function handleClassroomZip(classroomId: string) {
       )
     }
 
-    let classroomLabel = "Semua-Kelas"
+    let classroomLabel = "per-kelas"
     if (classroomId !== "ALL") {
       const { rows } = await pool.query<{ name: string }>(
         `SELECT name FROM classrooms WHERE id = $1`,
@@ -175,10 +177,14 @@ async function handleClassroomZip(classroomId: string) {
       const nis = (student.nis || "").trim()
       const png = await qrPng(nis)
 
-      let filename = `${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}.png`
+      // Satu folder per kelas supaya hasil unduhan langsung rapi.
+      const folder = student.classroom_name
+        ? sanitizeFilename(student.classroom_name)
+        : "TANPA-KELAS"
+      let filename = `${folder}/${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}.png`
       let suffix = 2
       while (usedNames.has(filename)) {
-        filename = `${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}-${suffix}.png`
+        filename = `${folder}/${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}-${suffix}.png`
         suffix += 1
       }
       usedNames.add(filename)

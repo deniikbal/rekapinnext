@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server"
 import { ZipArchive } from "archiver"
 import QRCode from "qrcode"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import path from "node:path"
 
 import { pool } from "@/lib/server/db"
 
@@ -25,6 +27,28 @@ function sanitizeFilename(value: string) {
       .replace(/\s+/g, "-")
       .slice(0, 80) || "siswa"
   )
+}
+
+// QR untuk satu NIS isinya tidak pernah berubah, jadi cukup dibuat sekali lalu
+// dipakai ulang dari disk. Tanpa ini, ZIP 1.400+ siswa butuh ~3 menit per unduhan.
+const CACHE_DIR = path.join(process.cwd(), ".cache", "qr-nis")
+
+async function qrPng(nis: string): Promise<Buffer> {
+  const file = path.join(CACHE_DIR, `${sanitizeFilename(nis)}.png`)
+  try {
+    return await readFile(file)
+  } catch {
+    // belum ada di cache → buat
+  }
+  const png = await QRCode.toBuffer(nis, {
+    type: "png",
+    errorCorrectionLevel: "M",
+    margin: 2,
+    width: 600,
+  })
+  await mkdir(CACHE_DIR, { recursive: true })
+  await writeFile(file, png)
+  return png
 }
 
 export async function GET(request: NextRequest) {
@@ -71,12 +95,7 @@ async function handleSingleStudent(studentId: number) {
       )
     }
 
-    const png = await QRCode.toBuffer(nis, {
-      type: "png",
-      errorCorrectionLevel: "M",
-      margin: 2,
-      width: 600,
-    })
+    const png = await qrPng(nis)
 
     const filename = `${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}.png`
 
@@ -154,12 +173,7 @@ async function handleClassroomZip(classroomId: string) {
     const usedNames = new Set<string>()
     for (const student of students) {
       const nis = (student.nis || "").trim()
-      const png = await QRCode.toBuffer(nis, {
-        type: "png",
-        errorCorrectionLevel: "M",
-        margin: 2,
-        width: 600,
-      })
+      const png = await qrPng(nis)
 
       let filename = `${sanitizeFilename(nis)}-${sanitizeFilename(student.name)}.png`
       let suffix = 2

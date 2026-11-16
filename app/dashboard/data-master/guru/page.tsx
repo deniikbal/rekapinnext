@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import {
   BadgeCheckIcon,
+  DownloadIcon,
   FilterIcon,
   GraduationCapIcon,
   IdCardIcon,
@@ -150,6 +151,21 @@ export default function DataGuruPage() {
     }),
     [teachers]
   )
+
+  const exportTeachers = () => {
+    const params = new URLSearchParams({ status: statusTab })
+    if (searchTerm.trim()) params.set("q", searchTerm.trim())
+    if (genderFilter !== "ALL") params.set("gender", genderFilter)
+    if (identityFilter !== "ALL") params.set("identity", identityFilter)
+
+    toast.success("Menyiapkan export data guru...")
+    const link = document.createElement("a")
+    link.href = `/api/teachers/export?${params.toString()}`
+    link.download = "data-guru.xlsx"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
 
   const filteredTeachers = useMemo(() => {
     const keyword = searchTerm.toLowerCase().trim()
@@ -415,6 +431,14 @@ export default function DataGuruPage() {
                     <TabsTrigger value="active">Aktif</TabsTrigger>
                     <TabsTrigger value="inactive">Nonaktif</TabsTrigger>
                   </TabsList>
+                  <Button
+                    variant="outline"
+                    className="gap-2"
+                    onClick={exportTeachers}
+                  >
+                    <DownloadIcon className="size-4" />
+                    Export Excel
+                  </Button>
                   <Button className="gap-2" onClick={openCreateForm}>
                     <PlusIcon className="size-4" />
                     Tambah Guru

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import {
+  DownloadIcon,
   FilterIcon,
   Loader2Icon,
   RotateCcwIcon,
@@ -197,13 +198,21 @@ export default function MutationsPage() {
   return (
     <DashboardShell>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
-        <section className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
-            Mutasi & Siswa Keluar
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Menampilkan siswa yang statusnya bukan aktif dan bukan lulus.
-          </p>
+        <section className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
+              Mutasi & Siswa Keluar
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Menampilkan siswa yang statusnya bukan aktif dan bukan lulus.
+            </p>
+          </div>
+          <Button asChild variant="outline">
+            <a href="/api/mutations/export" download>
+              <DownloadIcon className="size-4" aria-hidden="true" />
+              Export Excel
+            </a>
+          </Button>
         </section>
 
         <section className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">

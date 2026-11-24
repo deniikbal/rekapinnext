@@ -101,7 +101,10 @@ export async function generateSuratSkorsing(
     y += lineHeight
   })
 
-  y += 12
+  const pageH = doc.internal.pageSize.getHeight()
+
+  // blok tanda tangan menempel area bawah kertas, bukan mengambang di tengah
+  y = Math.max(y + 12, pageH - 100)
 
   doc.text(`Bantarujeg, ${data.tanggalSurat}`, 125, y)
 
@@ -133,12 +136,12 @@ export async function generateSuratSkorsing(
 
   y += 14
 
-  doc.text("Mengetahui :", margin, y)
+  doc.text("Mengetahui :", 105, y, { align: "center" })
   y += lineHeight
-  doc.text("Orang Tua Peserta Didik", margin, y)
+  doc.text("Orang Tua Peserta Didik", 105, y, { align: "center" })
 
-  y += 20
-  doc.text(".........................................", margin, y)
+  y += 16
+  doc.text(".........................................", 105, y, { align: "center" })
 
   return doc.output("arraybuffer")
 }

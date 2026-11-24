@@ -16,7 +16,7 @@ export type SuratPemanggilanData = {
   nipGuruBk?: string
 }
 
-async function loadKopImage(src: string) {
+export async function loadKopImage(src: string) {
   const response = await fetch(src)
   if (!response.ok) throw new Error(`Gagal memuat ${src}`)
 

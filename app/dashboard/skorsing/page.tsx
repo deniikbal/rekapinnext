@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner"
 
 import { DashboardShell } from "@/components/dashboard-shell"
+import { SkorsingSuratSection } from "@/components/skorsing-surat-section"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,6 +57,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Select,
   SelectContent,
@@ -132,6 +134,7 @@ type Classroom = {
 }
 
 export default function SkorsingReportPage() {
+  const [tab, setTab] = useState<"data" | "surat">("data")
   const [rows, setRows] = useState<Skorsing[]>([])
   const [students, setStudents] = useState<Student[]>([])
   const [classrooms, setClassrooms] = useState<Classroom[]>([])
@@ -358,6 +361,16 @@ export default function SkorsingReportPage() {
   return (
     <DashboardShell>
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 md:px-6 lg:px-8">
+        <Tabs value={tab} onValueChange={(v) => setTab(v === "surat" ? "surat" : "data")}>
+          <TabsList>
+            <TabsTrigger value="data">Data Skorsing</TabsTrigger>
+            <TabsTrigger value="surat">Buat Surat Skorsing</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {tab === "surat" ? (
+          <SkorsingSuratSection />
+        ) : (
+          <>
         <section className="flex shrink-0 flex-col gap-2">
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
@@ -780,6 +793,8 @@ export default function SkorsingReportPage() {
             loadData()
           }}
         />
+          </>
+        )}
       </div>
     </DashboardShell>
   )

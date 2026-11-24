@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
           s.pob,
           to_char(s.dob, 'YYYY-MM-DD') AS dob,
           c.name AS classroom_name,
+          s.gender,
           t.nama AS wali_kelas,
           t.nip AS nip_wali_kelas,
           COALESCE(vp.total, 0)::int AS violation_points,

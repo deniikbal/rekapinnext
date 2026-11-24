@@ -140,7 +140,7 @@ export async function generateSuratSkorsing(
   y += lineHeight
   doc.text("Orang Tua Peserta Didik", 105, y, { align: "center" })
 
-  y += 16
+  y += 26
   doc.text(".........................................", 105, y, { align: "center" })
 
   return doc.output("arraybuffer")

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   CloudUploadIcon,
+  DownloadIcon,
+  EyeIcon,
   Loader2Icon,
   SearchIcon,
   Trash2Icon,
@@ -17,6 +19,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -143,6 +151,7 @@ export function SkorsingSuratSection() {
   const [arsip, setArsip] = useState<ArsipSurat[]>([])
   const [memuatArsip, setMemuatArsip] = useState(true)
   const [menghapus, setMenghapus] = useState<number | null>(null)
+  const [preview, setPreview] = useState<ArsipSurat | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const muatArsip = useCallback(async () => {
@@ -574,21 +583,47 @@ export function SkorsingSuratSection() {
                         {row.created_by_name ?? "-"}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          disabled={menghapus === row.id}
-                          onClick={() => handleDelete(row.id)}
-                          title="Hapus surat"
-                        >
-                          {menghapus === row.id ? (
-                            <Loader2Icon className="size-4 animate-spin" />
-                          ) : (
-                            <Trash2Icon className="size-4" />
-                          )}
-                          <span className="sr-only">Hapus surat</span>
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setPreview(row)}
+                            title="Pratinjau PDF"
+                          >
+                            <EyeIcon className="size-4" />
+                            <span className="sr-only">Pratinjau PDF</span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            asChild
+                            title="Unduh PDF"
+                          >
+                            <a
+                              href={`https://drive.google.com/uc?export=download&id=${row.drive_file_id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <DownloadIcon className="size-4" />
+                              <span className="sr-only">Unduh PDF</span>
+                            </a>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            disabled={menghapus === row.id}
+                            onClick={() => handleDelete(row.id)}
+                            title="Hapus surat"
+                          >
+                            {menghapus === row.id ? (
+                              <Loader2Icon className="size-4 animate-spin" />
+                            ) : (
+                              <Trash2Icon className="size-4" />
+                            )}
+                            <span className="sr-only">Hapus surat</span>
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -598,6 +633,37 @@ export function SkorsingSuratSection() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={!!preview} onOpenChange={(open) => !open && setPreview(null)}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>
+              {preview ? `Surat Skorsing - ${preview.student_name}` : "Pratinjau Surat"}
+            </DialogTitle>
+          </DialogHeader>
+          {preview && (
+            <iframe
+              src={`https://drive.google.com/file/d/${preview.drive_file_id}/preview`}
+              title="Pratinjau Surat Skorsing"
+              className="h-[70vh] w-full rounded-sm border"
+            />
+          )}
+          {preview && (
+            <div className="flex justify-end">
+              <Button asChild size="sm">
+                <a
+                  href={`https://drive.google.com/uc?export=download&id=${preview.drive_file_id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <DownloadIcon className="size-4" />
+                  Unduh PDF
+                </a>
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

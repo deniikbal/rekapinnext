@@ -103,8 +103,8 @@ export async function generateSuratSkorsing(
 
   const pageH = doc.internal.pageSize.getHeight()
 
-  // blok tanda tangan menempel area bawah kertas, bukan mengambang di tengah
-  y = Math.max(y + 12, pageH - 100)
+  // jarak rapat dari paragraf penutup; tetap dibatasi agar tidak melewati bawah kertas
+  y = Math.min(y + 20, pageH - 100)
 
   doc.text(`Bantarujeg, ${data.tanggalSurat}`, 125, y)
 

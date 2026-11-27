@@ -22,7 +22,7 @@ export async function GET() {
         s.deleted_at IS NULL
         AND s.status <> 'aktif'
         AND s.status <> 'lulus'
-      ORDER BY s.created_at DESC NULLS LAST, s.name ASC
+      ORDER BY s.mutation_date DESC NULLS LAST, s.created_at DESC NULLS LAST, s.name ASC
     `)
 
     return NextResponse.json(result.rows, {

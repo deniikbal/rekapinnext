@@ -108,8 +108,8 @@ export default function MutationsPage() {
     return [...students]
       .sort(
         (a, b) =>
-          new Date(b.created_at ?? 0).getTime() -
-          new Date(a.created_at ?? 0).getTime()
+          new Date(b.mutation_date ?? b.created_at ?? 0).getTime() -
+          new Date(a.mutation_date ?? a.created_at ?? 0).getTime()
       )
       .filter((student) => {
         if (statusFilter !== "ALL" && student.status !== statusFilter)

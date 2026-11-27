@@ -404,7 +404,7 @@ export default function MutationsPage() {
                         <TableCell>{student.classroom_name || "-"}</TableCell>
                         <TableCell>{getStatusBadge(student.status)}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
-                          {formatDate(student.mutation_date)}
+                          {formatDate(student.mutation_date ?? student.created_at)}
                         </TableCell>
                         <TableCell className="max-w-[280px] truncate text-sm text-muted-foreground">
                           {student.mutation_reason || "-"}

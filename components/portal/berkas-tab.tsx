@@ -6,6 +6,7 @@ import {
   FileTextIcon,
   Loader2Icon,
   UploadIcon,
+  XIcon,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -48,6 +49,7 @@ export function BerkasTab({
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(
     null
   )
+  const [preview, setPreview] = useState<BerkasItem | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const studentId = portal.student.id
 
@@ -110,11 +112,8 @@ export function BerkasTab({
     }
   }
 
-  function openFile(item: BerkasItem) {
-    window.open(
-      `/api/student-portal/berkas?student_id=${studentId}&file_id=${item.id}`,
-      "_blank"
-    )
+  function fileUrl(item: BerkasItem, download = false) {
+    return `/api/student-portal/berkas?student_id=${studentId}&file_id=${item.id}${download ? "&download=1" : ""}`
   }
 
   const unggahan = items?.find((item) => item.category === "unggahan_siswa")
@@ -236,7 +235,7 @@ export function BerkasTab({
                   </div>
                   <button
                     type="button"
-                    onClick={() => openFile(item)}
+                    onClick={() => setPreview(item)}
                     className="shrink-0 rounded-[8px] border border-border px-3 py-1.5 text-[11px] font-bold text-primary transition-colors hover:bg-muted"
                   >
                     Lihat
@@ -254,6 +253,50 @@ export function BerkasTab({
           {formatDateID(unggahan.updated_at ?? unggahan.created_at)} — guru &
           TU bisa melihatnya di dashboard.
         </p>
+      ) : null}
+
+      {/* Modal pratinjau berkas */}
+      {preview ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau ${berkasKategoriLabel(preview.category)}`}
+          className="fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-sm"
+        >
+          <header className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-white">
+                {berkasKategoriLabel(preview.category)}
+              </p>
+              <p className="truncate text-[11px] text-white/70">
+                {formatBerkasSize(preview.size_bytes)} ·{" "}
+                {formatDateID(preview.updated_at ?? preview.created_at)}
+              </p>
+            </div>
+            <a
+              href={fileUrl(preview, true)}
+              className="shrink-0 rounded-[8px] border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white"
+            >
+              Unduh
+            </a>
+            <button
+              type="button"
+              onClick={() => setPreview(null)}
+              aria-label="Tutup pratinjau"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"
+            >
+              <XIcon className="size-4" />
+            </button>
+          </header>
+          <iframe
+            src={fileUrl(preview)}
+            title={`Pratinjau ${preview.drive_file_name}`}
+            className="min-h-0 w-full flex-1 bg-white"
+          />
+          <p className="px-4 py-2 text-center text-[10px] text-white/70">
+            Jika dokumen tidak tampil, gunakan tombol Unduh.
+          </p>
+        </div>
       ) : null}
     </div>
   )

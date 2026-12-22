@@ -85,11 +85,14 @@ export async function GET(request: NextRequest) {
       const safeName = (row.drive_file_name || "berkas")
         .replace(/[^\w .\-()]/g, "_")
         .slice(0, 120)
+      // download=1 -> paksa unduh (dipakai fallback modal di WebView APK).
+      const disposition =
+        params.get("download") === "1" ? "attachment" : "inline"
 
       return new NextResponse(driveFile.body, {
         headers: {
           "Content-Type": row.mime_type || driveFile.mimeType,
-          "Content-Disposition": `inline; filename="${safeName}"`,
+          "Content-Disposition": `${disposition}; filename="${safeName}"`,
           "Cache-Control": "private, max-age=0, must-revalidate",
         },
       })

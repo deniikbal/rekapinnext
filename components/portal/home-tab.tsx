@@ -122,10 +122,6 @@ const summaryTone: Record<(typeof summaryItems)[number]["key"], StatTone> = {
 }
 
 import { HolidayHero } from "@/components/portal/attendance-section"
-import {
-  AbsenHeader,
-  AbsenMainCard,
-} from "@/components/portal/attendance-section"
 import { CaptainTab } from "@/components/portal/captain-tab"
 import { HealthTab } from "@/components/portal/health-tab"
 import { PullToRefresh } from "@/components/portal/pull-to-refresh"
@@ -214,8 +210,7 @@ export function HomeTab({
     )
   }
 
-  if (hasCheckedIn) {
-    return (
+  return (
       <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
         <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
           <GreetingHeader
@@ -255,40 +250,6 @@ export function HomeTab({
         </div>
       </PullToRefresh>
     )
-  }
-
-  return (
-    <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
-      <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
-        <AbsenHeader />
-
-        <AbsenMainCard
-          portal={portal}
-          now={now}
-          hasCheckedIn={hasCheckedIn}
-          isHoliday={isHoliday}
-          controlStatus={portal.attendance_control ?? null}
-          attendanceTime={attendanceTime}
-          lateMinutes={lateMinutes}
-          isCheckingIn={isCheckingIn}
-          locationState={locationState}
-          locationDistance={locationDistance}
-          onCheckLocation={onCheckLocation}
-          onCheckIn={onCheckIn}
-        />
-
-        {bannerBlock}
-
-        {isSekretaris || isOsis ? (
-          <RoleQuickActions
-            isSekretaris={isSekretaris}
-            isOsis={isOsis}
-            onSelect={(tab) => setActiveRoleTab(tab)}
-          />
-        ) : null}
-      </div>
-    </PullToRefresh>
-  )
 }
 
 // Kartu aksi cepat per peran — pengganti menu nav peran

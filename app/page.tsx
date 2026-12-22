@@ -420,25 +420,37 @@ function AttendanceView({
       : (parts[0]?.[0] ?? "-").toUpperCase()
   }, [portal.student.name])
 
+  // Dashboard kaya (sapaan, status, statistik, info sekolah, aktivitas) dipakai
+  // di Beranda selalu, dan di tab Absen saat form absensi dinonaktifkan admin.
+  const attendanceInactive = Boolean(
+    portal.attendance_control && !portal.attendance_control.active
+  )
+  const homeDashboard = (
+    <HomeTab
+      portal={portal}
+      initials={initials}
+      now={now}
+      historyData={historyData}
+      isCheckingIn={isCheckingIn}
+      onCheckIn={onCheckIn}
+      onCheckLocation={onCheckLocation}
+      locationState={locationState}
+      locationDistance={locationDistance}
+      onOpenProfile={() => setActiveTab("profile")}
+      onOpenHistory={() => setActiveTab("history")}
+      banner={banner}
+    />
+  )
+
   return (
     <div className="relative flex flex-1 flex-col pb-20">
       <AnimatedTab active={activeTab}>
         {activeTab === "home" ? (
-          <HomeTab
-            portal={portal}
-            initials={initials}
-            now={now}
-            historyData={historyData}
-            isCheckingIn={isCheckingIn}
-            onCheckIn={onCheckIn}
-            onCheckLocation={onCheckLocation}
-            locationState={locationState}
-            locationDistance={locationDistance}
-            onOpenProfile={() => setActiveTab("profile")}
-            onOpenHistory={() => setActiveTab("history")}
-            banner={banner}
-          />
+          homeDashboard
         ) : activeTab === "attendance" ? (
+          attendanceInactive ? (
+            homeDashboard
+          ) : (
           <div className="flex flex-col gap-3.5 px-4 pt-3 pb-6">
             <AbsenHeader />
             <AbsenMainCard
@@ -461,6 +473,7 @@ function AttendanceView({
               <HolidayHero portal={portal} now={now} />
             ) : null}
           </div>
+          )
         ) : activeTab === "history" ? (
           <StudentHistoryTab
             portal={portal}

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "fs/promises"
 import path from "path"
 import { pool } from "@/lib/server/db"
 
-import { getHolidayInfo } from "@/lib/server/holidays"
+import { getAttendanceDayStatus } from "@/lib/server/attendance-status"
 import { uploadToDrive } from "@/lib/server/google-drive"
 
 type AttendanceSettings = {
@@ -94,14 +94,15 @@ export async function POST(request: NextRequest) {
       `
     )
     const settings = settingsResult.rows[0]
-    const holidayInfo = await getHolidayInfo(today)
+    const dayStatus = await getAttendanceDayStatus(today)
 
-    if (settings?.is_holiday_block_enabled !== false && holidayInfo.isHoliday) {
+    if (!dayStatus.active) {
+      const error =
+        dayStatus.source === "libur"
+          ? `Nikmati Hari Libur${dayStatus.name ? `: ${dayStatus.name}` : ""}. Absensi hari ini dinonaktifkan.`
+          : `${dayStatus.reason ?? "Absensi hari ini dinonaktifkan"}.`
       return NextResponse.json(
-        {
-          error: `Nikmati Hari Libur${holidayInfo.name ? `: ${holidayInfo.name}` : ""}. Absensi hari ini dinonaktifkan.`,
-          holiday: holidayInfo,
-        },
+        { error, attendance_control: dayStatus },
         { status: 400 }
       )
     }

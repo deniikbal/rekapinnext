@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import {
   CalendarCheckIcon,
+  CalendarOffIcon,
   CheckCircle2Icon,
   ClockIcon,
   FilterIcon,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Input } from "@/components/ui/input"
 import {
   Pagination,
@@ -90,17 +92,31 @@ export default function AbsensiPage() {
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [date, setDate] = useState(getTodayDateInJakarta)
+  const [dayStatus, setDayStatus] = useState<{
+    active: boolean
+    reason: string | null
+    source: string | null
+  } | null>(null)
 
   const loadAttendance = async (showToast = false) => {
     const startedAt = Date.now()
     setSyncing(true)
     try {
-      const response = await fetch(`/api/attendance?date=${date}`)
+      const [response, statusResponse] = await Promise.all([
+        fetch(`/api/attendance?date=${date}`),
+        fetch(`/api/attendance-control/status?date=${date}`).catch(
+          () => null
+        ),
+      ])
       const data = await response.json()
 
       if (!response.ok) {
         toast.error(data.error || "Gagal memuat data absensi")
         return
+      }
+
+      if (statusResponse?.ok) {
+        setDayStatus(await statusResponse.json())
       }
 
       setRows(data)
@@ -283,6 +299,17 @@ export default function AbsensiPage() {
           </span>
         )}
       </header>
+
+      {dayStatus && !dayStatus.active ? (
+        <Alert>
+          <CalendarOffIcon className="size-4" />
+          <AlertTitle>Form absensi tidak tersedia</AlertTitle>
+          <AlertDescription>
+            {dayStatus.reason} — data di halaman ini tetap tampil sebagai
+            arsip.
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       <section className="grid grid-cols-2 gap-2.5 md:gap-3 lg:grid-cols-4">
         <StatCard

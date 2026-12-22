@@ -206,6 +206,12 @@ const masterNavigation = [
     adminOnly: true,
   },
   {
+    title: "Kontrol Absensi",
+    href: "/dashboard/absensi-control",
+    icon: CalendarOffIcon,
+    adminOnly: true,
+  },
+  {
     title: "Hari Libur",
     href: "/dashboard/national-holidays",
     icon: CalendarDaysIcon,
@@ -701,6 +707,14 @@ function DashboardSidebar({
     }
 
     if ((isGuru || isBk) && pathname.startsWith("/dashboard/kenaikan-kelas")) {
+      router.replace("/dashboard")
+    }
+
+    if (
+      role !== null &&
+      !isAdmin &&
+      pathname.startsWith("/dashboard/absensi-control")
+    ) {
       router.replace("/dashboard")
     }
 

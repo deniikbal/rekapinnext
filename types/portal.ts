@@ -43,6 +43,12 @@ export type StudentPortal = {
     name: string | null
     isSchoolEvent: boolean
   } | null
+  attendance_control: {
+    active: boolean
+    reason: string | null
+    source: "global" | "tanggal" | "libur" | "akhir_pekan" | null
+    name: string | null
+  } | null
 }
 
 export type Attendance = {

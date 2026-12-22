@@ -14,6 +14,7 @@ import {
   ArrowUpRightIcon,
   BookOpenIcon,
   Building2Icon,
+  CalendarOffIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -159,6 +160,11 @@ export function HomeTab({
   banner: BannerProps
 }) {
   const hasCheckedIn = Boolean(portal.attendance)
+  // Form absen dimatikan admin / tanggal tanpa absen → tampilkan dashboard
+  // seperti setelah berhasil absen, tanpa form absen sama sekali.
+  const controlInactive = Boolean(
+    portal.attendance_control && !portal.attendance_control.active
+  )
   const isSekretaris = portal.student.organization_role === "sekretaris"
   const isOsis = portal.student.organization_role === "osis"
   const [activeRoleTab, setActiveRoleTab] = useState<
@@ -213,7 +219,7 @@ export function HomeTab({
     )
   }
 
-  if (hasCheckedIn) {
+  if (hasCheckedIn || controlInactive) {
     return (
       <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
         <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">
@@ -228,6 +234,7 @@ export function HomeTab({
             now={now}
             hasCheckedIn={hasCheckedIn}
             isHoliday={isHoliday}
+            controlStatus={portal.attendance_control ?? null}
             attendanceTime={attendanceTime}
             lateMinutes={lateMinutes}
           />
@@ -265,6 +272,7 @@ export function HomeTab({
           now={now}
           hasCheckedIn={hasCheckedIn}
           isHoliday={isHoliday}
+          controlStatus={portal.attendance_control ?? null}
           attendanceTime={attendanceTime}
           lateMinutes={lateMinutes}
           isCheckingIn={isCheckingIn}
@@ -436,6 +444,7 @@ export function HeroStatusCard({
   now,
   hasCheckedIn,
   isHoliday,
+  controlStatus,
   attendanceTime,
   lateMinutes,
 }: {
@@ -443,25 +452,32 @@ export function HeroStatusCard({
   now: Date
   hasCheckedIn: boolean
   isHoliday: boolean
+  controlStatus: StudentPortal["attendance_control"]
   attendanceTime: string | null
   lateMinutes: number
 }) {
   const { hour, minute, second } = useMemo(() => splitClock(now), [now])
+  const controlInactive = Boolean(controlStatus && !controlStatus.active)
 
-  const pill = isHoliday
+  const pill = controlInactive
     ? {
-        label: portal.holiday?.name ? "Hari Libur" : "Libur Nasional",
-        icon: SunIcon,
+        label: "Absensi Dinonaktifkan",
+        icon: CalendarOffIcon,
       }
-    : hasCheckedIn
+    : isHoliday
       ? {
-          label: lateMinutes > 0 ? "Hadir · Terlambat" : "Sudah Absen",
-          icon: CheckCircle2Icon,
+          label: portal.holiday?.name ? "Hari Libur" : "Libur Nasional",
+          icon: SunIcon,
         }
-      : {
-          label: "Belum Absen",
-          icon: ClockIcon,
-        }
+      : hasCheckedIn
+        ? {
+            label: lateMinutes > 0 ? "Hadir · Terlambat" : "Sudah Absen",
+            icon: CheckCircle2Icon,
+          }
+        : {
+            label: "Belum Absen",
+            icon: ClockIcon,
+          }
 
   const PillIcon = pill.icon
 
@@ -477,7 +493,7 @@ export function HeroStatusCard({
             <span
               className={cn(
                 "a-ico size-10 shrink-0",
-                isHoliday
+                controlInactive || isHoliday
                   ? "a-ico-amber"
                   : hasCheckedIn
                     ? "a-ico-teal"
@@ -524,6 +540,13 @@ export function HeroStatusCard({
           <div className="a-perf" />
           <p className="a-mono px-5 py-3.5 text-[11.5px] text-muted-foreground">
             Tercatat pukul {attendanceTime} WIB
+          </p>
+        </>
+      ) : controlInactive ? (
+        <>
+          <div className="a-perf" />
+          <p className="px-5 py-3.5 text-[11.5px] font-medium text-muted-foreground">
+            {controlStatus?.reason ?? "Form absensi tidak tersedia hari ini"}
           </p>
         </>
       ) : isHoliday && portal.holiday?.name ? (

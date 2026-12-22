@@ -126,6 +126,7 @@ export default function Home() {
     if (!portal || autoCheckDone.current) return
     if (portal.attendance) return
     if (portal.holiday?.isHoliday || portal.holiday?.isWeekend) return
+    if (portal.attendance_control && !portal.attendance_control.active) return
     autoCheckDone.current = true
 
     async function autoCheck(retries = 1) {
@@ -382,6 +383,14 @@ function AttendanceView({
     null
   )
 
+  // Saat form absensi dinonaktifkan (saklar global / tanggal tanpa absen),
+  // tab Absen dialihkan ke beranda — dashboard seperti setelah berhasil absen.
+  const controlInactive = Boolean(
+    portal.attendance_control && !portal.attendance_control.active
+  )
+  const effectiveTab: StudentTab =
+    controlInactive && activeTab === "attendance" ? "home" : activeTab
+
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(timer)
@@ -421,8 +430,8 @@ function AttendanceView({
 
   return (
     <div className="relative flex flex-1 flex-col pb-20">
-      <AnimatedTab active={activeTab}>
-        {activeTab === "home" ? (
+      <AnimatedTab active={effectiveTab}>
+        {effectiveTab === "home" ? (
           <HomeTab
             portal={portal}
             initials={initials}
@@ -437,7 +446,7 @@ function AttendanceView({
             onOpenHistory={() => setActiveTab("history")}
             banner={banner}
           />
-        ) : activeTab === "attendance" ? (
+        ) : effectiveTab === "attendance" ? (
           <div className="flex flex-col gap-3.5 px-4 pt-3 pb-6">
             <AbsenHeader />
             <AbsenMainCard
@@ -447,6 +456,7 @@ function AttendanceView({
               isHoliday={Boolean(
                 portal.holiday?.isHoliday || portal.holiday?.isWeekend
               )}
+              controlStatus={portal.attendance_control ?? null}
               attendanceTime={portal.attendance?.attendance_time ?? null}
               lateMinutes={portal.attendance?.late_minutes ?? 0}
               isCheckingIn={isCheckingIn}
@@ -459,17 +469,17 @@ function AttendanceView({
               <HolidayHero portal={portal} now={now} />
             ) : null}
           </div>
-        ) : activeTab === "history" ? (
+        ) : effectiveTab === "history" ? (
           <StudentHistoryTab
             portal={portal}
             onBack={() => setActiveTab("home")}
           />
-        ) : activeTab === "points" ? (
+        ) : effectiveTab === "points" ? (
           <PointsDetailTab
             portal={portal}
             onBack={() => setActiveTab("home")}
           />
-        ) : activeTab === "profile" ? (
+        ) : effectiveTab === "profile" ? (
           <StudentProfileTab
             portal={portal}
             initials={initials}
@@ -481,27 +491,27 @@ function AttendanceView({
             onPhotoChange={(photo) => onUpdateStudent({ student: { photo } })}
             onGoHistory={() => setActiveTab("history")}
           />
-        ) : activeTab === "kegiatan" ? (
+        ) : effectiveTab === "kegiatan" ? (
           <ActivityTab
             studentId={portal.student.id}
             onBack={() => setActiveTab("home")}
           />
-        ) : activeTab === "notifikasi" ? (
+        ) : effectiveTab === "notifikasi" ? (
           <PointsDetailTab
             portal={portal}
             onBack={() => setActiveTab("home")}
           />
-        ) : activeTab === "kelas" &&
+        ) : effectiveTab === "kelas" &&
           portal.student.organization_role === "sekretaris" ? (
           <SekretarisTab portal={portal} onBack={() => setActiveTab("home")} />
-        ) : activeTab === "piket" ? (
+        ) : effectiveTab === "piket" ? (
           <PiketMobile embedded />
-        ) : activeTab === "captain" ? (
+        ) : effectiveTab === "captain" ? (
           <CaptainTab portal={portal} onBack={() => setActiveTab("home")} />
         ) : null}
       </AnimatedTab>
 
-      <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+      <StudentBottomNav activeTab={effectiveTab} onTabChange={setActiveTab} />
 
       {banner.message ? (
         <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-[430px] items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[var(--shadow-card)]">

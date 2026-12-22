@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { pool } from "@/lib/server/db"
 
 import { getHolidayInfo } from "@/lib/server/holidays"
+import { getAttendanceDayStatus } from "@/lib/server/attendance-status"
 
 export async function POST(request: NextRequest) {
   try {
@@ -109,6 +110,10 @@ export async function POST(request: NextRequest) {
         getHolidayInfo(today),
       ])
 
+    const attendanceControl = await getAttendanceDayStatus(today, {
+      holidayInfo,
+    })
+
     return NextResponse.json({
       student,
       today,
@@ -116,6 +121,7 @@ export async function POST(request: NextRequest) {
       summary: normalizeSummary(monthlySummary.rows),
       settings: settings.rows[0] ?? null,
       holiday: holidayInfo,
+      attendance_control: attendanceControl,
     })
   } catch (error) {
     console.error("Error logging student in:", error)

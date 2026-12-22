@@ -71,7 +71,11 @@ const ACTIVE: AttendanceDayStatus = {
  */
 export async function getAttendanceDayStatus(
   date: string,
-  options?: { includeWeekend?: boolean }
+  options?: {
+    includeWeekend?: boolean
+    /** Info libur yang sudah dihitung pemanggil — hindari fetch ulang. */
+    holidayInfo?: Awaited<ReturnType<typeof getHolidayInfo>>
+  }
 ): Promise<AttendanceDayStatus> {
   await ensureAttendanceControlTables()
 
@@ -122,7 +126,7 @@ export async function getAttendanceDayStatus(
   }
 
   // 3. Hari libur (perilaku lama tetap dipertahankan).
-  const holidayInfo = await getHolidayInfo(date)
+  const holidayInfo = options?.holidayInfo ?? (await getHolidayInfo(date))
   if (settings?.is_holiday_block_enabled !== false && holidayInfo.isHoliday) {
     return {
       active: false,

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import Image from "next/image"
 import {
   Building2Icon,
+  CalendarOffIcon,
   CameraOffIcon,
   CheckCircle2Icon,
   InfoIcon,
@@ -48,6 +49,7 @@ export function AbsenMainCard({
   now,
   hasCheckedIn,
   isHoliday,
+  controlStatus,
   attendanceTime,
   lateMinutes,
   isCheckingIn,
@@ -60,6 +62,7 @@ export function AbsenMainCard({
   now: Date
   hasCheckedIn: boolean
   isHoliday: boolean
+  controlStatus: StudentPortal["attendance_control"]
   attendanceTime: string | null
   lateMinutes: number
   isCheckingIn: boolean
@@ -69,9 +72,14 @@ export function AbsenMainCard({
   onCheckIn: () => void
 }) {
   const { hour, minute, second } = useMemo(() => splitClock(now), [now])
+  // Form absen dimatikan admin / tanggal tanpa absen (bukan hari libur).
+  const isInactive =
+    Boolean(controlStatus && !controlStatus.active) && !isHoliday
   const statusPill = getStatusPill({
     hasCheckedIn,
     isHoliday,
+    isInactive,
+    inactiveReason: controlStatus?.reason ?? null,
     locationState,
     locationDistance,
     attendanceTime,
@@ -80,6 +88,7 @@ export function AbsenMainCard({
   const buttonState = getButtonState({
     hasCheckedIn,
     isHoliday,
+    isInactive,
     isCheckingIn,
     attendanceTime,
     lateMinutes,
@@ -106,15 +115,19 @@ export function AbsenMainCard({
         </p>
       </div>
 
-      {isHoliday ? (
+      {isHoliday || isInactive ? (
         <div className="flex flex-col items-center gap-3 px-5 pb-5">
           <HolidayIllustration />
           <div className="text-center">
             <p className="text-[15px] font-bold tracking-tight text-foreground">
-              {portal.holiday?.name || "Hari Libur"}
+              {isInactive
+                ? "Absensi Dinonaktifkan"
+                : portal.holiday?.name || "Hari Libur"}
             </p>
             <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-              Absensi tidak aktif hari ini
+              {isInactive
+                ? (controlStatus?.reason ?? "Form absensi tidak tersedia hari ini")
+                : "Absensi tidak aktif hari ini"}
             </p>
           </div>
         </div>
@@ -153,7 +166,7 @@ export function AbsenMainCard({
         />
       </ul>
 
-      {!isHoliday ? (
+      {!isHoliday && !isInactive ? (
         <div className="space-y-2.5 px-5 pt-2 pb-5">
           {/* Status lokasi */}
           {locationState !== "idle" ? (
@@ -352,6 +365,8 @@ export function HolidayIllustration() {
 function getStatusPill({
   hasCheckedIn,
   isHoliday,
+  isInactive,
+  inactiveReason,
   locationState,
   locationDistance,
   attendanceTime,
@@ -359,11 +374,20 @@ function getStatusPill({
 }: {
   hasCheckedIn: boolean
   isHoliday: boolean
+  isInactive: boolean
+  inactiveReason: string | null
   locationState: LocationState
   locationDistance: number | null
   attendanceTime: string | null
   lateMinutes: number
 }) {
+  if (isInactive) {
+    return {
+      label: inactiveReason ?? "Absensi tidak aktif",
+      icon: CalendarOffIcon,
+      tone: "text-destructive",
+    }
+  }
   if (isHoliday) {
     return {
       label: "Hari libur, absensi tidak aktif",
@@ -423,16 +447,25 @@ function getStatusPill({
 function getButtonState({
   hasCheckedIn,
   isHoliday,
+  isInactive,
   isCheckingIn,
   attendanceTime,
   lateMinutes,
 }: {
   hasCheckedIn: boolean
   isHoliday: boolean
+  isInactive: boolean
   isCheckingIn: boolean
   attendanceTime: string | null
   lateMinutes: number
 }) {
+  if (isInactive) {
+    return {
+      label: "Absensi Dinonaktifkan",
+      icon: CalendarOffIcon,
+      disabled: true,
+    }
+  }
   if (isHoliday) {
     return {
       label: "Absensi libur",

@@ -11,6 +11,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
   EditIcon,
+  FolderOpenIcon,
   HandIcon,
   HeartPulseIcon,
   Loader2Icon,
@@ -37,9 +38,11 @@ import {
 export function TeacherHomeTab({
   session,
   onOpenHealth,
+  onOpenBerkas,
 }: {
   session: TeacherSession
   onOpenHealth?: () => void
+  onOpenBerkas?: () => void
 }) {
   const [students, setStudents] = useState<StudentStatus[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -285,6 +288,28 @@ export function TeacherHomeTab({
             </span>
             <span className="block truncate text-[11px] font-medium text-muted-foreground">
               Rekap penimbangan siswi kelas {session.classroom_name}
+            </span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+      ) : null}
+
+      {/* Kartu pantau berkas siswa — wali kelas saja */}
+      {session.classroom_id && onOpenBerkas ? (
+        <button
+          type="button"
+          onClick={onOpenBerkas}
+          className="a-card flex w-full items-center gap-3 p-4 text-left transition-transform active:scale-[0.98]"
+        >
+          <span className="a-ico a-ico-blue size-11 shrink-0">
+            <FolderOpenIcon className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] font-bold tracking-tight text-foreground">
+              Berkas Siswa
+            </span>
+            <span className="block truncate text-[11px] font-medium text-muted-foreground">
+              Pantau unggahan berkas kelas {session.classroom_name}
             </span>
           </span>
           <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />

@@ -31,6 +31,7 @@ import { TeacherPoinTab } from "@/components/guru/poin-tab"
 
 import { TeacherProfileTab } from "@/components/guru/profile-tab"
 import { TeacherHealthTab } from "@/components/guru/health-tab"
+import { TeacherBerkasTab } from "@/components/guru/berkas-tab"
 
 // ─── Login Clock ──────────────────────────────────────
 function LoginClock() {
@@ -242,10 +243,17 @@ function TeacherPortal({
             <TeacherHomeTab
               session={session}
               onOpenHealth={() => setActiveTab("health")}
+              onOpenBerkas={() => setActiveTab("berkas")}
             />
           )}
           {activeTab === "health" && (
             <TeacherHealthTab
+              session={session}
+              onBack={() => setActiveTab("home")}
+            />
+          )}
+          {activeTab === "berkas" && (
+            <TeacherBerkasTab
               session={session}
               onBack={() => setActiveTab("home")}
             />

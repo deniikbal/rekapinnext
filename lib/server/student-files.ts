@@ -62,6 +62,23 @@ function sanitizeFolderName(value: string): string {
     .slice(0, 90)
 }
 
+/** true kalau guru dengan NIP tsb adalah wali kelas dari classroomId tsb. */
+export async function isWaliKelas(
+  classroomId: number,
+  nip: string | null | undefined
+): Promise<boolean> {
+  if (!nip?.trim()) return false
+  const result = await pool.query(
+    `SELECT 1
+     FROM classrooms c
+     JOIN teachers t ON t.id = c.teacher_id AND t.deleted_at IS NULL
+     WHERE c.id = $1 AND c.deleted_at IS NULL AND t.nip = $2
+     LIMIT 1`,
+    [classroomId, nip.trim()]
+  )
+  return (result.rowCount ?? 0) > 0
+}
+
 export type StudentFolderKey = {
   id: number
   name: string

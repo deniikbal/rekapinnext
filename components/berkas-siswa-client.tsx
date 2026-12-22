@@ -1,8 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
-  DownloadIcon,
+  CheckCircle2Icon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClockIcon,
   ExternalLinkIcon,
   FileTextIcon,
   FolderOpenIcon,
@@ -10,11 +13,18 @@ import {
   SearchIcon,
   Trash2Icon,
   UploadIcon,
-  UserRoundIcon,
-  XIcon,
+  UsersIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
+import { cn } from "@/lib/utils"
+import {
+  BERKAS_ACCEPT,
+  BERKAS_KATEGORI,
+  BERKAS_MAX_SIZE,
+  berkasKategoriLabel,
+  formatBerkasSize,
+} from "@/lib/berkas-siswa"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,12 +45,12 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -58,22 +68,29 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  BERKAS_ACCEPT,
-  BERKAS_KATEGORI,
-  BERKAS_MAX_SIZE,
-  berkasKategoriLabel,
-  formatBerkasSize,
-} from "@/lib/berkas-siswa"
 
-interface StudentOption {
+type OverviewStudent = {
   id: number
   name: string
   nis: string | null
+  classroom_id: number | null
   classroom_name: string
+  public_file_id: number | null
+  public_file_name: string | null
+  public_size: number | null
+  public_uploaded_at: string | null
+  total_files: number
+  sudah_unggah: boolean
+  expected_file_name: string
 }
 
-interface StudentFile {
+type OverviewResponse = {
+  summary: { total: number; uploaded: number; missing: number }
+  classrooms: { id: number; name: string }[]
+  students: OverviewStudent[]
+}
+
+type StudentFile = {
   id: number
   category: string
   title: string
@@ -84,7 +101,11 @@ interface StudentFile {
   created_at: string
 }
 
-function formatTanggal(value: string): string {
+type Filter = "semua" | "sudah" | "belum"
+
+const PAGE_SIZE = 20
+
+function formatTanggal(value: string | null): string {
   if (!value) return "-"
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return "-"
@@ -98,53 +119,58 @@ function formatTanggal(value: string): string {
 }
 
 export function BerkasSiswaClient() {
+  const [overview, setOverview] = useState<OverviewResponse | null>(null)
+  const [loadState, setLoadState] = useState<"loading" | "done" | "error">(
+    "loading"
+  )
+  const [filter, setFilter] = useState<Filter>("semua")
   const [query, setQuery] = useState("")
-  const [options, setOptions] = useState<StudentOption[]>([])
-  const [searching, setSearching] = useState(false)
-  const [student, setStudent] = useState<StudentOption | null>(null)
+  const [classroomId, setClassroomId] = useState("ALL")
+  const [page, setPage] = useState(1)
 
+  const [active, setActive] = useState<OverviewStudent | null>(null)
   const [files, setFiles] = useState<StudentFile[]>([])
   const [loadingFiles, setLoadingFiles] = useState(false)
-
-  const [category, setCategory] = useState<string>("kartu_keluarga")
+  const [category, setCategory] = useState("kartu_keluarga")
   const [title, setTitle] = useState("")
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
   const [deleteTarget, setDeleteTarget] = useState<StudentFile | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  useEffect(() => {
-    const trimmed = query.trim()
-    const controller = new AbortController()
-    const timer = setTimeout(async () => {
-      if (!trimmed) {
-        setOptions([])
-        setSearching(false)
-        return
-      }
-      setSearching(true)
+  const loadOverview = useCallback(
+    async (options?: { silent?: boolean }) => {
       try {
+        if (!options?.silent) setLoadState("loading")
+        const params = new URLSearchParams()
+        if (classroomId !== "ALL") params.set("classroom_id", classroomId)
+        if (query.trim()) params.set("q", query.trim())
         const res = await fetch(
-          `/api/public/students?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal }
+          `/api/student-files/overview?${params.toString()}`
         )
-        if (res.ok) {
-          setOptions((await res.json()) as StudentOption[])
+        const data = await res.json().catch(() => null)
+        if (!res.ok) {
+          toast.error(data?.error ?? "Gagal memuat data berkas")
+          setLoadState("error")
+          return
         }
+        setOverview(data as OverviewResponse)
+        setLoadState("done")
       } catch {
-        // diabaikan: request dibatalkan karena query berubah
-      } finally {
-        if (!controller.signal.aborted) setSearching(false)
+        toast.error("Gagal memuat data berkas")
+        setLoadState("error")
       }
-    }, 350)
+    },
+    [classroomId, query]
+  )
 
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
-    }
-  }, [query])
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadOverview()
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [loadOverview])
 
   const loadFiles = useCallback(async (studentId: number) => {
     setLoadingFiles(true)
@@ -165,27 +191,26 @@ export function BerkasSiswaClient() {
     }
   }, [])
 
-  function selectStudent(next: StudentOption) {
-    setStudent(next)
-    setQuery("")
-    setOptions([])
+  function openManage(student: OverviewStudent) {
+    setActive(student)
+    setFiles([])
+    setCategory("kartu_keluarga")
     setTitle("")
     setFile(null)
     if (fileInputRef.current) fileInputRef.current.value = ""
-    void loadFiles(next.id)
+    void loadFiles(student.id)
   }
 
-  function clearStudent() {
-    setStudent(null)
+  function closeManage() {
+    setActive(null)
     setFiles([])
+    setFile(null)
+    setTitle("")
   }
 
   async function handleUpload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!student) {
-      toast.error("Pilih siswa terlebih dahulu")
-      return
-    }
+    if (!active) return
     if (!file) {
       toast.error("Pilih berkas yang akan diunggah")
       return
@@ -196,7 +221,7 @@ export function BerkasSiswaClient() {
     }
 
     const form = new FormData()
-    form.append("student_id", String(student.id))
+    form.append("student_id", String(active.id))
     form.append("category", category)
     form.append("title", title)
     form.append("file", file)
@@ -216,7 +241,8 @@ export function BerkasSiswaClient() {
       setTitle("")
       setFile(null)
       if (fileInputRef.current) fileInputRef.current.value = ""
-      await loadFiles(student.id)
+      await loadFiles(active.id)
+      void loadOverview({ silent: true })
     } catch {
       toast.error("Gagal mengunggah berkas")
     } finally {
@@ -225,7 +251,7 @@ export function BerkasSiswaClient() {
   }
 
   async function handleDelete() {
-    if (!deleteTarget || !student) return
+    if (!deleteTarget || !active) return
     setDeleting(true)
     try {
       const res = await fetch(`/api/student-files?id=${deleteTarget.id}`, {
@@ -238,13 +264,62 @@ export function BerkasSiswaClient() {
       }
       toast.success("Berkas dihapus dari Google Drive")
       setDeleteTarget(null)
-      await loadFiles(student.id)
+      await loadFiles(active.id)
+      void loadOverview({ silent: true })
     } catch {
       toast.error("Gagal menghapus berkas")
     } finally {
       setDeleting(false)
     }
   }
+
+  const rows = useMemo(() => {
+    const list = overview?.students ?? []
+    if (filter === "sudah") return list.filter((row) => row.sudah_unggah)
+    if (filter === "belum") return list.filter((row) => !row.sudah_unggah)
+    return list
+  }, [overview, filter])
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageRows = rows.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  )
+
+  const summary = overview?.summary ?? { total: 0, uploaded: 0, missing: 0 }
+  const persenSudah =
+    summary.total > 0 ? Math.round((summary.uploaded / summary.total) * 100) : 0
+
+  const statCards: {
+    key: Filter
+    label: string
+    value: number
+    hint: string
+    accent: string
+  }[] = [
+    {
+      key: "semua",
+      label: "Total Siswa",
+      value: summary.total,
+      hint: "Semua siswa aktif",
+      accent: "text-foreground",
+    },
+    {
+      key: "sudah",
+      label: "Sudah Unggah",
+      value: summary.uploaded,
+      hint: `${persenSudah}% dari total`,
+      accent: "text-primary",
+    },
+    {
+      key: "belum",
+      label: "Belum Unggah",
+      value: summary.missing,
+      hint: "Perlu ditindaklanjuti",
+      accent: summary.missing ? "text-destructive" : "text-muted-foreground",
+    },
+  ]
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 md:px-6 lg:px-8">
@@ -253,109 +328,280 @@ export function BerkasSiswaClient() {
           Berkas Siswa
         </h1>
         <p className="text-muted-foreground">
-          Unggah dokumen siswa (KK, akta lahir, ijazah, dan lainnya). Berkas
-          disimpan di Google Drive dan tetap bisa diunduh dari halaman ini.
+          Pantau status unggahan berkas siswa per kelas, lalu kelola berkasnya.
         </p>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        {statCards.map((card) => {
+          const isActive = filter === card.key
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => {
+                setFilter(card.key)
+                setPage(1)
+              }}
+              aria-pressed={isActive}
+              className={cn(
+                "flex flex-col gap-1 rounded-lg border bg-card p-4 text-left transition-colors",
+                "hover:border-primary/50 hover:bg-accent/40",
+                isActive
+                  ? "border-primary ring-1 ring-primary/30"
+                  : "border-border"
+              )}
+            >
+              <span className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+                {card.label}
+                <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  {card.key === "sudah" ? (
+                    <CheckCircle2Icon className="size-3.5" />
+                  ) : card.key === "belum" ? (
+                    <ClockIcon className="size-3.5" />
+                  ) : (
+                    <UsersIcon className="size-3.5" />
+                  )}
+                </span>
+              </span>
+              <span className={cn("text-2xl font-semibold", card.accent)}>
+                {card.value.toLocaleString("id-ID")}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {card.hint}
+              </span>
+            </button>
+          )
+        })}
       </section>
 
       <Card>
         <CardHeader>
-          <CardTitle>Pilih Siswa</CardTitle>
+          <CardTitle>Daftar Berkas per Siswa</CardTitle>
           <CardDescription>
-            Cari berdasarkan nama, NIS, atau NISN untuk mulai mengunggah berkas.
+            Klik kartu statistik di atas untuk memfilter tabel. Siswa mengunggah
+            sendiri lewat tautan publik <span className="font-mono">/berkas</span>.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {student ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-3">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <UserRoundIcon className="size-4" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-medium">{student.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {student.nis ? `NIS ${student.nis} · ` : ""}
-                    {student.classroom_name}
-                  </span>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={clearStudent}
-              >
-                <XIcon className="size-4" />
-                Ganti siswa
-              </Button>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setPage(1)
+                }}
+                placeholder="Cari nama, NIS, atau NISN..."
+                className="pl-9"
+              />
+            </div>
+            <Select
+              value={classroomId}
+              onValueChange={(value) => {
+                setClassroomId(value)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-56">
+                <SelectValue placeholder="Semua kelas" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Semua kelas</SelectItem>
+                {(overview?.classrooms ?? []).map((classroom) => (
+                  <SelectItem key={classroom.id} value={String(classroom.id)}>
+                    {classroom.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {loadState === "loading" ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : loadState === "error" ? (
+            <div className="flex flex-col items-center gap-2 py-12 text-center">
+              <FolderOpenIcon className="size-6 text-muted-foreground/50" />
+              <p className="text-sm font-medium">Gagal memuat data berkas</p>
+              <p className="text-xs text-muted-foreground">
+                Periksa koneksi lalu muat ulang halaman.
+              </p>
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 py-12 text-center">
+              <FolderOpenIcon className="size-6 text-muted-foreground/50" />
+              <p className="text-sm font-medium">Tidak ada data</p>
+              <p className="text-xs text-muted-foreground">
+                {filter === "sudah"
+                  ? "Belum ada siswa yang mengunggah berkas."
+                  : filter === "belum"
+                    ? "Semua siswa pada cakupan ini sudah mengunggah berkas."
+                    : "Coba ubah kata kunci atau pilih kelas lain."}
+              </p>
             </div>
           ) : (
             <>
-              <div className="relative">
-                <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Cari nama siswa atau NIS..."
-                  className="pl-9"
-                />
-                {searching ? (
-                  <Loader2Icon className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-                ) : null}
+              <div className="overflow-x-auto rounded-lg border border-border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="min-w-56">Siswa</TableHead>
+                      <TableHead>Kelas</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Unggahan Siswa</TableHead>
+                      <TableHead className="text-center">Berkas</TableHead>
+                      <TableHead className="text-right">Aksi</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pageRows.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span className="text-sm font-medium">
+                              {row.name}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {row.nis ? `NIS ${row.nis}` : "NIS -"}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {row.classroom_name}
+                        </TableCell>
+                        <TableCell>
+                          {row.sudah_unggah ? (
+                            <Badge variant="secondary">Sudah</Badge>
+                          ) : (
+                            <Badge variant="outline">Belum</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {row.sudah_unggah ? (
+                            <div className="flex flex-col">
+                              <span className="text-sm">
+                                {formatTanggal(row.public_uploaded_at)}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {row.public_file_name} ·{" "}
+                                {formatBerkasSize(row.public_size)}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              Belum ada — {row.expected_file_name}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-center text-sm text-muted-foreground">
+                          {row.total_files}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-end gap-1">
+                            {row.public_file_id ? (
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Buka berkas"
+                              >
+                                <a
+                                  href={`/api/student-files/${row.public_file_id}/download`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <ExternalLinkIcon className="size-4" />
+                                </a>
+                              </Button>
+                            ) : null}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="gap-2"
+                              onClick={() => openManage(row)}
+                            >
+                              <UploadIcon className="size-4" />
+                              Kelola
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
 
-              {options.length > 0 ? (
-                <div className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-lg border border-border">
-                  {options.map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => selectStudent(option)}
-                      className="flex items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent hover:text-accent-foreground"
-                    >
-                      <span className="flex flex-col">
-                        <span className="text-sm font-medium">{option.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {option.nis ?? "-"} · {option.classroom_name}
-                        </span>
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        Pilih
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              ) : query.trim() && !searching ? (
-                <p className="text-sm text-muted-foreground">
-                  Siswa tidak ditemukan.
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Menampilkan {(currentPage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(currentPage * PAGE_SIZE, rows.length)} dari{" "}
+                  {rows.length} siswa
                 </p>
-              ) : null}
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    disabled={currentPage <= 1}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    <ChevronLeftIcon className="size-4" />
+                    Sebelumnya
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    Berikutnya
+                    <ChevronRightIcon className="size-4" />
+                  </Button>
+                </div>
+              </div>
             </>
           )}
         </CardContent>
       </Card>
 
-      {student ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Form Unggah Berkas</CardTitle>
-              <CardDescription>
-                Format PDF, JPG, PNG, WebP, DOC, atau DOCX. Maksimal 10 MB per
-                berkas.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form
-                onSubmit={handleUpload}
-                className="flex flex-col gap-4"
-              >
+      {/* Dialog kelola berkas per siswa */}
+      <Dialog
+        open={Boolean(active)}
+        onOpenChange={(open) => {
+          if (!open) closeManage()
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Kelola Berkas</DialogTitle>
+            <DialogDescription>
+              {active ? `${active.name} · ${active.classroom_name}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-4">
+            <p className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+              Siswa juga bisa mengunggah sendiri lewat tautan publik{" "}
+              <span className="font-mono">/berkas</span> — nama file otomatis{" "}
+              <span className="font-mono">
+                {active?.expected_file_name ?? "-"}
+              </span>
+              .
+            </p>
+
+            <form onSubmit={handleUpload} className="flex flex-col gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="berkas-category">Jenis berkas</Label>
+                  <Label htmlFor="kelola-kategori">Jenis berkas</Label>
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger id="berkas-category" className="w-full">
+                    <SelectTrigger id="kelola-kategori" className="w-full">
                       <SelectValue placeholder="Pilih jenis berkas" />
                     </SelectTrigger>
                     <SelectContent>
@@ -367,155 +613,123 @@ export function BerkasSiswaClient() {
                     </SelectContent>
                   </Select>
                 </div>
-
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="berkas-title">Keterangan (opsional)</Label>
+                  <Label htmlFor="kelola-judul">Keterangan (opsional)</Label>
                   <Input
-                    id="berkas-title"
+                    id="kelola-judul"
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
                     placeholder="Contoh: KK tahun 2024"
                   />
                 </div>
+              </div>
 
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="berkas-file">Berkas</Label>
-                  <Input
-                    id="berkas-file"
-                    ref={fileInputRef}
-                    type="file"
-                    accept={BERKAS_ACCEPT}
-                    onChange={(event) =>
-                      setFile(event.target.files?.[0] ?? null)
-                    }
-                  />
-                  {file ? (
-                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <FileTextIcon className="size-3.5" />
-                      {file.name} · {formatBerkasSize(file.size)}
-                    </p>
-                  ) : null}
-                </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="kelola-file">Berkas</Label>
+                <Input
+                  id="kelola-file"
+                  ref={fileInputRef}
+                  type="file"
+                  accept={BERKAS_ACCEPT}
+                  onChange={(event) =>
+                    setFile(event.target.files?.[0] ?? null)
+                  }
+                />
+                {file ? (
+                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <FileTextIcon className="size-3.5" />
+                    {file.name} · {formatBerkasSize(file.size)}
+                  </p>
+                ) : null}
+              </div>
 
-                <Button
-                  type="submit"
-                  className="gap-2"
-                  disabled={uploading}
-                >
-                  {uploading ? (
-                    <Loader2Icon className="size-4 animate-spin" />
-                  ) : (
-                    <UploadIcon className="size-4" />
-                  )}
-                  {uploading ? "Mengunggah..." : "Unggah ke Google Drive"}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+              <Button type="submit" className="gap-2" disabled={uploading}>
+                {uploading ? (
+                  <Loader2Icon className="size-4 animate-spin" />
+                ) : (
+                  <UploadIcon className="size-4" />
+                )}
+                {uploading ? "Mengunggah..." : "Unggah ke Google Drive"}
+              </Button>
+            </form>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Berkas Tersimpan</CardTitle>
-              <CardDescription>
-                {files.length > 0
-                  ? `${files.length} berkas untuk ${student.name}.`
-                  : `Belum ada berkas untuk ${student.name}.`}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm font-medium">Berkas tersimpan</p>
               {loadingFiles ? (
-                <div className="flex items-center justify-center py-10">
+                <div className="flex items-center justify-center py-6">
                   <Loader2Icon className="size-5 animate-spin text-muted-foreground" />
                 </div>
               ) : files.length === 0 ? (
-                <Empty className="border-none">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <FolderOpenIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>Belum ada berkas</EmptyTitle>
-                    <EmptyDescription>
-                      Unggah berkas pertama lewat form di samping.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                </Empty>
+                <p className="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted-foreground">
+                  Belum ada berkas untuk siswa ini.
+                </p>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Berkas</TableHead>
-                      <TableHead>Ukuran</TableHead>
-                      <TableHead className="text-right">Aksi</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {files.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-sm font-medium">
-                              {item.title || berkasKategoriLabel(item.category)}
-                            </span>
-                            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                              <Badge variant="secondary">
-                                {berkasKategoriLabel(item.category)}
-                              </Badge>
-                              {formatTanggal(item.created_at)}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {formatBerkasSize(item.size_bytes)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-end gap-1">
-                            <Button
-                              asChild
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Buka berkas"
-                            >
-                              <a
-                                href={`/api/student-files/${item.id}/download`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                <ExternalLinkIcon className="size-4" />
-                              </a>
-                            </Button>
-                            <Button
-                              asChild
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Unduh berkas"
-                            >
-                              <a
-                                href={`/api/student-files/${item.id}/download`}
-                                download
-                              >
-                                <DownloadIcon className="size-4" />
-                              </a>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Hapus berkas"
-                              className="text-destructive hover:text-destructive"
-                              onClick={() => setDeleteTarget(item)}
-                            >
-                              <Trash2Icon className="size-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
+                <div className="overflow-hidden rounded-lg border border-border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Berkas</TableHead>
+                        <TableHead>Ukuran</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {files.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-medium">
+                                {item.title ||
+                                  berkasKategoriLabel(item.category)}
+                              </span>
+                              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                <Badge variant="secondary">
+                                  {berkasKategoriLabel(item.category)}
+                                </Badge>
+                                {formatTanggal(item.created_at)}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {formatBerkasSize(item.size_bytes)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Buka berkas"
+                              >
+                                <a
+                                  href={`/api/student-files/${item.id}/download`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  <ExternalLinkIcon className="size-4" />
+                                </a>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Hapus berkas"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setDeleteTarget(item)}
+                              >
+                                <Trash2Icon className="size-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog
         open={Boolean(deleteTarget)}

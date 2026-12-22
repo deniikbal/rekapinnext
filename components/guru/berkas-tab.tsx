@@ -10,12 +10,18 @@ import {
   FolderOpenIcon,
   Loader2Icon,
   SearchIcon,
+  XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
 import { formatBerkasSize } from "@/lib/berkas-siswa"
 import { Input } from "@/components/ui/input"
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import type { TeacherSession } from "@/components/guru/shared"
 
 type BerkasRow = {
@@ -68,6 +74,7 @@ export function TeacherBerkasTab({
   )
   const [search, setSearch] = useState("")
   const [filter, setFilter] = useState<Filter>("semua")
+  const [preview, setPreview] = useState<BerkasRow | null>(null)
 
   useEffect(() => {
     if (!session.classroom_id) return
@@ -287,15 +294,14 @@ export function TeacherBerkasTab({
                       </div>
 
                       {row.sudah_unggah && row.file_id ? (
-                        <a
-                          href={downloadUrl(row.file_id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Buka berkas ${row.name}`}
+                        <button
+                          type="button"
+                          onClick={() => setPreview(row)}
+                          aria-label={`Pratinjau berkas ${row.name}`}
                           className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-background text-primary transition active:scale-95"
                         >
-                          <DownloadIcon className="size-4" />
-                        </a>
+                          <FileTextIcon className="size-4" />
+                        </button>
                       ) : (
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-dashed border-border/70 text-muted-foreground/50">
                           <FileTextIcon className="size-4" />
@@ -316,6 +322,59 @@ export function TeacherBerkasTab({
           </>
         )}
       </main>
+
+      {/* Pratinjau berkas — modal tanpa padding kiri/kanan/bawah */}
+      <Dialog
+        open={Boolean(preview)}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null)
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="top-0 left-0 flex h-[100dvh] max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-muted p-0 ring-0 sm:top-1/2 sm:left-1/2 sm:h-[88dvh] sm:max-h-none sm:w-[min(92vw,860px)] sm:max-w-none sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+        >
+          <DialogTitle className="sr-only">
+            Pratinjau berkas {preview?.name ?? "siswa"}
+          </DialogTitle>
+
+          {preview?.file_id ? (
+            <iframe
+              key={preview.file_id}
+              src={downloadUrl(preview.file_id)}
+              title={`Berkas ${preview.name}`}
+              className="block min-h-0 w-full flex-1 border-0 bg-muted"
+            />
+          ) : null}
+
+          {/* Kontrol mengambang di atas berkas */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
+            <span className="pointer-events-auto max-w-[58%] truncate rounded-full bg-background/90 px-3 py-1.5 text-[11px] font-bold text-foreground shadow-sm backdrop-blur">
+              {preview?.name}
+            </span>
+            <span className="pointer-events-auto flex items-center gap-1.5">
+              {preview?.file_id ? (
+                <a
+                  href={downloadUrl(preview.file_id)}
+                  download
+                  aria-label="Unduh berkas"
+                  className="flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur transition active:scale-95"
+                >
+                  <DownloadIcon className="size-4" />
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                aria-label="Tutup pratinjau"
+                className="flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur transition active:scale-95"
+              >
+                <XIcon className="size-4" />
+              </button>
+            </span>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

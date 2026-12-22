@@ -6,7 +6,8 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
-  ExternalLinkIcon,
+  DownloadIcon,
+  EyeIcon,
   FileTextIcon,
   FolderOpenIcon,
   Loader2Icon,
@@ -14,6 +15,7 @@ import {
   Trash2Icon,
   UploadIcon,
   UsersIcon,
+  XIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -77,6 +79,7 @@ type OverviewStudent = {
   classroom_name: string
   public_file_id: number | null
   public_file_name: string | null
+  public_mime: string | null
   public_size: number | null
   public_uploaded_at: string | null
   total_files: number
@@ -136,8 +139,16 @@ export function BerkasSiswaClient() {
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [deleteTarget, setDeleteTarget] = useState<StudentFile | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: number
+    label: string
+  } | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [preview, setPreview] = useState<{
+    id: number
+    name: string
+    mimeType: string | null
+  } | null>(null)
 
   const loadOverview = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -250,11 +261,10 @@ export function BerkasSiswaClient() {
     }
   }
 
-  async function handleDelete() {
-    if (!deleteTarget || !active) return
+  async function deleteById(id: number) {
     setDeleting(true)
     try {
-      const res = await fetch(`/api/student-files?id=${deleteTarget.id}`, {
+      const res = await fetch(`/api/student-files?id=${id}`, {
         method: "DELETE",
       })
       const data = await res.json().catch(() => null)
@@ -264,7 +274,8 @@ export function BerkasSiswaClient() {
       }
       toast.success("Berkas dihapus dari Google Drive")
       setDeleteTarget(null)
-      await loadFiles(active.id)
+      if (preview?.id === id) setPreview(null)
+      if (active) await loadFiles(active.id)
       void loadOverview({ silent: true })
     } catch {
       toast.error("Gagal menghapus berkas")
@@ -290,6 +301,13 @@ export function BerkasSiswaClient() {
   const summary = overview?.summary ?? { total: 0, uploaded: 0, missing: 0 }
   const persenSudah =
     summary.total > 0 ? Math.round((summary.uploaded / summary.total) * 100) : 0
+
+  const exportParams = new URLSearchParams({ status: "belum" })
+  if (classroomId !== "ALL") exportParams.set("classroom_id", classroomId)
+  if (query.trim()) exportParams.set("q", query.trim())
+  const exportUrl = `/api/student-files/export?${exportParams.toString()}`
+
+  const previewIsImage = Boolean(preview?.mimeType?.startsWith("image/"))
 
   const statCards: {
     key: Filter
@@ -416,6 +434,12 @@ export function BerkasSiswaClient() {
                 ))}
               </SelectContent>
             </Select>
+            <Button asChild variant="outline" className="gap-2">
+              <a href={exportUrl} download>
+                <DownloadIcon className="size-4" />
+                Export Belum Unggah ({summary.missing})
+              </a>
+            </Button>
           </div>
 
           {loadState === "loading" ? (
@@ -502,20 +526,36 @@ export function BerkasSiswaClient() {
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
                             {row.public_file_id ? (
-                              <Button
-                                asChild
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Buka berkas"
-                              >
-                                <a
-                                  href={`/api/student-files/${row.public_file_id}/download`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Pratinjau berkas ${row.name}`}
+                                  onClick={() =>
+                                    setPreview({
+                                      id: row.public_file_id as number,
+                                      name: row.name,
+                                      mimeType: row.public_mime,
+                                    })
+                                  }
                                 >
-                                  <ExternalLinkIcon className="size-4" />
-                                </a>
-                              </Button>
+                                  <EyeIcon className="size-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Hapus berkas ${row.name}`}
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      id: row.public_file_id as number,
+                                      label: `${row.name} (${row.public_file_name ?? "berkas"})`,
+                                    })
+                                  }
+                                >
+                                  <Trash2Icon className="size-4" />
+                                </Button>
+                              </>
                             ) : null}
                             <Button
                               variant="outline"
@@ -696,25 +736,41 @@ export function BerkasSiswaClient() {
                           <TableCell>
                             <div className="flex items-center justify-end gap-1">
                               <Button
-                                asChild
                                 variant="ghost"
                                 size="icon"
-                                aria-label="Buka berkas"
+                                aria-label={`Pratinjau berkas ${
+                                  item.title ||
+                                  berkasKategoriLabel(item.category)
+                                }`}
+                                onClick={() =>
+                                  setPreview({
+                                    id: item.id,
+                                    name: `${
+                                      active?.name ?? ""
+                                    } · ${
+                                      item.title ||
+                                      berkasKategoriLabel(item.category)
+                                    }`,
+                                    mimeType: item.mime_type,
+                                  })
+                                }
                               >
-                                <a
-                                  href={`/api/student-files/${item.id}/download`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  <ExternalLinkIcon className="size-4" />
-                                </a>
+                                <EyeIcon className="size-4" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 aria-label="Hapus berkas"
                                 className="text-destructive hover:text-destructive"
-                                onClick={() => setDeleteTarget(item)}
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    id: item.id,
+                                    label: `${active?.name ?? "Siswa"} (${
+                                      item.title ||
+                                      berkasKategoriLabel(item.category)
+                                    })`,
+                                  })
+                                }
                               >
                                 <Trash2Icon className="size-4" />
                               </Button>
@@ -731,6 +787,83 @@ export function BerkasSiswaClient() {
         </DialogContent>
       </Dialog>
 
+      {/* Modal pratinjau berkas (PDF / gambar) */}
+      <Dialog
+        open={Boolean(preview)}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null)
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          className="top-0 left-0 flex h-[100dvh] max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-muted p-0 ring-0 sm:top-1/2 sm:left-1/2 sm:h-[88dvh] sm:max-h-none sm:w-[min(92vw,860px)] sm:max-w-none sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+        >
+          <DialogTitle className="sr-only">
+            Pratinjau berkas {preview?.name ?? "siswa"}
+          </DialogTitle>
+
+          {preview ? (
+            previewIsImage ? (
+              // eslint-disable-next-line @next/next/no-img-element -- berkas di-stream server sendiri, next/image tidak bisa optimasi
+              <img
+                key={preview.id}
+                src={`/api/student-files/${preview.id}/download`}
+                alt={`Berkas ${preview.name}`}
+                className="block min-h-0 w-full flex-1 bg-black object-contain"
+              />
+            ) : (
+              <iframe
+                key={preview.id}
+                src={`/api/student-files/${preview.id}/download`}
+                title={`Berkas ${preview.name}`}
+                className="block min-h-0 w-full flex-1 border-0 bg-muted"
+              />
+            )
+          ) : null}
+
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
+            <span className="pointer-events-auto max-w-[58%] truncate rounded-full bg-background/90 px-3 py-1.5 text-[11px] font-bold text-foreground shadow-sm backdrop-blur">
+              {preview?.name}
+            </span>
+            <span className="pointer-events-auto flex items-center gap-1.5">
+              {preview ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDeleteTarget({
+                      id: preview.id,
+                      label: preview.name,
+                    })
+                  }
+                  aria-label="Hapus berkas"
+                  className="flex size-9 items-center justify-center rounded-full bg-background/90 text-destructive shadow-sm backdrop-blur transition active:scale-95"
+                >
+                  <Trash2Icon className="size-4" />
+                </button>
+              ) : null}
+              {preview ? (
+                <a
+                  href={`/api/student-files/${preview.id}/download`}
+                  download
+                  aria-label="Unduh berkas"
+                  className="flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur transition active:scale-95"
+                >
+                  <DownloadIcon className="size-4" />
+                </a>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                aria-label="Tutup pratinjau"
+                className="flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur transition active:scale-95"
+              >
+                <XIcon className="size-4" />
+              </button>
+            </span>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <AlertDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
@@ -742,13 +875,9 @@ export function BerkasSiswaClient() {
             <AlertDialogTitle>Hapus berkas ini?</AlertDialogTitle>
             <AlertDialogDescription>
               Berkas{" "}
-              <span className="font-medium">
-                {deleteTarget
-                  ? deleteTarget.title ||
-                    berkasKategoriLabel(deleteTarget.category)
-                  : ""}
-              </span>{" "}
-              akan dihapus dari Google Drive dan tidak bisa dikembalikan.
+              <span className="font-medium">{deleteTarget?.label}</span> akan
+              dihapus langsung dari Google Drive (file di Drive ikut terhapus)
+              dan tidak bisa dikembalikan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -756,7 +885,7 @@ export function BerkasSiswaClient() {
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault()
-                void handleDelete()
+                if (deleteTarget) void deleteById(deleteTarget.id)
               }}
               disabled={deleting}
             >

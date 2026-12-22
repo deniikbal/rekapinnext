@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     const result = await pool.query(
       `WITH publik AS (
          SELECT DISTINCT ON (student_id)
-                student_id, id AS file_id, drive_file_name, size_bytes,
+                student_id, id AS file_id, drive_file_name, mime_type, size_bytes,
                 COALESCE(updated_at, created_at) AS uploaded_at
          FROM student_files
          WHERE category = 'unggahan_siswa' AND deleted_at IS NULL
@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
               COALESCE(c.name, '-') AS classroom_name,
               publik.file_id AS public_file_id,
               publik.drive_file_name AS public_file_name,
+              publik.mime_type AS public_mime,
               publik.size_bytes AS public_size,
               publik.uploaded_at AS public_uploaded_at,
               COALESCE(jumlah.total, 0) AS total_files

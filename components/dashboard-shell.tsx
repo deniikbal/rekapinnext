@@ -18,6 +18,7 @@ import {
   ChevronDownIcon,
   FileSearchIcon,
   FileTextIcon,
+  FolderOpenIcon,
   HistoryIcon,
   TagsIcon,
   TriangleAlertIcon,
@@ -148,17 +149,24 @@ const KESISWAAN_DEFAULT_HREF = "/dashboard/attendance"
 /** Sub-menu Master yang boleh diakses role guru_bk. */
 const BK_MASTER_HREFS = [
   "/dashboard/data-master/siswa",
+  "/dashboard/data-master/berkas-siswa",
   "/dashboard/data-master/kelas",
 ] as const
 
 const KESISWAAN_MASTER_HREFS = [
   "/dashboard/data-master/siswa",
+  "/dashboard/data-master/berkas-siswa",
   "/dashboard/data-master/guru",
   "/dashboard/data-master/kelas",
 ] as const
 
 const masterNavigation = [
   { title: "Siswa", href: "/dashboard/data-master/siswa", icon: UsersIcon },
+  {
+    title: "Berkas Siswa",
+    href: "/dashboard/data-master/berkas-siswa",
+    icon: FolderOpenIcon,
+  },
   { title: "Guru", href: "/dashboard/data-master/guru", icon: UserCheckIcon },
   { title: "Alumni", href: "/dashboard/alumni", icon: GraduationCapIcon },
   { title: "Kelas", href: "/dashboard/data-master/kelas", icon: SchoolIcon },

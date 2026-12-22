@@ -116,6 +116,13 @@ export function BerkasTab({
     return `/api/student-portal/berkas?student_id=${studentId}&file_id=${item.id}${download ? "&download=1" : ""}`
   }
 
+  // Browser mobile & WebView tidak bisa merender PDF di iframe — pakai
+  // Google Docs Viewer supaya dokumen langsung tampil di dalam modal.
+  function previewUrl(item: BerkasItem) {
+    const absolute = `${window.location.origin}${fileUrl(item)}`
+    return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(absolute)}`
+  }
+
   const unggahan = items?.find((item) => item.category === "unggahan_siswa")
 
   return (
@@ -289,7 +296,7 @@ export function BerkasTab({
             </button>
           </header>
           <iframe
-            src={fileUrl(preview)}
+            src={previewUrl(preview)}
             title={`Pratinjau ${preview.drive_file_name}`}
             className="min-h-0 w-full flex-1 bg-white"
           />

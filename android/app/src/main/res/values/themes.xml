@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/petrol_dark</item>
+        <item name="android:navigationBarColor">@color/petrol_dark</item>
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:colorPrimary">@color/petrol</item>
+        <item name="android:colorPrimaryDark">@color/petrol_dark</item>
+        <item name="android:colorAccent">@color/petrol</item>
+    </style>
+</resources>

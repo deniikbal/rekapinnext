@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rekapin</string>
+    <string name="error_title">Koneksi gagal</string>
+    <string name="error_message">Tidak dapat memuat halaman.\nPeriksa koneksi internet lalu coba lagi.</string>
+    <string name="retry">Coba Lagi</string>
+</resources>

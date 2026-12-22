@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="petrol">#0F766E</color>
+    <color name="petrol_dark">#115E59</color>
+    <color name="page_bg">#FAFAF9</color>
+    <color name="text_primary">#292524</color>
+    <color name="text_muted">#57534E</color>
+</resources>

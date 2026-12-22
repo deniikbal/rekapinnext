@@ -383,14 +383,6 @@ function AttendanceView({
     null
   )
 
-  // Saat form absensi dinonaktifkan (saklar global / tanggal tanpa absen),
-  // tab Absen dialihkan ke beranda — dashboard seperti setelah berhasil absen.
-  const controlInactive = Boolean(
-    portal.attendance_control && !portal.attendance_control.active
-  )
-  const effectiveTab: StudentTab =
-    controlInactive && activeTab === "attendance" ? "home" : activeTab
-
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000)
     return () => window.clearInterval(timer)
@@ -430,8 +422,8 @@ function AttendanceView({
 
   return (
     <div className="relative flex flex-1 flex-col pb-20">
-      <AnimatedTab active={effectiveTab}>
-        {effectiveTab === "home" ? (
+      <AnimatedTab active={activeTab}>
+        {activeTab === "home" ? (
           <HomeTab
             portal={portal}
             initials={initials}
@@ -446,7 +438,7 @@ function AttendanceView({
             onOpenHistory={() => setActiveTab("history")}
             banner={banner}
           />
-        ) : effectiveTab === "attendance" ? (
+        ) : activeTab === "attendance" ? (
           <div className="flex flex-col gap-3.5 px-4 pt-3 pb-6">
             <AbsenHeader />
             <AbsenMainCard
@@ -469,17 +461,17 @@ function AttendanceView({
               <HolidayHero portal={portal} now={now} />
             ) : null}
           </div>
-        ) : effectiveTab === "history" ? (
+        ) : activeTab === "history" ? (
           <StudentHistoryTab
             portal={portal}
             onBack={() => setActiveTab("home")}
           />
-        ) : effectiveTab === "points" ? (
+        ) : activeTab === "points" ? (
           <PointsDetailTab
             portal={portal}
             onBack={() => setActiveTab("home")}
           />
-        ) : effectiveTab === "profile" ? (
+        ) : activeTab === "profile" ? (
           <StudentProfileTab
             portal={portal}
             initials={initials}
@@ -491,27 +483,27 @@ function AttendanceView({
             onPhotoChange={(photo) => onUpdateStudent({ student: { photo } })}
             onGoHistory={() => setActiveTab("history")}
           />
-        ) : effectiveTab === "kegiatan" ? (
+        ) : activeTab === "kegiatan" ? (
           <ActivityTab
             studentId={portal.student.id}
             onBack={() => setActiveTab("home")}
           />
-        ) : effectiveTab === "notifikasi" ? (
+        ) : activeTab === "notifikasi" ? (
           <PointsDetailTab
             portal={portal}
             onBack={() => setActiveTab("home")}
           />
-        ) : effectiveTab === "kelas" &&
+        ) : activeTab === "kelas" &&
           portal.student.organization_role === "sekretaris" ? (
           <SekretarisTab portal={portal} onBack={() => setActiveTab("home")} />
-        ) : effectiveTab === "piket" ? (
+        ) : activeTab === "piket" ? (
           <PiketMobile embedded />
-        ) : effectiveTab === "captain" ? (
+        ) : activeTab === "captain" ? (
           <CaptainTab portal={portal} onBack={() => setActiveTab("home")} />
         ) : null}
       </AnimatedTab>
 
-      <StudentBottomNav activeTab={effectiveTab} onTabChange={setActiveTab} />
+      <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       {banner.message ? (
         <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-[430px] items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[var(--shadow-card)]">

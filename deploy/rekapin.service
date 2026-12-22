@@ -1,0 +1,16 @@
+[Unit]
+Description=Rekapin Next.js (SMAN 1 Bantarujeg)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/rekapin
+Environment=NODE_ENV=production
+Environment="NODE_OPTIONS=--dns-result-order=ipv4first --network-family-autoselection-attempt-timeout=15000"
+Environment=PATH=/home/ubuntu/.nvm/versions/node/v22.24.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/home/ubuntu/.nvm/versions/node/v22.24.0/bin/node node_modules/next/dist/bin/next start -H 0.0.0.0 -p 3001
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

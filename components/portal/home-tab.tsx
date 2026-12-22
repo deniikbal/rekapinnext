@@ -160,11 +160,6 @@ export function HomeTab({
   banner: BannerProps
 }) {
   const hasCheckedIn = Boolean(portal.attendance)
-  // Form absen dimatikan admin / tanggal tanpa absen → tampilkan dashboard
-  // seperti setelah berhasil absen, tanpa form absen sama sekali.
-  const controlInactive = Boolean(
-    portal.attendance_control && !portal.attendance_control.active
-  )
   const isSekretaris = portal.student.organization_role === "sekretaris"
   const isOsis = portal.student.organization_role === "osis"
   const [activeRoleTab, setActiveRoleTab] = useState<
@@ -219,7 +214,7 @@ export function HomeTab({
     )
   }
 
-  if (hasCheckedIn || controlInactive) {
+  if (hasCheckedIn) {
     return (
       <PullToRefresh onRefresh={onCheckIn} refreshing={isCheckingIn}>
         <div className="flex flex-col gap-3.5 px-4 pt-2 pb-6">

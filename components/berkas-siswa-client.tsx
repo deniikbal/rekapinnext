@@ -437,7 +437,7 @@ export function BerkasSiswaClient() {
             <Button asChild variant="outline" className="gap-2">
               <a href={exportUrl} download>
                 <DownloadIcon className="size-4" />
-                Export Belum Unggah ({summary.missing})
+                Export PDF Belum Unggah ({summary.missing})
               </a>
             </Button>
           </div>

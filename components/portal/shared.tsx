@@ -27,7 +27,7 @@ export function StudentBottomNav({
   onTabChange: (tab: StudentTab) => void
 }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto grid w-full max-w-[430px] grid-cols-5 border-t border-border bg-card/92 pt-[9px] pb-[calc(env(safe-area-inset-bottom)+9px)] backdrop-blur-xl">
+    <nav className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-border bg-card/92 pt-[9px] pb-[calc(env(safe-area-inset-bottom)+9px)] backdrop-blur-xl">
       {studentTabs.map((tab) => {
         const Icon = tab.icon
         const isActive = activeTab === tab.value

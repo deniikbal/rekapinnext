@@ -19,6 +19,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
+  FileTextIcon,
   HistoryIcon,
   SchoolIcon,
   ShieldAlertIcon,
@@ -47,6 +48,18 @@ import type {
   StudentHistoryResponse,
   StudentPortal,
 } from "@/types/portal"
+
+const BerkasTab = dynamic(
+  () => import("@/components/portal/berkas-tab").then((m) => m.BerkasTab),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex min-h-[320px] items-center justify-center text-sm text-muted-foreground">
+        Memuat berkas...
+      </div>
+    ),
+  }
+)
 
 const PiketMobile = dynamic(
   () => import("@/components/piket-mobile").then((mod) => mod.PiketMobile),
@@ -159,7 +172,7 @@ export function HomeTab({
   const isSekretaris = portal.student.organization_role === "sekretaris"
   const isOsis = portal.student.organization_role === "osis"
   const [activeRoleTab, setActiveRoleTab] = useState<
-    "kelas" | "rekapguru" | "piket" | "health" | null
+    "kelas" | "rekapguru" | "piket" | "health" | "berkas" | null
   >(null)
   const isHoliday =
     Boolean(portal.holiday?.isHoliday) &&
@@ -188,6 +201,11 @@ export function HomeTab({
         {bannerBlock}
       </div>
     )
+  }
+
+  // Berkas siswa dibuka dari kartu Beranda — tersedia untuk semua siswa.
+  if (activeRoleTab === "berkas") {
+    return <BerkasTab portal={portal} onBack={() => setActiveRoleTab(null)} />
   }
 
   // Halaman peran (sekretaris) dibuka dari kartu Beranda
@@ -232,6 +250,27 @@ export function HomeTab({
           {bannerBlock}
 
           <MonthStatsGrid summary={portal.summary} portal={portal} />
+
+          <section>
+            <p className="a-lbl">Berkas</p>
+            <div className="mt-2.5 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveRoleTab("berkas")}
+                className="a-card flex flex-col items-start gap-2 p-4 text-left transition-transform active:scale-[0.98]"
+              >
+                <span className="a-ico a-ico-blue">
+                  <FileTextIcon className="size-4" />
+                </span>
+                <span className="text-[13.5px] font-bold tracking-tight text-foreground">
+                  Berkas
+                </span>
+                <span className="text-[11px] leading-4 font-medium text-muted-foreground">
+                  Unggah & lihat berkas siswa
+                </span>
+              </button>
+            </div>
+          </section>
 
           {isSekretaris || isOsis ? (
             <RoleQuickActions

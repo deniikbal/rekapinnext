@@ -10,7 +10,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import type { StudentPortal } from "@/types/portal"
-import { BERKAS_ACCEPT, berkasKategoriLabel, formatBerkasSize } from "@/lib/berkas-siswa"
+import { berkasKategoriLabel, formatBerkasSize } from "@/lib/berkas-siswa"
 
 type BerkasItem = {
   id: number
@@ -156,7 +156,7 @@ export function BerkasTab({
           <input
             ref={inputRef}
             type="file"
-            accept={BERKAS_ACCEPT}
+            accept="application/pdf,.pdf"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             className="w-full rounded-[10px] border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary"
           />

@@ -5,7 +5,6 @@ import {
   ArrowLeftIcon,
   CheckCircle2Icon,
   ClockIcon,
-  DownloadIcon,
   FileTextIcon,
   FolderOpenIcon,
   Loader2Icon,
@@ -17,11 +16,6 @@ import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { formatBerkasSize } from "@/lib/berkas-siswa"
 import { Input } from "@/components/ui/input"
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import type { TeacherSession } from "@/components/guru/shared"
 
 type BerkasRow = {
@@ -120,6 +114,13 @@ export function TeacherBerkasTab({
   const downloadUrl = (fileId: number) =>
     `/api/guru-berkas/${fileId}/download?classroom_id=${session.classroom_id}&nip=${encodeURIComponent(
       session.nip ?? ""
+    )}`
+
+  // Browser mobile & WebView tidak bisa merender PDF di iframe — pakai
+  // Google Docs Viewer supaya dokumen langsung tampil di dalam modal.
+  const previewUrl = (fileId: number) =>
+    `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(
+      `${window.location.origin}${downloadUrl(fileId)}`
     )}`
 
   return (
@@ -323,58 +324,55 @@ export function TeacherBerkasTab({
         )}
       </main>
 
-      {/* Pratinjau berkas — modal tanpa padding kiri/kanan/bawah */}
-      <Dialog
-        open={Boolean(preview)}
-        onOpenChange={(open) => {
-          if (!open) setPreview(null)
-        }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          className="top-0 left-0 flex h-[100dvh] max-h-none w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none bg-muted p-0 ring-0 sm:top-1/2 sm:left-1/2 sm:h-[88dvh] sm:max-h-none sm:w-[min(92vw,860px)] sm:max-w-none sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+      {/* Modal pratinjau berkas — sama dengan modal portal siswa */}
+      {preview ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Pratinjau berkas ${preview.name}`}
+          className="fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-sm"
         >
-          <DialogTitle className="sr-only">
-            Pratinjau berkas {preview?.name ?? "siswa"}
-          </DialogTitle>
-
-          {preview?.file_id ? (
+          <header className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-white">
+                {preview.name}
+              </p>
+              <p className="truncate text-[11px] text-white/70">
+                {formatBerkasSize(preview.size_bytes)} ·{" "}
+                {formatTanggal(preview.uploaded_at)}
+              </p>
+            </div>
+            {preview.file_id ? (
+              <a
+                href={downloadUrl(preview.file_id)}
+                download
+                className="shrink-0 rounded-[8px] border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                Unduh
+              </a>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setPreview(null)}
+              aria-label="Tutup pratinjau"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"
+            >
+              <XIcon className="size-4" />
+            </button>
+          </header>
+          {preview.file_id ? (
             <iframe
               key={preview.file_id}
-              src={downloadUrl(preview.file_id)}
-              title={`Berkas ${preview.name}`}
-              className="block min-h-0 w-full flex-1 border-0 bg-muted"
+              src={previewUrl(preview.file_id)}
+              title={`Pratinjau ${preview.name}`}
+              className="min-h-0 w-full flex-1 bg-white"
             />
           ) : null}
-
-          {/* Kontrol mengambang di atas berkas */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
-            <span className="pointer-events-auto max-w-[58%] truncate rounded-full bg-background/90 px-3 py-1.5 text-[11px] font-bold text-foreground shadow-sm backdrop-blur">
-              {preview?.name}
-            </span>
-            <span className="pointer-events-auto flex items-center gap-1.5">
-              {preview?.file_id ? (
-                <a
-                  href={downloadUrl(preview.file_id)}
-                  download
-                  aria-label="Unduh berkas"
-                  className="flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur transition active:scale-95"
-                >
-                  <DownloadIcon className="size-4" />
-                </a>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setPreview(null)}
-                aria-label="Tutup pratinjau"
-                className="flex size-9 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm backdrop-blur transition active:scale-95"
-              >
-                <XIcon className="size-4" />
-              </button>
-            </span>
-          </div>
-        </DialogContent>
-      </Dialog>
+          <p className="px-4 py-2 text-center text-[10px] text-white/70">
+            Jika dokumen tidak tampil, gunakan tombol Unduh.
+          </p>
+        </div>
+      ) : null}
     </div>
   )
 }

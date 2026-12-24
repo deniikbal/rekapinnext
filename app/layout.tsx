@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f4f6fb",
+  themeColor: "#f9f9f9",
 }
 
 export const metadata: Metadata = {
@@ -81,8 +81,7 @@ export default function RootLayout({
             <QueryProvider>{children}</QueryProvider>
           </TooltipProvider>
           <Toaster
-            richColors
-            position="top-right"
+                        position="top-right"
             offset={{ top: 24, right: 24, left: 24, bottom: 80 }}
             mobileOffset={{ top: 24, right: 24, left: 24, bottom: 80 }}
           />

@@ -586,7 +586,7 @@ export default function AbsensiPage() {
         {/* Tabel */}
         {syncing ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium shadow-[var(--shadow-card)]">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium shadow-card">
               <Loader2Icon className="size-4 animate-spin text-c-navy" />
               Memuat rekap tanggal terpilih...
             </div>

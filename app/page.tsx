@@ -519,7 +519,7 @@ function AttendanceView({
       <StudentBottomNav activeTab={activeTab} onTabChange={setActiveTab} />
 
       {banner.message ? (
-        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-[430px] items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-[var(--shadow-card)]">
+        <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-[430px] items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 shadow-card">
           <CheckCircle2Icon className="mt-0.5 size-5 shrink-0 text-attendance-present" />
           <p className="text-[13px] leading-5 font-medium text-foreground">
             {banner.message}

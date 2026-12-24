@@ -57,7 +57,7 @@ export function TeacherProfileTab({
       {/* Identitas */}
       <Card>
         <CardContent className="flex items-center gap-3 p-4">
-          <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[#1e3a8a] text-xl font-bold text-white">
+          <div className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-xl font-medium text-primary-foreground">
             {session.name.trim().charAt(0).toUpperCase() || "G"}
           </div>
           <div className="min-w-0">
@@ -108,7 +108,7 @@ export function TeacherProfileTab({
       <Button
         variant="outline"
         size="lg"
-        className="h-11 w-full justify-center gap-2 rounded-sm border-[#1e3a8a]/30 font-semibold text-[#1e3a8a] hover:bg-[#1e3a8a]/5 hover:text-[#1e3a8a]"
+        className="h-11 w-full justify-center gap-2 rounded-md border-primary/30 font-medium text-primary hover:bg-primary/5 hover:text-[#1e3a8a]"
         onClick={onLogout}
       >
         <LogOutIcon className="size-4" />

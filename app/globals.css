@@ -58,16 +58,25 @@
   --color-c-pink-soft: var(--c-pink-soft);
   --color-c-lime: var(--c-lime);
   --color-c-lime-soft: var(--c-lime-soft);
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-  --radius-4xl: 24px;
-  --shadow-card: 0 1px 2px rgba(16,26,51,0.06), 0 4px 14px rgba(16,26,51,0.10), 0 12px 32px rgba(30,58,138,0.08);
-  --shadow-card-hover: 0 2px 4px rgba(16,26,51,0.08), 0 8px 22px rgba(16,26,51,0.14), 0 18px 44px rgba(30,58,138,0.12);
-  --shadow-focus: 0 0 0 3px rgba(30,58,138,0.25);
+  /* Radius ladder Vega. Komponen app memakai rounded-sm untuk kontrol
+     maupun kartu, jadi sm = 6px (kontrol), md/lg = 8px (permukaan). */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 17.6px;
+  --radius-4xl: 20.8px;
+
+  /* Skala tipe Vega: body 13/20, caption 11/16 dengan tracking 0.02em */
+  --text-xs: 0.6875rem;
+  --text-xs--line-height: 1rem;
+  --text-xs--letter-spacing: 0.02em;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+
+  /* Satu ease-out untuk semua yang digerakkan pengguna */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 :root {
@@ -76,141 +85,145 @@
   --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace,
     SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
 
-  /* Mockup A colorful — light tokens */
-  --background: #f4f6fb;
-  --foreground: #101a33;
+  /* Vega — light tokens (permukaan putih di atas tanah abu #f9f9f9) */
+  --background: #f9f9f9;
+  --foreground: #202020;
   --card: #ffffff;
-  --card-foreground: #101a33;
+  --card-foreground: #202020;
   --popover: #ffffff;
-  --popover-foreground: #101a33;
-  --primary: #1e3a8a;
-  --primary-foreground: #ffffff;
-  --secondary: #eaeff9;
-  --secondary-foreground: #101a33;
-  --muted: #eef2fa;
-  --muted-foreground: #55607d;
-  --accent: #e0e8f7;
-  --accent-foreground: #101a33;
-  --destructive: #d1345b;
-  --border: #dfe5f1;
-  --input: #dfe5f1;
-  --ring: #1e3a8a;
-  --radius: 12px;
-  --chart-1: #1e3a8a;
-  --chart-2: #0ea5a4;
-  --chart-3: #f59e0b;
-  --chart-4: #2563eb;
-  --chart-5: #d1345b;
+  --popover-foreground: #202020;
+  --primary: #202020;
+  --primary-foreground: #fcfcfc;
+  --secondary: #ffffff;
+  --secondary-foreground: #202020;
+  --muted: #f0f0f0;
+  --muted-foreground: #646464;
+  --accent: rgb(32 32 32 / 0.05);
+  --accent-foreground: #202020;
+  --destructive: #ce2c31;
+  --border: #d9d9d9;
+  --input: #f0f0f0;
+  --ring: #838383;
+  --radius: 8px;
+  /* chart = seri data, satu-satunya tempat warna selain status */
+  --chart-1: oklch(0.809 0.105 251.813);
+  --chart-2: oklch(0.623 0.214 259.815);
+  --chart-3: oklch(0.546 0.245 262.881);
+  --chart-4: oklch(0.488 0.243 264.376);
+  --chart-5: oklch(0.424 0.199 265.638);
 
-  /* Ink scale */
-  --ink: #101a33;
-  --ink-2: #55607d;
-  --ink-3: #8792ad;
+  /* Ink scale (Radix gray 12-step) */
+  --ink: #202020;
+  --ink-2: #646464;
+  --ink-3: #838383;
 
-  /* Palet colorful — dipakai kartu, ikon, statistik */
-  --c-navy: #1e3a8a;
-  --c-navy-soft: #e5ebf9;
-  --c-blue: #2563eb;
-  --c-blue-soft: #e6efff;
-  --c-teal: #0d9488;
-  --c-teal-soft: #dcfbf5;
-  --c-amber: #d97706;
-  --c-amber-soft: #fff2dc;
-  --c-pink: #be3455;
-  --c-pink-soft: #fce7ec;
-  --c-lime: #4d7c0f;
-  --c-lime-soft: #edfbd4;
+  /* Palet dekoratif lama → tangga abu Vega (monokrom) */
+  --c-navy: #202020;
+  --c-navy-soft: #f0f0f0;
+  --c-blue: #3d3d3d;
+  --c-blue-soft: #f0f0f0;
+  --c-teal: #555555;
+  --c-teal-soft: #f0f0f0;
+  --c-amber: #6b6b6b;
+  --c-amber-soft: #f0f0f0;
+  --c-pink: #808080;
+  --c-pink-soft: #f0f0f0;
+  --c-lime: #969696;
+  --c-lime-soft: #f0f0f0;
 
-  /* Attendance — semantic colorful */
-  --attendance-present: #0d9488;
+  /* Attendance — status saja (success / warning / info) */
+  --attendance-present: #15803d;
   --attendance-present-foreground: #ffffff;
-  --attendance-sick: #d97706;
+  --attendance-sick: #b45309;
   --attendance-sick-foreground: #ffffff;
-  --attendance-permission: #2563eb;
+  --attendance-permission: #1d4ed8;
   --attendance-permission-foreground: #ffffff;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #101a33;
-  --sidebar-primary: #1e3a8a;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eaeff9;
-  --sidebar-accent-foreground: #101a33;
-  --sidebar-border: #dfe5f1;
-  --sidebar-ring: #1e3a8a;
+  --sidebar: #f9f9f9;
+  --sidebar-foreground: #202020;
+  --sidebar-primary: #202020;
+  --sidebar-primary-foreground: #fcfcfc;
+  --sidebar-accent: rgb(32 32 32 / 0.05);
+  --sidebar-accent-foreground: #202020;
+  --sidebar-border: #d9d9d9;
+  --sidebar-ring: #838383;
 }
 
 .dark {
-  /* Biru dongker — dark tokens */
-  --background: #0b1220;
-  --foreground: #e9eef8;
-  --card: #131c2e;
-  --card-foreground: #e9eef8;
-  --popover: #131c2e;
-  --popover-foreground: #e9eef8;
-  --primary: #7ea6f0;
-  --primary-foreground: #0b1220;
-  --secondary: #1b263c;
-  --secondary-foreground: #e9eef8;
-  --muted: #1b263c;
-  --muted-foreground: #9daac4;
-  --accent: #24314c;
-  --accent-foreground: #e9eef8;
-  --destructive: #f2708c;
-  --border: #24314c;
-  --input: #24314c;
-  --ring: #7ea6f0;
-  --radius: 12px;
-  --chart-1: #7ea6f0;
-  --chart-2: #4fd1c5;
-  --chart-3: #f5c451;
-  --chart-4: #6cb2ff;
-  --chart-5: #f2708c;
+  /* Vega — dark tokens (tanah #080808, permukaan #191919) */
+  --background: #080808;
+  --foreground: #eeeeee;
+  --card: #191919;
+  --card-foreground: #eeeeee;
+  --popover: #191919;
+  --popover-foreground: #eeeeee;
+  --primary: #eeeeee;
+  --primary-foreground: #111111;
+  --secondary: #222222;
+  --secondary-foreground: #eeeeee;
+  --muted: #222222;
+  --muted-foreground: #b4b4b4;
+  --accent: rgb(238 238 238 / 0.06);
+  --accent-foreground: #eeeeee;
+  --destructive: #ff9592;
+  --border: #313131;
+  --input: #222222;
+  --ring: #7b7b7b;
+  --radius: 8px;
+  --chart-1: oklch(0.809 0.105 251.813);
+  --chart-2: oklch(0.623 0.214 259.815);
+  --chart-3: oklch(0.546 0.245 262.881);
+  --chart-4: oklch(0.488 0.243 264.376);
+  --chart-5: oklch(0.424 0.199 265.638);
 
-  --ink: #e9eef8;
-  --ink-2: #9daac4;
-  --ink-3: #74809c;
+  --ink: #eeeeee;
+  --ink-2: #b4b4b4;
+  --ink-3: #7b7b7b;
 
-  --c-navy: #7ea6f0;
-  --c-navy-soft: #1c2942;
-  --c-blue: #6cb2ff;
-  --c-blue-soft: #16263f;
-  --c-teal: #4fd1c5;
-  --c-teal-soft: #12302e;
-  --c-amber: #f5c451;
-  --c-amber-soft: #322710;
-  --c-pink: #f2708c;
-  --c-pink-soft: #351a25;
-  --c-lime: #9cd44e;
-  --c-lime-soft: #223010;
+  --c-navy: #eeeeee;
+  --c-navy-soft: #222222;
+  --c-blue: #d0d0d0;
+  --c-blue-soft: #222222;
+  --c-teal: #b4b4b4;
+  --c-teal-soft: #222222;
+  --c-amber: #9a9a9a;
+  --c-amber-soft: #222222;
+  --c-pink: #838383;
+  --c-pink-soft: #222222;
+  --c-lime: #6e6e6e;
+  --c-lime-soft: #262626;
 
-  --shadow-card: 0 1px 2px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.45);
-  --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.4), 0 10px 28px rgba(0,0,0,0.55);
-  --attendance-present: #4fd1c5;
-  --attendance-present-foreground: #0b1220;
-  --attendance-sick: #f5c451;
-  --attendance-sick-foreground: #0b1220;
-  --attendance-permission: #6cb2ff;
-  --attendance-permission-foreground: #0b1220;
+  --attendance-present: #4ade80;
+  --attendance-present-foreground: #052e16;
+  --attendance-sick: #fbbf24;
+  --attendance-sick-foreground: #451a03;
+  --attendance-permission: #60a5fa;
+  --attendance-permission-foreground: #172554;
 
-  --sidebar: #0b1220;
-  --sidebar-foreground: #e9eef8;
-  --sidebar-primary: #7ea6f0;
-  --sidebar-primary-foreground: #0b1220;
-  --sidebar-accent: #1b263c;
-  --sidebar-accent-foreground: #e9eef8;
-  --sidebar-border: #24314c;
-  --sidebar-ring: #7ea6f0;
+  --sidebar: #111111;
+  --sidebar-foreground: #eeeeee;
+  --sidebar-primary: #eeeeee;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: rgb(238 238 238 / 0.06);
+  --sidebar-accent-foreground: #eeeeee;
+  --sidebar-border: #313131;
+  --sidebar-ring: #7b7b7b;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-medium text-foreground antialiased;
   }
   html {
     @apply font-sans;
+    font-synthesis: none;
+  }
+  code:not([data-slot]) {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
   }
 }
 
@@ -369,25 +382,38 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* kartu utama */
+  /* kartu utama — ring + drop tajam Vega */
   .a-card {
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: var(--radius);
     overflow: hidden;
-    box-shadow: var(--shadow-card);
-    transition: box-shadow 0.25s ease, transform 0.25s ease;
+    box-shadow:
+      0 0 0 1px rgb(32 32 32 / 0.07),
+      0 1px 2px 0 rgb(32 32 32 / 0.12),
+      0 3px 4px -2px rgb(32 32 32 / 0.08);
+    transition: box-shadow 150ms var(--ease-out);
   }
   .a-card:hover {
-    box-shadow: var(--shadow-card-hover);
-    transform: translateY(-1px);
+    box-shadow:
+      0 0 0 1px rgb(32 32 32 / 0.12),
+      0 1px 2px 0 rgb(32 32 32 / 0.14),
+      0 3px 4px -2px rgb(32 32 32 / 0.1);
+  }
+  .dark .a-card {
+    box-shadow:
+      0 0 0 0.5px #3a3a3a,
+      0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 3px 4px -2px rgb(0 0 0 / 0.4);
+  }
+  .dark .a-card:hover {
+    box-shadow:
+      0 0 0 0.5px #484848,
+      0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 3px 4px -2px rgb(0 0 0 / 0.45);
   }
   @media (prefers-reduced-motion: reduce) {
     .a-card {
       transition: none;
-    }
-    .a-card:hover {
-      transform: none;
     }
   }
 
@@ -586,22 +612,26 @@
     border: 1px solid var(--border);
   }
 
-  /* tombol utama gaya A */
+  /* tombol utama gaya A — satu aksi primer hitam Vega */
   .a-btn {
     height: 48px;
-    border-radius: 14px;
-    background: var(--c-navy);
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    border-radius: var(--radius-md);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    transition:
+      background-color 150ms var(--ease-out),
+      scale 150ms var(--ease-out);
   }
   .a-btn:active:not(:disabled) {
-    background: color-mix(in oklch, var(--c-navy) 88%, #000000);
+    background: color-mix(in oklab, var(--primary) 93%, var(--primary-foreground));
+    scale: 0.97;
   }
   .a-btn:disabled {
-    background: var(--secondary);
-    color: var(--ink-3);
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
 
   /* indikator garis tab aktif */
@@ -621,75 +651,6 @@
   }
 }
 
-/* === Tema halaman Guru: biru dongker (aksen sedikit lebih terang) === */
-.guru-page {
-  --background: #f2f5fc;
-  --foreground: #101a33;
-  --card: #ffffff;
-  --card-foreground: #101a33;
-  --popover: #ffffff;
-  --popover-foreground: #101a33;
-  --primary: #1b3273;
-  --primary-foreground: #ffffff;
-  --secondary: #e7edfa;
-  --secondary-foreground: #101a33;
-  --muted: #ebf0fa;
-  --muted-foreground: #55607d;
-  --accent: #dde5f7;
-  --accent-foreground: #101a33;
-  --destructive: #d1345b;
-  --border: #dbe3f1;
-  --input: #dbe3f1;
-  --ring: #1b3273;
-  --ink: #101a33;
-  --ink-2: #55607d;
-  --ink-3: #8792ad;
-  --c-navy: #1b3273;
-  --c-navy-soft: #e2e9f8;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #101a33;
-  --sidebar-primary: #1b3273;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e7edfa;
-  --sidebar-accent-foreground: #101a33;
-  --sidebar-border: #dbe3f1;
-  --sidebar-ring: #1b3273;
-}
-
-.dark .guru-page {
-  --background: #0a1020;
-  --foreground: #e9eef8;
-  --card: #121a2c;
-  --card-foreground: #e9eef8;
-  --popover: #121a2c;
-  --popover-foreground: #e9eef8;
-  --primary: #7ea6f0;
-  --primary-foreground: #0a1020;
-  --secondary: #1a2439;
-  --secondary-foreground: #e9eef8;
-  --muted: #1a2439;
-  --muted-foreground: #9daac4;
-  --accent: #222f49;
-  --accent-foreground: #e9eef8;
-  --destructive: #f2708c;
-  --border: #222f49;
-  --input: #222f49;
-  --ring: #7ea6f0;
-  --ink: #e9eef8;
-  --ink-2: #9daac4;
-  --ink-3: #74809c;
-  --c-navy: #7ea6f0;
-  --c-navy-soft: #1c2942;
-  --sidebar: #0a1020;
-  --sidebar-foreground: #e9eef8;
-  --sidebar-primary: #7ea6f0;
-  --sidebar-primary-foreground: #0a1020;
-  --sidebar-accent: #1a2439;
-  --sidebar-accent-foreground: #e9eef8;
-  --sidebar-border: #222f49;
-  --sidebar-ring: #7ea6f0;
-}
-
 /* Sonner toast bottom-center (modul BB/LP): tampil di TENGAH layar supaya
    terlihat saat mengisi baris mana pun. Desktop: sonner pakai left:50% +
    translateX(-50%) untuk tengah horizontal — translateX harus dipertahankan.
@@ -704,4 +665,215 @@
   [data-sonner-toaster][data-y-position="bottom"][data-x-position="center"] {
     transform: translateY(50%) !important;
   }
+}
+
+/* ============================================================
+   Vega Design System — shadow, field, link, touch (dari DESIGN.md)
+   Tiap permukaan = ring + drop tajam. Light pakai ink-12 (32 32 32),
+   dark hitam + satu outline 0.5px.
+   ============================================================ */
+
+@utility shadow-button {
+  --tw-shadow: 0 1px 2px 0 rgb(32 32 32 / 0.12), 0 0 0 1px rgb(32 32 32 / 0.08);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow:
+      0 0 0 0.5px color-mix(in oklab, var(--secondary) 88%, white),
+      0 1px 2px 0 rgb(0 0 0 / 0.5);
+  }
+}
+
+@utility shadow-primary {
+  --tw-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.12), 0 1px 2px 0 rgb(32 32 32 / 0.16);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow: 0 0 0 0.5px var(--primary), 0 1px 2px 0 rgb(0 0 0 / 0.5);
+  }
+}
+
+@utility shadow-badge {
+  --tw-shadow:
+    0 1px 2px 0 color-mix(in srgb, currentColor 16%, transparent),
+    0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow:
+      0 0 0 0.5px color-mix(in srgb, currentColor 34%, #000),
+      0 1px 2px 0 rgb(0 0 0 / 0.5);
+  }
+}
+
+@utility shadow-card {
+  --tw-shadow:
+    0 0 0 1px rgb(32 32 32 / 0.07), 0 1px 2px 0 rgb(32 32 32 / 0.12),
+    0 3px 4px -2px rgb(32 32 32 / 0.08);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow:
+      0 0 0 0.5px #3a3a3a, 0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 3px 4px -2px rgb(0 0 0 / 0.4);
+  }
+}
+
+@utility shadow-table {
+  --tw-shadow: 0 1px 2px 0 rgb(32 32 32 / 0.12);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+  }
+}
+
+@utility shadow-menu {
+  --tw-shadow:
+    0 0 0 1px rgb(32 32 32 / 0.08), 0 1px 2px 0 rgb(32 32 32 / 0.12),
+    0 4px 8px -4px rgb(32 32 32 / 0.16);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow:
+      0 0 0 0.5px #484848, 0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 4px 8px -4px rgb(0 0 0 / 0.5);
+  }
+}
+
+@utility shadow-modal {
+  --tw-shadow:
+    0 0 0 1px rgb(32 32 32 / 0.07), 0 1px 2px 0 rgb(32 32 32 / 0.14),
+    0 6px 8px -4px rgb(32 32 32 / 0.14);
+  box-shadow:
+    var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @variant dark {
+    --tw-shadow:
+      0 0 0 0.5px #484848, 0 1px 2px 0 rgb(0 0 0 / 0.5),
+      0 6px 8px -4px rgb(0 0 0 / 0.5);
+  }
+}
+
+/* Permukaan field: putih dengan edge hairline; hover menguatkan, fokus 1px, error merah */
+@utility field-surface {
+  background-color: var(--card);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 1px -1px rgb(0 0 0 / 0.1),
+    0 1px 2px 0 rgb(0 0 0 / 0.05);
+  transition-property: box-shadow, background-color, color;
+  transition-duration: 140ms;
+  transition-timing-function: ease;
+
+  &:hover {
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.13), 0 1px 1px -1px rgb(0 0 0 / 0.12),
+      0 1px 2px 0 rgb(0 0 0 / 0.06);
+  }
+  &:is(:focus, [data-open], :has(:focus:not([popover] *))) {
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.28), 0 1px 2px 0 rgb(0 0 0 / 0.06);
+  }
+  &:is([aria-invalid="true"], :has([aria-invalid="true"]:not([popover] *))) {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--destructive) 55%, transparent),
+      0 1px 2px 0 rgb(0 0 0 / 0.05);
+  }
+  &:is(:disabled, [data-disabled], :has(:disabled:not([popover] *))) {
+    background-color: rgb(0 0 0 / 0.02);
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  }
+
+  @variant dark {
+    box-shadow:
+      0 0 0 0.5px rgb(255 255 255 / 0.14), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+
+    &:hover {
+      box-shadow:
+        0 0 0 0.5px rgb(255 255 255 / 0.2), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    }
+    &:is(:focus, [data-open], :has(:focus:not([popover] *))) {
+      box-shadow:
+        0 0 0 1px rgb(255 255 255 / 0.3), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+    }
+    &:is([aria-invalid="true"], :has([aria-invalid="true"]:not([popover] *))) {
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--destructive) 50%, transparent),
+        0 1px 2px 0 rgb(0 0 0 / 0.4);
+    }
+    &:is(:disabled, [data-disabled], :has(:disabled:not([popover] *))) {
+      background-color: rgb(255 255 255 / 0.03);
+      box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.12);
+    }
+  }
+}
+
+@utility link-underline {
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  transition-property: color, text-decoration-color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility hit-area {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+
+/* Dark raise: kontrol di atas kartu/tabel/popup naik dua step */
+.dark
+  :is(
+    [data-slot="card"],
+    [data-slot="table-container"],
+    [data-slot$="-content"],
+    [data-slot$="-popup"]
+  ) {
+  --secondary: #2a2a2a;
+  --muted: #2a2a2a;
+  --input: #2a2a2a;
+}
+
+/* Fokus keyboard: outline-none + outline-2 pada kontrol harus tetap tampil */
+:focus-visible,
+:focus-visible *,
+:has(:focus-visible) {
+  --tw-outline-style: solid;
 }

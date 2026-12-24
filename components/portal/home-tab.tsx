@@ -401,7 +401,7 @@ export function GreetingHeader({
                 alt={portal.student.name}
               />
             ) : null}
-            <AvatarFallback className="bg-c-navy-soft text-xs font-bold text-c-navy">
+            <AvatarFallback className="bg-accent text-xs font-bold text-accent-foreground">
               {initials}
             </AvatarFallback>
           </Avatar>

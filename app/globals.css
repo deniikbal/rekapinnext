@@ -45,19 +45,9 @@
   --color-attendance-present-foreground: var(--attendance-present-foreground);
   --color-attendance-present: var(--attendance-present);
   --color-background: var(--background);
-  /* palet warna → utility Tailwind: bg-c-navy, text-c-teal, dst */
-  --color-c-navy: var(--c-navy);
-  --color-c-navy-soft: var(--c-navy-soft);
-  --color-c-blue: var(--c-blue);
-  --color-c-blue-soft: var(--c-blue-soft);
-  --color-c-teal: var(--c-teal);
-  --color-c-teal-soft: var(--c-teal-soft);
-  --color-c-amber: var(--c-amber);
-  --color-c-amber-soft: var(--c-amber-soft);
-  --color-c-pink: var(--c-pink);
-  --color-c-pink-soft: var(--c-pink-soft);
-  --color-c-lime: var(--c-lime);
-  --color-c-lime-soft: var(--c-lime-soft);
+  --color-accent-bright: var(--accent-bright);
+  --color-table-header: var(--table-header);
+  --color-table-header-foreground: var(--table-header-foreground);
   /* Radius ladder Vega. Komponen app memakai rounded-sm untuk kontrol
      maupun kartu, jadi sm = 6px (kontrol), md/lg = 8px (permukaan). */
   --radius-sm: 6px;
@@ -85,129 +75,113 @@
   --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace,
     SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
 
-  /* Vega — light tokens (permukaan putih di atas tanah abu #f9f9f9) */
-  --background: #f9f9f9;
-  --foreground: #202020;
+  /* Palet petrol — sumber tunggal (lihat DESIGN palet: 2 warna inti + 1 aksen) */
+  --background: #ffffff;
+  --foreground: #221f1b;
   --card: #ffffff;
-  --card-foreground: #202020;
+  --card-foreground: #221f1b;
   --popover: #ffffff;
-  --popover-foreground: #202020;
-  --primary: #202020;
-  --primary-foreground: #fcfcfc;
+  --popover-foreground: #221f1b;
+  --primary: #0f4f5c;
+  --primary-foreground: #ffffff;
   --secondary: #ffffff;
-  --secondary-foreground: #202020;
-  --muted: #f0f0f0;
-  --muted-foreground: #646464;
-  --accent: rgb(32 32 32 / 0.05);
-  --accent-foreground: #202020;
-  --destructive: #ce2c31;
-  --border: #d9d9d9;
-  --input: #f0f0f0;
-  --ring: #838383;
+  --secondary-foreground: #221f1b;
+  --muted: #f5f3ef;
+  --muted-foreground: #655d53;
+  --accent: #fceed9;
+  --accent-foreground: #0f4f5c;
+  --accent-bright: #f9a21f;
+  --destructive: #c52020;
+  --border: #e4dfd8;
+  --input: #e4dfd8;
+  --ring: #0f4f5c;
   --radius: 8px;
-  /* chart = seri data, satu-satunya tempat warna selain status */
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
 
-  /* Ink scale (Radix gray 12-step) */
-  --ink: #202020;
-  --ink-2: #646464;
-  --ink-3: #838383;
+  /* Baris header tabel: fill petrol muda + teks petrol */
+  --table-header: #c8e3ea;
+  --table-header-foreground: #0f4f5c;
 
-  /* Palet dekoratif lama → tangga abu Vega (monokrom) */
-  --c-navy: #202020;
-  --c-navy-soft: #f0f0f0;
-  --c-blue: #3d3d3d;
-  --c-blue-soft: #f0f0f0;
-  --c-teal: #555555;
-  --c-teal-soft: #f0f0f0;
-  --c-amber: #6b6b6b;
-  --c-amber-soft: #f0f0f0;
-  --c-pink: #808080;
-  --c-pink-soft: #f0f0f0;
-  --c-lime: #969696;
-  --c-lime-soft: #f0f0f0;
+  /* Chart = seri data (pengecualian aturan warna) */
+  --chart-1: #0f4f5c;
+  --chart-2: #b15c04;
+  --chart-3: #4fa3b8;
+  --chart-4: #1f6b7d;
+  --chart-5: #c52020;
 
-  /* Attendance — status saja (success / warning / info) */
-  --attendance-present: #15803d;
+  /* Ink scale */
+  --ink: #221f1b;
+  --ink-2: #655d53;
+  --ink-3: #8a8175;
+
+  /* Absensi — status, tidak bisa ditulis label saja */
+  --attendance-present: #0f4f5c;
   --attendance-present-foreground: #ffffff;
-  --attendance-sick: #b45309;
+  --attendance-sick: #9F5704;
   --attendance-sick-foreground: #ffffff;
-  --attendance-permission: #1d4ed8;
+  --attendance-permission: #357E8D;
   --attendance-permission-foreground: #ffffff;
 
-  --sidebar: #f9f9f9;
-  --sidebar-foreground: #202020;
-  --sidebar-primary: #202020;
-  --sidebar-primary-foreground: #fcfcfc;
-  --sidebar-accent: rgb(32 32 32 / 0.05);
-  --sidebar-accent-foreground: #202020;
-  --sidebar-border: #d9d9d9;
-  --sidebar-ring: #838383;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #221f1b;
+  --sidebar-primary: #0f4f5c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fceed9;
+  --sidebar-accent-foreground: #0f4f5c;
+  --sidebar-border: #e4dfd8;
+  --sidebar-ring: #0f4f5c;
 }
 
 .dark {
-  /* Vega — dark tokens (tanah #080808, permukaan #191919) */
-  --background: #080808;
-  --foreground: #eeeeee;
-  --card: #191919;
-  --card-foreground: #eeeeee;
-  --popover: #191919;
-  --popover-foreground: #eeeeee;
-  --primary: #eeeeee;
-  --primary-foreground: #111111;
-  --secondary: #222222;
-  --secondary-foreground: #eeeeee;
-  --muted: #222222;
-  --muted-foreground: #b4b4b4;
-  --accent: rgb(238 238 238 / 0.06);
-  --accent-foreground: #eeeeee;
-  --destructive: #ff9592;
-  --border: #313131;
-  --input: #222222;
-  --ring: #7b7b7b;
+  /* Palet petrol — mode gelap diturunkan dari petrol */
+  --background: #0b1416;
+  --foreground: #e9e6e1;
+  --card: #111c1f;
+  --card-foreground: #e9e6e1;
+  --popover: #111c1f;
+  --popover-foreground: #e9e6e1;
+  --primary: #61bed1;
+  --primary-foreground: #081214;
+  --secondary: #1a2629;
+  --secondary-foreground: #e9e6e1;
+  --muted: #1a2629;
+  --muted-foreground: #aca49a;
+  --accent: #523914;
+  --accent-foreground: #61bed1;
+  --accent-bright: #f9a21f;
+  --destructive: #e25a5a;
+  --border: #24343a;
+  --input: #24343a;
+  --ring: #61bed1;
   --radius: 8px;
-  --chart-1: oklch(0.809 0.105 251.813);
-  --chart-2: oklch(0.623 0.214 259.815);
-  --chart-3: oklch(0.546 0.245 262.881);
-  --chart-4: oklch(0.488 0.243 264.376);
-  --chart-5: oklch(0.424 0.199 265.638);
 
-  --ink: #eeeeee;
-  --ink-2: #b4b4b4;
-  --ink-3: #7b7b7b;
+  --table-header: #254c56;
+  --table-header-foreground: #ffffff;
 
-  --c-navy: #eeeeee;
-  --c-navy-soft: #222222;
-  --c-blue: #d0d0d0;
-  --c-blue-soft: #222222;
-  --c-teal: #b4b4b4;
-  --c-teal-soft: #222222;
-  --c-amber: #9a9a9a;
-  --c-amber-soft: #222222;
-  --c-pink: #838383;
-  --c-pink-soft: #222222;
-  --c-lime: #6e6e6e;
-  --c-lime-soft: #262626;
+  --chart-1: #61bed1;
+  --chart-2: #f9a21f;
+  --chart-3: #4fa3b8;
+  --chart-4: #1f6b7d;
+  --chart-5: #e25a5a;
 
-  --attendance-present: #4ade80;
-  --attendance-present-foreground: #052e16;
-  --attendance-sick: #fbbf24;
-  --attendance-sick-foreground: #451a03;
-  --attendance-permission: #60a5fa;
-  --attendance-permission-foreground: #172554;
+  --ink: #e9e6e1;
+  --ink-2: #aca49a;
+  --ink-3: #7d8079;
 
-  --sidebar: #111111;
-  --sidebar-foreground: #eeeeee;
-  --sidebar-primary: #eeeeee;
-  --sidebar-primary-foreground: #111111;
-  --sidebar-accent: rgb(238 238 238 / 0.06);
-  --sidebar-accent-foreground: #eeeeee;
-  --sidebar-border: #313131;
-  --sidebar-ring: #7b7b7b;
+  --attendance-present: #61bed1;
+  --attendance-present-foreground: #081214;
+  --attendance-sick: #f9a21f;
+  --attendance-sick-foreground: #2a1a00;
+  --attendance-permission: #8fb9c2;
+  --attendance-permission-foreground: #081214;
+
+  --sidebar: #0b1416;
+  --sidebar-foreground: #e9e6e1;
+  --sidebar-primary: #61bed1;
+  --sidebar-primary-foreground: #081214;
+  --sidebar-accent: #523914;
+  --sidebar-accent-foreground: #61bed1;
+  --sidebar-border: #24343a;
+  --sidebar-ring: #61bed1;
 }
 
 @layer base {
@@ -357,7 +331,7 @@
     font-size: 10px;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--c-navy);
+    color: var(--primary);
     font-weight: 700;
     line-height: 1.2;
   }
@@ -426,7 +400,7 @@
     position: absolute;
     inset: 0 0 auto 0;
     height: 3px;
-    background: var(--c-navy);
+    background: var(--primary);
   }
 
   /* kotak ikon warna lembut */
@@ -437,28 +411,28 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: var(--c-navy-soft);
-    color: var(--c-navy);
+    background: var(--accent);
+    color: var(--primary);
   }
   .a-ico-blue {
-    background: var(--c-blue-soft);
-    color: var(--c-blue);
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
   .a-ico-teal {
-    background: var(--c-teal-soft);
-    color: var(--c-teal);
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
   .a-ico-amber {
-    background: var(--c-amber-soft);
-    color: var(--c-amber);
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
   .a-ico-pink {
-    background: var(--c-pink-soft);
-    color: var(--c-pink);
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
   .a-ico-lime {
-    background: var(--c-lime-soft);
-    color: var(--c-lime);
+    background: var(--muted);
+    color: var(--muted-foreground);
   }
 
   /* garis perforasi tiket */
@@ -525,8 +499,8 @@
     transition: background-color 0.15s, color 0.15s, border-color 0.15s;
   }
   .a-chip[data-active="true"] {
-    background: var(--c-navy);
-    border-color: var(--c-navy);
+    background: var(--primary);
+    border-color: var(--primary);
     color: #ffffff;
   }
 
@@ -576,11 +550,11 @@
   }
   .a-seg-btn[data-active="true"] {
     background: var(--card);
-    color: var(--c-navy);
+    color: var(--primary);
     box-shadow: 0 1px 2px rgba(16, 26, 51, 0.08);
   }
   .a-seg-btn[data-active="true"] > span:last-child {
-    color: var(--c-navy);
+    color: var(--primary);
   }
 
   /* status teks + titik warna */
@@ -646,7 +620,7 @@
     top: -10px;
     width: 18px;
     height: 3px;
-    background: var(--c-navy);
+    background: var(--primary);
     border-radius: 9px;
   }
 }

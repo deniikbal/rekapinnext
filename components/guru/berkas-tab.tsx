@@ -188,7 +188,7 @@ export function TeacherBerkasTab({
                 <p className="text-[9.5px] font-bold uppercase text-muted-foreground">
                   Sudah
                 </p>
-                <p className="a-mono text-lg font-black text-c-teal">
+                <p className="a-mono text-lg font-black text-primary">
                   {data.summary.uploaded}
                 </p>
               </div>
@@ -266,7 +266,7 @@ export function TeacherBerkasTab({
                         className={cn(
                           "flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-black",
                           row.sudah_unggah
-                            ? "bg-c-teal/15 text-c-teal"
+                            ? "bg-accent text-accent-foreground"
                             : "bg-muted text-muted-foreground"
                         )}
                       >

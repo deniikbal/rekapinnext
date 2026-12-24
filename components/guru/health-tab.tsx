@@ -195,7 +195,7 @@ export function TeacherHealthTab({
                 <p className="text-[9.5px] font-bold uppercase text-muted-foreground">
                   Terdata
                 </p>
-                <p className="a-mono text-lg font-black text-c-teal">
+                <p className="a-mono text-lg font-black text-primary">
                   {report?.measured ?? 0}
                 </p>
               </div>

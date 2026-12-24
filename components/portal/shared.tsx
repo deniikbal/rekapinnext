@@ -41,7 +41,7 @@ export function StudentBottomNav({
             className={cn(
               "relative flex flex-col items-center gap-1 text-[9.5px] transition-colors active:scale-95",
               isActive
-                ? "font-bold text-c-navy"
+                ? "font-bold text-primary"
                 : "font-medium text-muted-foreground"
             )}
           >

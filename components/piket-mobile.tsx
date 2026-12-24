@@ -911,7 +911,7 @@ export function PiketMobile({
                   {/* Kartu siswa terpilih */}
                   <div className="a-card px-4 pt-4 pb-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-c-navy text-xs font-bold text-white">
+                      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">
                         {selectedStudent.name
                           .split(" ")
                           .slice(0, 2)
@@ -1031,7 +1031,7 @@ export function PiketMobile({
                     ? {
                         icon: SparklesIcon,
                         ico: "a-ico a-ico-pink",
-                        activeCard: "border-c-navy/40",
+                        activeCard: "border-primary/40",
                         label: "Berhias",
                         valueColor: "text-destructive",
                       }
@@ -1039,14 +1039,14 @@ export function PiketMobile({
                       ? {
                           icon: ShirtIcon,
                           ico: "a-ico a-ico-blue",
-                          activeCard: "border-c-navy/40",
+                          activeCard: "border-primary/40",
                           label: "Seragam",
                           valueColor: "text-attendance-permission",
                         }
                       : {
                           icon: ClockIcon,
                           ico: "a-ico a-ico-amber",
-                          activeCard: "border-c-navy/40",
+                          activeCard: "border-primary/40",
                           label: "Terlambat",
                           valueColor: "text-attendance-sick",
                         }

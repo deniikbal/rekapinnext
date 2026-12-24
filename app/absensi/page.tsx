@@ -587,7 +587,7 @@ export default function AbsensiPage() {
         {syncing ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70">
             <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-[13px] font-medium shadow-card">
-              <Loader2Icon className="size-4 animate-spin text-c-navy" />
+              <Loader2Icon className="size-4 animate-spin text-primary" />
               Memuat rekap tanggal terpilih...
             </div>
           </div>
@@ -880,7 +880,7 @@ function StatPill({
       aria-pressed={active}
       className={cn(
         "flex flex-col items-center gap-1 rounded-xl border bg-card px-2 pt-3 pb-2.5 text-center transition-colors active:scale-[0.98]",
-        active ? "border-c-navy/50 bg-secondary/60" : "border-border"
+        active ? "border-primary/50 bg-secondary/60" : "border-border"
       )}
       style={!active && borderColor ? { borderColor } : undefined}
       onClick={() => onSelect(statusValue)}

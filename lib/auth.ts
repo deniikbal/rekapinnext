@@ -8,8 +8,11 @@ import * as schema from "@/lib/auth-schema"
 
 const db = drizzle(pool, { schema })
 
+// APP_URL dibaca saat runtime (tidak di-inline Next), jadi ganti domain/IP cukup ubah .env + restart.
 const configuredAppUrl =
-  process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL
+  process.env.APP_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  process.env.BETTER_AUTH_URL
 const appUrl = configuredAppUrl || "http://localhost:3000"
 const trustedOrigins = Array.from(new Set([appUrl].filter(Boolean)))
 

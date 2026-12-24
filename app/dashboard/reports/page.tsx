@@ -148,6 +148,18 @@ type AttendanceReport = {
   daily: Record<string, string>
 }
 
+type MissingAttendanceRow = {
+  id: string
+  name: string
+  nis: string | null
+  classroom_id: string | null
+  classroom: string | null
+  expected: number
+  present: number
+  missing: number
+  missing_dates: string[]
+}
+
 type PointDetail = {
   id: string
   date: string
@@ -175,6 +187,7 @@ function formatDate(value: string) {
 // Baris utama: 3 tombol, 1 baris, 3 kolom.
 const TAB_ITEMS = [
   { value: "attendance", label: "Absensi", icon: CalendarCheckIcon },
+  { value: "missing-attendance", label: "Belum Absen", icon: ShieldAlertIcon },
   { value: "points", label: "Poin", icon: AwardIcon },
   { value: "monthly-report", label: "Bulanan", icon: MessageCircleIcon },
 ] as const
@@ -271,6 +284,15 @@ export default function ReportsPage() {
   } | null>(null)
   const [pageSize, setPageSize] =
     useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10)
+  // Tab "Belum Absen" — siswa tanpa record absensi pada hari efektif kelasnya.
+  const [missingRows, setMissingRows] = useState<MissingAttendanceRow[]>([])
+  const [missingLoading, setMissingLoading] = useState(false)
+  const [missingLoaded, setMissingLoaded] = useState(false)
+  const [missingPage, setMissingPage] = useState(1)
+  const [missingSummary, setMissingSummary] = useState<{
+    total_students: number
+    incomplete_students: number
+  } | null>(null)
   const [selectedStudent, setSelectedStudent] = useState<PointReport | null>(
     null
   )
@@ -437,6 +459,45 @@ export default function ReportsPage() {
     loadData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedClassroom, startDate, endDate])
+
+  const loadMissingAttendance = async () => {
+    setMissingLoading(true)
+    try {
+      const params = new URLSearchParams({
+        start_date: startDate,
+        end_date: endDate,
+      })
+      if (selectedClassroom !== allClassrooms) {
+        params.set("classroom_id", selectedClassroom)
+      }
+
+      const response = await fetch(
+        `/api/reports/missing-attendance?${params.toString()}`
+      )
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Gagal memuat data siswa belum absen")
+      }
+
+      setMissingRows(data.rows || [])
+      setMissingSummary({
+        total_students: data.total_students || 0,
+        incomplete_students: data.incomplete_students || 0,
+      })
+      setMissingLoaded(true)
+      setMissingPage(1)
+    } catch (error) {
+      console.error("Error loading missing attendance:", error)
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Gagal memuat data siswa belum absen"
+      )
+    } finally {
+      setMissingLoading(false)
+    }
+  }
 
   const sortedClassrooms = useMemo(
     () =>
@@ -660,6 +721,29 @@ export default function ReportsPage() {
     1,
     Math.ceil(filteredPoints.length / pageSize)
   )
+  // Tab "Belum Absen": filter pencarian lokal + pagination.
+  const filteredMissing = useMemo(() => {
+    const keyword = query.toLowerCase().trim()
+    if (!keyword) return missingRows
+    return missingRows.filter((item) =>
+      `${item.name} ${item.nis ?? ""} ${item.classroom ?? ""}`
+        .toLowerCase()
+        .includes(keyword)
+    )
+  }, [missingRows, query])
+  const missingTotalPages = Math.max(
+    1,
+    Math.ceil(filteredMissing.length / pageSize)
+  )
+  const safeMissingPage = Math.min(missingPage, missingTotalPages)
+  const paginatedMissing = filteredMissing.slice(
+    (safeMissingPage - 1) * pageSize,
+    safeMissingPage * pageSize
+  )
+  const missingFrom =
+    filteredMissing.length === 0 ? 0 : (safeMissingPage - 1) * pageSize + 1
+  const missingTo = Math.min(safeMissingPage * pageSize, filteredMissing.length)
+  const missingPageRange = buildPageRange(safeMissingPage, missingTotalPages)
   const safeAttendancePage = Math.min(attendancePage, attendanceTotalPages)
   const safeLowAttendancePage = Math.min(
     lowAttendancePage,
@@ -745,6 +829,7 @@ export default function ReportsPage() {
     setPerfectAttendancePage(1)
     setMostAlfaPage(1)
     setPointsPage(1)
+    setMissingPage(1)
     if (value === allMonths) return
     const year = new Date().getFullYear()
     const lastDay = new Date(year, Number(value), 0).getDate()
@@ -759,6 +844,7 @@ export default function ReportsPage() {
     setLowAttendancePage(1)
     setPerfectAttendancePage(1)
     setPointsPage(1)
+    setMissingPage(1)
   }
 
   // Laporan Bulanan: fetch preview rekap dari API
@@ -897,6 +983,7 @@ export default function ReportsPage() {
     setPerfectAttendancePage(1)
     setMostAlfaPage(1)
     setPointsPage(1)
+    setMissingPage(1)
   }
 
   const pointSummary = useMemo(
@@ -1669,6 +1756,146 @@ export default function ReportsPage() {
                   onPageChange={setPerfectAttendancePage}
                 />
               </CardFooter>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="missing-attendance" className="space-y-4">
+            <Card>
+              <CardHeader className="flex flex-col gap-3 border-b sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <CardTitle>Siswa Belum Absen</CardTitle>
+                    {missingSummary ? (
+                      <Badge variant="secondary" className="font-normal">
+                        {missingSummary.incomplete_students} dari{" "}
+                        {missingSummary.total_students} siswa
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <CardDescription>
+                    Siswa tanpa record absensi pada hari efektif kelasnya di
+                    periode terpilih. Hari efektif = hari kerja (Senin–Jumat)
+                    yang bukan libur nasional dan punya record absensi di kelas
+                    tersebut.
+                  </CardDescription>
+                </div>
+                <Button
+                  className="w-fit"
+                  onClick={loadMissingAttendance}
+                  disabled={missingLoading}
+                  variant={missingLoaded ? "outline" : "default"}
+                >
+                  {missingLoading ? (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  ) : (
+                    <RotateCcwIcon className="size-4" />
+                  )}
+                  {missingLoaded ? "Muat Ulang" : "Muat Data"}
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {missingLoading ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : !missingLoaded ? (
+                  <div className="flex h-32 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+                    <ShieldAlertIcon className="size-6" />
+                    <p>
+                      Klik &quot;Muat Data&quot; untuk mengecek siswa yang belum
+                      absen pada periode {formatDate(startDate)} –{" "}
+                      {formatDate(endDate)}.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-sm border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40 hover:bg-muted/40">
+                          <TableHead className="w-12 text-center">#</TableHead>
+                          <TableHead>Siswa</TableHead>
+                          <TableHead>Kelas</TableHead>
+                          <TableHead className="text-center">
+                            Hari Efektif
+                          </TableHead>
+                          <TableHead className="text-center">Ada</TableHead>
+                          <TableHead className="text-center">Belum</TableHead>
+                          <TableHead>Tanggal Belum Absen</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {paginatedMissing.length ? (
+                          paginatedMissing.map((item, index) => (
+                            <TableRow
+                              key={item.id}
+                              className="transition-colors hover:bg-muted/40"
+                            >
+                              <TableCell className="text-center text-sm text-muted-foreground tabular-nums">
+                                {(safeMissingPage - 1) * pageSize + index + 1}
+                              </TableCell>
+                              <TableCell>
+                                <div className="font-medium">{item.name}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  NIS {item.nis || "-"}
+                                </div>
+                              </TableCell>
+                              <TableCell>{item.classroom || "-"}</TableCell>
+                              <TableCell className="text-center tabular-nums">
+                                {item.expected}
+                              </TableCell>
+                              <TableCell className="text-center tabular-nums">
+                                {item.present}
+                              </TableCell>
+                              <TableCell className="text-center font-semibold text-attendance-sick tabular-nums">
+                                {item.missing}
+                              </TableCell>
+                              <TableCell className="max-w-[420px]">
+                                <div className="flex flex-wrap gap-1">
+                                  {item.missing_dates.map((d) => (
+                                    <span
+                                      key={d}
+                                      className="rounded-sm bg-attendance-sick/10 px-1.5 py-0.5 text-[11px] font-medium text-attendance-sick tabular-nums"
+                                    >
+                                      {d.slice(8, 10)}/{d.slice(5, 7)}
+                                    </span>
+                                  ))}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow className="hover:bg-transparent">
+                            <TableCell
+                              colSpan={7}
+                              className="h-32 text-center text-muted-foreground"
+                            >
+                              Semua siswa punya record absensi lengkap pada
+                              periode ini.
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+              {missingLoaded && filteredMissing.length ? (
+                <CardFooter>
+                  <ReportPagination
+                    from={missingFrom}
+                    to={missingTo}
+                    total={filteredMissing.length}
+                    pageSize={pageSize}
+                    totalPages={missingTotalPages}
+                    currentPage={safeMissingPage}
+                    pageRange={missingPageRange}
+                    onPageSizeChange={handlePageSizeChange}
+                    onPageChange={setMissingPage}
+                  />
+                </CardFooter>
+              ) : null}
             </Card>
           </TabsContent>
 
